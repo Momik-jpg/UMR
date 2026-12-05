@@ -81,6 +81,30 @@ public class Config {
             .comment("Whether the King Slime drops the trophy on Hard.")
             .define("kingSlime.hardDropsTrophy", true);
 
+    private static final ForgeConfigSpec.IntValue OCEAN_BIOME_REGION_WEIGHT = BUILDER
+            .comment("TerraBlender weight for UMR Deep Ocean biomes. Set to 0 to disable new UMR ocean-biome placement.")
+            .defineInRange("worldgen.oceanBiomeRegionWeight", 1, 0, 10);
+
+    private static final ForgeConfigSpec.IntValue ANCIENT_WHALE_RUIN_SPACING = BUILDER
+            .comment("Approximate Ancient Whale Ruin spacing in chunks. Values above 72 make the ruin rarer; restart required.")
+            .defineInRange("worldgen.ancientWhaleRuinSpacing", 72, 32, 512);
+
+    private static final ForgeConfigSpec.BooleanValue GIANT_GLOW_SQUID_NATURAL_SPAWNS = BUILDER
+            .comment("Whether the Giant Glow Squid spawns naturally in deep oceans and the big underwater cave (UMR core).")
+            .define("giantGlowSquid.naturalSpawns", true);
+
+    private static final ForgeConfigSpec.DoubleValue GIANT_GLOW_SQUID_SPAWN_CHANCE = BUILDER
+            .comment("Chance that a qualifying natural Giant Glow Squid spawn attempt (deep water, no giant squid near) succeeds.")
+            .defineInRange("giantGlowSquid.spawnChance", 0.02D, 0.0D, 1.0D);
+
+    private static final ForgeConfigSpec.IntValue GIANT_GLOW_SQUID_SPAWN_COOLDOWN = BUILDER
+            .comment("Minimum ticks between two natural Giant Glow Squid spawns per dimension (24000 = one day).")
+            .defineInRange("giantGlowSquid.spawnCooldownTicks", 12000, 0, 1000000);
+
+    private static final ForgeConfigSpec.IntValue GIANT_GLOW_SQUID_EXCLUSION_RADIUS = BUILDER
+            .comment("No natural Giant Glow Squid spawns within this many blocks of another giant squid.")
+            .defineInRange("giantGlowSquid.exclusionRadius", 96, 16, 512);
+
     static final ForgeConfigSpec SPEC = BUILDER.build();
 
     public static int slimeKillThreshold = 100;
@@ -101,6 +125,12 @@ public class Config {
     public static boolean normalDropsCrown = true;
     public static boolean hardDropsCrown = true;
     public static boolean hardDropsTrophy = true;
+    public static int oceanBiomeRegionWeight = 1;
+    public static int ancientWhaleRuinSpacing = 72;
+    public static boolean giantGlowSquidNaturalSpawns = true;
+    public static double giantGlowSquidSpawnChance = 0.02D;
+    public static int giantGlowSquidSpawnCooldownTicks = 12000;
+    public static int giantGlowSquidExclusionRadius = 96;
 
     @SubscribeEvent
     static void onLoad(final ModConfigEvent event) {
@@ -122,5 +152,11 @@ public class Config {
         normalDropsCrown = NORMAL_DROPS_CROWN.get();
         hardDropsCrown = HARD_DROPS_CROWN.get();
         hardDropsTrophy = HARD_DROPS_TROPHY.get();
+        oceanBiomeRegionWeight = OCEAN_BIOME_REGION_WEIGHT.get();
+        ancientWhaleRuinSpacing = ANCIENT_WHALE_RUIN_SPACING.get();
+        giantGlowSquidNaturalSpawns = GIANT_GLOW_SQUID_NATURAL_SPAWNS.get();
+        giantGlowSquidSpawnChance = GIANT_GLOW_SQUID_SPAWN_CHANCE.get();
+        giantGlowSquidSpawnCooldownTicks = GIANT_GLOW_SQUID_SPAWN_COOLDOWN.get();
+        giantGlowSquidExclusionRadius = GIANT_GLOW_SQUID_EXCLUSION_RADIUS.get();
     }
 }
