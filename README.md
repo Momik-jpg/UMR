@@ -12,6 +12,12 @@ UMR ist ein Minecraft-Mod-Projekt, das selten genutzte Vanilla-Mobs überarbeite
 | Quellcode und Änderungen prüfen | [Gemeinsames Entwicklungsrepository](https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod) · [Beispiel: Build- und Abhängigkeitsprüfung](https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod/pull/10) |
 | Gestaltung und Dokumentation ansehen | Dieses Repository. Es ist nicht der Download- oder Build-Einstieg für die Mod. |
 
+### Öffentliche Alpha 3 ausprobieren
+
+Für diese Vorabversion sind in der [offiziellen Installationsdatei](https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod/releases/download/v1.0.0-alpha.3/INSTALLATION.txt) **Minecraft 1.20.1, Forge 47.4.16, GeckoLib 4.8.3 und TerraBlender 3.0.1.10** aufgeführt. Die Mod-Datei endet auf `.jar`; Quellcode-ZIPs und Arbeitsdateien gehören nicht in den Mods-Ordner. Das separat angebotene Exact-4K-ZIP ist optional und ersetzt die Mod-Datei nicht.
+
+Die [SHA-256-Prüfsummen](https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod/releases/download/v1.0.0-alpha.3/SHA256SUMS.txt) gehören zu genau dieser Veröffentlichung.
+
 ## Projektidee
 
 Statt immer neue Kreaturen hinzuzufügen, verbessert UMR bereits vorhandene Mobs. Dadurch soll sich die Mod weiterhin wie Minecraft anfühlen, während Begegnungen abwechslungsreicher und nützlicher werden.
