@@ -35,6 +35,9 @@ atlassian-ide-plugin.xml
 hs_err_pid*
 
 *~
+*.bak
+*.tmp
+*.orig
 
 # temporary files which can be created if a process still has a handle open of a deleted file
 .fuse_hidden*
@@ -123,6 +126,31 @@ gradle-app.setting
 run/
 runs/
 /run-data/
+/run-gametest/
+
+# Local Codex/agent state and validation scratch output
+/.agents/
+/.codex-tmp/
+/.superpowers/
+/tmp/
+
+# Rebuilt from the tracked approved Tripo GLBs and attached as a release asset.
+/quality-packs/UMR-Exact-4K/
+
+# Local service hand-off marker; contains no project source
+/Modelle/Exports/armor_graphics_tripo/.pilot-export-url.txt
+
+# Reproducible Blockbench review export exceeds GitHub's 100 MB blob limit.
+# The source GLB and active runtime mesh remain versioned.
+/Modelle/Exports/web_cave_spider_v1/blockbench/Web Cave Spider Tripo Mesh Exact.bbmodel
+
+# Persistent cooperative lock for the v3 candidate manifest writer
+/Modelle/Exports/corrupted_silverfish_v3/review/.candidate-sha256.lock
+
+# Python bytecode caches
+__pycache__/
+*.py[cod]
+*$py.class
 
 # Avoid ignoring Gradle wrapper jar file (.jar files are usually ignored)
 !gradle-wrapper.jar

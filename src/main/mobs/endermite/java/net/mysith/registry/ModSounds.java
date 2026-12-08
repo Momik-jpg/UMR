@@ -27,6 +27,17 @@ public class ModSounds {
     public static final RegistryObject<SoundEvent> SOUL_DRAIN_HEAL = register("soul_drain_heal");
     public static final RegistryObject<SoundEvent> SOUL_ENDERMITE_SCREECH = register("soul_endermite_screech");
 
+    public static final RegistryObject<SoundEvent> CORRUPTED_SILVERFISH_AMBIENT = register("corrupted_silverfish_ambient");
+    public static final RegistryObject<SoundEvent> CORRUPTED_SILVERFISH_HURT = register("corrupted_silverfish_hurt");
+    public static final RegistryObject<SoundEvent> CORRUPTED_SILVERFISH_ATTACK = register("corrupted_silverfish_attack");
+    public static final RegistryObject<SoundEvent> CORRUPTED_SILVERFISH_ESCAPE = register("corrupted_silverfish_escape");
+    public static final RegistryObject<SoundEvent> CORRUPTED_SILVERFISH_DEATH = register("corrupted_silverfish_death");
+    public static final RegistryObject<SoundEvent> CORRUPTED_SILVERFISH_STEP = register("corrupted_silverfish_step");
+    public static final RegistryObject<SoundEvent> CORRUPTED_SILVERFISH_CHARGE = register("corrupted_silverfish_charge");
+    public static final RegistryObject<SoundEvent> CORRUPTED_SILVERFISH_LUNGE = register("corrupted_silverfish_lunge");
+    public static final RegistryObject<SoundEvent> CORRUPTED_SILVERFISH_NOVA = register("corrupted_silverfish_nova");
+    public static final RegistryObject<SoundEvent> CORRUPTED_SILVERFISH_PANIC = register("corrupted_silverfish_panic");
+
     private static RegistryObject<SoundEvent> register(String name) {
         return SOUNDS.register(name,
                 () -> SoundEvent.createVariableRangeEvent(ResourceLocation.tryBuild(MySithMod.MODID, name)));

@@ -5,6 +5,9 @@ import com.Momik.usless_mobs.item.AwakenedBearclawNecklaceItem;
 import com.Momik.usless_mobs.item.BearclawNecklaceItem;
 import com.Momik.usless_mobs.item.CrystalToolTier;
 import com.Momik.usless_mobs.item.CrystalUpgradeTemplateItem;
+import com.Momik.usless_mobs.item.CrownForm;
+import com.Momik.usless_mobs.item.CoralScaleItem;
+import com.Momik.usless_mobs.item.FrostCoreItem;
 import com.Momik.usless_mobs.item.GlowbaitFishingRodItem;
 import com.Momik.usless_mobs.item.GlowFlareItem;
 import com.Momik.usless_mobs.item.GoldenSlimeSpawnEggItem;
@@ -14,6 +17,7 @@ import com.Momik.usless_mobs.item.KingSlimeSpawnerItem;
 import com.Momik.usless_mobs.item.KingSlimeTrophyItem;
 import com.Momik.usless_mobs.item.LivingCrystalHelmetItem;
 import com.Momik.usless_mobs.item.LivingCrystalItem;
+import com.Momik.usless_mobs.item.LivingCoreItem;
 import com.Momik.usless_mobs.item.LivingRootBootsItem;
 import com.Momik.usless_mobs.item.NatureCrystalItem;
 import com.Momik.usless_mobs.item.NatureRelicItem;
@@ -25,6 +29,7 @@ import com.Momik.usless_mobs.item.TrueLivingAxeItem;
 import com.Momik.usless_mobs.item.NetheriteSlimeCoreItem;
 import com.Momik.usless_mobs.item.NetheriteSlimeCoreSwordItem;
 import com.Momik.usless_mobs.item.PotionOfLifeItem;
+import com.Momik.usless_mobs.item.PressurizedInkSacItem;
 import com.Momik.usless_mobs.item.SlimeCompassItem;
 import com.Momik.usless_mobs.item.SlimeCoreItem;
 import com.Momik.usless_mobs.item.SlimeCoreSwordItem;
@@ -34,6 +39,8 @@ import com.Momik.usless_mobs.item.TrueCrownItem;
 import com.Momik.usless_mobs.item.TruePathArmorItem;
 import com.Momik.usless_mobs.item.UpgradedSlimeCoreSwordItem;
 import com.Momik.usless_mobs.item.VoidCrystalHelmetItem;
+import com.Momik.usless_mobs.item.VoidSlimeballItem;
+import com.Momik.usless_mobs.item.WebGlandItem;
 import com.Momik.usless_mobs.Usless_mobs;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -115,6 +122,9 @@ public final class ModItems {
     public static final RegistryObject<Item> SLIME_KOMPASS = ITEMS.register("slime_kompass",
             () -> new SlimeCompassItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
 
+    public static final RegistryObject<Item> SITE_COMPASS = ITEMS.register("site_compass",
+            () -> new com.Momik.usless_mobs.item.SiteCompassItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+
     public static final RegistryObject<Item> BEAR_CLAW = ITEMS.register("bear_claw",
             () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
 
@@ -150,7 +160,7 @@ public final class ModItems {
             () -> new PotionOfLifeItem(new Item.Properties().stacksTo(8).rarity(Rarity.RARE)));
 
     public static final RegistryObject<Item> CORAL_SCALE = ITEMS.register("coral_scale",
-            () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
+            () -> new CoralScaleItem(new Item.Properties().rarity(Rarity.UNCOMMON)));
 
     public static final RegistryObject<Item> NATURE_CRYSTAL = ITEMS.register("nature_crystal",
             () -> new NatureCrystalItem(new Item.Properties().rarity(Rarity.RARE)));
@@ -159,26 +169,45 @@ public final class ModItems {
             () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
 
     public static final RegistryObject<Item> FROST_CORE = ITEMS.register("frost_core",
-            () -> new Item(new Item.Properties().rarity(Rarity.RARE)) {
-                @Override
-                public boolean isFoil(ItemStack stack) {
-                    return true;
-                }
-            });
+            () -> new FrostCoreItem(new Item.Properties().rarity(Rarity.RARE)));
 
     public static final RegistryObject<Item> LIVING_CORE = ITEMS.register("living_core",
-            () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)) {
-                @Override
-                public boolean isFoil(ItemStack stack) {
-                    return true;
-                }
-            });
+            () -> new LivingCoreItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+
+    public static final RegistryObject<Item> WEB_GLAND = ITEMS.register("web_gland",
+            () -> new WebGlandItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
+
+    public static final RegistryObject<Item> PRESSURIZED_INK_SAC = ITEMS.register("pressurized_ink_sac",
+            () -> new PressurizedInkSacItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
+
+    public static final RegistryObject<Item> GIANT_INK_HEART = ITEMS.register("giant_ink_heart",
+            () -> new NatureRelicItem(NatureRelicItem.Relic.GIANT_INK_HEART, new Item.Properties().stacksTo(16).rarity(Rarity.EPIC)));
+
+    // boss summoners for the two krakens (deep water, consumed on use)
+    public static final RegistryObject<Item> KRAKEN_CALL = ITEMS.register("kraken_call",
+            () -> new com.Momik.usless_mobs.item.KrakenCallItem(false, new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> GLOW_KRAKEN_CALL = ITEMS.register("glow_kraken_call",
+            () -> new com.Momik.usless_mobs.item.KrakenCallItem(true, new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+
+    public static final RegistryObject<Item> GIANT_SQUID_TROPHY = ITEMS.register("giant_squid_trophy",
+            () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+
+    public static final RegistryObject<Item> GIANT_GLOW_SQUID_TROPHY = ITEMS.register("giant_glow_squid_trophy",
+            () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
 
     public static final RegistryObject<Item> LIVING_CRYSTAL = ITEMS.register("living_crystal",
             () -> new LivingCrystalItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
 
     public static final RegistryObject<Item> AWAKENED_LIVING_CRYSTAL = ITEMS.register("awakened_living_crystal",
             () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()) {
+                @Override
+                public boolean isFoil(ItemStack stack) {
+                    return true;
+                }
+            });
+
+    public static final RegistryObject<Item> HELPING_AMETHYST = ITEMS.register("helping_amethyst",
+            () -> new Item(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)) {
                 @Override
                 public boolean isFoil(ItemStack stack) {
                     return true;
@@ -200,17 +229,22 @@ public final class ModItems {
             () -> new LivingRootBootsItem(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC)));
 
     public static final RegistryObject<Item> TRUE_CROWN = ITEMS.register("true_crown",
-            () -> new TrueCrownItem(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC)));
+            () -> new TrueCrownItem(TrueCrownItem.Path.BALANCED, CrownForm.COMBAT, crownProperties()));
 
     public static final RegistryObject<Item> VOID_REAPER_KING = ITEMS.register("void_reaper_king",
-            () -> new PathCrownItem(PathCrownItem.Path.VOID,
-                    new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC)));
+            () -> new PathCrownItem(PathCrownItem.Path.VOID, CrownForm.COMBAT, crownProperties()));
     public static final RegistryObject<Item> GOD_KING = ITEMS.register("god_king",
-            () -> new PathCrownItem(PathCrownItem.Path.CELESTIAL,
-                    new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC)));
+            () -> new PathCrownItem(PathCrownItem.Path.CELESTIAL, CrownForm.COMBAT, crownProperties()));
     public static final RegistryObject<Item> LIVING_KING = ITEMS.register("living_king",
-            () -> new PathCrownItem(PathCrownItem.Path.LIVING,
-                    new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC)));
+            () -> new PathCrownItem(PathCrownItem.Path.LIVING, CrownForm.COMBAT, crownProperties()));
+    public static final RegistryObject<Item> ROYAL_VOID_CROWN = ITEMS.register("royal_void_crown",
+            () -> new PathCrownItem(PathCrownItem.Path.VOID, CrownForm.ROYAL, crownProperties()));
+    public static final RegistryObject<Item> ROYAL_CELESTIAL_CROWN = ITEMS.register("royal_celestial_crown",
+            () -> new PathCrownItem(PathCrownItem.Path.CELESTIAL, CrownForm.ROYAL, crownProperties()));
+    public static final RegistryObject<Item> ROYAL_LIVING_CROWN = ITEMS.register("royal_living_crown",
+            () -> new PathCrownItem(PathCrownItem.Path.LIVING, CrownForm.ROYAL, crownProperties()));
+    public static final RegistryObject<Item> ROYAL_BALANCE_CROWN = ITEMS.register("royal_balance_crown",
+            () -> new TrueCrownItem(TrueCrownItem.Path.BALANCED, CrownForm.ROYAL, crownProperties()));
 
     public static final RegistryObject<Item> VOID_VITALITY_TEMPLATE = ITEMS.register("void_vitality_template",
             () -> new CrystalUpgradeTemplateItem("item.usless_mobs.void_vitality_template.tooltip",
@@ -451,12 +485,7 @@ public final class ModItems {
             () -> new ForgeSpawnEggItem(ModEntities.KING_SCHLEIM, 0x6A1FAE, 0xC8A2E0, new Item.Properties().rarity(Rarity.EPIC)));
 
     public static final RegistryObject<Item> VOID_SCHLEIMBALL = ITEMS.register("void_schleimball",
-            () -> new Item(new Item.Properties().rarity(Rarity.RARE)) {
-                @Override
-                public boolean isFoil(net.minecraft.world.item.ItemStack stack) {
-                    return true;
-                }
-            });
+            () -> new VoidSlimeballItem(new Item.Properties().rarity(Rarity.RARE)));
 
     // Chronik aller Pfade: buendelt die komplette Lore (7 alte Lore-Buecher,
     // neue Kapitel und den vollstaendigen Kodex) in einem lesbaren Buch.
@@ -536,6 +565,12 @@ public final class ModItems {
     public static final RegistryObject<Item> CORRUPTED_SILVERFISH_SPAWN_EGG = ITEMS.register("corrupted_silverfish_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.CORRUPTED_SILVERFISH, 0x2A2033, 0xB66DFF, new Item.Properties().rarity(Rarity.RARE)));
 
+    public static final RegistryObject<Item> CORRUPTED_SILVERFISH_QUEEN_SPAWN_EGG = ITEMS.register("corrupted_silverfish_queen_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.CORRUPTED_SILVERFISH_QUEEN, 0x2E1846, 0xE7B84A, new Item.Properties().rarity(Rarity.EPIC)));
+
+    public static final RegistryObject<Item> CORRUPTED_LURE = ITEMS.register("corrupted_lure",
+            () -> new com.Momik.usless_mobs.item.CorruptedLureItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+
     public static final RegistryObject<Item> LIVING_BOSS_SPAWN_EGG = ITEMS.register("living_boss_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.LIVING_BOSS, 0x355E2B, 0xB8E986, new Item.Properties().rarity(Rarity.EPIC)));
 
@@ -554,11 +589,54 @@ public final class ModItems {
     public static final RegistryObject<Item> WITCH_BOSS_SPAWN_EGG = ITEMS.register("witch_boss_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.WITCH_BOSS, 0x2B1433, 0xB95CFF, new Item.Properties().rarity(Rarity.EPIC)));
 
+    public static final RegistryObject<Item> HELPING_ALLAY_SPAWN_EGG = ITEMS.register("helping_allay_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.HELPING_ALLAY, 0x67DDE8, 0x6E3BA4, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> LIVING_SQUID_SPAWN_EGG = ITEMS.register("living_squid_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_SQUID, 0x315B70, 0xD89BBD, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> GIANT_SQUID_SPAWN_EGG = ITEMS.register("giant_squid_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.GIANT_SQUID, 0x07162E, 0xA13CFF, new Item.Properties().rarity(Rarity.EPIC)));
+
+    public static final RegistryObject<Item> GIANT_GLOW_SQUID_SPAWN_EGG = ITEMS.register("giant_glow_squid_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.GIANT_GLOW_SQUID, 0x05202E, 0x3DF2E2, new Item.Properties().rarity(Rarity.EPIC)));
+
+    public static final RegistryObject<Item> LIVING_GLOW_SQUID_SPAWN_EGG = ITEMS.register("living_glow_squid_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_GLOW_SQUID, 0x071C38, 0x38F4FF, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> LIVING_POLAR_BEAR_SPAWN_EGG = ITEMS.register("living_polar_bear_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_POLAR_BEAR, 0xE8EEF0, 0x66767D, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> LIVING_AXOLOTL_SPAWN_EGG = ITEMS.register("living_axolotl_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_AXOLOTL, 0x102B3B, 0x73DCE8, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> LIVING_OCELOT_SPAWN_EGG = ITEMS.register("living_ocelot_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_OCELOT, 0xD88919, 0x33200F, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> LIVING_BAT_SPAWN_EGG = ITEMS.register("living_bat_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_BAT, 0x27452E, 0x91D16E, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> ROOT_SPIRIT_SPAWN_EGG = ITEMS.register("root_spirit_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.ROOT_SPIRIT, 0x43291A, 0x9CFF6A, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> WITCH_HOUND_SPAWN_EGG = ITEMS.register("witch_hound_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.WITCH_HOUND, 0x221A2A, 0x7DFF3A, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> WITCH_DECOY_SPAWN_EGG = ITEMS.register("witch_decoy_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.WITCH_DECOY, 0x9C76C4, 0xFF4FD8, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> ROOTED_HUSK_SPAWN_EGG = ITEMS.register("rooted_husk_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.ROOTED_HUSK, 0x4B3826, 0x77914A, new Item.Properties().rarity(Rarity.RARE)));
+
     private static RegistryObject<Item> registerBlockItem(String name, RegistryObject<Block> block, Item.Properties properties) {
         return ITEMS.register(name, () -> new BlockItem(block.get(), properties));
     }
 
     private static Item.Properties crystalToolProperties() {
+        return new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC);
+    }
+
+    private static Item.Properties crownProperties() {
         return new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC);
     }
 
