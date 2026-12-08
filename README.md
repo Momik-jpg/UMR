@@ -11,6 +11,31 @@ UMR ist eine Minecraft-Forge-Mod für 1.20.1, die übersehene Vanilla-Mobs zu ei
 
 > **Status:** 1.0.0. Spielbar, und alle Pfade sind per GameTest durchspielbar. Laut letztem Bericht bestehen 102 GameTests und alle Python-Tests. Ein ausführlicher Spieltest mit menschlichen Spielern und das Balancing stehen noch aus. Änderungen stehen im [CHANGELOG](CHANGELOG.md).
 
+## Wo du anfangen kannst
+
+| Was suchst du? | Einstieg |
+| --- | --- |
+| UMR ausprobieren | [Öffentliche Alpha 3 auf GitHub](https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod/releases/tag/v1.0.0-alpha.3). Das ist eine Vorabversion; beachte die Hinweise im Release. |
+| Quellcode und Änderungen prüfen | [Gemeinsames Entwicklungsrepository](https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod) · [Beispiel: Build- und Abhängigkeitsprüfung](https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod/pull/10) |
+| Gestaltung und Dokumentation ansehen | Dieses Repository enthält die persönliche Projektdokumentation und einen Entwicklungsstand. Offizielle Builds und Releases liegen im gemeinsamen Repository. |
+
+### Öffentliche Alpha 3 ausprobieren
+
+Für diese Vorabversion sind in der [offiziellen Installationsdatei](https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod/releases/download/v1.0.0-alpha.3/INSTALLATION.txt) **Minecraft 1.20.1, Forge 47.4.16, GeckoLib 4.8.3 und TerraBlender 3.0.1.10** aufgeführt. Die Mod-Datei endet auf `.jar`; Quellcode-ZIPs und Arbeitsdateien gehören nicht in den Mods-Ordner. Das separat angebotene Exact-4K-ZIP ist kein Mod-Ersatz.
+
+- [Mod-JAR herunterladen](https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod/releases/download/v1.0.0-alpha.3/usless_mobs-1.0.0-alpha.3.jar): zusammen mit GeckoLib und TerraBlender in den `mods`-Ordner derselben Minecraft-Instanz legen.
+- [Optionales Exact-4K-Paket herunterladen](https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod/releases/download/v1.0.0-alpha.3/UMR-Exact-4K-1.0.0-alpha.3.zip): als ZIP in `resourcepacks` legen und im Spiel aktivieren. Für den ersten Start genügt die Mod ohne das Paket.
+
+Vor der Installation kannst du im Downloadordner die Dateien mit den [SHA-256-Prüfsummen der Alpha 3](https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod/releases/download/v1.0.0-alpha.3/SHA256SUMS.txt) vergleichen. In PowerShell:
+
+```powershell
+Get-FileHash -Algorithm SHA256 -LiteralPath '.\usless_mobs-1.0.0-alpha.3.jar'
+# Nur wenn das optionale Paket heruntergeladen wurde:
+Get-FileHash -Algorithm SHA256 -LiteralPath '.\UMR-Exact-4K-1.0.0-alpha.3.zip'
+```
+
+Vergleiche jeweils den Wert in `Hash` mit dem Eintrag für denselben Dateinamen. `build/libs/` vor dem JAR in der Prüfsummendatei ist der Pfad beim Erstellen der Mod; du musst ihn im Downloadordner nicht anlegen. Bei einer Abweichung die Datei nicht installieren.
+
 ## Projektidee
 
 Statt immer neue Kreaturen hinzuzufügen, verbessert UMR bereits vorhandene Mobs. Dadurch soll sich die Mod weiterhin wie Minecraft anfühlen, während Begegnungen abwechslungsreicher und nützlicher werden.
@@ -49,7 +74,7 @@ Alle Mobs sind Blockbench-Cuboid-Modelle (GeckoLib) oder Java-Modelle im Minecra
 
 Die frühere Tripo-/Exact-Mesh-Pipeline wurde vollständig entfernt (November 2026); ihre Dateien liegen nur noch in der Git-Historie.
 
-## Voraussetzungen
+## Voraussetzungen für diesen Entwicklungsstand
 
 - Minecraft Java Edition 1.20.1
 - Minecraft Forge 47.4.16
@@ -58,10 +83,10 @@ Die frühere Tripo-/Exact-Mesh-Pipeline wurde vollständig entfernt (November 20
 - Curios 5.10 oder neuer: optional
 - JEI 15.20 oder neuer: optional
 
-## Installation
+## Lokalen Entwicklungsbuild installieren
 
 1. Forge 47.4.16 für Minecraft 1.20.1 installieren.
-2. GeckoLib 4.8.4, TerraBlender 3.0.1.10 und die aktuelle UMR-JAR in den `mods`-Ordner legen.
+2. GeckoLib 4.8.4, TerraBlender 3.0.1.10 und die unten gebaute UMR-JAR in den `mods`-Ordner legen.
 3. Optional Curios und JEI ergänzen.
 4. Minecraft mit dem passenden Forge-Profil starten. Nur die normale UMR-JAR verwenden, keine Quellen- oder Prüfpakete.
 
@@ -94,7 +119,7 @@ Automatisch prüfbar sind unter anderem Registrierungen, Ressourcen, Mesh-/Textu
 - Java 17
 - Minecraft Forge 1.20.1 / ForgeGradle
 - GeckoLib 4
-- Gradle 8.8 Wrapper
+- Gradle 8.14.6 Wrapper
 - Python-basierte Asset-, Mesh- und Regressionstests
 - optionale Curios- und JEI-Integration
 - GitHub Actions für Pull-Request-Prüfungen
@@ -107,6 +132,7 @@ Automatisch prüfbar sind unter anderem Registrierungen, Ressourcen, Mesh-/Textu
 - **Modelle/Exports/** – nachvollziehbare Modellquellen und Review-Artefakte
 - **tools/** – Konvertierung, Validierung und Regressionstests
 - **docs/** – aktive Projektwahrheit, Spezifikationen und QA
+- **Designarchiv** – Mob-Konzepte, Balancing-Ideen, Modelle, Texturen und Arbeitsdateien
 
 Generierte Modellartefakte werden nicht wie handgeschriebener Business-Code behandelt. Änderungen an aktiven Laufzeit-Meshes müssen über die dokumentierte Pipeline und die Projektwahrheitsprüfung nachgewiesen werden.
 
