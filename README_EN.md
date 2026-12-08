@@ -9,14 +9,21 @@
 
 UMR is a Minecraft Forge mod for 1.20.1 that turns overlooked vanilla mobs into distinct encounters with new AI, boss fights, progression, equipment and highly detailed custom models.
 
-> **Status:** 1.0.0-alpha.2 – playable development build. Automated builds and regression tests are available; visual model, animation and balancing QA is still required before stable releases.
+## Where to start
 
-![Corrupted Silverfish in-game](Modelle/Exports/corrupted_silverfish_v5/review/Corrupted%20Silverfish%20v5%20Cohesive%20Rig%20In%20Game.png)
+- For a playable preview, use [the official Alpha 3 release](https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod/releases/tag/v1.0.0-alpha.3).
+- For current development and team pull requests, see the [shared project repository](https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod). This repository preserves a development snapshot and project documentation.
+
+### Install the published Alpha 3
+
+The [release installation guide](https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod/releases/download/v1.0.0-alpha.3/INSTALLATION.txt) lists **Minecraft 1.20.1, Forge 47.4.16, GeckoLib 4.8.3 and TerraBlender 3.0.1.10**. Put the [UMR JAR](https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod/releases/download/v1.0.0-alpha.3/usless_mobs-1.0.0-alpha.3.jar), GeckoLib and TerraBlender in the same Minecraft instance's `mods` folder. Curios and JEI are optional.
+
+The [Exact 4K ZIP](https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod/releases/download/v1.0.0-alpha.3/UMR-Exact-4K-1.0.0-alpha.3.zip) is an optional resource pack. Put it in the instance's `resourcepacks` folder and enable it in Minecraft. The release also provides [SHA-256 checksums](https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod/releases/download/v1.0.0-alpha.3/SHA256SUMS.txt).
 
 ## Highlights
 
 - multiple slime variants and the multi-phase King Slime boss
-- Corrupted Silverfish with an exact 4K Tripo mesh, GeckoLib rig and custom movement
+- Corrupted Silverfish with a GeckoLib cuboid model and its own movement, attacks and death animation
 - Living Boss and Witch Boss with special attacks, summons and difficulty profiles
 - dedicated variants of Allay, Squid, Glow Squid, Octopus, Polar Bear, Axolotl, Ocelot, Bat and Husk
 - Frost Stray, Coral Drowned and Web Cave Spider with custom models, sounds and effects
@@ -27,27 +34,21 @@ The mod registers its own entities; vanilla renderers are not globally replaced 
 
 ## Model and rendering pipeline
 
-The complex creatures are not reduced to rough cube models:
+Active mobs use Blockbench cuboid models with GeckoLib or Minecraft-style Java models. The [Blockbench toolkit](tools/blockbench/README.md) builds the game resources from the mob modules and checks geometry, animation and textures.
 
-**Tripo export → lossless Blockbench rig → binary runtime mesh → GeckoLib bones → custom mesh renderer**
-
-The active Corrupted Silverfish resource contains 101,723 triangles, eight bones and a 4096×4096 texture. Other Tripo models use the same exact-mesh pipeline. Position-based deformation fields keep unweighted surfaces closed at their seams.
-
-![Living Boss: Tripo and in-game](Modelle/Exports/tripo_ingame_comparison/living_boss_tripo_vs_ingame.png)
-
-## Requirements
+## Requirements for this development snapshot
 
 - Minecraft Java Edition 1.20.1
 - Minecraft Forge 47.4.16
-- GeckoLib 4.8.3
+- GeckoLib 4.8.4
 - TerraBlender 3.0.1.10
 - Curios 5.10 or newer: optional
 - JEI 15.20 or newer: optional
 
-## Installation
+## Install a local development build
 
 1. Install Forge 47.4.16 for Minecraft 1.20.1.
-2. Put GeckoLib 4.8.3, TerraBlender 3.0.1.10 and the current UMR JAR into the `mods` folder.
+2. Put GeckoLib 4.8.4, TerraBlender 3.0.1.10 and the current UMR JAR into the `mods` folder.
 3. Optionally add Curios and JEI.
 4. Start Minecraft with the matching Forge profile. Use only the normal UMR JAR, not source or verification packages.
 
@@ -73,11 +74,15 @@ The generated mod artifact is placed in **build/libs/**.
 
 ## Quality assurance
 
+Use Python 3.11 in a virtual environment for the Python checks. Install the same dependencies as the build workflow:
+
 ```bash
+python -m pip install -r requirements-ci.txt
 python tools/verify_umr_project_truth.py
 python -m pytest -q
-./gradlew clean build
 ```
+
+Run the Forge build with `./gradlew clean build --no-daemon` on Linux or macOS. On Windows run `.\gradlew.bat clean build --no-daemon`.
 
 The automated checks cover registrations, resources, mesh and texture contracts, hitboxes, boss profiles and the Forge build. The complete manual matrix for client, server, models and compatibility is available in [docs/QA_CHECKLIST.md](docs/QA_CHECKLIST.md).
 
@@ -86,7 +91,7 @@ The automated checks cover registrations, resources, mesh and texture contracts,
 - Java 17
 - Minecraft Forge 1.20.1 / ForgeGradle
 - GeckoLib 4
-- Gradle 8.8 wrapper
+- [Gradle wrapper](gradle/wrapper/gradle-wrapper.properties)
 - Python-based asset, mesh and regression tests
 - optional Curios and JEI integration
 - GitHub Actions for pull-request checks
