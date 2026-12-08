@@ -1,7 +1,36 @@
 version: 2
+registries:
+  # These public Maven repositories are already used by the Gradle build.
+  # Dependabot gives the Gradle job access only to the registries listed below.
+  curios:
+    type: maven-repository
+    url: https://maven.theillusivec4.top/
+    username: ""
+    password: ""
+  geckolib:
+    type: maven-repository
+    url: https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/
+    username: ""
+    password: ""
+  jei:
+    type: maven-repository
+    url: https://maven.blamejared.com/
+    username: ""
+    password: ""
+  minecraftforge:
+    type: maven-repository
+    url: https://maven.minecraftforge.net/releases/
+    username: ""
+    password: ""
+
 updates:
   - package-ecosystem: gradle
     directory: /
+    registries:
+      - curios
+      - geckolib
+      - jei
+      - minecraftforge
     schedule:
       interval: monthly
     open-pull-requests-limit: 5
