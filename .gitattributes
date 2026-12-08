@@ -1,0 +1,5 @@
+# The project verifier pins these resources by their exact SHA-256 hashes.
+src/main/mobs/endermite/resources/assets/usless_mobs/geo/silverfish_v06.geo.json text eol=lf
+src/main/mobs/endermite/resources/assets/usless_mobs/geo/silverfish_v07.geo.json text eol=lf
+src/main/mobs/endermite/resources/assets/usless_mobs/animations/silverfish_v06.animation.json text eol=lf
+src/main/mobs/endermite/resources/assets/usless_mobs/animations/silverfish_v08.animation.json text eol=lf
