@@ -9,7 +9,7 @@
 
 UMR ist eine Minecraft-Forge-Mod für 1.20.1, die übersehene Vanilla-Mobs zu eigenständigen Begegnungen mit neuer KI, Bosskämpfen, Progression, Ausrüstung und hoch detaillierten Custom-Modellen ausbaut.
 
-> **Status:** 1.0.0. Spielbar, und alle Pfade sind per GameTest durchspielbar. Laut letztem Bericht bestehen 102 GameTests und alle Python-Tests. Ein ausführlicher Spieltest mit menschlichen Spielern und das Balancing stehen noch aus. Änderungen stehen im [CHANGELOG](CHANGELOG.md).
+> **Status:** 1.0.0 im Entwicklungsstand. Der Build-Workflow prüft die Projektressourcen, die Python-Regressionstests und den Forge-Build. Ein ausführlicher Spieltest mit menschlichen Spielern und das Balancing stehen noch aus. Änderungen stehen im [CHANGELOG](CHANGELOG.md).
 
 ## Wo du anfangen kannst
 
@@ -108,9 +108,13 @@ Das erzeugte Mod-Artefakt liegt anschliessend unter **build/libs/**.
 
 ## Qualitätssicherung
 
+Nutze für die Python-Prüfungen Python 3.11 in einer virtuellen Umgebung. Installiere zuerst dieselben Abhängigkeiten wie im Build-Workflow:
+
+    python -m pip install -r requirements-ci.txt
     python tools/verify_umr_project_truth.py
     python -m pytest -q
-    .\gradlew.bat clean build
+
+Starte den Forge-Build mit dem Gradle-Wrapper. Unter Linux oder macOS verwendest du `./gradlew clean build --no-daemon`, unter Windows `.\gradlew.bat clean build --no-daemon`.
 
 Automatisch prüfbar sind unter anderem Registrierungen, Ressourcen, Mesh-/Texturverträge, Hitboxen, Bossprofile und der Forge-Build. Die vollständige manuelle Matrix für Client, Server, Modelle und Kompatibilität steht in [docs/QA_CHECKLIST.md](docs/QA_CHECKLIST.md).
 
@@ -119,7 +123,7 @@ Automatisch prüfbar sind unter anderem Registrierungen, Ressourcen, Mesh-/Textu
 - Java 17
 - Minecraft Forge 1.20.1 / ForgeGradle
 - GeckoLib 4
-- Gradle 8.14.6 Wrapper
+- [Gradle-Wrapper](gradle/wrapper/gradle-wrapper.properties)
 - Python-basierte Asset-, Mesh- und Regressionstests
 - optionale Curios- und JEI-Integration
 - GitHub Actions für Pull-Request-Prüfungen

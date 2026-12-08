@@ -7,7 +7,7 @@ Vielen Dank für dein Interesse an Useless Mobs Reworked.
 - Java 17
 - Git
 - Minecraft Forge 1.20.1 / Forge 47.4.16
-- Python 3.9 oder neuer für Asset- und Regressionstests
+- Python 3.11 für Asset- und Regressionstests mit den Abhängigkeiten aus `requirements-ci.txt`
 - IntelliJ IDEA ist empfohlen, aber nicht vorgeschrieben
 
 ## Repository einrichten
@@ -30,11 +30,12 @@ Der Entwicklungsclient startet mit:
 
 ## Pflichtprüfungen
 
-Vor einem Pull Request:
+Vor einem Pull Request in einer Python-3.11-Umgebung:
 
+    python -m pip install -r requirements-ci.txt
     python tools/verify_umr_project_truth.py
     python -m pytest -q
-    .\gradlew.bat clean build
+    .\gradlew.bat clean build --no-daemon
 
 Bei Client-, Renderer- oder Gameplayänderungen zusätzlich die betroffene Funktion im Spiel prüfen. Ein generiertes Vorschaubild ersetzt keine Laufzeitprüfung.
 
