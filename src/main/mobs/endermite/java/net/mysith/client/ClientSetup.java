@@ -17,7 +17,9 @@ public class ClientSetup {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         EntityRenderers.register(ModEntities.SOUL_ENDERMITE.get(), SoulEndermiteRenderer::new);
-        EntityRenderers.register(ModEntities.VOID_REAPER.get(), VoidReaperRenderer::createRenderer);
+        if (com.Momik.usless_mobs.registry.EditionRegister.has(ModEntities.VOID_REAPER)) {
+            EntityRenderers.register(ModEntities.VOID_REAPER.get(), VoidReaperRenderer::createRenderer);
+        }
         // Custom ScytheItemEntity nutzt den Vanilla-ItemEntityRenderer.
         EntityRenderers.register(ModEntities.SCYTHE_ITEM.get(),
                 net.minecraft.client.renderer.entity.ItemEntityRenderer::new);

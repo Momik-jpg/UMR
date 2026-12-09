@@ -36,7 +36,7 @@ import net.mysith.silverfish.CorruptedSilverfishQueenEntity;
 public final class ModEntities {
     private ModEntities() {}
 
-    public static final DeferredRegister<EntityType<?>> ENTITY_TYPES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, Usless_mobs.MODID);
+    public static final EditionDeferredRegister<EntityType<?>> ENTITY_TYPES = EditionDeferredRegister.of(DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, Usless_mobs.MODID));
 
     public static final RegistryObject<EntityType<BlueSlimeEntity>> BLAUER_SCHLEIM = ENTITY_TYPES.register("blauer_schleim",
             () -> EntityType.Builder.of(BlueSlimeEntity::new, MobCategory.MONSTER)

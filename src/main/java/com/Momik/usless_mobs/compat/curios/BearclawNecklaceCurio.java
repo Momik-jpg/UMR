@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.compat.curios;
 
+import com.Momik.usless_mobs.registry.EditionRegister;
+
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
@@ -24,7 +26,7 @@ public class BearclawNecklaceCurio implements ICurio {
     @Override
     public void curioTick(SlotContext slotContext) {
         if (slotContext.entity() instanceof Player player && !player.level().isClientSide) {
-            boolean awakened = this.stack.is(com.Momik.usless_mobs.registry.ModItems.AWAKENED_BEARCLAW_NECKLACE.get());
+            boolean awakened = EditionRegister.is(this.stack, com.Momik.usless_mobs.registry.ModItems.AWAKENED_BEARCLAW_NECKLACE);
             float threshold = awakened ? 0.40F : 0.30F;
             if (player.getHealth() > player.getMaxHealth() * threshold) {
                 return;

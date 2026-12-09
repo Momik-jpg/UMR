@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.item;
 
+import com.Momik.usless_mobs.registry.EditionRegister;
+
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 import com.Momik.usless_mobs.effect.KingSlimeCrownEffects;
@@ -106,8 +108,8 @@ public class SlimeReactorChestplateItem extends ArmorItem {
 
     private static boolean hasRoyalReactorSetBonus(Player player) {
         ItemStack head = player.getItemBySlot(EquipmentSlot.HEAD);
-        return head.is(com.Momik.usless_mobs.registry.ModItems.KING_SLIME_KRONE.get())
-                || head.is(com.Momik.usless_mobs.registry.ModItems.NETHERITE_KINGS_KRONE.get())
+        return EditionRegister.is(head, com.Momik.usless_mobs.registry.ModItems.KING_SLIME_KRONE)
+                || EditionRegister.is(head, com.Momik.usless_mobs.registry.ModItems.NETHERITE_KINGS_KRONE)
                 || KingSlimeCrownEffects.isCrownActive(player);
     }
 

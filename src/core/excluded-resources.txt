@@ -1,0 +1,19 @@
+# Data files left out of the UMR core edition jar (./gradlew build -Pumr_edition=core).
+# They belong to Repath blocks, items and world features, which the core edition does not register or place.
+# Checked by tools/tests/test_core_edition.py: every core-shipped data file must be free of Repath ids.
+data/usless_mobs/loot_tables/blocks/celestial_aether_block.json
+data/usless_mobs/loot_tables/blocks/celestial_altar.json
+data/usless_mobs/loot_tables/blocks/living_altar.json
+data/usless_mobs/loot_tables/blocks/living_crystal_block.json
+data/usless_mobs/loot_tables/blocks/void_altar.json
+data/usless_mobs/loot_tables/blocks/void_fragment_block.json
+data/usless_mobs/loot_tables/chests/celestial_spire.json
+data/usless_mobs/loot_tables/chests/living_grove.json
+data/usless_mobs/loot_tables/chests/void_shrine.json
+data/usless_mobs/worldgen/configured_feature/celestial_spire.json
+data/usless_mobs/worldgen/configured_feature/living_grove.json
+data/usless_mobs/worldgen/configured_feature/void_shrine.json
+data/usless_mobs/worldgen/placed_feature/celestial_spire.json
+data/usless_mobs/worldgen/placed_feature/living_grove.json
+data/usless_mobs/worldgen/placed_feature/void_shrine.json
+data/curios/tags/items/crown.json

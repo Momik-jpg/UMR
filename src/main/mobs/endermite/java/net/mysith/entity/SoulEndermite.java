@@ -1,5 +1,7 @@
 package net.mysith.entity;
 
+import com.Momik.usless_mobs.registry.EditionRegister;
+
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
@@ -330,7 +332,7 @@ public class SoulEndermite extends Endermite implements GeoEntity {
         // Base 20% + 10% pro Looting-Level → Looting III = 50%
         float chance = 0.20F + (looting * 0.10F);
         if (this.getRandom().nextFloat() < chance) {
-            this.spawnAtLocation(new ItemStack(ModItems.SOUL_FRAGMENT.get()));
+            this.spawnAtLocation(EditionRegister.stack(ModItems.SOUL_FRAGMENT));
         }
     }
 

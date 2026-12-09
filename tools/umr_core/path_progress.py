@@ -89,7 +89,7 @@ def code_sources(consts: dict[str, str]) -> dict[str, list[str]]:
                 continue
             text = f.read_text(encoding="utf-8")
             # handed out directly, or returned by a reward helper (e.g. the allegiance altar's path crown / templates)
-            hand_out = r"new ItemStack\(\s*(?:[\w.]*\.)?ModItems\.([A-Z0-9_]+)|return\s+(?:[\w.]*\.)?ModItems\.([A-Z0-9_]+)\.get\(\)"
+            hand_out = r"(?:new ItemStack|EditionRegister\.stack)\(\s*(?:[\w.]*\.)?ModItems\.([A-Z0-9_]+)|return\s+(?:[\w.]*\.)?ModItems\.([A-Z0-9_]+)\.get\(\)"
             for const in set(c for pair in re.findall(hand_out, text) for c in pair if c):
                 if const in by_const:
                     found.setdefault(by_const[const], []).append(f"Code: {f.stem}")

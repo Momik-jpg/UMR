@@ -1,5 +1,7 @@
 package net.mysith.event;
 
+import com.Momik.usless_mobs.registry.EditionRegister;
+
 import com.Momik.usless_mobs.Usless_mobs;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -50,7 +52,7 @@ public class AwakenedCrystalHandler {
         if (!crystal.isEmpty() && crystal.hasTag()) {
             crystal.getTag().remove(BLOOD_KILLS_KEY);
         }
-        ItemStack awakened = new ItemStack(ModItems.AWAKENED_VOID_CRYSTAL.get());
+        ItemStack awakened = EditionRegister.stack(ModItems.AWAKENED_VOID_CRYSTAL);
         if (!player.getInventory().add(awakened)) {
             player.drop(awakened, false);
         }
@@ -59,10 +61,10 @@ public class AwakenedCrystalHandler {
     }
 
     private static ItemStack findVoidCrystal(Player player) {
-        if (player.getMainHandItem().is(ModItems.VOID_CRYSTAL.get())) {
+        if (EditionRegister.is(player.getMainHandItem(), ModItems.VOID_CRYSTAL)) {
             return player.getMainHandItem();
         }
-        if (player.getOffhandItem().is(ModItems.VOID_CRYSTAL.get())) {
+        if (EditionRegister.is(player.getOffhandItem(), ModItems.VOID_CRYSTAL)) {
             return player.getOffhandItem();
         }
         return ItemStack.EMPTY;

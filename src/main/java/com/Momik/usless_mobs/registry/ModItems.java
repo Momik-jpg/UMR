@@ -71,7 +71,7 @@ import net.mysith.silverfish.SilverFlareItem;
 public final class ModItems {
     private ModItems() {}
 
-    public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, Usless_mobs.MODID);
+    public static final EditionDeferredRegister<Item> ITEMS = EditionDeferredRegister.of(DeferredRegister.create(ForgeRegistries.ITEMS, Usless_mobs.MODID));
 
     public static final RegistryObject<Item> BLAUER_SCHLEIMBALL = ITEMS.register("blauer_schleimball",
             () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));

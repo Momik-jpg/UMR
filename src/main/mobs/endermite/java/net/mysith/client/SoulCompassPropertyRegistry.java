@@ -19,6 +19,9 @@ public class SoulCompassPropertyRegistry {
     private static long lastTick = 0;
 
     public static void register() {
+        if (!com.Momik.usless_mobs.registry.EditionRegister.has(ModItems.SOUL_COMPASS)) {
+            return; // Repath item, not registered in the core edition.
+        }
         ItemProperties.register(ModItems.SOUL_COMPASS.get(),
                 ResourceLocation.tryBuild(MySithMod.MODID, "angle"),
                 (stack, level, entity, seed) -> compute(stack, entity));

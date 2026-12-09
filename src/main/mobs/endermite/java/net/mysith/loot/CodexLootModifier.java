@@ -1,5 +1,7 @@
 package net.mysith.loot;
 
+import com.Momik.usless_mobs.registry.EditionRegister;
+
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -32,7 +34,7 @@ public class CodexLootModifier extends TargetedLootModifier {
     protected ObjectArrayList<ItemStack> applyToTargetTable(ObjectArrayList<ItemStack> generatedLoot, LootContext context) {
         var random = context.getRandom();
         if (random.nextFloat() < 0.35F) {
-            generatedLoot.add(new ItemStack(ModItems.SOUL_CODEX.get()));
+            generatedLoot.add(EditionRegister.stack(ModItems.SOUL_CODEX));
         }
         if (random.nextFloat() < 0.45F) {
             AncientLoreBooks.LoreBook book = AncientLoreBooks.pick(random,

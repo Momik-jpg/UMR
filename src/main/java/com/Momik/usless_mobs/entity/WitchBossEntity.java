@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.entity;
 
+import com.Momik.usless_mobs.registry.EditionRegister;
+
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
@@ -1895,7 +1897,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         int rewardTier = difficultyProfile().rewardTier();
         this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.POTION_OF_LIFE.get(), 1 + rewardTier));
         if (this.random.nextFloat() < Math.min(0.95F, 0.35F + rewardTier * 0.18F + safeLooting * 0.08F)) {
-            this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL.get(), 1 + rewardTier / 2));
+            this.spawnAtLocation(EditionRegister.stack(com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL, 1 + rewardTier / 2));
         }
     }
 

@@ -1,5 +1,8 @@
 package net.mysith.registry;
 
+import com.Momik.usless_mobs.registry.EditionDeferredRegister;
+import com.Momik.usless_mobs.registry.EditionRegister;
+
 import com.Momik.usless_mobs.item.CelestialCrystalItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -24,8 +27,8 @@ import net.mysith.item.VoidSummonerItem;
 import net.mysith.MySithMod;
 
 public class ModItems {
-    public static final DeferredRegister<Item> ITEMS =
-            DeferredRegister.create(ForgeRegistries.ITEMS, MySithMod.MODID);
+    public static final EditionDeferredRegister<Item> ITEMS =
+            EditionDeferredRegister.of(DeferredRegister.create(ForgeRegistries.ITEMS, MySithMod.MODID));
 
     public static final RegistryObject<Item> SITH_SCYTHE = ITEMS.register(
             "sith_scythe",
@@ -129,8 +132,8 @@ public class ModItems {
     );
 
     public static boolean isReaperScythe(ItemStack stack) {
-        return stack.is(SITH_SCYTHE.get()) || stack.is(VOIDBOUND_SCYTHE.get())
-                || stack.is(CELESTIAL_SCYTHE.get()) || stack.is(BALANCE_SCYTHE.get())
-                || stack.is(LIVING_SCYTHE.get());
+        return EditionRegister.is(stack, SITH_SCYTHE) || EditionRegister.is(stack, VOIDBOUND_SCYTHE)
+                || EditionRegister.is(stack, CELESTIAL_SCYTHE) || EditionRegister.is(stack, BALANCE_SCYTHE)
+                || EditionRegister.is(stack, LIVING_SCYTHE);
     }
 }

@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.event;
 
+import com.Momik.usless_mobs.registry.EditionRegister;
+
 import com.Momik.usless_mobs.allegiance.AllegiancePath;
 import com.Momik.usless_mobs.allegiance.AllegianceUtil;
 import com.Momik.usless_mobs.Usless_mobs;
@@ -76,21 +78,21 @@ public class CrystalGearHandler {
 
     private static void applyCrownStrike(Player attacker, LivingEntity target, LivingHurtEvent event) {
         ItemStack helmet = attacker.getInventory().armor.get(3);
-        if (helmet.is(com.Momik.usless_mobs.registry.ModItems.TRUE_VOID_HELMET.get())) {
+        if (EditionRegister.is(helmet, com.Momik.usless_mobs.registry.ModItems.TRUE_VOID_HELMET)) {
             event.setAmount(event.getAmount() + 3.0F);
             target.addEffect(new MobEffectInstance(MobEffects.WITHER, 110, 1, true, true, true));
             target.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 90, 0, true, true, true));
             target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120, 1, true, true, true));
             attacker.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 70, 0, true, false, true));
             sendParticles(attacker, target, ParticleTypes.SCULK_SOUL);
-        } else if (helmet.is(com.Momik.usless_mobs.registry.ModItems.TRUE_CELESTIAL_HELMET.get())) {
+        } else if (EditionRegister.is(helmet, com.Momik.usless_mobs.registry.ModItems.TRUE_CELESTIAL_HELMET)) {
             event.setAmount(event.getAmount() + 2.0F);
             target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 150, 0, true, true, true));
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 90, 1, true, true, true));
             attacker.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 140, 1, true, false, true));
             attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 90, 1, true, false, true));
             sendParticles(attacker, target, ParticleTypes.END_ROD);
-        } else if (helmet.is(com.Momik.usless_mobs.registry.ModItems.TRUE_LIVING_HELMET.get())) {
+        } else if (EditionRegister.is(helmet, com.Momik.usless_mobs.registry.ModItems.TRUE_LIVING_HELMET)) {
             event.setAmount(event.getAmount() + 1.5F);
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 130, 2, true, true, true));
             target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 110, 1, true, true, true));
@@ -111,29 +113,29 @@ public class CrystalGearHandler {
     }
 
     private static boolean isVoidTool(ItemStack stack) {
-        return stack.is(com.Momik.usless_mobs.registry.ModItems.VOIDBOUND_AXE.get()) || stack.is(com.Momik.usless_mobs.registry.ModItems.VOIDBOUND_PICKAXE.get())
-                || stack.is(com.Momik.usless_mobs.registry.ModItems.VOIDBOUND_SHOVEL.get()) || stack.is(com.Momik.usless_mobs.registry.ModItems.VOIDBOUND_HOE.get());
+        return EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.VOIDBOUND_AXE) || EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.VOIDBOUND_PICKAXE)
+                || EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.VOIDBOUND_SHOVEL) || EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.VOIDBOUND_HOE);
     }
 
     private static boolean isCelestialTool(ItemStack stack) {
-        return stack.is(com.Momik.usless_mobs.registry.ModItems.CELESTIAL_AXE.get()) || stack.is(com.Momik.usless_mobs.registry.ModItems.CELESTIAL_PICKAXE.get())
-                || stack.is(com.Momik.usless_mobs.registry.ModItems.CELESTIAL_SHOVEL.get()) || stack.is(com.Momik.usless_mobs.registry.ModItems.CELESTIAL_HOE.get());
+        return EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.CELESTIAL_AXE) || EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.CELESTIAL_PICKAXE)
+                || EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.CELESTIAL_SHOVEL) || EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.CELESTIAL_HOE);
     }
 
     private static boolean isBalanceTool(ItemStack stack) {
-        return stack.is(com.Momik.usless_mobs.registry.ModItems.BALANCE_AXE.get()) || stack.is(com.Momik.usless_mobs.registry.ModItems.BALANCE_PICKAXE.get())
-                || stack.is(com.Momik.usless_mobs.registry.ModItems.BALANCE_SHOVEL.get()) || stack.is(com.Momik.usless_mobs.registry.ModItems.BALANCE_HOE.get());
+        return EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.BALANCE_AXE) || EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.BALANCE_PICKAXE)
+                || EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.BALANCE_SHOVEL) || EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.BALANCE_HOE);
     }
 
     private static boolean isVoidShield(ItemStack stack) {
-        return stack.is(com.Momik.usless_mobs.registry.ModItems.VOIDBOUND_SHIELD.get());
+        return EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.VOIDBOUND_SHIELD);
     }
 
     private static boolean isCelestialShield(ItemStack stack) {
-        return stack.is(com.Momik.usless_mobs.registry.ModItems.CELESTIAL_SHIELD.get());
+        return EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.CELESTIAL_SHIELD);
     }
 
     private static boolean isBalanceShield(ItemStack stack) {
-        return stack.is(com.Momik.usless_mobs.registry.ModItems.BALANCE_SHIELD.get());
+        return EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.BALANCE_SHIELD);
     }
 }

@@ -172,8 +172,9 @@ public final class RootedHuskEntity extends Husk implements UmrBlockbenchMob {
         this.spawnAtLocation(new net.minecraft.world.item.ItemStack(
                 com.Momik.usless_mobs.registry.ModItems.LIVING_TISSUE.get(), 1 + this.random.nextInt(2 + safeLooting)));
         if (this.random.nextFloat() < Math.min(0.40F, 0.12F + safeLooting * 0.04F)) {
-            this.spawnAtLocation(new net.minecraft.world.item.ItemStack(
-                    com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL.get()));
+            // Nature Crystal is a Repath item: absent (empty stack, nothing dropped) in the core edition.
+            this.spawnAtLocation(com.Momik.usless_mobs.registry.EditionRegister.stack(
+                    com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL));
         }
     }
 

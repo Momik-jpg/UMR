@@ -20,7 +20,7 @@ import net.minecraftforge.registries.RegistryObject;
 public final class ModBlocks {
     private ModBlocks() {}
 
-    public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, Usless_mobs.MODID);
+    public static final EditionDeferredRegister<Block> BLOCKS = EditionDeferredRegister.of(DeferredRegister.create(ForgeRegistries.BLOCKS, Usless_mobs.MODID));
 
     public static final RegistryObject<Block> BLAUER_SCHLEIMBLOCK = BLOCKS.register("blauer_schleimblock",
             () -> new BlueSlimeBlock(BlockBehaviour.Properties.copy(Blocks.SLIME_BLOCK).strength(0.2F).sound(SoundType.SLIME_BLOCK)));

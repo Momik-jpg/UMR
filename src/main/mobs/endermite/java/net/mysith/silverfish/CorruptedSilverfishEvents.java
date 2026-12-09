@@ -1,5 +1,7 @@
 package net.mysith.silverfish;
 
+import com.Momik.usless_mobs.registry.EditionRegister;
+
 import com.Momik.usless_mobs.Usless_mobs;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -32,13 +34,13 @@ public final class CorruptedSilverfishEvents {
         }
 
         CorruptedSilverfishEntity silverfish = CorruptedSilverfishTracker.spawnFromHost(level, pos, player);
-        if (silverfish != null && player.getItemBySlot(EquipmentSlot.LEGS).is(com.Momik.usless_mobs.registry.ModItems.CORRUPTED_CRYSTAL_LEGGINGS.get())) {
+        if (silverfish != null && EditionRegister.is(player.getItemBySlot(EquipmentSlot.LEGS), com.Momik.usless_mobs.registry.ModItems.CORRUPTED_CRYSTAL_LEGGINGS)) {
             silverfish.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, 120, 0));
         }
     }
 
     public static boolean isWearingCorruptedLeggings(net.minecraft.world.entity.LivingEntity entity) {
         ItemStack legs = entity.getItemBySlot(EquipmentSlot.LEGS);
-        return legs.is(com.Momik.usless_mobs.registry.ModItems.CORRUPTED_CRYSTAL_LEGGINGS.get());
+        return EditionRegister.is(legs, com.Momik.usless_mobs.registry.ModItems.CORRUPTED_CRYSTAL_LEGGINGS);
     }
 }

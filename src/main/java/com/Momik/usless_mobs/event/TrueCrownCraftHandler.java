@@ -27,6 +27,9 @@ public class TrueCrownCraftHandler {
 
     @SubscribeEvent
     public static void onCraft(PlayerEvent.ItemCraftedEvent event) {
+        if (!com.Momik.usless_mobs.UmrEdition.COMPLETE) {
+            return; // The core edition has no True Crown (Repath), so nothing here applies.
+        }
         ItemStack crafted = event.getCrafting();
         if (!crafted.is(com.Momik.usless_mobs.registry.ModItems.TRUE_CROWN.get())) {
             return;

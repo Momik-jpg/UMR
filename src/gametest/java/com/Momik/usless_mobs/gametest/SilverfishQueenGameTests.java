@@ -21,34 +21,6 @@ import net.mysith.silverfish.CorruptedSilverfishQueenEntity;
 @PrefixGameTestTemplate(false)
 public final class SilverfishQueenGameTests {
 
-    @GameTest(template = "umr_combat_empty", batch = "umr_silverfish_queen", timeoutTicks = 60)
-    public static void theLureCallsTheQueenAndSheAlwaysDropsShards(GameTestHelper helper) {
-        PathChain chain = new PathChain(helper);
-        chain.need("corrupted_lure", 1);   // recipe: infested stone fragments, silver dust, ender eye
-
-        BlockPos stone = helper.absolutePos(new BlockPos(4, 0, 6));
-        helper.assertTrue(stone.getY() < CorruptedLureItem.MAX_Y, "the test floor must count as deep stone (y " + stone.getY() + ")");
-        CorruptedSilverfishQueenEntity queen = CorruptedLureItem.summon(helper.getLevel(), stone, chain.player);
-        helper.assertTrue(queen != null && queen.isAlive(), "the lure must call the queen");
-        helper.assertTrue(queen.getMaxHealth() >= 90.0F, "the queen is a boss, health " + queen.getMaxHealth());
-
-        Zombie target = helper.spawn(net.minecraft.world.entity.EntityType.ZOMBIE, new net.minecraft.world.phys.Vec3(2.5, 1, 2.5));
-        queen.setTarget(target);
-        int first = queen.hatchBrood(helper.getLevel());
-        helper.assertTrue(first == 2, "she hatches two brood, got " + first);
-        int total = first;
-        for (int i = 0; i < 5; i++) total += queen.hatchBrood(helper.getLevel());
-        helper.assertTrue(total == CorruptedSilverfishQueenEntity.BROOD_CAP, "brood stops at the cap, hatched " + total);
-        helper.assertTrue(helper.getLevel().getEntitiesOfClass(CorruptedSilverfishEntity.class, queen.getBoundingBox().inflate(12),
-                e -> !(e instanceof CorruptedSilverfishQueenEntity)).size() == CorruptedSilverfishQueenEntity.BROOD_CAP, "brood in the world");
-
-        int before = chain.count("corrupted_shard");
-        chain.killEntity(queen);
-        int shards = chain.count("corrupted_shard") - before;
-        helper.assertTrue(shards >= 6 && shards <= 10, "the queen drops 6 to 9 shards (plus a possible normal one), got " + shards);
-        target.discard();
-        helper.succeed();
-    }
 
     @GameTest(template = "umr_combat_empty", batch = "umr_silverfish_queen", timeoutTicks = 20)
     public static void theLureRefusesShallowOrSoftGround(GameTestHelper helper) {

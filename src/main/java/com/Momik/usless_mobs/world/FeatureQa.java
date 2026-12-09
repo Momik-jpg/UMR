@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.world;
 
+import com.Momik.usless_mobs.registry.EditionRegister;
+
 import com.Momik.usless_mobs.Usless_mobs;
 import com.Momik.usless_mobs.registry.ModBlocks;
 import com.Momik.usless_mobs.repath.RepathPack;
@@ -74,11 +76,11 @@ public final class FeatureQa {
                         s -> s.is(ModBlocks.GOLDENER_SCHLEIMBLOCK.get()) || s.is(ModBlocks.BLAUER_SCHLEIMBLOCK.get()),
                         -64, 50, 3000, 6),
                 new Target("living_grove", Level.OVERWORLD, b -> b.is(BiomeTags.IS_JUNGLE), 0,
-                        s -> s.is(ModBlocks.LIVING_CRYSTAL_BLOCK.get()), 56, 320, 3000, 6),
+                        s -> EditionRegister.is(s, ModBlocks.LIVING_CRYSTAL_BLOCK), 56, 320, 3000, 6),
                 new Target("void_shrine", Level.END, b -> true, 1400,
-                        s -> s.is(ModBlocks.VOID_FRAGMENT_BLOCK.get()), 0, 256, 6000, 6),
+                        s -> EditionRegister.is(s, ModBlocks.VOID_FRAGMENT_BLOCK), 0, 256, 6000, 6),
                 new Target("celestial_spire", Level.END, b -> true, 1400,
-                        s -> s.is(ModBlocks.CELESTIAL_AETHER_BLOCK.get()), 0, 256, 12000, 4));
+                        s -> EditionRegister.is(s, ModBlocks.CELESTIAL_AETHER_BLOCK), 0, 256, 12000, 4));
     }
 
     @SubscribeEvent

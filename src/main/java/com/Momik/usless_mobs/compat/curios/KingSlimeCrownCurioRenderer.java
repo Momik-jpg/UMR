@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.compat.curios;
 
+import com.Momik.usless_mobs.registry.EditionRegister;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
@@ -38,8 +40,8 @@ public class KingSlimeCrownCurioRenderer implements ICurioRenderer {
 
         ItemStack helmet = entity.getItemBySlot(EquipmentSlot.HEAD);
         boolean hasHelmetUnderCrown = !helmet.isEmpty()
-                && !helmet.is(com.Momik.usless_mobs.registry.ModItems.KING_SLIME_KRONE.get())
-                && !helmet.is(com.Momik.usless_mobs.registry.ModItems.NETHERITE_KINGS_KRONE.get());
+                && !EditionRegister.is(helmet, com.Momik.usless_mobs.registry.ModItems.KING_SLIME_KRONE)
+                && !EditionRegister.is(helmet, com.Momik.usless_mobs.registry.ModItems.NETHERITE_KINGS_KRONE);
         // -0.385 sits directly on the head. With a helmet underneath, lift by ~2 px (-0.25).
         double yOffset = hasHelmetUnderCrown ? -0.25D : -0.385D;
         matrixStack.translate(0.0D, yOffset, 0.0D);

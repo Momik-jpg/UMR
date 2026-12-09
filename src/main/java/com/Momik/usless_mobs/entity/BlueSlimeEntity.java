@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.entity;
 
+import com.Momik.usless_mobs.registry.EditionRegister;
+
 import com.Momik.usless_mobs.Usless_mobs;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ItemParticleOption;
@@ -155,7 +157,7 @@ public class BlueSlimeEntity extends Slime {
             }
 
             if (this.isGolden() && this.random.nextFloat() < 0.05F) {
-                this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.SCHLEIMKERN.get()));
+                this.spawnAtLocation(EditionRegister.stack(com.Momik.usless_mobs.registry.ModItems.SCHLEIMKERN));
             }
         }
     }
