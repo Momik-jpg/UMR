@@ -16,7 +16,7 @@ UMR is a Minecraft Forge mod for 1.20.1 that turns overlooked vanilla mobs into 
 
 ### Install the published Alpha 3
 
-The [release installation guide](https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod/releases/download/v1.0.0-alpha.3/INSTALLATION.txt) lists **Minecraft 1.20.1, Forge 47.4.16, GeckoLib 4.8.3 and TerraBlender 3.0.1.10**. Put the [UMR JAR](https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod/releases/download/v1.0.0-alpha.3/usless_mobs-1.0.0-alpha.3.jar), GeckoLib and TerraBlender in the same Minecraft instance's `mods` folder. Curios and JEI are optional.
+The [release installation guide](https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod/releases/download/v1.0.0-alpha.3/INSTALLATION.txt) lists **Minecraft 1.20.1, Forge 47.4.16, GeckoLib 4.8.3 and TerraBlender 3.0.1.10**. The Alpha 3 JAR accepts GeckoLib from 4.8.3 up to below 4.9, so GeckoLib 4.8.4 works as well and also matches the development snapshot below. Put the [UMR JAR](https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod/releases/download/v1.0.0-alpha.3/usless_mobs-1.0.0-alpha.3.jar), GeckoLib and TerraBlender in the same Minecraft instance's `mods` folder. Curios and JEI are optional.
 
 The [Exact 4K ZIP](https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod/releases/download/v1.0.0-alpha.3/UMR-Exact-4K-1.0.0-alpha.3.zip) is an optional resource pack. Put it in the instance's `resourcepacks` folder and enable it in Minecraft. The release also provides [SHA-256 checksums](https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod/releases/download/v1.0.0-alpha.3/SHA256SUMS.txt).
 
@@ -40,7 +40,7 @@ Active mobs use Blockbench cuboid models with GeckoLib or Minecraft-style Java m
 
 - Minecraft Java Edition 1.20.1
 - Minecraft Forge 47.4.16
-- GeckoLib 4.8.4
+- GeckoLib 4.8.4 (minimum for this snapshot; Alpha 3 still accepted 4.8.3)
 - TerraBlender 3.0.1.10
 - Curios 5.10 or newer: optional
 - JEI 15.20 or newer: optional
