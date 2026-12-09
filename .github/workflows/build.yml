@@ -50,8 +50,11 @@ jobs:
         with:
           cache-provider: basic
 
-      - name: Build Forge mod
+      - name: Build Forge mod (full edition)
         run: ./gradlew clean build --no-daemon
+
+      - name: Build Forge mod (core edition, mobs only)
+        run: ./gradlew build -Pumr_edition=core --no-daemon
 
       - name: Upload test reports
         if: always()
@@ -67,6 +70,8 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: umr-${{ github.sha }}
-          path: build/libs/*.jar
+          path: |
+            build/libs/*.jar
+            build-core/libs/*.jar
           if-no-files-found: error
           retention-days: 14
