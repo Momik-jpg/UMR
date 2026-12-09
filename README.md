@@ -21,7 +21,7 @@ UMR ist eine Minecraft-Forge-Mod für 1.20.1, die übersehene Vanilla-Mobs zu ei
 
 ### Öffentliche Alpha 3 ausprobieren
 
-Für diese Vorabversion sind in der [offiziellen Installationsdatei](https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod/releases/download/v1.0.0-alpha.3/INSTALLATION.txt) **Minecraft 1.20.1, Forge 47.4.16, GeckoLib 4.8.3 und TerraBlender 3.0.1.10** aufgeführt. Die Mod-Datei endet auf `.jar`; Quellcode-ZIPs und Arbeitsdateien gehören nicht in den Mods-Ordner. Das separat angebotene Exact-4K-ZIP ist kein Mod-Ersatz.
+Für diese Vorabversion sind in der [offiziellen Installationsdatei](https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod/releases/download/v1.0.0-alpha.3/INSTALLATION.txt) **Minecraft 1.20.1, Forge 47.4.16, GeckoLib 4.8.3 und TerraBlender 3.0.1.10** aufgeführt. Die Alpha-3-JAR akzeptiert GeckoLib ab 4.8.3 bis unter 4.9; GeckoLib 4.8.4 funktioniert also ebenfalls und passt auch zum Entwicklungsstand unten. Die Mod-Datei endet auf `.jar`; Quellcode-ZIPs und Arbeitsdateien gehören nicht in den Mods-Ordner. Das separat angebotene Exact-4K-ZIP ist kein Mod-Ersatz.
 
 - [Mod-JAR herunterladen](https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod/releases/download/v1.0.0-alpha.3/usless_mobs-1.0.0-alpha.3.jar): zusammen mit GeckoLib und TerraBlender in den `mods`-Ordner derselben Minecraft-Instanz legen.
 - [Optionales Exact-4K-Paket herunterladen](https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod/releases/download/v1.0.0-alpha.3/UMR-Exact-4K-1.0.0-alpha.3.zip): als ZIP in `resourcepacks` legen und im Spiel aktivieren. Für den ersten Start genügt die Mod ohne das Paket.
@@ -78,7 +78,7 @@ Die frühere Tripo-/Exact-Mesh-Pipeline wurde vollständig entfernt (November 20
 
 - Minecraft Java Edition 1.20.1
 - Minecraft Forge 47.4.16
-- GeckoLib 4.8.4
+- GeckoLib 4.8.4 (Mindestversion für diesen Stand; Alpha 3 lief noch ab 4.8.3)
 - TerraBlender 3.0.1.10
 - Curios 5.10 oder neuer: optional
 - JEI 15.20 oder neuer: optional

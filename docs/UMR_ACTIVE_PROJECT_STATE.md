@@ -1,6 +1,6 @@
 # UMR – aktive Projekt-Wahrheit
 
-Neu geschrieben am 27. November 2026. Kurz halten (unter 300 Zeilen): Hier steht nur der **aktuelle** Stand. Arbeitsschritte und Status der Mobs stehen in [UMR_BLOCKBENCH_NEUAUFBAU_PLAN.md](UMR_BLOCKBENCH_NEUAUFBAU_PLAN.md), nicht hier.
+Neu geschrieben am 27. November 2026, zuletzt aktualisiert am 9. Dezember 2026 (vor Alpha 4). Kurz halten (unter 300 Zeilen): Hier steht nur der **aktuelle** Stand. Arbeitsschritte und Status der Mobs stehen in [UMR_BLOCKBENCH_NEUAUFBAU_PLAN.md](UMR_BLOCKBENCH_NEUAUFBAU_PLAN.md), nicht hier.
 
 Das vollständige bisherige Journal (2529 Zeilen, Juni bis November 2026) liegt unverändert unter [archive/2026-q4/UMR_ACTIVE_PROJECT_STATE_JOURNAL_bis_2026-11-27.md](archive/2026-q4/UMR_ACTIVE_PROJECT_STATE_JOURNAL_bis_2026-11-27.md). Belege und Kandidaten von dort liegen ausserhalb des Repos in `Desktop\Projekte\UMR-Archiv\2026-11-27\` (siehe `MANIFEST.csv`).
 
@@ -12,8 +12,9 @@ git branch --show-current
 git status --short
 ```
 
-- Kanonischer Worktree: `slime/.worktrees/corrupted-silverfish-v3`, Branch `feature/corrupted-silverfish-v3`.
-- Version: Minecraft 1.20.1, Forge 47.4.16, GeckoLib 4.8.4, Curios 5.10.0.
+- Basis ist `main`. Der frühere Arbeitsbranch `feature/corrupted-silverfish-v3` (Worktree `slime/.worktrees/corrupted-silverfish-v3`) ist seit 08.12.2026 über PR #2 in `main` gemergt.
+- Version (Entwicklungsstand): Minecraft 1.20.1, Forge 47.4.16, GeckoLib 4.8.4 (`mods.toml`: `[4.8.4,4.9)`), TerraBlender 3.0.1.10, Curios 5.10.0; Gradle-Wrapper 8.14.8, ForgeGradle 6.0.54.
+- Die öffentliche Alpha 3 verlangt nur GeckoLib `[4.8.3,4.9)` und nennt in ihrer `INSTALLATION.txt` 4.8.3. GeckoLib 4.8.4 läuft also mit Alpha 3 und mit dem Entwicklungsstand; ab dem nächsten Build aus `main` ist 4.8.4 Pflicht.
 - Uncommittete Arbeit nie zurücksetzen oder überschreiben. Verworfenes wird archiviert, nicht gelöscht.
 - Den Minecraft-Client nicht ohne Rückfrage bei Andrin starten, neu laden oder schliessen (Regel «Noch nicht neu starten» aus dem Oktober).
 
@@ -40,7 +41,7 @@ Alle übrigen Mobs laufen als **Blockbench-Cuboid-Modelle (GeckoLib)** aus dem T
 
 Pflichtprüfungen nach jedem Mob-Build: Gate (`asset_gate.py`, läuft im Build), `python tools/blockbench/audit_rest_offsets.py` (Clips dürfen die Ruherotation nicht doppelt enthalten, GeckoLib addiert sie; Module mit vollen Posen setzen `clips_absolute`), `python tools/blockbench/audit_clip_timing.py` (jede Spur endet am Clipende; der Build normalisiert kurze Zyklen automatisch), danach Client-QA `tools/visual_qa/run-blockbench-qa-batch.ps1`.
 
-Testlage nach der Bereinigung vom 30.11.2026: `pytest tools/tests` ist grün (eine einzelne archivierte Parametrisierung bleibt in `legacy_pipeline_tests.txt` geparkt, siehe `tools/tests/README_LEGACY_TESTS.md`). Bekannte rote Tests ausserhalb von `tools/tests`, nicht durch die Bereinigung verursacht: `tools/armor_graphics/tests/test_curio_crowns.py` (2 Rezepttests), `tools/item_art/tests/test_export_generated_icons.py` (1), `tools/umr_core/tests` (3, Katalog 27 statt 22 Mobs). Entschieden 03.12.2026 («Schleim passt»): Die Schleime im Spiel sind freigegeben. `test_approved_slime_textures` hält die Laufzeittexturen (Blau, Gold, Ender, King K1 mit Krone, Celestial C1 mit Glowmask) per SHA-256 fest; die alte Pixel-Art in `Grafiken/entity` ist nicht mehr die Referenz.
+Testlage am 09.12.2026: CI (`.github/workflows/build.yml`) ist auf `main` grün (Lauf zu `e5e8f6b`, 08.12.2026): Wahrheitsprüfung `UMR_PROJECT_TRUTH_PASS`, `pytest` mit 440 bestanden und 16 übersprungen (Testpfade laut `pytest.ini`: `tools/tests`, `tools/armor_graphics/tests`, `tools/item_art/tests`, `tools/umr_core/tests`), danach `./gradlew clean build` erfolgreich. Die früher bekannten roten Tests in `armor_graphics`, `item_art` und `umr_core` laufen dort nicht mehr rot. Übersprungen werden Tests, die lokale Belegdumps brauchen (z. B. die Silberfisch-v07-Plattenprüfung). Eine archivierte Parametrisierung bleibt in `legacy_pipeline_tests.txt` geparkt, siehe `tools/tests/README_LEGACY_TESTS.md`. Entschieden 03.12.2026 («Schleim passt»): Die Schleime im Spiel sind freigegeben. `test_approved_slime_textures` hält die Laufzeittexturen (Blau, Gold, Ender, King K1 mit Krone, Celestial C1 mit Glowmask) per SHA-256 fest; die alte Pixel-Art in `Grafiken/entity` ist nicht mehr die Referenz.
 
 `BackgroundVisualQa` und `ReleaseAuditQa` sind Entwicklungs-Treiber, nur ausserhalb von Production und mit `umr.qa.*`-Properties aktiv. Die Gecko-Pilotrenderer gibt es nicht mehr.
 
@@ -57,6 +58,13 @@ Testlage nach der Bereinigung vom 30.11.2026: `pytest tools/tests` ist grün (ei
 - Prüfer: `tools/armor_graphics/audit_coplanar.py` und `tools/item_art/audit_geo_overlap.py` (gleich liegende Flächen = Flimmern; beide 0 sichtbare Paare).
 - End-Portal: echter Shader nur in `ScythePortalLayer` (Voidbound-Sense). Item-Modelle dürfen ihn nicht nutzen (Forge verlangt NEW_ENTITY-Format für benannte Render-Typen; der Client stürzte ab). Die Void-Schwerter malen ein Sternenfeld.
 - Balance-Krone (`true_crown`) bleibt eingefroren (nur vergrössert). Ingame-QA: `run-blockbench-mob-qa.ps1 -Mob player` mit 12 Fällen, 132 Bilder, ohne Fehler. Sicherung der Vorgänger-Dateien: `run/arsenal_proposal/runtime_backup_alpha1` (ignoriert).
+
+## Release-Stand und Repository (09.12.2026)
+
+- Letzte öffentliche Version: **v1.0.0-alpha.3** im gemeinsamen Repository `AleksZyro/UMR-Useless-mobs-reworked-Mod`. Dieses Repository (`Momik-jpg/UMR`) ist Doku- und Entwicklungsstand; offizielle Builds und Releases entstehen dort.
+- Seit Alpha 3 in `main` (Auswahl): Fortschrittsbaum, Riesentintenherz als Relikt, Herkunftshinweise für 27 Items (06.12.), Waffen-, Effekt-, Boss- und Pfadarbeit (05.12.), siehe `CHANGELOG.md`.
+- Am 08.12.2026 gemergt: PR #2 (Silberfisch-v3-Branch), #3 und #7 (öffentliches README, Release- und Validierungsanleitung), #4 (Zeilenenden gehashter Assets), #5 (Gradle-Wrapper 8.14.8), #6 (Maven-Quellen für Dependabot). Dependabot prüft Gradle und GitHub Actions.
+- Vor Alpha 4 offen: manuelle QA-Matrix in `docs/QA_CHECKLIST.md` (noch nicht abgehakt), CHANGELOG-Eintrag für Alpha 4, Release-Notizen mit GeckoLib 4.8.4 als Mindestversion.
 
 ## Offene technische Punkte
 
