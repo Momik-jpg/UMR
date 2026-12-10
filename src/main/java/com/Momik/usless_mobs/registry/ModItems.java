@@ -166,7 +166,7 @@ public final class ModItems {
             () -> new NatureCrystalItem(new Item.Properties().rarity(Rarity.RARE)));
 
     public static final RegistryObject<Item> LIVING_TISSUE = ITEMS.register("living_tissue",
-            () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
+            () -> new com.Momik.usless_mobs.item.LivingTissueItem(new Item.Properties().rarity(Rarity.UNCOMMON)));
 
     public static final RegistryObject<Item> FROST_CORE = ITEMS.register("frost_core",
             () -> new FrostCoreItem(new Item.Properties().rarity(Rarity.RARE)));

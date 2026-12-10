@@ -119,6 +119,8 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> LIVING_AXOLOTL_BUBBLE = register("living_axolotl_bubble");
     public static final RegistryObject<SoundEvent> ROOTED_HUSK_CHOP = register("rooted_husk_chop");
     public static final RegistryObject<SoundEvent> ROOTED_HUSK_SWING = register("rooted_husk_swing");
+    public static final RegistryObject<SoundEvent> ROOTED_HUSK_ROOTS = register("rooted_husk_roots");
+    public static final RegistryObject<SoundEvent> ROOTED_HUSK_ROOTS_SNAP = register("rooted_husk_roots_snap");
     public static final RegistryObject<SoundEvent> FROST_STRAY_SHOOT = register("frost_stray_shoot");
     public static final RegistryObject<SoundEvent> CORAL_DROWNED_BOLT = register("coral_drowned_bolt");
     public static final RegistryObject<SoundEvent> HELPING_ALLAY_AMBIENT = register("helping_allay_ambient");
