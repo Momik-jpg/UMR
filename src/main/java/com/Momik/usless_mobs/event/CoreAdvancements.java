@@ -1,0 +1,23 @@
+package com.Momik.usless_mobs.event;
+
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+
+/**
+ * UMR advancements that no vanilla trigger can see (the interaction events cancel before vanilla counts them),
+ * granted from code through their "minecraft:impossible" criterion "trigger". They hang in the vanilla tabs.
+ */
+public final class CoreAdvancements {
+    public static final String RECRUIT_OCELOT = "wilds/recruit_ocelot";
+    public static final String HELPING_ALLAY = "wilds/helping_allay";
+    public static final String FEED_GLOW_SQUID = "wilds/feed_glow_squid";
+    public static final String VOID_TELEPORT = "wilds/void_teleport";
+
+    private CoreAdvancements() {}
+
+    public static void grant(Player player, String id) {
+        if (player instanceof ServerPlayer serverPlayer) {
+            KingSlimeAdvancements.grant(serverPlayer, id);
+        }
+    }
+}

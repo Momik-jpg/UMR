@@ -1,5 +1,5 @@
 {
-  "parent": "usless_mobs:wilds/tentacle",
+  "parent": "usless_mobs:wilds/coral_drowned",
   "display": {
     "icon": {
       "item": "usless_mobs:kraken_call"

@@ -2,6 +2,21 @@
 
 Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Das Projekt verwendet Semantic Versioning, solange dies mit den Minecraft-/Forge-Kompatibilitätsgrenzen vereinbar ist.
 
+## [1.0.0] – Nachtrag 2026-12-10
+
+### Core-Mobs: Balance, Nutzen und Fortschritte
+- **Verwurzelter Husk:** Ein Axthieb macht auf Normal 8 statt rund 11 Schaden (4 Herzen). Er trifft man schon früh in der Wüste.
+- **Seelen-Endermilbe:** 24 Leben und 5 Schaden statt 36 und 7, Tempo 0,40. Die Ältere Milbe bleibt unverändert. In UMR Core lässt sie jetzt eine Enderperle fallen (vorher gar nichts, weil der Seelensplitter zu Repath gehört).
+- **Blauer Schleim** spawnt nicht mehr auf Pilzinseln, die in Vanilla monsterfrei sind.
+- **Lebende Fledermaus:** beisst auf Friedlich nicht mehr und ist etwas seltener (Gewicht 3 → 2).
+- **Lebendes Gewebe** hat jetzt einen Nutzen: Seltsamer Trank + Gewebe ergibt einen Trank der Regeneration.
+- **Verderbnis-Resonator** gehört jetzt zu UMR Core, damit Chitin, Silberstaub und Steinfragmente auch dort ihr Werkzeug haben.
+- **Schleimbälle:** Blaue und Goldene Schleimbälle stehen im Tag `forge:slimeballs`, und ein Blauer Schleimball lässt sich zurück in einen normalen Schleimball verwandeln.
+- **Fortschritte ohne eigenen Tab:** Der Tab «Useless Mobs Reworked» ist aufgelöst. Seine Fortschritte hängen jetzt in den Vanilla-Tabs Abenteuer, Landwirtschaft und Das Ende. Neu dazu kommen «Es krabbelt im Stein», «Bärendienst», «Nutzlos? Von wegen!», «Raubkatze», «Seelenbeistand», «Leuchtende Freundschaft», «Acht Arme, ein Bissen», «Schwerelos», «Blinder Passagier» und «Quantensprung».
+- **«Schleimjäger»** verspricht in UMR Core nicht mehr den King Slime.
+- **Build:** GameTests der Core-Ausgabe finden die Mixin-Zuordnung jetzt auch in `build-core`.
+- **Überprüfung:** neue GameTests in `CoreBalanceGameTests`, angepasste Husk-, Milben- und Fortschritts-Tests.
+
 ## [1.0.0] – Nachtrag 2026-12-06
 
 ### Ausbau des Hauptmods

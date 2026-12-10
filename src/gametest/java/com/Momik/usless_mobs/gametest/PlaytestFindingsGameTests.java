@@ -193,6 +193,11 @@ public final class PlaytestFindingsGameTests {
                                 item -> item.getItem().is(net.mysith.registry.ModItems.SOUL_FRAGMENT.get()))
                         .stream().mapToInt(item -> item.getItem().getCount()).sum();
                 helper.assertTrue(shards >= 1, "the Elder dropped no soul shard");
+            } else {
+                int pearls = helper.getLevel().getEntitiesOfClass(ItemEntity.class, mite.getBoundingBox().inflate(4.0D),
+                                item -> item.getItem().is(Items.ENDER_PEARL))
+                        .stream().mapToInt(item -> item.getItem().getCount()).sum();
+                helper.assertTrue(pearls >= 1, "the Elder dropped no ender pearl in the core edition");
             }
             helper.succeed();
         });

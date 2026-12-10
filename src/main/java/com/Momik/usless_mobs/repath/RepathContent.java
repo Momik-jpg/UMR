@@ -20,7 +20,7 @@ public final class RepathContent {
 
     private static final List<String> PREFIXES = List.of(
             "celestial_", "balance_", "true_", "voidbound_", "royal_", "armor_of_balance_", "awakened_",
-            "corruption_", "sith_", "soul_crystal", "soul_codex", "soul_container", "soul_compass", "soul_fragment",
+            "sith_", "soul_crystal", "soul_codex", "soul_container", "soul_compass", "soul_fragment",
             "dark_crystal", "void_core", "void_crystal", "void_summoner", "void_talisman", "void_vitality_template",
             "void_slime_core_sword", "void_altar", "void_fragment", "living_crystal", "living_core", "living_axe",
             "living_pickaxe", "living_shovel", "living_hoe", "living_shield", "living_talisman", "living_root_boots",

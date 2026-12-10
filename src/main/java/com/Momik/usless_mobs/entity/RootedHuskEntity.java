@@ -52,6 +52,8 @@ public final class RootedHuskEntity extends Husk implements UmrBlockbenchMob {
     public static AttributeSupplier.Builder createAttributes() {
         return Zombie.createAttributes()
                 .add(Attributes.MAX_HEALTH, 32.0D)
+                // the iron axe adds +8: base 0 keeps an axe hit at 8 (4 hearts) on Normal, a desert mob is met early
+                .add(Attributes.ATTACK_DAMAGE, 0.0D)
                 .add(Attributes.ARMOR, 5.0D);
     }
 

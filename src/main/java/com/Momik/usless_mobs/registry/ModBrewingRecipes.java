@@ -29,6 +29,11 @@ public final class ModBrewingRecipes {
                 Ingredient.of(potionStack(ModPotions.GOLDEN_FLOW_POTION.get())),
                 Ingredient.of(Items.GLOWSTONE_DUST),
                 potionStack(ModPotions.STRONG_GOLDEN_FLOW_POTION.get()));
+        // Living tissue from husks and spiders: an Overworld way to regeneration (the ghast tear stays the Nether way)
+        BrewingRecipeRegistry.addRecipe(
+                Ingredient.of(potionStack(Potions.AWKWARD)),
+                Ingredient.of(ModItems.LIVING_TISSUE.get()),
+                potionStack(Potions.REGENERATION));
     }
 
     private static ItemStack potionStack(Potion potion) {

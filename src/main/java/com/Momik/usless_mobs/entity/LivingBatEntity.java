@@ -46,7 +46,8 @@ public final class LivingBatEntity extends Bat implements UmrBlockbenchMob {
         }
 
         Player player = serverLevel.getNearestPlayer(this, 2.4D);
-        if (player == null || player.getAbilities().instabuild) {
+        if (player == null || player.getAbilities().instabuild
+                || serverLevel.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) {
             return;
         }
 

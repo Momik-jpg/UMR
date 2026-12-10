@@ -122,9 +122,10 @@ public class SoulEndermite extends Endermite implements GeoEntity {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Endermite.createAttributes()
-                .add(Attributes.MAX_HEALTH, 36.0)        // was 24
-                .add(Attributes.ATTACK_DAMAGE, 7.0)      // was 4
-                .add(Attributes.MOVEMENT_SPEED, 0.45)    // was 0.35
+                // it comes with every pearl through an End gateway: strong for a mite, not a mini boss (the Elder is that)
+                .add(Attributes.MAX_HEALTH, 24.0)
+                .add(Attributes.ATTACK_DAMAGE, 5.0)
+                .add(Attributes.MOVEMENT_SPEED, 0.40)
                 .add(Attributes.FOLLOW_RANGE, 48.0);     // was 32
     }
 
@@ -353,11 +354,17 @@ public class SoulEndermite extends Endermite implements GeoEntity {
         float chance = 0.20F + (looting * 0.10F);
         if (isElder()) {
             // the Elder has more than twice the health: one shard is certain, the normal roll can add a second
-            this.spawnAtLocation(EditionRegister.stack(ModItems.SOUL_FRAGMENT));
+            this.spawnAtLocation(soulDrop());
         }
         if (this.getRandom().nextFloat() < chance) {
-            this.spawnAtLocation(EditionRegister.stack(ModItems.SOUL_FRAGMENT));
+            this.spawnAtLocation(soulDrop());
         }
+    }
+
+    /** The soul fragment; the core edition has no soul fragment and drops the ender pearl the mite came with. */
+    private net.minecraft.world.item.ItemStack soulDrop() {
+        net.minecraft.world.item.ItemStack fragment = EditionRegister.stack(ModItems.SOUL_FRAGMENT);
+        return fragment.isEmpty() ? new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ENDER_PEARL) : fragment;
     }
 
     // ===== Sounds: Custom screech (stumm bis .ogg vorhanden), Vanilla-Fallback =====

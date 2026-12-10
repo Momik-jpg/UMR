@@ -95,7 +95,7 @@ public final class HuskContactGameTests {
             if (change == Change.NO_AI) husk.setNoAi(false);
         });
         helper.runAtTickTime(22, () -> {
-            float expected = change == Change.NONE ? 89 : 100;
+            float expected = change == Change.NONE ? 92 : 100;
             helper.assertTrue(original.getHealth() == expected,
                     change + ": expected health " + expected + " but got " + original.getHealth());
             helper.assertTrue(alternative.getHealth() == 100, "Old windup transferred damage to new target");
