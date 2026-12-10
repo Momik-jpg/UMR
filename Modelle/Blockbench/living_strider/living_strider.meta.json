@@ -2,7 +2,7 @@
   "name": "Lava Strider",
   "name_de": "Lava-Schreiter",
   "faction": "Living",
-  "summary": "Core-Ersatz für den Schreiter: Lavataxi mit glühenden Adern und Borstenspitzen. Rettet Gegenstände und den gestürzten Reiter aus der Lava, wartet nach dem Absteigen und lässt dich vom Sattel aus in der Lava fischen.",
+  "summary": "Core-Ersatz für den Schreiter in den Vanilla-Farben, neu aufgebaut: Knie, Aschefüsse mit Zehen, einzelne gelockte Borsten, schärferes Gesicht, Vanilla-Sattel. Rettet Gegenstände und den gestürzten Reiter aus der Lava, wartet nach dem Absteigen und lässt dich vom Sattel aus in der Lava fischen.",
   "abilities": [
     "Lavataxi: schneller, Reiter brennt nicht",
     "Rettet Gegenstände aus der Lava",
@@ -15,7 +15,7 @@
   ],
   "id": "living_strider",
   "scale": 1.0,
-  "glow": true,
+  "glow": false,
   "clips": [
     "attack",
     "death",
