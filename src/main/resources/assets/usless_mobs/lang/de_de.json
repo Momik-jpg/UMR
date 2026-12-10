@@ -206,6 +206,7 @@
   "entity.usless_mobs.witch_hound": "Hexenhund",
   "entity.usless_mobs.raid_ocelot": "Raubkatze",
   "entity.usless_mobs.raid_ocelot.recruited": "Der Ozelot schliesst sich deiner Jagd an.",
+  "entity.usless_mobs.raid_ocelot.taken": "Dieser Ozelot jagt schon mit jemand anderem.",
   "item.usless_mobs.helping_soul.extended": "Der Allay hält dein Lied noch etwas länger wach.",
   "item.usless_mobs.living_scythe": "Lebende Sense",
   "item.usless_mobs.living_scythe.tooltip1": "Eine lebende Waffe, gebunden an den Puls des Waldes.",

@@ -206,6 +206,7 @@
   "entity.usless_mobs.witch_hound": "Witch Hound",
   "entity.usless_mobs.raid_ocelot": "Raid Ocelot",
   "entity.usless_mobs.raid_ocelot.recruited": "The ocelot joins your hunt.",
+  "entity.usless_mobs.raid_ocelot.taken": "This ocelot already hunts with someone else.",
   "item.usless_mobs.helping_soul.extended": "The Allay keeps your song alive a little longer.",
   "item.usless_mobs.living_scythe": "Living Scythe",
   "item.usless_mobs.living_scythe.tooltip1": "A living weapon bound to the pulse of the forest.",

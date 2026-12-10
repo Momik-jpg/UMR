@@ -3,7 +3,9 @@ package com.Momik.usless_mobs.entity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.util.GeckoLibUtil;
 import com.Momik.usless_mobs.registry.ModSounds;
+import java.util.EnumSet;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -16,6 +18,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.animal.Squid;
 import net.minecraft.world.entity.EntityDimensions;
@@ -27,6 +30,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -74,6 +78,137 @@ public class OctopusEntity extends Squid implements UmrBlockbenchMob {
     @Override
     protected SoundEvent getAmbientSound() {
         return ModSounds.OCTOPUS_AMBIENT.get();
+    }
+
+    /**
+     * Not the squid goals: the vanilla SquidFleeGoal swam away from every attacker, so the octopus never came
+     * close enough to bite and its attacks only fired when a player happened to swim next to it. The octopus
+     * hunts players in the water instead, lurks while an ambush or a grab winds up and only retreats while it
+     * camouflages at low health.
+     */
+    @Override
+    protected void registerGoals() {
+        this.goalSelector.addGoal(0, new OctopusHuntGoal(this));
+        this.goalSelector.addGoal(1, new OctopusWanderGoal(this));
+    }
+
+    private static final double HUNT_SIGHT_RANGE = 10.0D;
+    private static final double HUNT_KEEP_RANGE = 16.0D;
+
+    /** The player this octopus hunts right now, or null. */
+    @Nullable
+    Player findPrey() {
+        if (this.level().getDifficulty() == Difficulty.PEACEFUL || !this.isInWater()) {
+            return null;
+        }
+        if (this.getTarget() instanceof Player target && isPrey(target, HUNT_KEEP_RANGE)) {
+            return target;
+        }
+        if (this.getLastHurtByMob() instanceof Player attacker && isPrey(attacker, HUNT_KEEP_RANGE)) {
+            return attacker;
+        }
+        Player near = this.level().getNearestPlayer(this, HUNT_SIGHT_RANGE);
+        if (near != null && near.isInWater() && isPrey(near, HUNT_SIGHT_RANGE) && this.hasLineOfSight(near)) {
+            return near;
+        }
+        return null;
+    }
+
+    private boolean isPrey(Player player, double range) {
+        return player.isAlive() && !player.isSpectator() && !player.getAbilities().instabuild
+                && player.level() == this.level() && this.distanceToSqr(player) < range * range;
+    }
+
+    /** Holds still while an ambush or a tentacle grab winds up. */
+    boolean isLurking() {
+        return this.ambushWarmup > 0 || this.tentacleGrabWarmup > 0;
+    }
+
+    static final class OctopusHuntGoal extends Goal {
+        private final OctopusEntity octopus;
+        @Nullable
+        private Player prey;
+
+        OctopusHuntGoal(OctopusEntity octopus) {
+            this.octopus = octopus;
+            this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            this.prey = this.octopus.findPrey();
+            return this.prey != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return canUse();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void stop() {
+            this.prey = null;
+            this.octopus.setMovementVector(0.0F, 0.0F, 0.0F);
+        }
+
+        @Override
+        public void tick() {
+            if (this.prey == null) {
+                return;
+            }
+            if (this.octopus.isLurking()) {
+                this.octopus.setMovementVector(0.0F, 0.0F, 0.0F);
+                return;
+            }
+            Vec3 toPrey = this.prey.position().add(0.0D, this.prey.getBbHeight() * 0.4D, 0.0D)
+                    .subtract(this.octopus.position().add(0.0D, this.octopus.getBbHeight() * 0.5D, 0.0D));
+            double distance = toPrey.length();
+            if (distance < 1.0E-3D) {
+                return;
+            }
+            Vec3 move;
+            if (this.octopus.getActionState() == ACTION_CAMOUFLAGE) {
+                move = toPrey.scale(-0.30D / distance);          // camouflaged at low health: get away
+            } else if (distance < 1.6D) {
+                move = toPrey.scale(0.08D / distance);           // in reach: stay on the prey
+            } else {
+                move = toPrey.scale(0.26D / distance);
+            }
+            this.octopus.setMovementVector((float) move.x, (float) move.y, (float) move.z);
+        }
+    }
+
+    /** The vanilla squid's random swimming, without its flee goal. */
+    static final class OctopusWanderGoal extends Goal {
+        private final OctopusEntity octopus;
+
+        OctopusWanderGoal(OctopusEntity octopus) {
+            this.octopus = octopus;
+            this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            if (this.octopus.getNoActionTime() > 100) {
+                this.octopus.setMovementVector(0.0F, 0.0F, 0.0F);
+            } else if (this.octopus.getRandom().nextInt(reducedTickDelay(50)) == 0
+                    || !this.octopus.isInWater() || !this.octopus.hasMovementVector()) {
+                float angle = this.octopus.getRandom().nextFloat() * ((float) Math.PI * 2.0F);
+                this.octopus.setMovementVector(net.minecraft.util.Mth.cos(angle) * 0.2F,
+                        -0.1F + this.octopus.getRandom().nextFloat() * 0.2F,
+                        net.minecraft.util.Mth.sin(angle) * 0.2F);
+            }
+        }
     }
 
     @Override
@@ -232,7 +367,9 @@ public class OctopusEntity extends Squid implements UmrBlockbenchMob {
             beginCamouflage();
         }
 
-        Player player = this.level().getNearestPlayer(this, 3.2D);
+        Player prey = findPrey();
+        Player player = prey != null && this.distanceToSqr(prey) <= 3.2D * 3.2D
+                ? prey : this.level().getNearestPlayer(this, 3.2D);
         if (player != null && player.isAlive() && !player.getAbilities().instabuild && biteCooldown <= 0) {
             player.hurt(this.damageSources().mobAttack(this), this.level().getDifficulty().getId() >= 2 ? 4.0F : 2.5F);
             player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 70, 1));

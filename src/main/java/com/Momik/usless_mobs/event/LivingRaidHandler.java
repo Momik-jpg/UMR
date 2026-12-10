@@ -5,12 +5,13 @@ import com.Momik.usless_mobs.registry.EditionRegister;
 import com.Momik.usless_mobs.entity.FrostStrayEntity;
 import com.Momik.usless_mobs.Usless_mobs;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,6 +21,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -30,18 +33,16 @@ public class LivingRaidHandler {
     private static final String RAID_OWNER_KEY = "UslessMobsLivingRaidOwner";
     private static final long RAID_TIMEOUT_TICKS = 20L * 60L * 8L;
     private static final long RAID_CLEANUP_INTERVAL_TICKS = 40L;
-    private static final Map<UUID, Integer> ACTIVE_RAIDS = new HashMap<>();
-    private static final Map<UUID, Long> RAID_TIMEOUTS = new HashMap<>();
     /** The player who started the raid; the reward falls back to it when the player list does not know the owner. */
     private static final Map<UUID, ServerPlayer> RAID_STARTERS = new HashMap<>();
-    private static long lastCleanupTick;
 
     private LivingRaidHandler() {
     }
 
     public static boolean startRaid(ServerLevel level, ServerPlayer player, BlockPos center) {
         UUID owner = player.getUUID();
-        if (ACTIVE_RAIDS.containsKey(owner)) {
+        RaidData raids = RaidData.get(level.getServer());
+        if (raids.isActive(owner)) {
             return false;
         }
 
@@ -71,13 +72,18 @@ public class LivingRaidHandler {
             return false;
         }
 
-        ACTIVE_RAIDS.put(owner, spawnedCount);
+        raids.start(owner, spawnedCount, level.getGameTime() + RAID_TIMEOUT_TICKS);
         RAID_STARTERS.put(owner, player);
-        RAID_TIMEOUTS.put(owner, level.getGameTime() + RAID_TIMEOUT_TICKS);
         player.displayClientMessage(Component.translatable("item.usless_mobs.living_crystal.raid_started")
                 .withStyle(ChatFormatting.DARK_AQUA), false);
         level.playSound(null, center, SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 1.2F, 1.25F);
         return true;
+    }
+
+    /** Strays still alive for this player's raid, or -1 when the player has no raid running. */
+    public static int remainingRaiders(MinecraftServer server, UUID owner) {
+        RaidData raids = RaidData.get(server);
+        return raids.isActive(owner) ? raids.remaining(owner) : -1;
     }
 
     @SubscribeEvent
@@ -88,21 +94,13 @@ public class LivingRaidHandler {
 
         MinecraftServer server = event.getServer();
         long now = server.overworld().getGameTime();
-        if (now - lastCleanupTick < RAID_CLEANUP_INTERVAL_TICKS) {
+        if (now % RAID_CLEANUP_INTERVAL_TICKS != 0) {
             return;
         }
-        lastCleanupTick = now;
 
-        Iterator<Map.Entry<UUID, Long>> iterator = RAID_TIMEOUTS.entrySet().iterator();
-        while (iterator.hasNext()) {
-            Map.Entry<UUID, Long> entry = iterator.next();
-            if (entry.getValue() > now) {
-                continue;
-            }
-
-            UUID owner = entry.getKey();
-            iterator.remove();
-            ACTIVE_RAIDS.remove(owner);
+        RaidData raids = RaidData.get(server);
+        for (UUID owner : raids.expired(now)) {
+            raids.stop(owner);
             RAID_STARTERS.remove(owner);
             discardRaidMobs(server, owner);
 
@@ -114,14 +112,30 @@ public class LivingRaidHandler {
         }
     }
 
+    /** A raid stray that comes back from disk after its raid ended (faded, failed, won) leaves again. */
+    @SubscribeEvent
+    public static void onEntityJoin(EntityJoinLevelEvent event) {
+        if (!event.loadedFromDisk() || !(event.getLevel() instanceof ServerLevel level)) {
+            return;
+        }
+        CompoundTag data = event.getEntity().getPersistentData();
+        if (data.hasUUID(RAID_OWNER_KEY) && !RaidData.get(level.getServer()).isActive(data.getUUID(RAID_OWNER_KEY))) {
+            event.setCanceled(true);
+        }
+    }
+
     @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
         Entity dead = event.getEntity();
+        if (!(dead.level() instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        MinecraftServer server = serverLevel.getServer();
+        RaidData raids = RaidData.get(server);
         if (dead instanceof ServerPlayer player) {
-            if (ACTIVE_RAIDS.remove(player.getUUID()) != null) {
+            if (raids.stop(player.getUUID())) {
                 RAID_STARTERS.remove(player.getUUID());
-                RAID_TIMEOUTS.remove(player.getUUID());
-                discardRaidMobs(player.server, player.getUUID());
+                discardRaidMobs(server, player.getUUID());
                 player.displayClientMessage(Component.translatable("item.usless_mobs.living_crystal.raid_failed")
                         .withStyle(ChatFormatting.RED), false);
             }
@@ -134,25 +148,18 @@ public class LivingRaidHandler {
         }
 
         UUID owner = data.getUUID(RAID_OWNER_KEY);
-        Integer remaining = ACTIVE_RAIDS.get(owner);
-        if (remaining == null) {
+        if (!raids.isActive(owner)) {
             return;
         }
 
-        int newRemaining = remaining - 1;
+        int newRemaining = raids.remaining(owner) - 1;
         if (newRemaining > 0) {
-            ACTIVE_RAIDS.put(owner, newRemaining);
+            raids.setRemaining(owner, newRemaining);
             return;
         }
 
-        ACTIVE_RAIDS.remove(owner);
-        RAID_TIMEOUTS.remove(owner);
+        raids.stop(owner);
         ServerPlayer starter = RAID_STARTERS.remove(owner);
-        if (!(dead.level() instanceof ServerLevel serverLevel)) {
-            return;
-        }
-
-        MinecraftServer server = serverLevel.getServer();
         ServerPlayer player = server.getPlayerList().getPlayer(owner);
         if (player == null && starter != null && !starter.isRemoved()) {
             player = starter;   // a player the list does not track (Forge FakePlayer); a logged-out player is removed
@@ -178,6 +185,85 @@ public class LivingRaidHandler {
                     entity.discard();
                 }
             }
+        }
+    }
+
+    /**
+     * Running raids per player, saved with the world: the counter of strays still alive and the fade-out time
+     * survive saving and reloading, and a raid of one world never shows up in another.
+     */
+    public static final class RaidData extends SavedData {
+        private static final String DATA_NAME = "usless_mobs_living_raids";
+        private final Map<UUID, Raid> raids = new HashMap<>();
+
+        private record Raid(int remaining, long timeout) {
+        }
+
+        public static RaidData get(MinecraftServer server) {
+            return server.overworld().getDataStorage().computeIfAbsent(RaidData::load, RaidData::new, DATA_NAME);
+        }
+
+        public static RaidData load(CompoundTag tag) {
+            RaidData data = new RaidData();
+            ListTag list = tag.getList("Raids", Tag.TAG_COMPOUND);
+            for (int i = 0; i < list.size(); i++) {
+                CompoundTag saved = list.getCompound(i);
+                if (saved.hasUUID("Owner") && saved.getInt("Remaining") > 0) {
+                    data.raids.put(saved.getUUID("Owner"), new Raid(saved.getInt("Remaining"), saved.getLong("Timeout")));
+                }
+            }
+            return data;
+        }
+
+        @Override
+        public CompoundTag save(CompoundTag tag) {
+            ListTag list = new ListTag();
+            raids.forEach((owner, raid) -> {
+                CompoundTag saved = new CompoundTag();
+                saved.putUUID("Owner", owner);
+                saved.putInt("Remaining", raid.remaining());
+                saved.putLong("Timeout", raid.timeout());
+                list.add(saved);
+            });
+            tag.put("Raids", list);
+            return tag;
+        }
+
+        public boolean isActive(UUID owner) {
+            return raids.containsKey(owner);
+        }
+
+        public int remaining(UUID owner) {
+            Raid raid = raids.get(owner);
+            return raid == null ? 0 : raid.remaining();
+        }
+
+        public void start(UUID owner, int remaining, long timeout) {
+            raids.put(owner, new Raid(remaining, timeout));
+            setDirty();
+        }
+
+        public void setRemaining(UUID owner, int remaining) {
+            Raid raid = raids.get(owner);
+            if (raid != null) {
+                raids.put(owner, new Raid(remaining, raid.timeout()));
+                setDirty();
+            }
+        }
+
+        public boolean stop(UUID owner) {
+            boolean removed = raids.remove(owner) != null;
+            if (removed) {
+                setDirty();
+            }
+            return removed;
+        }
+
+        public java.util.List<UUID> expired(long now) {
+            return raids.entrySet().stream()
+                    .filter(entry -> entry.getValue().timeout() <= now)
+                    .map(Map.Entry::getKey)
+                    .toList();
         }
     }
 }

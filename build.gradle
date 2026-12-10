@@ -167,6 +167,10 @@ minecraft {
                 property 'umr.qa.release', project.property('umrQaRelease')
                 property 'umr.qa.releaseRepath', project.findProperty('umrQaReleaseRepath') ?: 'false'
             }
+            // Playtest QA (PlaytestQa): phase 1 in a fresh survival world, phase 2 in the same world after a restart.
+            if (project.hasProperty('umrQaPlaytest')) {
+                property 'umr.qa.playtest', project.property('umrQaPlaytest')
+            }
             if (project.hasProperty('umrQaExit')) {
                 property 'umr.qa.exit', project.property('umrQaExit')
             }

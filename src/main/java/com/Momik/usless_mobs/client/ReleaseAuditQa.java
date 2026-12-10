@@ -677,6 +677,11 @@ public final class ReleaseAuditQa {
         }
         mob.moveTo(subjectPos.x, subjectPos.y, subjectPos.z, 180F, 0F);
         mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.SPAWN_EGG, null, null);
+        if (mob instanceof net.minecraft.world.entity.monster.Slime slime && slime.getSize() <= 1) {
+            // a size-1 slime is harmless like in vanilla (Slime#isDealsDamage); the random spawn size made the fight
+            // check fail in about one of six runs, so the audit always fights a slime that can attack
+            slime.setSize(2 + level.random.nextInt(3), true);
+        }
         mob.setPersistenceRequired();
         scripted.add(mob.getUUID());
         level.addFreshEntity(mob);
