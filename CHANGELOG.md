@@ -2,6 +2,21 @@
 
 Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Das Projekt verwendet Semantic Versioning, solange dies mit den Minecraft-/Forge-Kompatibilitätsgrenzen vereinbar ist.
 
+## [1.0.0] – Nachtrag 2026-12-10 (Verwurzelter Husk)
+
+### Verwurzelter Husk: Rework als besserer Husk
+- **Wurzelfalle:** Steht man 3 bis 10 Blöcke entfernt, brechen unter einem Wurzeln aus dem Boden. Eine Sekunde lang warnen Wurzelsplitter und ein eigenes Geräusch; wer dann noch auf der Stelle steht, wird 1,5 s festgehalten (Langsamkeit IV, kein Schaden). Abklingzeit 10 bis 13 s.
+- **Axthieb:** 7 statt 8 Schaden auf Normal (3,5 Herzen), weil die Falle Treffer wahrscheinlicher macht. Hunger wie beim Vanilla-Husk statt Hunger II, die Verlangsamung beim Treffer fällt weg (das macht jetzt die Falle).
+- **Verwurzeln:** Steht er ausserhalb eines Kampfs still auf Sand oder Erde, heilt er langsam (1 Leben alle 2 s nach 3 s Stillstand).
+- **Schwachstellen:** Äxte und Feuer machen 50 % mehr Schaden (trockenes Holz).
+- **Immer erwachsen:** kein Baby-Husk mit Eisenaxt und kein Hühnerreiter mehr. 10 Erfahrung statt 5.
+- **Beute repariert:** Er lässt wieder die Vanilla-Husk-Beute fallen (Verrottetes Fleisch, selten Eisen, Karotte, Kartoffel), vorher fehlte die Beutetabelle ganz. Dazu 1 bis 2 Lebendes Gewebe. Der doppelte Wurf aus der normalen Husk-Beute (Schattenzahn und Gewebe) ist weg.
+- **Unter Wasser** wird er wie ein Husk zum Zombie, lässt die Axt aber los: Ein Zombie mit dieser Axt hätte 11 Schaden gemacht.
+- **Spawn:** nur unter freiem Himmel wie der Vanilla-Husk, nicht mehr in Höhlen unter der Wüste.
+- **Lebendes Gewebe:** auf Erde, Gras, Grober Erde oder Podsol benutzt wird daraus Wurzelerde (erneuerbar, ohne Azaleen). Kompostierbar. Der Shift-Hinweis nennt jetzt die Core-Nutzen zuerst.
+- **Neuer Fortschritt «Wurzeln schlagen»** (Landwirtschaft): mit Lebendem Gewebe Erde Wurzeln schlagen lassen.
+- **Überprüfung:** neue GameTests in `RootedHuskGameTests` (Falle trifft und verfehlt, Falle startet von selbst, Verwurzeln auf Sand und nicht auf Stein, Schwachstellen, immer erwachsen mit Husk-Beute, Gewebe zu Wurzelerde, Umwandlung ohne Axt); Husk- und Balance-Tests auf 7 Schaden angepasst.
+
 ## [1.0.0] – Nachtrag 2026-12-10
 
 ### Core-Mobs: Balance, Nutzen und Fortschritte

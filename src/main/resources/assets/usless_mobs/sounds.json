@@ -2154,6 +2154,34 @@
       }
     ]
   },
+  "rooted_husk_roots": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.rooted_husk_roots",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/witch_boss/roots_1",
+        "pitch": 0.8
+      },
+      {
+        "name": "usless_mobs:entity/witch_boss/roots_2",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "rooted_husk_roots_snap": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.rooted_husk_roots_snap",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/witch_boss/roots_snap_1",
+        "pitch": 0.85
+      },
+      {
+        "name": "usless_mobs:entity/witch_boss/roots_snap_2",
+        "pitch": 0.85
+      }
+    ]
+  },
   "rooted_husk_swing": {
     "category": "hostile",
     "subtitle": "subtitles.usless_mobs.rooted_husk_swing",

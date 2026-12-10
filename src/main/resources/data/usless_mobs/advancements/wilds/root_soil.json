@@ -1,0 +1,28 @@
+{
+  "parent": "minecraft:husbandry/plant_seed",
+  "display": {
+    "icon": {
+      "item": "minecraft:rooted_dirt"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.wilds.root_soil.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.wilds.root_soil.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "trigger": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "trigger"
+    ]
+  ]
+}

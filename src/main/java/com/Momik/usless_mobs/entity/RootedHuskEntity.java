@@ -11,7 +11,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
@@ -29,9 +28,46 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
-/** Dedicated UMR rooted husk; vanilla husks remain visually unchanged. */
+/**
+ * Dedicated UMR rooted husk, the reworked desert husk. Its kit, chosen so the fight is readable and worth it:
+ * <ul>
+ *   <li>a telegraphed axe swing (7 damage on Normal, Hunger like a vanilla husk), the axe can still disable a shield;</li>
+ *   <li>a root snare: roots break out of the ground under a target at range and hold it there if it does not step
+ *       off the marked spot within one second;</li>
+ *   <li>rooting: standing still on sand or soil out of combat it slowly heals;</li>
+ *   <li>weak spots: axes and fire hurt it 50 % more (dry wood);</li>
+ *   <li>always an adult (no baby or chicken jockey with an axe), 10 experience, the vanilla husk loot plus
+ *       living tissue, which brews regeneration and lets soil grow roots.</li>
+ * </ul>
+ */
 public final class RootedHuskEntity extends Husk implements UmrBlockbenchMob {
+    /** Base attack damage; the iron axe adds +8, so a hit deals 7 (3.5 hearts) on Normal. */
+    public static final double BASE_ATTACK_DAMAGE = -1.0D;
+    public static final int EXPERIENCE = 10;
+    /** Axes and fire deal this much more damage (dry wood). */
+    public static final float WEAKNESS_MULTIPLIER = 1.5F;
+    public static final int SNARE_WARNING_TICKS = 20;
+    public static final int SNARE_HOLD_TICKS = 30;
+    public static final int SNARE_COOLDOWN_TICKS = 200;
+    public static final double SNARE_MIN_RANGE = 3.0D;
+    public static final double SNARE_MAX_RANGE = 10.0D;
+    /** Horizontal radius of the marked spot; a target still inside when the roots break out is held. */
+    public static final double SNARE_RADIUS = 1.2D;
+    public static final int ROOTING_DELAY_TICKS = 60;
+    public static final int ROOTING_HEAL_INTERVAL_TICKS = 40;
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private static final int AXE_DURATION = 12;
     private static final int AXE_CONTACT_REMAINING = 4;
@@ -44,16 +80,25 @@ public final class RootedHuskEntity extends Husk implements UmrBlockbenchMob {
     private static final EntityDataAccessor<Integer> AXE_TICKS =
             SynchedEntityData.defineId(RootedHuskEntity.class, EntityDataSerializers.INT);
     private UUID axeTargetId;
+    private int snareCooldown = SNARE_COOLDOWN_TICKS / 2;
+    private int snareTimer;
+    @Nullable
+    private Vec3 snareSpot;
+    @Nullable
+    private UUID snareTargetId;
+    private int stillTicks;
 
     public RootedHuskEntity(EntityType<? extends Husk> type, Level level) {
         super(type, level);
+        this.xpReward = EXPERIENCE;
     }
 
     public static AttributeSupplier.Builder createAttributes() {
         return Zombie.createAttributes()
                 .add(Attributes.MAX_HEALTH, 32.0D)
-                // the iron axe adds +8: base 0 keeps an axe hit at 8 (4 hearts) on Normal, a desert mob is met early
-                .add(Attributes.ATTACK_DAMAGE, 0.0D)
+                // the iron axe adds +8: base -1 keeps an axe hit at 7 (3.5 hearts) on Normal, a desert mob is met
+                // early and the root snare already makes hits more likely (the total is clamped at 0 without axe)
+                .add(Attributes.ATTACK_DAMAGE, BASE_ATTACK_DAMAGE)
                 .add(Attributes.ARMOR, 5.0D);
     }
 
@@ -79,7 +124,151 @@ public final class RootedHuskEntity extends Husk implements UmrBlockbenchMob {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!this.level().isClientSide) tickAxeContact();
+        if (!this.level().isClientSide) {
+            tickAxeContact();
+            tickRootSnare();
+            tickRooting();
+        }
+    }
+
+    // --- root snare -------------------------------------------------------------------------------------------
+
+    private void tickRootSnare() {
+        if (!(this.level() instanceof ServerLevel server)) return;
+        if (this.snareTimer > 0) {
+            Entity target = this.snareTargetId != null ? server.getEntity(this.snareTargetId) : null;
+            if (!this.isAlive() || this.isNoAi() || this.snareSpot == null
+                    || !(target instanceof LivingEntity living) || !living.isAlive()) {
+                clearSnare();
+                return;
+            }
+            if (this.snareTimer % 4 == 0) {
+                server.sendParticles(net.mysith.registry.ModParticles.ROOT_SPLINTER.get(),
+                        this.snareSpot.x, this.snareSpot.y + 0.1D, this.snareSpot.z, 6, 0.45D, 0.05D, 0.45D, 0.0D);
+            }
+            this.snareTimer--;
+            if (this.snareTimer == 0) {
+                springSnare(server, living);
+            }
+            return;
+        }
+        if (this.snareCooldown > 0) {
+            this.snareCooldown--;
+            return;
+        }
+        LivingEntity target = this.getTarget();
+        if (canStartSnare(target)) {
+            startSnare(target);
+        }
+    }
+
+    private boolean canStartSnare(@Nullable LivingEntity target) {
+        if (target == null || !target.isAlive() || this.isNoAi() || isAxeAttacking()) return false;
+        if (target instanceof Player player && (player.isCreative() || player.isSpectator())) return false;
+        double distance = this.distanceTo(target);
+        return distance >= SNARE_MIN_RANGE && distance <= SNARE_MAX_RANGE
+                && !target.isInWater() && !target.isFallFlying() && this.hasLineOfSight(target);
+    }
+
+    /** Marks the spot under the target; the roots break out {@link #SNARE_WARNING_TICKS} later. */
+    public void startSnare(LivingEntity target) {
+        this.snareSpot = target.position();
+        this.snareTargetId = target.getUUID();
+        this.snareTimer = SNARE_WARNING_TICKS;
+        this.snareCooldown = SNARE_COOLDOWN_TICKS + this.random.nextInt(60);
+        this.level().playSound(null, target.blockPosition(), ModSounds.ROOTED_HUSK_ROOTS.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
+        this.triggerAnim(UmrBlockbenchMob.ACTION, "attack");
+    }
+
+    private void springSnare(ServerLevel server, LivingEntity target) {
+        Vec3 spot = this.snareSpot;
+        clearSnare();
+        if (spot == null) return;
+        server.sendParticles(net.mysith.registry.ModParticles.ROOT_SPLINTER.get(),
+                spot.x, spot.y + 0.4D, spot.z, 24, 0.5D, 0.4D, 0.5D, 0.02D);
+        server.playSound(null, spot.x, spot.y, spot.z, ModSounds.ROOTED_HUSK_ROOTS_SNAP.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
+        if (isInsideSnare(target, spot)) {
+            // Slowness IV: held in place, but jumping and blocking still work
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SNARE_HOLD_TICKS, 3), this);
+        }
+    }
+
+    public static boolean isInsideSnare(LivingEntity target, Vec3 spot) {
+        double dx = target.getX() - spot.x;
+        double dz = target.getZ() - spot.z;
+        return dx * dx + dz * dz <= SNARE_RADIUS * SNARE_RADIUS && Math.abs(target.getY() - spot.y) < 1.5D;
+    }
+
+    private void clearSnare() {
+        this.snareTimer = 0;
+        this.snareSpot = null;
+        this.snareTargetId = null;
+    }
+
+    public boolean isSnaring() {
+        return this.snareTimer > 0;
+    }
+
+    // --- rooting ----------------------------------------------------------------------------------------------
+
+    private void tickRooting() {
+        boolean still = this.getTarget() == null && this.onGround()
+                && this.getDeltaMovement().horizontalDistanceSqr() < 1.0E-4D && isRootingGround(this.getBlockStateOn());
+        this.stillTicks = still ? this.stillTicks + 1 : 0;
+        if (this.stillTicks >= ROOTING_DELAY_TICKS && this.stillTicks % ROOTING_HEAL_INTERVAL_TICKS == 0
+                && this.getHealth() < this.getMaxHealth()) {
+            this.heal(1.0F);
+            if (this.level() instanceof ServerLevel server) {
+                server.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 0.2D, this.getZ(),
+                        3, 0.3D, 0.1D, 0.3D, 0.0D);
+            }
+        }
+    }
+
+    public static boolean isRootingGround(BlockState state) {
+        return state.is(BlockTags.SAND) || state.is(BlockTags.DIRT);
+    }
+
+    // --- weak spots, spawn, loot ------------------------------------------------------------------------------
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        return super.hurt(source, isWeakSpot(source) ? amount * WEAKNESS_MULTIPLIER : amount);
+    }
+
+    /** Fire, or a melee hit with an axe: the roots are dry wood. */
+    public static boolean isWeakSpot(DamageSource source) {
+        if (source.is(DamageTypeTags.IS_FIRE)) return true;
+        return source.getDirectEntity() instanceof LivingEntity attacker && source.getEntity() == attacker
+                && attacker.getMainHandItem().getItem() instanceof AxeItem;
+    }
+
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason,
+                                        @Nullable SpawnGroupData data, @Nullable CompoundTag tag) {
+        // never a baby (a fast baby with an iron axe) and never a chicken jockey
+        return super.finalizeSpawn(level, difficulty, reason, new Zombie.ZombieGroupData(false, false), tag);
+    }
+
+    @Override
+    public void setBaby(boolean baby) {
+        super.setBaby(false);
+    }
+
+    /**
+     * Like a vanilla husk it turns into a zombie under water, but the soaked roots let go of the axe first:
+     * vanilla keeps the equipment, and a zombie (base 3) with this axe would hit for 11 on Normal.
+     */
+    @Override
+    protected void doUnderWaterConversion() {
+        this.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        super.doUnderWaterConversion();
+    }
+
+    /** Uses the vanilla husk loot (rotten flesh, rare iron, carrot, potato); UMR adds living tissue on top. */
+    @Override
+    protected ResourceLocation getDefaultLootTable() {
+        return EntityType.HUSK.getDefaultLootTable();
     }
 
     @Override
@@ -129,8 +318,9 @@ public final class RootedHuskEntity extends Husk implements UmrBlockbenchMob {
         }
         playChopSound(target);
 
-        living.addEffect(new MobEffectInstance(MobEffects.HUNGER, 180, 1), this);
-        living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 70, 0), this);
+        // Hunger like a vanilla husk's bare-handed hit (7 s per regional difficulty), the snare does the slowing
+        float regional = this.level().getCurrentDifficultyAt(this.blockPosition()).getEffectiveDifficulty();
+        living.addEffect(new MobEffectInstance(MobEffects.HUNGER, 140 * Math.max(1, (int) regional)), this);
         if (this.getHealth() < this.getMaxHealth()) {
             this.heal(1.0F);
         }
