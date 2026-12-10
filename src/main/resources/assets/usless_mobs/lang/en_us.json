@@ -1102,5 +1102,17 @@
   "item.usless_mobs.infested_stone_fragment.hint": "Source: Corrupted Silverfish (30 %).\nUse: Corrupted Lure, Resonator,\nInfested Bait, Silver Dust Bomb.",
   "item.usless_mobs.corrupted_crystal.hint": "Made from 9 Corrupted Shards.\nUse: Dark Crystal, Crystal Leggings,\nBalance Crystal.",
   "hint.usless_mobs.shift": "Shift: source and use",
-  "item.usless_mobs.giant_ink_heart.tooltip": "A heart that still pumps ink."
+  "item.usless_mobs.giant_ink_heart.tooltip": "A heart that still pumps ink.",
+  "entity.usless_mobs.living_llama": "Caravan Llama",
+  "entity.usless_mobs.living_panda": "Living Panda",
+  "entity.usless_mobs.living_strider": "Lava Strider",
+  "item.usless_mobs.living_llama_spawn_egg": "Caravan Llama Spawn Egg",
+  "item.usless_mobs.living_panda_spawn_egg": "Living Panda Spawn Egg",
+  "item.usless_mobs.living_strider_spawn_egg": "Lava Strider Spawn Egg",
+  "advancements.usless_mobs.wilds.caravan_llama.title": "Caravan",
+  "advancements.usless_mobs.wilds.caravan_llama.description": "Tame a Caravan Llama.",
+  "advancements.usless_mobs.wilds.panda_gift.title": "Bless You!",
+  "advancements.usless_mobs.wilds.panda_gift.description": "Feed a panda bamboo and receive its gift.",
+  "advancements.usless_mobs.wilds.lava_rescue.title": "Lava Ferry",
+  "advancements.usless_mobs.wilds.lava_rescue.description": "Let a strider rescue items from the lava while you ride it."
 }

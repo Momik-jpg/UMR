@@ -41,7 +41,7 @@ def test_wilds_advancements_reference_real_items_entities_and_lang():
     de, en = _lang('de_de'), _lang('en_us')
     items, entities = _registered(), _entities()
     files = sorted(WILDS.glob('*.json'))
-    assert len(files) == 27
+    assert len(files) == 30
     for path in files:
         adv = json.loads(path.read_text(encoding='utf-8'))
         text = json.dumps(adv)
@@ -59,4 +59,4 @@ def test_wilds_advancements_live_in_vanilla_tabs():
     """No own UMR tab: every advancement hangs below a vanilla one (directly or through another wilds one)."""
     for path in sorted(WILDS.glob('*.json')):
         parent = json.loads(path.read_text(encoding='utf-8')).get('parent', '')
-        assert parent.startswith(('minecraft:adventure/', 'minecraft:husbandry/', 'minecraft:end/', 'usless_mobs:wilds/')), path.name
+        assert parent.startswith(('minecraft:adventure/', 'minecraft:husbandry/', 'minecraft:end/', 'minecraft:nether/', 'usless_mobs:wilds/')), path.name

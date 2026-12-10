@@ -607,6 +607,15 @@ public final class ModItems {
     public static final RegistryObject<Item> LIVING_POLAR_BEAR_SPAWN_EGG = ITEMS.register("living_polar_bear_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.LIVING_POLAR_BEAR, 0xE8EEF0, 0x66767D, new Item.Properties().rarity(Rarity.RARE)));
 
+    public static final RegistryObject<Item> LIVING_LLAMA_SPAWN_EGG = ITEMS.register("living_llama_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_LLAMA, 0xC09E7D, 0x7A5A3C, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> LIVING_PANDA_SPAWN_EGG = ITEMS.register("living_panda_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_PANDA, 0xF2F2F2, 0x2F7A2F, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> LIVING_STRIDER_SPAWN_EGG = ITEMS.register("living_strider_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_STRIDER, 0x9C3436, 0xF2A33A, new Item.Properties().rarity(Rarity.RARE)));
+
     public static final RegistryObject<Item> LIVING_AXOLOTL_SPAWN_EGG = ITEMS.register("living_axolotl_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.LIVING_AXOLOTL, 0x102B3B, 0x73DCE8, new Item.Properties().rarity(Rarity.RARE)));
 
