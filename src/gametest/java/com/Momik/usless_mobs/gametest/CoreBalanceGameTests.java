@@ -28,7 +28,7 @@ import net.mysith.entity.SoulEndermite;
 public final class CoreBalanceGameTests {
     private static final List<String> NEW_ADVANCEMENTS = List.of(
             "corrupted_silverfish", "bear_block", "all_reworked", "recruit_ocelot", "helping_allay",
-            "feed_glow_squid", "eat_tentacle", "ender_slime", "elder_mite", "void_teleport");
+            "feed_glow_squid", "eat_tentacle", "ender_slime", "elder_mite", "void_teleport", "nightmare_phantom");
 
     private CoreBalanceGameTests() {
     }
@@ -73,5 +73,31 @@ public final class CoreBalanceGameTests {
             helper.assertTrue("minecraft".equals(root.getId().getNamespace()), id + " is not in a vanilla tab: " + root.getId());
         }
         helper.succeed();
+    }
+
+    /** A Nightmare Phantom is bigger and tougher, and beating it counts as a night of sleep. */
+    @GameTest(template = "umr_combat_empty", timeoutTicks = 60)
+    public static void beatingTheNightmarePhantomLetsYouRest(GameTestHelper helper) {
+        net.minecraft.world.entity.monster.Phantom phantom = net.minecraft.world.entity.EntityType.PHANTOM.create(helper.getLevel());
+        helper.assertTrue(phantom != null, "phantom not created");
+        com.Momik.usless_mobs.event.PhantomReworkHandler.makeNightmare(phantom);
+        helper.assertTrue(com.Momik.usless_mobs.event.PhantomReworkHandler.isNightmare(phantom), "nightmare flag");
+        helper.assertTrue(phantom.getPhantomSize() >= 2, "nightmare size " + phantom.getPhantomSize());
+        helper.assertTrue(Math.abs(phantom.getMaxHealth() - 34.0F) < 0.01F, "nightmare health " + phantom.getMaxHealth());
+        net.minecraft.world.phys.Vec3 at = helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 3, 3.5));
+        phantom.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
+        phantom.setNoAi(true);
+        helper.getLevel().addFreshEntity(phantom);
+
+        net.minecraft.server.level.ServerPlayer player = TestPlayers.survival(helper);
+        var restStat = net.minecraft.stats.Stats.CUSTOM.get(net.minecraft.stats.Stats.TIME_SINCE_REST);
+        player.getStats().setValue(player, restStat, 7 * 24000);
+        helper.runAtTickTime(5, () -> phantom.hurt(helper.getLevel().damageSources().playerAttack(player), 100.0F));
+        helper.runAtTickTime(15, () -> {
+            helper.assertTrue(!phantom.isAlive(), "the nightmare phantom survived");
+            int rest = player.getStats().getValue(restStat);
+            helper.assertTrue(rest < 24000, "still sleepless after the nightmare: " + rest);
+            helper.succeed();
+        });
     }
 }

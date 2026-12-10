@@ -13,9 +13,10 @@ Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Da
 - **Verderbnis-Resonator** gehört jetzt zu UMR Core, damit Chitin, Silberstaub und Steinfragmente auch dort ihr Werkzeug haben.
 - **Schleimbälle:** Blaue und Goldene Schleimbälle stehen im Tag `forge:slimeballs`, und ein Blauer Schleimball lässt sich zurück in einen normalen Schleimball verwandeln.
 - **Fortschritte ohne eigenen Tab:** Der Tab «Useless Mobs Reworked» ist aufgelöst. Seine Fortschritte hängen jetzt in den Vanilla-Tabs Abenteuer, Landwirtschaft und Das Ende. Neu dazu kommen «Es krabbelt im Stein», «Bärendienst», «Nutzlos? Von wegen!», «Raubkatze», «Seelenbeistand», «Leuchtende Freundschaft», «Acht Arme, ein Bissen», «Schwerelos», «Blinder Passagier» und «Quantensprung».
+- **Phantom-Rework:** Ein Phantom kündigt jeden Sturzflug an (Schrei, kurzes Leuchten, Funkenspur), es trifft also nie mehr ungesehen. Wer 6 Nächte nicht schläft, wird zu 35 % von einem **Albtraum-Phantom** gejagt: grösser, 34 Leben, sein Biss verdunkelt kurz die Sicht, und es lässt 1 bis 3 Phantomhäute fallen. Wer es besiegt, gilt als ausgeschlafen: Die Phantome hören auf, bis man wieder lange wach bleibt. Neuer Fortschritt «Ausgeträumt».
 - **«Schleimjäger»** verspricht in UMR Core nicht mehr den King Slime.
 - **Build:** GameTests der Core-Ausgabe finden die Mixin-Zuordnung jetzt auch in `build-core`.
-- **Überprüfung:** neue GameTests in `CoreBalanceGameTests`, angepasste Husk-, Milben- und Fortschritts-Tests.
+- **Überprüfung:** neue GameTests in `CoreBalanceGameTests` (auch Albtraum-Phantom), angepasste Husk-, Milben- und Fortschritts-Tests.
 
 ## [1.0.0] – Nachtrag 2026-12-06
 
