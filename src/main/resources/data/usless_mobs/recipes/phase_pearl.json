@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:ender_pearl"
+    },
+    {
+      "item": "usless_mobs:mite_chitin"
+    }
+  ],
+  "result": {
+    "item": "usless_mobs:phase_pearl"
+  }
+}
