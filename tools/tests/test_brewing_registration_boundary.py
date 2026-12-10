@@ -16,10 +16,11 @@ def test_entrypoint_delegates_brewing_without_owning_recipe_details():
     assert "potionStack(" not in source
 
 
-def test_brewing_registry_owns_all_four_recipe_contracts():
+def test_brewing_registry_owns_all_five_recipe_contracts():
     source = BREWING.read_text(encoding="utf-8")
 
-    assert source.count("BrewingRecipeRegistry.addRecipe(") == 4
+    assert source.count("BrewingRecipeRegistry.addRecipe(") == 5
+    assert "ModItems.FROST_CORE" in source and "Potions.FIRE_RESISTANCE" in source
     assert "ModPotions.ELASTICITY_POTION" in source
     assert "ModPotions.LONG_ELASTICITY_POTION" in source
     assert "ModPotions.GOLDEN_FLOW_POTION" in source
