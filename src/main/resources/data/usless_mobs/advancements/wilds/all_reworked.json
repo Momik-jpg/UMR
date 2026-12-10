@@ -2,7 +2,7 @@
   "parent": "minecraft:adventure/kill_all_mobs",
   "display": {
     "icon": {
-      "item": "usless_mobs:blauer_schleimball"
+      "item": "usless_mobs:frost_core"
     },
     "title": {
       "translate": "advancements.usless_mobs.wilds.all_reworked.title"
@@ -16,34 +16,6 @@
     "hidden": false
   },
   "criteria": {
-    "blauer_schleim": {
-      "trigger": "minecraft:player_killed_entity",
-      "conditions": {
-        "entity": [
-          {
-            "condition": "minecraft:entity_properties",
-            "entity": "this",
-            "predicate": {
-              "type": "usless_mobs:blauer_schleim"
-            }
-          }
-        ]
-      }
-    },
-    "ender_schleim": {
-      "trigger": "minecraft:player_killed_entity",
-      "conditions": {
-        "entity": [
-          {
-            "condition": "minecraft:entity_properties",
-            "entity": "this",
-            "predicate": {
-              "type": "usless_mobs:ender_schleim"
-            }
-          }
-        ]
-      }
-    },
     "corrupted_silverfish": {
       "trigger": "minecraft:player_killed_entity",
       "conditions": {
@@ -144,12 +116,6 @@
     }
   },
   "requirements": [
-    [
-      "blauer_schleim"
-    ],
-    [
-      "ender_schleim"
-    ],
     [
       "corrupted_silverfish"
     ],

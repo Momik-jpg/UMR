@@ -10,7 +10,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
-import net.minecraft.world.entity.monster.Slime;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -52,7 +51,7 @@ public final class CoreMobReplacement {
                     Map.entry(EntityType.HUSK, new Replacement(ModEntities.ROOTED_HUSK, MONSTER_SHARE, false)),
                     Map.entry(EntityType.DROWNED, new Replacement(ModEntities.CORAL_DROWNED, MONSTER_SHARE, false)),
                     Map.entry(EntityType.CAVE_SPIDER, new Replacement(ModEntities.WEB_CAVE_SPIDER, MONSTER_SHARE, false)),
-                    Map.entry(EntityType.SLIME, new Replacement(ModEntities.BLAUER_SCHLEIM, MONSTER_SHARE, false)));
+                    Map.entry(EntityType.SILVERFISH, new Replacement(ModEntities.CORRUPTED_SILVERFISH, MONSTER_SHARE, false)));
         }
         return replacements;
     }
@@ -92,9 +91,6 @@ public final class CoreMobReplacement {
         } else {
             umr.moveTo(mob.getX(), mob.getY(), mob.getZ(), mob.getYRot(), mob.getXRot());
             umr.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.NATURAL, null, null);
-            if (mob instanceof Slime slime && umr instanceof Slime umrSlime) {
-                umrSlime.setSize(slime.getSize(), true);
-            }
         }
         umr.getPersistentData().putBoolean(ROLLED_KEY, true);
         event.setCanceled(true);

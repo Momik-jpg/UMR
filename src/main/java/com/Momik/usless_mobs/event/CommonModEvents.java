@@ -38,11 +38,15 @@ public final class CommonModEvents {
 
     @SubscribeEvent
     public static void registerAttributes(EntityAttributeCreationEvent event) {
-        event.put(ModEntities.BLAUER_SCHLEIM.get(), BlueSlimeEntity.createAttributes().build());
+        if (EditionRegister.has(ModEntities.BLAUER_SCHLEIM)) {
+            event.put(ModEntities.BLAUER_SCHLEIM.get(), BlueSlimeEntity.createAttributes().build());
+        }
         if (EditionRegister.has(ModEntities.KING_SCHLEIM)) {
             event.put(ModEntities.KING_SCHLEIM.get(), KingSlimeEntity.createAttributes().build());
         }
-        event.put(ModEntities.ENDER_SCHLEIM.get(), EnderSlimeEntity.createAttributes().build());
+        if (EditionRegister.has(ModEntities.ENDER_SCHLEIM)) {
+            event.put(ModEntities.ENDER_SCHLEIM.get(), EnderSlimeEntity.createAttributes().build());
+        }
         if (EditionRegister.has(ModEntities.CELESTIAL_SLIME)) {
             event.put(ModEntities.CELESTIAL_SLIME.get(), CelestialSlimeEntity.createAttributes().build());
         }
@@ -87,11 +91,13 @@ public final class CommonModEvents {
 
     @SubscribeEvent
     public static void registerSpawnPlacements(SpawnPlacementRegisterEvent event) {
-        event.register(ModEntities.BLAUER_SCHLEIM.get(),
-                SpawnPlacements.Type.ON_GROUND,
-                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                BlueSlimeEntity::checkBlueSlimeSpawnRules,
-                SpawnPlacementRegisterEvent.Operation.OR);
+        if (EditionRegister.has(ModEntities.BLAUER_SCHLEIM)) {
+            event.register(ModEntities.BLAUER_SCHLEIM.get(),
+                    SpawnPlacements.Type.ON_GROUND,
+                    Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    BlueSlimeEntity::checkBlueSlimeSpawnRules,
+                    SpawnPlacementRegisterEvent.Operation.OR);
+        }
         if (EditionRegister.has(ModEntities.KING_SCHLEIM)) {
             event.register(ModEntities.KING_SCHLEIM.get(),
                     SpawnPlacements.Type.ON_GROUND,
@@ -99,11 +105,13 @@ public final class CommonModEvents {
                     KingSlimeEntity::checkKingSlimeSpawnRules,
                     SpawnPlacementRegisterEvent.Operation.OR);
         }
-        event.register(ModEntities.ENDER_SCHLEIM.get(),
-                SpawnPlacements.Type.ON_GROUND,
-                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                EnderSlimeEntity::checkEnderSlimeSpawnRules,
-                SpawnPlacementRegisterEvent.Operation.OR);
+        if (EditionRegister.has(ModEntities.ENDER_SCHLEIM)) {
+            event.register(ModEntities.ENDER_SCHLEIM.get(),
+                    SpawnPlacements.Type.ON_GROUND,
+                    Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    EnderSlimeEntity::checkEnderSlimeSpawnRules,
+                    SpawnPlacementRegisterEvent.Operation.OR);
+        }
         if (EditionRegister.has(ModEntities.CELESTIAL_SLIME)) {
             event.register(ModEntities.CELESTIAL_SLIME.get(),
                     SpawnPlacements.Type.ON_GROUND,

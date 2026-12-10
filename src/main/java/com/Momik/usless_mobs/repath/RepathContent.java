@@ -33,6 +33,20 @@ public final class RepathContent {
             "netherite_kings_krone", "god_king", "living_king", "void_reaper_king", "lore_tome", "nature_crystal",
             "living_boss_spawn_egg", "witch_boss_spawn_egg", "void_reaper_spawn_egg", "true_crown");
 
+    /**
+     * Not Repath, but left out of UMR Core as well: Core only keeps improved replacements of vanilla mobs, so the
+     * slimes (and everything only they give: slimeballs, slime blocks, slime compasses, the slime cave) are Complete-only.
+     */
+    private static final List<String> CORE_EXCLUDED_PREFIXES = List.of(
+            "blauer_schleim", "goldener_schleim", "ender_schleim", "void_schleim", "slime_kompass", "site_compass",
+            "slime_spike", "slime_cave");
+
+    /** Registered and shipped only in UMR Complete: Repath content and the content Core leaves out. */
+    public static boolean isCompleteOnly(ResourceLocation id) {
+        return isRepath(id) || (Usless_mobs.MODID.equals(id.getNamespace())
+                && CORE_EXCLUDED_PREFIXES.stream().anyMatch(id.getPath()::startsWith));
+    }
+
     public static boolean isRepath(ResourceLocation id) {
         if (!Usless_mobs.MODID.equals(id.getNamespace())) {
             return false;

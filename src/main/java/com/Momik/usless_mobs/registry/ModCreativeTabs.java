@@ -40,7 +40,8 @@ public final class ModCreativeTabs {
     public static final RegistryObject<CreativeModeTab> ITEMS_TAB = CREATIVE_TABS.register("usless_mobs_tab",
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.usless_mobs.items"))
-                    .icon(() -> new ItemStack(ModItems.BLAUER_SCHLEIMBLOCK_ITEM.get()))
+                    .icon(() -> EditionRegister.has(ModItems.BLAUER_SCHLEIMBLOCK_ITEM)
+                            ? new ItemStack(ModItems.BLAUER_SCHLEIMBLOCK_ITEM.get()) : new ItemStack(ModItems.FROST_CORE.get()))
                     .displayItems((params, output) -> visibleItemsFor(Section.ITEMS).forEach(output::accept))
                     .build());
 
@@ -56,7 +57,8 @@ public final class ModCreativeTabs {
     public static final RegistryObject<CreativeModeTab> MOBS_TAB = CREATIVE_TABS.register("mobs_tab",
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.usless_mobs.mobs"))
-                    .icon(() -> new ItemStack(ModItems.BLAUER_SCHLEIM_SPAWN_EGG.get()))
+                    .icon(() -> EditionRegister.has(ModItems.BLAUER_SCHLEIM_SPAWN_EGG)
+                            ? new ItemStack(ModItems.BLAUER_SCHLEIM_SPAWN_EGG.get()) : new ItemStack(ModItems.LIVING_SQUID_SPAWN_EGG.get()))
                     .withTabsBefore(COMBAT_TAB.getKey())
                     .displayItems((params, output) -> visibleItemsFor(Section.MOBS).forEach(output::accept))
                     .build());

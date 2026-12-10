@@ -30,3 +30,26 @@ data/usless_mobs/forge/biome_modifier/living_squid_spawns.json
 data/usless_mobs/forge/biome_modifier/living_glow_squid_spawns.json
 data/usless_mobs/forge/biome_modifier/living_polar_bear_spawns.json
 data/usless_mobs/forge/biome_modifier/living_axolotl_spawns.json
+# UMR Core has no slimes (Momik 2026-12-10): slime mobs, items, blocks and the slime cave are Complete-only
+data/forge/tags/items/slimeballs.json
+data/usless_mobs/advancements/slime_hunter.json
+data/usless_mobs/advancements/wilds/blue_slime.json
+data/usless_mobs/advancements/wilds/golden_slime.json
+data/usless_mobs/advancements/wilds/ender_slime.json
+data/usless_mobs/advancements/wilds/void_teleport.json
+data/usless_mobs/forge/biome_modifier/blauer_schleim_spawns.json
+data/usless_mobs/forge/biome_modifier/ender_schleim_spawns.json
+data/usless_mobs/forge/biome_modifier/slime_cave_modifier.json
+data/usless_mobs/loot_tables/blocks/blauer_schleimblock.json
+data/usless_mobs/loot_tables/blocks/goldener_schleimblock.json
+data/usless_mobs/loot_tables/chests/slime_cave.json
+data/usless_mobs/recipes/blauer_schleimball.json
+data/usless_mobs/recipes/blauer_schleimball_from_block.json
+data/usless_mobs/recipes/blauer_schleimblock.json
+data/usless_mobs/recipes/goldener_schleimball_from_block.json
+data/usless_mobs/recipes/goldener_schleimblock.json
+data/usless_mobs/recipes/site_compass.json
+data/usless_mobs/recipes/slime_ball_from_blauer_schleimball.json
+data/usless_mobs/recipes/slime_kompass.json
+data/usless_mobs/worldgen/configured_feature/slime_cave.json
+data/usless_mobs/worldgen/placed_feature/slime_cave.json

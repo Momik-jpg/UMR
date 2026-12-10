@@ -28,7 +28,8 @@ import net.mysith.entity.SoulEndermite;
 public final class CoreBalanceGameTests {
     private static final List<String> NEW_ADVANCEMENTS = List.of(
             "corrupted_silverfish", "bear_block", "all_reworked", "recruit_ocelot", "helping_allay",
-            "feed_glow_squid", "eat_tentacle", "ender_slime", "elder_mite", "void_teleport", "nightmare_phantom");
+            "feed_glow_squid", "eat_tentacle", "elder_mite", "nightmare_phantom",
+            "caravan_llama", "panda_gift", "lava_rescue");
 
     private CoreBalanceGameTests() {
     }

@@ -19,7 +19,7 @@ import split_repath_data as split  # noqa: E402
 def _repath_ids(value, optional_ok: bool = True):
     """Repath ids named in a JSON value; tag entries marked "required": false are allowed to be missing."""
     if isinstance(value, str):
-        if split.is_repath(value.lstrip("#")):
+        if split.is_complete_only(value.lstrip("#")):
             yield value
     elif isinstance(value, dict):
         if optional_ok and value.get("required") is False and isinstance(value.get("id"), str):
@@ -63,11 +63,14 @@ def test_core_data_names_no_repath_content():
     assert not leaks
 
 
-def test_stripped_slime_cave_loot_keeps_core_items():
-    table = json.loads((core.OVERLAY / "data/usless_mobs/loot_tables/chests/slime_cave.json").read_text("utf-8"))
-    names = {e.get("name") for pool in table["pools"] for e in pool["entries"]}
-    assert "usless_mobs:blauer_schleimball" in names
-    assert not any(split.is_repath(n or "") for n in names)
+def test_core_has_no_slimes():
+    """UMR Core keeps only improved replacements of vanilla mobs: no slimes, slime items or slime cave."""
+    shipped = _core_data_files()
+    assert "data/usless_mobs/loot_tables/chests/slime_cave.json" not in shipped
+    assert "data/usless_mobs/forge/biome_modifier/blauer_schleim_spawns.json" not in shipped
+    for slime in ("blauer_schleim", "ender_schleim", "blauer_schleimball", "goldener_schleimball", "site_compass"):
+        assert split.is_complete_only(f"usless_mobs:{slime}")
+    assert not split.is_complete_only("usless_mobs:frost_stray")
 
 
 def test_build_offers_both_editions():

@@ -16,7 +16,8 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("usless_mobs")
 @PrefixGameTestTemplate(false)
 public final class WildsGameTests {
-    private static final String[] WILDS = {"blue_slime", "golden_slime", "nature_relic", "all_relics", "bear_claw",
+    // blue_slime and golden_slime exist only in UMR Complete (UMR Core has no slimes)
+    private static final String[] WILDS = {"nature_relic", "all_relics", "bear_claw",
             "bearclaw_necklace", "web_cave_spider", "frost_stray", "rooted_husk", "coral_drowned", "tentacle",
             "kraken_call", "giant_squid", "giant_glow_squid", "lord_of_the_deep"};
 

@@ -437,6 +437,7 @@ public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
 
             helper.moveTo(this.getX() + (this.random.nextDouble() - 0.5D), this.getY(), this.getZ() + (this.random.nextDouble() - 0.5D),
                     this.random.nextFloat() * 360.0F, 0.0F);
+            helper.addTag(com.Momik.usless_mobs.event.CoreMobReplacement.NO_REPLACE_TAG);
             if (target != null) {
                 helper.setTarget(target);
             }

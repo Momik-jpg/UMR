@@ -165,7 +165,7 @@ public final class CreativeTabEvents {
 
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             add(event, ModItems.BLAUER_SCHLEIM_SPAWN_EGG);
-            add(event, ModItems.GOLDENER_SCHLEIM_SPAWN_EGG.get().getDefaultInstance());
+            add(event, ModItems.GOLDENER_SCHLEIM_SPAWN_EGG);
             add(event, ModItems.KING_SCHLEIM_SPAWN_EGG);
             add(event, ModItems.ENDER_SCHLEIM_SPAWN_EGG);
             add(event, ModItems.CELESTIAL_SLIME_SPAWN_EGG);

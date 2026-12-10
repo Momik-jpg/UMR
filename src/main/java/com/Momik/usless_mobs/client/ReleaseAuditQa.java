@@ -110,8 +110,6 @@ public final class ReleaseAuditQa {
     }
 
     private static final List<Fight> CORE_FIGHTS = List.of(
-            new Fight("blauer_schleim", "player", "land", 3.0D, 240, false),
-            new Fight("ender_schleim", "player", "land", 3.0D, 240, false),
             new Fight("corrupted_silverfish", "player", "land"),
             new Fight("frost_stray", "player", "land"),
             new Fight("web_cave_spider", "player", "land"),
@@ -130,6 +128,8 @@ public final class ReleaseAuditQa {
             new Fight("giant_glow_squid", "player", "water", 7.0D, 400, false));
 
     private static final List<Fight> REPATH_FIGHTS = List.of(
+            new Fight("blauer_schleim", "player", "land", 3.0D, 240, false),
+            new Fight("ender_schleim", "player", "land", 3.0D, 240, false),
             new Fight("king_schleim", "player", "land"),
             new Fight("celestial_slime", "player", "land"),
             new Fight("void_reaper", "player", "land"),

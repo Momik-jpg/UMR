@@ -31,7 +31,6 @@ EXCLUDED_LIST = ROOT / "src/core/excluded-resources.txt"
 
 # Main loot tables and tags that also name Repath items: the core edition gets a stripped copy.
 STRIPPED = [
-    "data/usless_mobs/loot_tables/chests/slime_cave.json",
     "data/curios/tags/items/bearclaw_necklace.json",
 ]
 
@@ -52,14 +51,14 @@ def strip_loot_table(table: dict) -> dict:
     """Drop every item entry naming a Repath item; a pool left with no item entries is dropped as well."""
     pools = []
     for pool in table.get("pools", []):
-        entries = [e for e in pool.get("entries", []) if not split.is_repath(e.get("name", ""))]
+        entries = [e for e in pool.get("entries", []) if not split.is_complete_only(e.get("name", ""))]
         if any(e.get("type") != "minecraft:empty" for e in entries):
             pools.append({**pool, "entries": entries})
     return {**table, "pools": pools}
 
 
 def strip_tag(tag: dict) -> dict:
-    values = [v for v in tag.get("values", []) if not split.is_repath(v if isinstance(v, str) else v.get("id", ""))]
+    values = [v for v in tag.get("values", []) if not split.is_complete_only(v if isinstance(v, str) else v.get("id", ""))]
     return {**tag, "values": values}
 
 
