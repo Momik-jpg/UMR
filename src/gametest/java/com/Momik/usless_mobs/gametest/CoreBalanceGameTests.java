@@ -29,7 +29,7 @@ public final class CoreBalanceGameTests {
     private static final List<String> NEW_ADVANCEMENTS = List.of(
             "corrupted_silverfish", "bear_block", "all_reworked", "recruit_ocelot", "helping_allay",
             "feed_glow_squid", "eat_tentacle", "elder_mite", "nightmare_phantom",
-            "caravan_llama", "panda_gift", "lava_rescue");
+            "caravan_llama", "panda_gift", "panda_personality", "panda_all_genes", "lava_rescue");
 
     private CoreBalanceGameTests() {
     }
