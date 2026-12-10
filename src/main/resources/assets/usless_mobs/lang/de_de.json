@@ -1076,5 +1076,18 @@
   "item.usless_mobs.infested_stone_fragment.hint": "Quelle: Korrumpierte Silberfische (30 %).\nNutzen: Verderbter Lockruf, Resonator,\nBefallener Köder, Silberstaub-Bombe.",
   "item.usless_mobs.corrupted_crystal.hint": "Aus 9 Korrumpierten Splittern.\nNutzen: Dunkler Kristall, Kristall-Leggings,\nBalance-Kristall.",
   "hint.usless_mobs.shift": "Shift: Herkunft und Nutzen",
-  "item.usless_mobs.giant_ink_heart.tooltip": "Ein Herz, das noch immer Tinte pumpt."
+  "item.usless_mobs.giant_ink_heart.tooltip": "Ein Herz, das noch immer Tinte pumpt.",
+  "item.usless_mobs.living_axolotl_bucket": "Eimer mit lebendem Axolotl",
+  "item.usless_mobs.living_axolotl_bucket.hint": "Quelle: Lebenden Axolotl mit Wassereimer fangen.\nNutzen: Ausleeren setzt ihn wieder als lebenden\nAxolotl frei, etwa als Begleiter beim Tauchen.",
+  "item.usless_mobs.axolotl_gills.hint": "Quelle: Lebende Axolotl werfen nach der Zucht je eine\nKieme ab; auch von besiegten Axolotl.\nNutzen: Benutzen für Wasseratmung, oder mit\nSeltsamem Trank zum Trank der Delfinanmut brauen.",
+  "item.minecraft.potion.effect.dolphins_grace": "Trank der Delfinanmut",
+  "item.minecraft.splash_potion.effect.dolphins_grace": "Wurftrank der Delfinanmut",
+  "item.minecraft.lingering_potion.effect.dolphins_grace": "Verweiltrank der Delfinanmut",
+  "item.minecraft.tipped_arrow.effect.dolphins_grace": "Pfeil der Delfinanmut",
+  "item.minecraft.potion.effect.long_dolphins_grace": "Trank der langen Delfinanmut",
+  "item.minecraft.splash_potion.effect.long_dolphins_grace": "Wurftrank der langen Delfinanmut",
+  "item.minecraft.lingering_potion.effect.long_dolphins_grace": "Verweiltrank der langen Delfinanmut",
+  "item.minecraft.tipped_arrow.effect.long_dolphins_grace": "Pfeil der langen Delfinanmut",
+  "advancements.usless_mobs.wilds.axolotl_air.title": "Atemspende",
+  "advancements.usless_mobs.wilds.axolotl_air.description": "Lass dir unter Wasser von einem lebenden Axolotl Luft schenken."
 }

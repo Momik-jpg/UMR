@@ -100,6 +100,7 @@ public final class CreativeTabEvents {
             add(event, ModItems.SLIME_KOMPASS);
             add(event, ModItems.SITE_COMPASS);
             add(event, ModItems.GLOWBAIT_FISHING_ROD);
+            add(event, ModItems.LIVING_AXOLOTL_BUCKET);
             add(event, ModItems.AXOLOTL_GILLS);
             add(event, ModItems.BAT_WING);
             add(event, ModItems.SHADOWTOOTH);

@@ -2,6 +2,19 @@
 
 Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Das Projekt verwendet Semantic Versioning, solange dies mit den Minecraft-/Forge-Kompatibilitätsgrenzen vereinbar ist.
 
+## [1.0.0] – Nachtrag 2026-12-10 (Lebender Axolotl)
+
+### Lebender Axolotl: vollwertiger Ersatz für den Vanilla-Axolotl
+- **Eigener Eimer:** «Eimer mit lebendem Axolotl». Vorher kam aus dem Eimer ein normaler Axolotl zurück.
+- **Zucht:** Zwei lebende Axolotl bekommen ein lebendes Baby (vorher ein normales). Danach wirft jedes Elternteil eine **Axolotl-Kieme** ab. Kiemen gibt es also auch, ohne den Helfer zu töten.
+- **Neuer Nutzen der Kiemen:** Seltsamer Trank + Kieme ergibt einen **Trank der Delfinanmut** (1:30, mit Redstone 4:00). Vanilla hat keinen solchen Trank.
+- **Atemspende:** Ein Taucher im Umkreis von 5 Blöcken, dem die Luft ausgeht (unter 30 %), bekommt von ihm volle Luft, höchstens alle 20 Sekunden pro Axolotl. Neuer Fortschritt «Atemspende» im Tab Landwirtschaft unter «Das niedlichste Raubtier».
+- **Wasserschuss trifft keine Freunde mehr:** Spieler, zahme Tiere und andere Axolotl werden verschont. Beim Totstellen schiesst er nicht mehr.
+- **Tempo:** 0,85 statt 0,24. Vorher war er rund viermal langsamer als ein Vanilla-Axolotl und holte weder Beute noch Taucher ein.
+- **Vanilla-Fortschritte zählen ihn mit:** «Das niedlichste Raubtier», «Die heilende Kraft der Freundschaft!» und «Paarweise» akzeptieren jetzt den lebenden Axolotl (Entity-Tag `usless_mobs:axolotls`). In UMR Core wären sie sonst unerreichbar.
+- **Aufgeräumt:** Ein toter Blasenangriff in `LivingMobReworkHandler` ist entfernt (er las `getTarget()`, das Axolotl nie setzen). Die Heilblase bleibt und pausiert jetzt während der Jagd und beim Totstellen.
+- **Überprüfung:** neue GameTests in `LivingAxolotlGameTests` (Zucht, Eimer, Wasserschuss, Atemspende, Tag, Tempo, Brauen).
+
 ## [1.0.0] – Nachtrag 2026-12-06
 
 ### Ausbau des Hauptmods

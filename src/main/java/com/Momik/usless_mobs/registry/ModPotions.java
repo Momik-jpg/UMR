@@ -23,4 +23,11 @@ public final class ModPotions {
 
     public static final RegistryObject<Potion> STRONG_GOLDEN_FLOW_POTION = POTIONS.register("strong_golden_flow",
             () -> new Potion(new MobEffectInstance(ModEffects.GOLDEN_FLOW.get(), 900, 1)));
+
+    /** Axolotl gills: the swimming speed of a dolphin, as a potion (vanilla has none). */
+    public static final RegistryObject<Potion> DOLPHINS_GRACE_POTION = POTIONS.register("dolphins_grace",
+            () -> new Potion(new MobEffectInstance(net.minecraft.world.effect.MobEffects.DOLPHINS_GRACE, 1_800)));
+
+    public static final RegistryObject<Potion> LONG_DOLPHINS_GRACE_POTION = POTIONS.register("long_dolphins_grace",
+            () -> new Potion(new MobEffectInstance(net.minecraft.world.effect.MobEffects.DOLPHINS_GRACE, 4_800)));
 }
