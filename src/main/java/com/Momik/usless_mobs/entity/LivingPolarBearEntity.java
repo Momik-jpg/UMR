@@ -72,13 +72,15 @@ public final class LivingPolarBearEntity extends PolarBear implements UmrBlockbe
     static final int FISH_GIFT_RANGE = 2400;
     private static final int CHARGE_COOLDOWN = 160;
     private static final int CHARGE_MAX_TICKS = 50;
+    /** Synced: the client needs the owner too, or it would neither steer the ridden bear nor offer the jump charge. */
+    private static final EntityDataAccessor<java.util.Optional<UUID>> DATA_OWNER =
+            SynchedEntityData.defineId(LivingPolarBearEntity.class, EntityDataSerializers.OPTIONAL_UUID);
     private static final EntityDataAccessor<Boolean> DATA_RIDE_CHARGE =
             SynchedEntityData.defineId(LivingPolarBearEntity.class, EntityDataSerializers.BOOLEAN);
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private final Set<UUID> rideChargeHits = new HashSet<>();
     private int chargeCooldown = 60;
     private int lastRearTick = -100;
-    private UUID ownerId;
     private boolean stay;
     private int fishGiftCooldown = FISH_GIFT_MIN;
     private int rideChargeTicks;
@@ -92,6 +94,7 @@ public final class LivingPolarBearEntity extends PolarBear implements UmrBlockbe
     protected void defineSynchedData() {
         super.defineSynchedData();
         this.entityData.define(DATA_RIDE_CHARGE, false);
+        this.entityData.define(DATA_OWNER, java.util.Optional.empty());
     }
 
     @Override
@@ -133,19 +136,25 @@ public final class LivingPolarBearEntity extends PolarBear implements UmrBlockbe
     // ---------------------------------------------------------------- befriending
 
     public boolean isBefriended() {
-        return this.ownerId != null;
+        return this.getOwnerId() != null;
     }
 
     public UUID getOwnerId() {
-        return this.ownerId;
+        return this.entityData.get(DATA_OWNER).orElse(null);
+    }
+
+    private void setOwnerId(UUID owner) {
+        this.entityData.set(DATA_OWNER, java.util.Optional.ofNullable(owner));
     }
 
     public Player getOwner() {
-        return this.ownerId == null ? null : this.level().getPlayerByUUID(this.ownerId);
+        UUID owner = this.getOwnerId();
+        return owner == null ? null : this.level().getPlayerByUUID(owner);
     }
 
     public boolean isOwnedBy(Entity entity) {
-        return this.ownerId != null && entity != null && this.ownerId.equals(entity.getUUID());
+        UUID owner = this.getOwnerId();
+        return owner != null && entity != null && owner.equals(entity.getUUID());
     }
 
     public boolean isStaying() {
@@ -157,7 +166,7 @@ public final class LivingPolarBearEntity extends PolarBear implements UmrBlockbe
     }
 
     public void befriend(Player player) {
-        this.ownerId = player.getUUID();
+        this.setOwnerId(player.getUUID());
         this.stay = false;
         this.setTarget(null);
         this.stopBeingAngry();
@@ -255,8 +264,8 @@ public final class LivingPolarBearEntity extends PolarBear implements UmrBlockbe
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
         LivingPolarBearEntity cub = ModEntities.LIVING_POLAR_BEAR.get().create(level);
-        if (cub != null && this.ownerId != null) {
-            cub.ownerId = this.ownerId;
+        if (cub != null && this.isBefriended()) {
+            cub.setOwnerId(this.getOwnerId());
             cub.setPersistenceRequired();
         }
         return cub;
@@ -310,8 +319,8 @@ public final class LivingPolarBearEntity extends PolarBear implements UmrBlockbe
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        if (this.ownerId != null) {
-            tag.putUUID("UmrBearOwner", this.ownerId);
+        if (this.isBefriended()) {
+            tag.putUUID("UmrBearOwner", this.getOwnerId());
         }
         tag.putBoolean("UmrBearStay", this.stay);
         tag.putInt("UmrBearFishGift", this.fishGiftCooldown);
@@ -320,7 +329,7 @@ public final class LivingPolarBearEntity extends PolarBear implements UmrBlockbe
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        this.ownerId = tag.hasUUID("UmrBearOwner") ? tag.getUUID("UmrBearOwner") : null;
+        this.setOwnerId(tag.hasUUID("UmrBearOwner") ? tag.getUUID("UmrBearOwner") : null);
         this.stay = tag.getBoolean("UmrBearStay");
         if (tag.contains("UmrBearFishGift")) {
             this.fishGiftCooldown = tag.getInt("UmrBearFishGift");
@@ -375,7 +384,7 @@ public final class LivingPolarBearEntity extends PolarBear implements UmrBlockbe
     @Override
     protected float getRiddenSpeed(Player player) {
         float speed = (float) this.getAttributeValue(Attributes.MOVEMENT_SPEED) * 0.85F;
-        return this.isRideCharging() ? speed * 1.8F : speed;
+        return this.isRideCharging() ? speed * 1.5F : speed;
     }
 
     public boolean isRideCharging() {
@@ -400,12 +409,12 @@ public final class LivingPolarBearEntity extends PolarBear implements UmrBlockbe
     public void handleStopJump() {
     }
 
-    /** Ridden charge: the longer the jump key was held, the longer the dash (1 to 2 s). */
+    /** Ridden charge: the longer the jump key was held, the longer the dash (0.75 to 1.25 s, about 8 to 14 blocks). */
     public boolean startRideCharge(int power) {
         if (this.level().isClientSide || this.rideChargeCooldown > 0 || this.rideChargeTicks > 0 || !this.isVehicle()) {
             return false;
         }
-        this.rideChargeTicks = 20 + Mth.clamp(power, 0, 100) / 5;
+        this.rideChargeTicks = 15 + Mth.clamp(power, 0, 100) / 10;
         this.rideChargeHits.clear();
         this.entityData.set(DATA_RIDE_CHARGE, true);
         this.setSprinting(true);

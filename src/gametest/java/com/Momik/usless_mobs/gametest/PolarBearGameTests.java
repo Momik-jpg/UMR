@@ -157,7 +157,7 @@ public final class PolarBearGameTests {
             helper.assertTrue(bear.isRideCharging(), "still charging");
         });
         helper.runAtTickTime(46, () -> {
-            helper.assertFalse(bear.isRideCharging(), "charge ends after at most 2 s");
+            helper.assertFalse(bear.isRideCharging(), "charge ends after at most 1.25 s");
             helper.assertTrue(zombie.getHealth() > zombie.getMaxHealth() - 8.0F, "each target is hit once per charge");
             helper.succeed();
         });
