@@ -501,6 +501,14 @@ public final class ModItems {
     public static final RegistryObject<Item> CORRUPTED_CHITIN = ITEMS.register("corrupted_chitin",
             () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
 
+    /** Soul Endermite drop; with an ender pearl it becomes a phase pearl. */
+    public static final RegistryObject<Item> MITE_CHITIN = ITEMS.register("mite_chitin",
+            () -> new Item(new Item.Properties()));
+
+    /** An ender pearl that lands softly: no fall damage, no mite at an End gateway or in the overworld. */
+    public static final RegistryObject<Item> PHASE_PEARL = ITEMS.register("phase_pearl",
+            () -> new com.Momik.usless_mobs.item.PhasePearlItem(new Item.Properties().stacksTo(16)));
+
     public static final RegistryObject<Item> SILVER_DUST = ITEMS.register("silver_dust",
             () -> new Item(new Item.Properties()));
 

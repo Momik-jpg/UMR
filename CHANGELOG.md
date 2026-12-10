@@ -23,6 +23,17 @@ Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Da
 - **Build:** GameTests der Core-Ausgabe finden die Mixin-Zuordnung jetzt auch in `build-core`.
 - **Überprüfung:** neue GameTests in `CoreBalanceGameTests` (auch Albtraum-Phantom) und `AnimalReworkGameTests`, angepasste Husk-, Milben- und Fortschritts-Tests.
 
+### Seelen-Endermilbe: Rework für UMR Core
+- **Ersetzt die Endermilbe:** In UMR Core wird die Vanilla-Endermilbe (z. B. vom Perlenwurf) zu etwa 2 von 3 durch die Seelen-Endermilbe ersetzt. In Complete bleibt die Vanilla-Milbe.
+- **Zwei Stärken:** Im End 24 Leben und 5 Schaden wie bisher, ausserhalb des Ends 16 Leben und 3 Schaden (Vanilla-Milbe: 8/2), ohne Verwelken und ohne Ältere Milben.
+- **Weniger Strafe fürs Reisen:** Die erste Perle durch ein End-Tor bringt immer eine Milbe mit, danach nur noch zu 40 %. Sind schon 3 Milben in der Nähe, kommt keine weitere dazu, und Spieler im Kreativmodus bringen keine mit.
+- **Fairer Kampf:** Pfeilen weicht sie nur noch manchmal aus (40 %, Ältere 60 %), höchstens alle 3 Sekunden, nur auf Schussweite und nur auf einen sicheren Platz hinter dem Schützen. Vorher wich sie jedem Geschoss aus. Der Biss verwelkt 2 statt 3 Sekunden, Schwäche und den Dunkelheitsstoss beim Sprung hat nur noch die Ältere Milbe.
+- **Ältere Seelen-Endermilbe:** hat einen eigenen Namen, verschwindet nicht mehr mitten im Kampf, ruft unter halber Gesundheit einmal zwei kleine Brutmilben (ohne Beute und Erfahrung) und lässt mit 25 % (+10 % pro Plünderung) eine Shulkerschale fallen.
+- **Erfahrung:** 6 statt 3, die Ältere Milbe 20.
+- **Milbenchitin (neu):** fällt zu 35 % im End und 20 % anderswo (+10 % pro Plünderung), Ältere Milben immer 1 bis 2. Die Enderperle in Core und der Seelensplitter in Complete bleiben.
+- **Phasenperle (neu):** Enderperle + Milbenchitin. Fliegt wie eine Enderperle, landet aber ohne Fallschaden, ruft keine Endermilbe und bringt am End-Tor keine Seelen-Endermilbe mit. Teilt sich die Abklingzeit mit der Enderperle. Neuer Fortschritt «Leise Landung» im Tab Das Ende.
+- **Überprüfung:** neue GameTests in `SoulEndermiteReworkGameTests` und zwei neue Tor-Tests (Phasenperle, Höchstzahl).
+
 ## [1.0.0] – Nachtrag 2026-12-06
 
 ### Ausbau des Hauptmods

@@ -66,7 +66,7 @@ public final class ModCreativeTabs {
             "blauer_schleimball", "goldener_schleimball", "void_schleimball", "axolotl_gills", "bat_wing",
             "shadowtooth", "tentacle", "coral_scale", "bear_claw", "web_gland", "pressurized_ink_sac",
             "giant_ink_heart", "corrupted_chitin", "infested_stone_fragment", "silver_dust", "frost_core",
-            "living_tissue", "soul_fragment", "helping_soul");
+            "living_tissue", "soul_fragment", "helping_soul", "mite_chitin");
 
     /** Items whose id reveals them as mob-related: summons, trophies, baits, mob trackers. */
     private static final List<String> MOB_MARKERS = List.of(

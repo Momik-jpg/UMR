@@ -386,7 +386,7 @@
   "jei.usless_mobs.soul_container.info": "Leer, bis getragen. Füllt sich mit den Seelen jener, die von der Sense erschlagen wurden. Zeuge der Ernte.",
   "jei.usless_mobs.soul_codex.info": "Rechtsklick zum Lesen. Wird jetzt aus Buch, Tinte und einem Seelensplitter gecraftet oder in alten Truhen gefunden. Er erklärt die helle Schleim-Seite und den dunklen Reaper-Pfad.",
   "jei.usless_mobs.soul_compass.info": "Zeigt stets zum Träger der Sense. Wenn keine Sense existiert, dreht er sich verloren.",
-  "jei.usless_mobs.soul_endermite_spawn_egg.info": "Ein gekrümmter, rotäugiger Cousin der Endermilbe. Lässt Seelensplitter fallen. Achte auf ihre Augen.",
+  "jei.usless_mobs.soul_endermite_spawn_egg.info": "Ein gekrümmter, rotäugiger Cousin der Endermilbe. Kommt mit Perlen durch End-Tore und ersetzt in UMR Core die Endermilbe. Weicht manchen Pfeilen aus. Lässt Milbenchitin fallen, Ältere Milben manchmal auch eine Shulkerschale.",
   "entity.usless_mobs.soul_endermite": "Seelen-Endermilbe",
   "entity.usless_mobs.void_reaper": "The Void Reaper",
   "death.attack.usless_mobs.reaped": "%1$s wurde von %2$s geerntet",
@@ -1110,5 +1110,13 @@
   "advancements.usless_mobs.wilds.panda_gift.title": "Gesundheit!",
   "advancements.usless_mobs.wilds.panda_gift.description": "Füttere einen Panda mit Bambus und erhalte sein Geschenk.",
   "advancements.usless_mobs.wilds.lava_rescue.title": "Lavafähre",
-  "advancements.usless_mobs.wilds.lava_rescue.description": "Lass einen Schreiter Gegenstände aus der Lava retten, während du ihn reitest."
+  "advancements.usless_mobs.wilds.lava_rescue.description": "Lass einen Schreiter Gegenstände aus der Lava retten, während du ihn reitest.",
+  "item.usless_mobs.mite_chitin": "Milbenchitin",
+  "item.usless_mobs.phase_pearl": "Phasenperle",
+  "item.usless_mobs.phase_pearl.tooltip": "Landet sanft: kein Fallschaden, keine Milbe.",
+  "item.usless_mobs.mite_chitin.hint": "Quelle: Seelen-Endermilben (Ältere: immer).\nNutzen: mit einer Enderperle zur Phasenperle.",
+  "item.usless_mobs.phase_pearl.hint": "Quelle: Enderperle + Milbenchitin.\nNutzen: Perle ohne Fallschaden und ohne Milbe,\nauch durch End-Tore.",
+  "advancements.usless_mobs.wilds.phase_pearl.title": "Leise Landung",
+  "advancements.usless_mobs.wilds.phase_pearl.description": "Stelle eine Phasenperle her.",
+  "entity.usless_mobs.soul_endermite.elder": "Ältere Seelen-Endermilbe"
 }

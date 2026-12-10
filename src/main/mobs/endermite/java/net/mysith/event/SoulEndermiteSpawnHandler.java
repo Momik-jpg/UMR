@@ -24,8 +24,14 @@ public class SoulEndermiteSpawnHandler {
     // 1/200'000 Chance bei Enderman-Teleport - extrem rar, schützt gegen Enderman-Farms
     private static final float ENDERMAN_TELEPORT_CHANCE = 1.0F / 200000.0F;
 
-    /** Jede erfolgreiche Gateway-Pearl im End spawnt eine Milbe. */
-    private static final int SPAWN_EVERY_N_PEARLS = 1;
+    /**
+     * The first gateway pearl of every player always brings a mite (so everyone meets it once); after that 40%.
+     * Before, every pearl did, which punished plain travel between the End islands.
+     */
+    public static final float LATER_PEARL_SPAWN_CHANCE = 0.40F;
+    /** No new mite when this many are already around the exit: pearl chains do not build a swarm. */
+    public static final int MAX_NEARBY_MITES = 3;
+    private static final double NEARBY_RADIUS = 24.0D;
 
     private static final String GATEWAY_THROW_COUNT_KEY = "MysithGatewayPearlCount";
     private static final Map<UUID, Integer> QUEUED_GATEWAY_PEARLS = new HashMap<>();
@@ -95,9 +101,12 @@ public class SoulEndermiteSpawnHandler {
 
         MySithMod.LOGGER.debug("[SoulEndermite] Gateway pearl teleport #{} for {}", count, player.getName().getString());
 
-        if (count % SPAWN_EVERY_N_PEARLS == 0) {
-            spawnSoulEndermite(serverLevel, player.getX(), player.getY(), player.getZ());
-        }
+        if (player.isCreative() || player.isSpectator()) return;
+        if (count > 1 && player.getRandom().nextFloat() >= LATER_PEARL_SPAWN_CHANCE) return;
+        int nearby = serverLevel.getEntitiesOfClass(SoulEndermite.class,
+                player.getBoundingBox().inflate(NEARBY_RADIUS), net.minecraft.world.entity.LivingEntity::isAlive).size();
+        if (nearby >= MAX_NEARBY_MITES) return;
+        spawnSoulEndermite(serverLevel, player.getX(), player.getY(), player.getZ());
     }
 
     private static void spawnSoulEndermite(ServerLevel level, double x, double y, double z) {
