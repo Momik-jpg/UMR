@@ -23,6 +23,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.Silverfish;
+import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
@@ -58,6 +59,12 @@ public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
     private static final double PART_REAR_OFFSET = 0.50D;
     public static final int DEATH_REMOVAL_TICKS = 44;
     public static final double WALK_ANIMATION_SPEED = 3.0D;
+    public static final int MINING_FATIGUE_TICKS = 60;
+    /** Never call more helpers while this many silverfish already crawl around (incl. itself). */
+    public static final int SWARM_CAP = 6;
+    public static final double SWARM_CAP_RADIUS = 10.0D;
+    /** Swarm helpers must not be turned into corrupted silverfish by Core's mob replacement. */
+    public static final String NO_REPLACE_TAG = "usless_mobs.no_replace";
     private static final RawAnimation IDLE_ANIM = RawAnimation.begin().thenLoop("animation.corrupted_silverfish.idle");
     private static final RawAnimation WALK_ANIM = RawAnimation.begin().thenLoop("animation.corrupted_silverfish.walk");
     private static final RawAnimation ATTACK_ANIM = RawAnimation.begin().thenPlay("animation.corrupted_silverfish.attack");
@@ -173,6 +180,11 @@ public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
     @Override
     protected void registerGoals() {
         super.registerGoals();
+        // Vanilla silverfish vanish into stone and leave a *vanilla* infested block behind,
+        // which silently turned this mob back into a plain silverfish. Corrupted ones roam instead.
+        this.goalSelector.removeAllGoals(goal -> goal instanceof RandomStrollGoal
+                && goal.getClass().getEnclosingClass() == Silverfish.class);
+        this.goalSelector.addGoal(5, new RandomStrollGoal(this, 0.8D));
         this.crystalAttackGoal = new CorruptedSilverfishAttackGoal(this);
         this.goalSelector.addGoal(2, this.crystalAttackGoal);
     }
@@ -198,9 +210,9 @@ public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
     @Override
     @SuppressWarnings("deprecation")
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, SpawnGroupData spawnGroupData, net.minecraft.nbt.CompoundTag dataTag) {
-        SpawnGroupData data = super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData, dataTag);
-        this.setPersistenceRequired();
-        return data;
+        // Natural and spawner silverfish despawn like vanilla ones; only host-born hunters
+        // (CorruptedSilverfishTracker.spawnFromHost) stay, because the player called them out.
+        return super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData, dataTag);
     }
 
     @Override
@@ -225,7 +237,10 @@ public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
             }
         }
         if (hurt && target instanceof LivingEntity living) {
-            living.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 70, 0));
+            // Silver Haste (brewed from its own dust) shields miners from the paralysis.
+            if (!living.hasEffect(MobEffects.DIG_SPEED)) {
+                living.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, MINING_FATIGUE_TICKS, 0));
+            }
             if (this.level().getMaxLocalRawBrightness(this.blockPosition()) <= 4) {
                 living.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 45, 0));
             }
@@ -368,6 +383,11 @@ public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
         if (!this.level().isClientSide && !wasDead && this.dead) {
             this.triggerAnim("action", "death");
             this.emitCrystalEffect(CrystalEffect.DEATH, this.getBoundingBox().getCenter());
+            if (this.level() instanceof ServerLevel serverLevel
+                    && source.getEntity() instanceof net.minecraft.server.level.ServerPlayer killer
+                    && SilverfishOreGlimmer.reveal(serverLevel, this.blockPosition()) > 0) {
+                SilverfishOreGlimmer.award(killer);
+            }
         }
     }
 
@@ -428,7 +448,12 @@ public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
             return;
         }
 
-        int helpers = 1 + (this.random.nextFloat() < 0.45F ? 1 : 0);
+        int nearby = this.level().getEntitiesOfClass(Silverfish.class,
+                this.getBoundingBox().inflate(SWARM_CAP_RADIUS), Silverfish::isAlive).size();
+        int helpers = Math.min(SWARM_CAP - nearby, 1 + (this.random.nextFloat() < 0.45F ? 1 : 0));
+        if (helpers <= 0) {
+            return;
+        }
         for (int index = 0; index < helpers; index++) {
             Silverfish helper = EntityType.SILVERFISH.create(this.level());
             if (helper == null) {
@@ -440,6 +465,7 @@ public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
             if (target != null) {
                 helper.setTarget(target);
             }
+            helper.addTag(NO_REPLACE_TAG);
             this.level().addFreshEntity(helper);
         }
         if (!this.isInvisible()) serverLevel.sendParticles(ModParticles.SILVERFISH_SPARK.get(), this.getX(), this.getY(0.35D), this.getZ(),
