@@ -30,6 +30,11 @@ public final class ModBrewingRecipes {
                 StrictNBTIngredient.of(potionStack(ModPotions.GOLDEN_FLOW_POTION.get())),
                 Ingredient.of(Items.GLOWSTONE_DUST),
                 potionStack(ModPotions.STRONG_GOLDEN_FLOW_POTION.get()));
+        // Bear claw: an overworld way to Strength (the Nether's blaze powder still works), so the claw is worth keeping.
+        BrewingRecipeRegistry.addRecipe(
+                Ingredient.of(potionStack(Potions.AWKWARD)),
+                Ingredient.of(ModItems.BEAR_CLAW.get()),
+                potionStack(Potions.STRENGTH));
     }
 
     private static ItemStack potionStack(Potion potion) {

@@ -2,6 +2,19 @@
 
 Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Das Projekt verwendet Semantic Versioning, solange dies mit den Minecraft-/Forge-Kompatibilitätsgrenzen vereinbar ist.
 
+## [Unveröffentlicht] – Lebender Eisbär
+
+### Lebender Eisbär (Core und Complete)
+- **Freundschaft mit Fisch:** Ein ruhiger lebender Eisbär nimmt Kabeljau, Lachs, Tropenfisch oder gebratenen Fisch an (1 zu 3 pro Fisch). Ein wütender Bär nimmt nichts. Der befreundete Bär verschwindet nicht mehr, folgt dir (teleportiert ab 24 Blöcken), greift an, was dich verletzt oder was du angreifst (keine Creeper, keine Spieler) und wendet sich nie gegen Spieler oder Füchse. Schleichen und Rechtsklick mit leerer Hand: warten oder folgen.
+- **Reiten:** Rechtsklick mit leerer Hand auf deinen ausgewachsenen Bären. Er läuft etwa so schnell wie ein gutes Pferd, steigt ganze Blöcke hoch und schwimmt mit Reiter an der Wasseroberfläche (Eisbären schwimmen schnell). Die Sprungtaste startet einen Ansturm (0,75–1,25 s, schneller), der alles vor dem Bären einmal trifft, zurückstösst und verlangsamt; 5 s Abklingzeit. Der Reiter wird nie getroffen.
+- **Frischer Fang:** Ist Wasser in der Nähe, fängt ein befreundeter erwachsener Bär alle 3–5 Minuten einen Kabeljau oder Lachs und legt ihn dir vor die Füsse.
+- **Fisch heilt und züchtet:** Fisch heilt den befreundeten Bären (2,5 Herzen, gebraten 4). Zwei befreundete Bären lassen sich mit Fisch züchten; das Junge ist ein lebender Eisbär und gehört dir.
+- **Fairer Ansturm:** Vorher liefen zwei Anstürme gleichzeitig (Goal und Ereignis-Handler, bis +5 Schaden obendrauf). Jetzt gibt es nur noch einen: Der Bär brüllt und scharrt 0,5 s, bevor er losrennt. Der Treffer macht das 1,35-Fache (statt 1,5) des Grundschadens, also 9,5 statt 10,5 plus 5, verlangsamt 2 s und lässt kurz frieren. Fängst du ihn mit dem Schild ab, ist der Bär 2,5 s betäubt.
+- **Drops:** Der lebende Eisbär lässt wie der Vanilla-Eisbär Kabeljau und Lachs fallen (vorher nichts ausser Bärenklaue). Bärenklaue + Seltsamer Trank im Braustand = Trank der Stärke. Die Bärenklauen-Halskette wirkt ohne Curios aus dem Inventar (vorher ohne Curios ohne Wirkung).
+- **Frost:** Der lebende Eisbär friert wie der Vanilla-Eisbär nicht mehr im Pulverschnee.
+- **Fortschritte in den Vanilla-Tabs:** «Dicke Freunde» (Tab Landwirtschaft, nach dem ersten gezähmten Tier), «Eisbärenexpress» und «Frischer Fang».
+- **Überprüfung:** 15 GameTests in `PolarBearGameTests`.
+
 ## [1.0.0] – Nachtrag 2026-12-06
 
 ### Ausbau des Hauptmods
