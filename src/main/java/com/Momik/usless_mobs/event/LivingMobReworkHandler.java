@@ -256,6 +256,9 @@ public final class LivingMobReworkHandler {
         if (bear.getHealth() <= bear.getMaxHealth() * 0.4F && bear.tickCount % 35 == 0) {
             bear.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 60, 0));
         }
+        if (bear instanceof com.Momik.usless_mobs.entity.LivingPolarBearEntity) {
+            return; // the Living Polar Bear has its own announced charge (ChargeGoal); a second one stacked on top
+        }
         long now = level.getGameTime();
         if (bear.getPersistentData().getBoolean(POLAR_CHARGE_KEY)) {
             if (bear.getPersistentData().getLong(POLAR_CHARGE_UNTIL_KEY) <= now) {
