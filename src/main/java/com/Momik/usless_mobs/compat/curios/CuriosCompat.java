@@ -36,13 +36,13 @@ public final class CuriosCompat {
 
     private static void onAttachCapabilities(AttachCapabilitiesEvent<ItemStack> event) {
         ItemStack stack = event.getObject();
-        if (stack.getItem() == com.Momik.usless_mobs.registry.ModItems.KING_SLIME_KRONE.get()
-                || stack.getItem() == com.Momik.usless_mobs.registry.ModItems.NETHERITE_KINGS_KRONE.get()) {
+        if (com.Momik.usless_mobs.registry.EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.KING_SLIME_KRONE)
+                || com.Momik.usless_mobs.registry.EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.NETHERITE_KINGS_KRONE)) {
             ICurio curio = new KingSlimeCrownCurio(stack);
             event.addCapability(CAP_ID, new SimpleCurioProvider(curio));
         }
         if (stack.getItem() == com.Momik.usless_mobs.registry.ModItems.BEARCLAW_NECKLACE.get()
-                || stack.getItem() == com.Momik.usless_mobs.registry.ModItems.AWAKENED_BEARCLAW_NECKLACE.get()) {
+                || com.Momik.usless_mobs.registry.EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.AWAKENED_BEARCLAW_NECKLACE)) {
             ICurio curio = new BearclawNecklaceCurio(stack);
             event.addCapability(BEARCLAW_CAP_ID, new SimpleCurioProvider(curio));
         }
@@ -54,17 +54,25 @@ public final class CuriosCompat {
 
     private static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
-            CuriosRendererRegistry.register(com.Momik.usless_mobs.registry.ModItems.KING_SLIME_KRONE.get(), KingSlimeCrownCurioRenderer::new);
-            CuriosRendererRegistry.register(com.Momik.usless_mobs.registry.ModItems.NETHERITE_KINGS_KRONE.get(), KingSlimeCrownCurioRenderer::new);
-            CuriosRendererRegistry.register(com.Momik.usless_mobs.registry.ModItems.VOID_REAPER_KING.get(), KingSlimeCrownCurioRenderer::new);
-            CuriosRendererRegistry.register(com.Momik.usless_mobs.registry.ModItems.GOD_KING.get(), KingSlimeCrownCurioRenderer::new);
-            CuriosRendererRegistry.register(com.Momik.usless_mobs.registry.ModItems.LIVING_KING.get(), KingSlimeCrownCurioRenderer::new);
-            CuriosRendererRegistry.register(com.Momik.usless_mobs.registry.ModItems.ROYAL_VOID_CROWN.get(), PathCrownCurioRenderer::new);
-            CuriosRendererRegistry.register(com.Momik.usless_mobs.registry.ModItems.ROYAL_CELESTIAL_CROWN.get(), PathCrownCurioRenderer::new);
-            CuriosRendererRegistry.register(com.Momik.usless_mobs.registry.ModItems.ROYAL_LIVING_CROWN.get(), PathCrownCurioRenderer::new);
-            CuriosRendererRegistry.register(com.Momik.usless_mobs.registry.ModItems.BEARCLAW_NECKLACE.get(), BearclawNecklaceCurioRenderer::new);
-            CuriosRendererRegistry.register(com.Momik.usless_mobs.registry.ModItems.AWAKENED_BEARCLAW_NECKLACE.get(), BearclawNecklaceCurioRenderer::new);
+            registerRenderer(com.Momik.usless_mobs.registry.ModItems.KING_SLIME_KRONE, KingSlimeCrownCurioRenderer::new);
+            registerRenderer(com.Momik.usless_mobs.registry.ModItems.NETHERITE_KINGS_KRONE, KingSlimeCrownCurioRenderer::new);
+            registerRenderer(com.Momik.usless_mobs.registry.ModItems.VOID_REAPER_KING, KingSlimeCrownCurioRenderer::new);
+            registerRenderer(com.Momik.usless_mobs.registry.ModItems.GOD_KING, KingSlimeCrownCurioRenderer::new);
+            registerRenderer(com.Momik.usless_mobs.registry.ModItems.LIVING_KING, KingSlimeCrownCurioRenderer::new);
+            registerRenderer(com.Momik.usless_mobs.registry.ModItems.ROYAL_VOID_CROWN, PathCrownCurioRenderer::new);
+            registerRenderer(com.Momik.usless_mobs.registry.ModItems.ROYAL_CELESTIAL_CROWN, PathCrownCurioRenderer::new);
+            registerRenderer(com.Momik.usless_mobs.registry.ModItems.ROYAL_LIVING_CROWN, PathCrownCurioRenderer::new);
+            registerRenderer(com.Momik.usless_mobs.registry.ModItems.BEARCLAW_NECKLACE, BearclawNecklaceCurioRenderer::new);
+            registerRenderer(com.Momik.usless_mobs.registry.ModItems.AWAKENED_BEARCLAW_NECKLACE, BearclawNecklaceCurioRenderer::new);
         });
+    }
+
+    /** Repath crowns and the awakened necklace are not registered in the core edition. */
+    private static void registerRenderer(net.minecraftforge.registries.RegistryObject<? extends net.minecraft.world.item.Item> item,
+                                         java.util.function.Supplier<top.theillusivec4.curios.api.client.ICurioRenderer> renderer) {
+        if (com.Momik.usless_mobs.registry.EditionRegister.has(item)) {
+            CuriosRendererRegistry.register(item.get(), renderer);
+        }
     }
 
     // Minimal ICapabilityProvider wrapping a single ICurio instance.

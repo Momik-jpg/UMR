@@ -28,24 +28,27 @@ public class MySithJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
-        addInfo(registration, ModItems.SITH_SCYTHE.get(),     "jei.usless_mobs.sith_scythe.info");
-        addInfo(registration, ModItems.VOIDBOUND_SCYTHE.get(), "jei.usless_mobs.voidbound_scythe.info");
-        addInfo(registration, ModItems.SOUL_FRAGMENT.get(),   "jei.usless_mobs.soul_fragment.info");
-        addInfo(registration, ModItems.SOUL_CRYSTAL.get(),    "jei.usless_mobs.soul_crystal.info");
-        addInfo(registration, ModItems.DARK_CRYSTAL.get(),    "jei.usless_mobs.dark_crystal.info");
-        addInfo(registration, ModItems.CELESTIAL_CRYSTAL.get(), "jei.usless_mobs.celestial_crystal.info");
-        addInfo(registration, ModItems.AWAKENED_CELESTIAL_CRYSTAL.get(), "jei.usless_mobs.awakened_celestial_crystal.info");
-        addInfo(registration, ModItems.VOID_SUMMONER.get(),   "jei.usless_mobs.void_summoner.info");
-        addInfo(registration, ModItems.VOID_CRYSTAL.get(),    "jei.usless_mobs.void_crystal.info");
-        addInfo(registration, ModItems.AWAKENED_VOID_CRYSTAL.get(), "jei.usless_mobs.awakened_void_crystal.info");
-        addInfo(registration, ModItems.VOID_CORE.get(), "jei.usless_mobs.void_core.info");
-        addInfo(registration, ModItems.SOUL_CONTAINER.get(),  "jei.usless_mobs.soul_container.info");
-        addInfo(registration, ModItems.SOUL_CODEX.get(),      "jei.usless_mobs.soul_codex.info");
-        addInfo(registration, ModItems.SOUL_COMPASS.get(),    "jei.usless_mobs.soul_compass.info");
-        addInfo(registration, ModItems.SOUL_ENDERMITE_SPAWN_EGG.get(), "jei.usless_mobs.soul_endermite_spawn_egg.info");
+        addInfo(registration, ModItems.SITH_SCYTHE,     "jei.usless_mobs.sith_scythe.info");
+        addInfo(registration, ModItems.VOIDBOUND_SCYTHE, "jei.usless_mobs.voidbound_scythe.info");
+        addInfo(registration, ModItems.SOUL_FRAGMENT,   "jei.usless_mobs.soul_fragment.info");
+        addInfo(registration, ModItems.SOUL_CRYSTAL,    "jei.usless_mobs.soul_crystal.info");
+        addInfo(registration, ModItems.DARK_CRYSTAL,    "jei.usless_mobs.dark_crystal.info");
+        addInfo(registration, ModItems.CELESTIAL_CRYSTAL, "jei.usless_mobs.celestial_crystal.info");
+        addInfo(registration, ModItems.AWAKENED_CELESTIAL_CRYSTAL, "jei.usless_mobs.awakened_celestial_crystal.info");
+        addInfo(registration, ModItems.VOID_SUMMONER,   "jei.usless_mobs.void_summoner.info");
+        addInfo(registration, ModItems.VOID_CRYSTAL,    "jei.usless_mobs.void_crystal.info");
+        addInfo(registration, ModItems.AWAKENED_VOID_CRYSTAL, "jei.usless_mobs.awakened_void_crystal.info");
+        addInfo(registration, ModItems.VOID_CORE, "jei.usless_mobs.void_core.info");
+        addInfo(registration, ModItems.SOUL_CONTAINER,  "jei.usless_mobs.soul_container.info");
+        addInfo(registration, ModItems.SOUL_CODEX,      "jei.usless_mobs.soul_codex.info");
+        addInfo(registration, ModItems.SOUL_COMPASS,    "jei.usless_mobs.soul_compass.info");
+        addInfo(registration, ModItems.SOUL_ENDERMITE_SPAWN_EGG, "jei.usless_mobs.soul_endermite_spawn_egg.info");
     }
 
-    private static void addInfo(IRecipeRegistration r, Item item, String key) {
-        r.addIngredientInfo(new ItemStack(item), VanillaTypes.ITEM_STACK, Component.translatable(key));
+    private static void addInfo(IRecipeRegistration r, net.minecraftforge.registries.RegistryObject<Item> item, String key) {
+        if (!com.Momik.usless_mobs.registry.EditionRegister.has(item)) {
+            return; // Repath item, not registered in the core edition.
+        }
+        r.addIngredientInfo(new ItemStack(item.get()), VanillaTypes.ITEM_STACK, Component.translatable(key));
     }
 }

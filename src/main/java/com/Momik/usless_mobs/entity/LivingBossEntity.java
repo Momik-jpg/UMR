@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.entity;
 
+import com.Momik.usless_mobs.registry.EditionRegister;
+
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.util.GeckoLibUtil;
 import com.Momik.usless_mobs.allegiance.AllegiancePath;
@@ -524,14 +526,14 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
         super.dropCustomDeathLoot(damageSource, looting, recentlyHit);
         int safeLooting = Math.min(5, Math.max(0, looting));
         int rewardTier = difficultyProfile().rewardTier();
-        this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.LIVING_CORE.get()));
+        this.spawnAtLocation(EditionRegister.stack(com.Momik.usless_mobs.registry.ModItems.LIVING_CORE));
         this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.LIVING_TISSUE.get(),
                 4 + rewardTier * 2 + this.random.nextInt(3 + safeLooting)));
         if (this.random.nextFloat() < Math.min(0.90F, 0.25F + rewardTier * 0.20F + safeLooting * 0.08F)) {
-            this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL.get(), 1 + rewardTier / 2));
+            this.spawnAtLocation(EditionRegister.stack(com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL, 1 + rewardTier / 2));
         }
         if (this.random.nextFloat() < Math.min(0.55F, 0.08F + rewardTier * 0.16F + (0.03F * safeLooting))) {
-            this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.LIVING_TALISMAN.get()));
+            this.spawnAtLocation(EditionRegister.stack(com.Momik.usless_mobs.registry.ModItems.LIVING_TALISMAN));
         }
         if (this.random.nextFloat() < Math.min(0.35F, 0.04F + rewardTier * 0.11F + (0.01F * safeLooting))) {
             this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.LIVING_CRYSTAL_BLOCK_ITEM.get(),

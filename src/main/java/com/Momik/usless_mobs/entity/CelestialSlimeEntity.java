@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.entity;
 
+import com.Momik.usless_mobs.registry.EditionRegister;
+
 import com.Momik.usless_mobs.allegiance.AllegiancePath;
 import com.Momik.usless_mobs.allegiance.AllegianceUtil;
 import net.minecraft.core.BlockPos;
@@ -353,11 +355,11 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
         super.dropCustomDeathLoot(damageSource, looting, recentlyHit);
         int safeLooting = Math.min(5, Math.max(0, looting));
         this.spawnAtLocation(new ItemStack(ModItems.CELESTIAL_CRYSTAL.get()));
-        this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.CELESTIAL_VITALITY_TEMPLATE.get()));
+        this.spawnAtLocation(EditionRegister.stack(com.Momik.usless_mobs.registry.ModItems.CELESTIAL_VITALITY_TEMPLATE));
         this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.VOID_SCHLEIMBALL.get(), 1 + this.random.nextInt(2 + safeLooting)));
         this.spawnAtLocation(new ItemStack(ModItems.SOUL_FRAGMENT.get(), 1 + this.random.nextInt(2 + safeLooting)));
         if (this.random.nextFloat() < Math.min(0.20F, 0.08F + (0.03F * safeLooting))) {
-            this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.CELESTIAL_TALISMAN.get()));
+            this.spawnAtLocation(EditionRegister.stack(com.Momik.usless_mobs.registry.ModItems.CELESTIAL_TALISMAN));
         }
         if (this.random.nextFloat() < Math.min(0.12F, 0.04F + (0.01F * safeLooting))) {
             this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.CELESTIAL_AETHER_BLOCK_ITEM.get(),

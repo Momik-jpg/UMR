@@ -1,5 +1,7 @@
 package net.mysith.entity;
 
+import com.Momik.usless_mobs.registry.EditionRegister;
+
 import com.Momik.usless_mobs.allegiance.AllegiancePath;
 import com.Momik.usless_mobs.allegiance.AllegianceUtil;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -117,7 +119,7 @@ public class VoidReaperEntity extends Zombie implements GeoEntity {
     public VoidReaperEntity(EntityType<? extends Zombie> entityType, Level level) {
         super(entityType, level);
         this.xpReward = 80;
-        this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.VOIDBOUND_SCYTHE.get()));
+        this.setItemSlot(EquipmentSlot.MAINHAND, EditionRegister.stack(ModItems.VOIDBOUND_SCYTHE));
         this.setDropChance(EquipmentSlot.MAINHAND, 0.0F);
         this.applyBaselineAttributes(false);
     }
@@ -666,10 +668,10 @@ public class VoidReaperEntity extends Zombie implements GeoEntity {
     protected void dropCustomDeathLoot(DamageSource damageSource, int looting, boolean recentlyHit) {
         super.dropCustomDeathLoot(damageSource, looting, recentlyHit);
         int safeLooting = Math.min(5, Math.max(0, looting));
-        this.spawnAtLocation(new ItemStack(ModItems.VOID_CRYSTAL.get()));
-        this.spawnAtLocation(new ItemStack(ModItems.VOID_CORE.get()));
-        this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.VOID_VITALITY_TEMPLATE.get()));
-        this.spawnAtLocation(new ItemStack(ModItems.SOUL_FRAGMENT.get(), 4 + this.random.nextInt(3 + safeLooting)));
+        this.spawnAtLocation(EditionRegister.stack(ModItems.VOID_CRYSTAL));
+        this.spawnAtLocation(EditionRegister.stack(ModItems.VOID_CORE));
+        this.spawnAtLocation(EditionRegister.stack(com.Momik.usless_mobs.registry.ModItems.VOID_VITALITY_TEMPLATE));
+        this.spawnAtLocation(EditionRegister.stack(ModItems.SOUL_FRAGMENT, 4 + this.random.nextInt(3 + safeLooting)));
     }
 
     @Override

@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.entity;
 
+import com.Momik.usless_mobs.registry.EditionRegister;
+
 import com.Momik.usless_mobs.Config;
 import com.Momik.usless_mobs.event.KingSlimeAdvancements;
 import com.Momik.usless_mobs.Usless_mobs;
@@ -1899,13 +1901,13 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
     protected void dropCustomDeathLoot(DamageSource damageSource, int looting, boolean recentlyHit) {
         Difficulty difficulty = this.currentDifficulty();
         int safeLooting = Math.min(5, Math.max(0, looting));
-        this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.SCHLEIMREAKTOR_SCHMIEDEVORLAGE.get()));
+        this.spawnAtLocation(EditionRegister.stack(com.Momik.usless_mobs.registry.ModItems.SCHLEIMREAKTOR_SCHMIEDEVORLAGE));
         this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.GOLDENER_SCHLEIMBALL.get(), 6 + this.random.nextInt(6 + safeLooting * 2)));
         this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.BLAUER_SCHLEIMBALL.get(), 10 + this.random.nextInt(8 + safeLooting * 2)));
-        this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.NETHERITE_SCHLEIMKERN.get()));
+        this.spawnAtLocation(EditionRegister.stack(com.Momik.usless_mobs.registry.ModItems.NETHERITE_SCHLEIMKERN));
         // The Balance path's smithing template: on every difficulty (it used to drop on Hard only, which left the
         // Armor of Balance and with it all True armour out of reach on Easy and Normal). Duplicable by recipe.
-        this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.BALANCE_UPGRADE_TEMPLATE.get()));
+        this.spawnAtLocation(EditionRegister.stack(com.Momik.usless_mobs.registry.ModItems.BALANCE_UPGRADE_TEMPLATE));
 
         if (this.random.nextFloat() < Math.min(0.55F, 0.25F + (0.05F * safeLooting))) {
             this.spawnAtLocation(new ItemStack(Items.GOLD_BLOCK, 1 + this.random.nextInt(3)));
@@ -1915,11 +1917,11 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
                 ? Config.easyDropsCrown
                 : difficulty == Difficulty.HARD ? Config.hardDropsCrown : Config.normalDropsCrown;
         if (shouldDropCrown) {
-            this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.KING_SLIME_KRONE.get()));
+            this.spawnAtLocation(EditionRegister.stack(com.Momik.usless_mobs.registry.ModItems.KING_SLIME_KRONE));
         }
 
         if (difficulty == Difficulty.HARD && Config.hardDropsTrophy) {
-            ItemStack trophy = new ItemStack(com.Momik.usless_mobs.registry.ModItems.KING_SLIME_TROPHY.get());
+            ItemStack trophy = EditionRegister.stack(com.Momik.usless_mobs.registry.ModItems.KING_SLIME_TROPHY);
             CompoundTag trophyTag = trophy.getOrCreateTag();
             trophyTag.putString("Difficulty", difficulty.name());
             trophyTag.putLong("DefeatedAtUnix", System.currentTimeMillis());

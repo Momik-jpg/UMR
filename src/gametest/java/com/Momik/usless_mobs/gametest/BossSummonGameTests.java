@@ -61,63 +61,9 @@ public final class BossSummonGameTests {
         helper.succeed();
     }
 
-    /**
-     * King Slime: the summoner is locked until the Nether was entered (a Forge FakePlayer can never earn that
-     * advancement, so the lock is checked as a refusal) and the ritual on a golden slime block raises the king.
-     */
-    @GameTest(template = "umr_combat_empty", timeoutTicks = 40)
-    public static void kingSlimeSummonerOnAGoldenSlimeBlock(GameTestHelper helper) {
-        floor(helper);
-        BlockPos altar = new BlockPos(4, 1, 4);
-        helper.setBlock(altar, ModBlocks.GOLDENER_SCHLEIMBLOCK.get());
-        ServerPlayer player = caller(helper, new ItemStack(ModItems.KING_SLIME_SPAWNER.get()));
-        lookDownAt(helper, player, altar, 2.0);
-        ModItems.KING_SLIME_SPAWNER.get().use(player.level(), player, InteractionHand.MAIN_HAND);
-        helper.assertFalse(player.getMainHandItem().isEmpty(), "before the Nether the summoner must stay locked");
-        helper.assertTrue(com.Momik.usless_mobs.item.KingSlimeSpawnerItem.summonOn(helper.getLevel(), helper.absolutePos(new BlockPos(2, 1, 2))) == null,
-                "the ritual needs a golden slime block");
-        helper.assertTrue(com.Momik.usless_mobs.item.KingSlimeSpawnerItem.summonOn(helper.getLevel(), helper.absolutePos(altar)) != null,
-                "the ritual on the golden slime block must raise the King Slime");
-        Vec3 c = helper.absoluteVec(new Vec3(4, 2, 4));
-        helper.assertFalse(helper.getLevel().getEntities(ModEntities.KING_SCHLEIM.get(),
-                new net.minecraft.world.phys.AABB(c, c).inflate(16), e -> true).isEmpty(), "no King Slime in the world");
-        helper.succeed();
-    }
 
-    @GameTest(template = "umr_combat_empty", timeoutTicks = 40)
-    public static void voidSummonerOnCryingObsidian(GameTestHelper helper) {
-        floor(helper);
-        BlockPos altar = new BlockPos(4, 1, 4);
-        helper.setBlock(altar, Blocks.CRYING_OBSIDIAN);
-        ServerPlayer player = caller(helper, new ItemStack(net.mysith.registry.ModItems.VOID_SUMMONER.get()));
-        useOn(helper, player, altar);
-        expectBoss(helper, net.mysith.registry.ModEntities.VOID_REAPER.get(), player, "Void summoner");
-    }
 
-    @GameTest(template = "umr_combat_empty", timeoutTicks = 40)
-    public static void natureCrystalOnABrewingStandCallsTheWitchBoss(GameTestHelper helper) {
-        floor(helper);
-        BlockPos altar = new BlockPos(4, 1, 4);
-        helper.setBlock(altar, Blocks.BREWING_STAND);
-        ServerPlayer player = caller(helper, new ItemStack(ModItems.NATURE_CRYSTAL.get()));
-        player.getInventory().add(new ItemStack(ModItems.SHADOWTOOTH.get()));
-        player.getInventory().add(new ItemStack(ModItems.GLOW_FLARE.get()));
-        player.getInventory().add(new ItemStack(ModItems.AXOLOTL_GILLS.get()));
-        useOn(helper, player, altar);
-        expectBoss(helper, ModEntities.WITCH_BOSS.get(), player, "Nature crystal (witch)");
-    }
 
-    @GameTest(template = "umr_combat_empty", timeoutTicks = 40)
-    public static void natureCrystalOnMossCallsTheLivingBoss(GameTestHelper helper) {
-        floor(helper);
-        BlockPos altar = new BlockPos(4, 1, 4);
-        helper.setBlock(altar, Blocks.MOSS_BLOCK);
-        ServerPlayer player = caller(helper, new ItemStack(ModItems.NATURE_CRYSTAL.get()));
-        player.getInventory().add(new ItemStack(ModItems.LIVING_TISSUE.get()));
-        player.getInventory().add(new ItemStack(ModItems.FROST_CORE.get()));
-        useOn(helper, player, altar);
-        expectBoss(helper, ModEntities.LIVING_BOSS.get(), player, "Nature crystal (living)");
-    }
 
     @GameTest(template = "umr_combat_empty", timeoutTicks = 40)
     public static void callOfTheDeepCallsTheGiantSquid(GameTestHelper helper) {

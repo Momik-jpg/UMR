@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.block;
 
+import com.Momik.usless_mobs.registry.EditionRegister;
+
 import com.Momik.usless_mobs.allegiance.AllegiancePath;
 import com.Momik.usless_mobs.allegiance.AllegianceUtil;
 import com.Momik.usless_mobs.world.TrueCrownTracker;
@@ -178,7 +180,7 @@ public class AllegianceAltarBlock extends Block {
     private static boolean consumeFromList(NonNullList<ItemStack> stacks) {
         for (int i = 0; i < stacks.size(); i++) {
             ItemStack stack = stacks.get(i);
-            if (!stack.is(com.Momik.usless_mobs.registry.ModItems.TRUE_CROWN.get())) {
+            if (!EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.TRUE_CROWN)) {
                 continue;
             }
             stack.shrink(1);
@@ -209,7 +211,7 @@ public class AllegianceAltarBlock extends Block {
     private static void clearNearbyAltars(ServerLevel level, BlockPos center) {
         for (BlockPos current : BlockPos.betweenClosed(center.offset(-5, -2, -5), center.offset(5, 2, 5))) {
             BlockState state = level.getBlockState(current);
-            if (state.is(com.Momik.usless_mobs.registry.ModBlocks.VOID_ALTAR.get()) || state.is(com.Momik.usless_mobs.registry.ModBlocks.CELESTIAL_ALTAR.get()) || state.is(com.Momik.usless_mobs.registry.ModBlocks.LIVING_ALTAR.get())) {
+            if (EditionRegister.is(state, com.Momik.usless_mobs.registry.ModBlocks.VOID_ALTAR) || EditionRegister.is(state, com.Momik.usless_mobs.registry.ModBlocks.CELESTIAL_ALTAR) || EditionRegister.is(state, com.Momik.usless_mobs.registry.ModBlocks.LIVING_ALTAR)) {
                 level.removeBlock(current, false);
             }
         }

@@ -106,6 +106,17 @@ Unter Windows:
 
 Das erzeugte Mod-Artefakt liegt anschliessend unter **build/libs/**.
 
+### Zwei Ausgaben: UMR und UMR Core
+
+Aus demselben Quellcode entstehen zwei Jars mit derselben Mod-ID `usless_mobs`. Installiere immer nur eines davon.
+
+| Ausgabe | Befehl | Datei | Inhalt |
+|---|---|---|---|
+| UMR (voll) | `./gradlew build` | `build/libs/usless_mobs-<version>.jar` | alles, inklusive UMR Repath: Bosse, Pfade, Altäre, Kronen, Pfad-Waffen und -Rüstungen |
+| UMR Core | `./gradlew build -Pumr_edition=core` | `build-core/libs/usless_mobs-core-<version>.jar` | nur die überarbeiteten Mobs, Schleime, Deep Ocean und ihre normalen Drops |
+
+Was zu Repath gehört, legt `RepathContent` fest. UMR Core registriert diese Inhalte gar nicht (`EditionDeferredRegister`), liefert das Datenpaket «UMR Repath» nicht mit und lässt Daten weg, die nur Repath braucht (`src/core/excluded-resources.txt`, Ersatzdateien in `src/core/resources/`, erzeugt mit `python tools/repath/core_edition_resources.py --write`). GameTests für Repath-Inhalte liegen in `src/gametest-complete/` und laufen nur in der vollen Ausgabe. Eine Welt, die mit der vollen Ausgabe gespielt wurde, verliert in UMR Core ihre Repath-Gegenstände.
+
 ## Qualitätssicherung
 
 Nutze für die Python-Prüfungen Python 3.11 in einer virtuellen Umgebung. Installiere zuerst dieselben Abhängigkeiten wie im Build-Workflow:

@@ -1,5 +1,7 @@
 package net.mysith.silverfish;
 
+import com.Momik.usless_mobs.registry.EditionRegister;
+
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 import com.Momik.usless_mobs.effect.SlimePowerToggle;
@@ -211,7 +213,7 @@ public class CorruptedCrystalLeggingsItem extends ArmorItem {
     }
 
     private static boolean hasReactorChestplate(Player player) {
-        return player.getItemBySlot(EquipmentSlot.CHEST).is(com.Momik.usless_mobs.registry.ModItems.SCHLEIMREAKTOR_BRUSTPANZER.get());
+        return EditionRegister.is(player.getItemBySlot(EquipmentSlot.CHEST), com.Momik.usless_mobs.registry.ModItems.SCHLEIMREAKTOR_BRUSTPANZER);
     }
 
     @Override

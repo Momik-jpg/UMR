@@ -1,5 +1,7 @@
 package net.mysith.event;
 
+import com.Momik.usless_mobs.registry.EditionRegister;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -46,7 +48,7 @@ public class ScytheCombatHandler {
         // Soul Container im Inventar füllen
         for (int i = 0; i < killer.getInventory().getContainerSize(); i++) {
             ItemStack invStack = killer.getInventory().getItem(i);
-            if (invStack.is(ModItems.SOUL_CONTAINER.get())) {
+            if (EditionRegister.is(invStack, ModItems.SOUL_CONTAINER)) {
                 if (net.mysith.item.SoulContainerItem.addSoul(invStack)) break;
             }
         }

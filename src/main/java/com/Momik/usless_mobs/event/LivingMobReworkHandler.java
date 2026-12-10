@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.event;
 
+import com.Momik.usless_mobs.registry.EditionRegister;
+
 import com.Momik.usless_mobs.entity.CoralDrownedEntity;
 import com.Momik.usless_mobs.entity.OctopusEntity;
 import com.Momik.usless_mobs.entity.WitchBossEntity;
@@ -349,7 +351,7 @@ public final class LivingMobReworkHandler {
 
     private static void bindOcelot(PlayerInteractEvent.EntityInteract event, ServerLevel serverLevel, ServerPlayer player, Ocelot ocelot) {
         ItemStack stack = event.getItemStack();
-        if (!stack.is(Items.COD) && !stack.is(Items.SALMON) && !stack.is(com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL.get())) {
+        if (!stack.is(Items.COD) && !stack.is(Items.SALMON) && !EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL)) {
             return;
         }
 
@@ -360,7 +362,7 @@ public final class LivingMobReworkHandler {
         if (ocelot.getAttribute(Attributes.MOVEMENT_SPEED) != null) {
             ocelot.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.42D);
         }
-        if (!player.getAbilities().instabuild && !stack.is(com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL.get())) {
+        if (!player.getAbilities().instabuild && !EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL)) {
             stack.shrink(1);
         }
         serverLevel.sendParticles(ParticleTypes.HEART,

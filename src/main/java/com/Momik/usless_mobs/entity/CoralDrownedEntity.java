@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.entity;
 
+import com.Momik.usless_mobs.registry.EditionRegister;
+
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.util.GeckoLibUtil;
 import com.Momik.usless_mobs.registry.ModSounds;
@@ -250,7 +252,7 @@ public class CoralDrownedEntity extends Drowned implements UmrBlockbenchMob {
         int safeLooting = Math.min(5, Math.max(0, looting));
         this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.CORAL_SCALE.get(), 2 + this.random.nextInt(2 + safeLooting)));
         if (this.random.nextFloat() < Math.min(0.55F, 0.18F + safeLooting * 0.08F)) {
-            this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL.get()));
+            this.spawnAtLocation(EditionRegister.stack(com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL));
         }
     }
 

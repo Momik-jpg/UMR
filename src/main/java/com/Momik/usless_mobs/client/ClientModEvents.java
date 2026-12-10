@@ -1,6 +1,7 @@
 package com.Momik.usless_mobs.client;
 
 import com.Momik.usless_mobs.Usless_mobs;
+import com.Momik.usless_mobs.registry.EditionRegister;
 import com.Momik.usless_mobs.registry.ModEntities;
 import com.Momik.usless_mobs.registry.ModItems;
 import net.minecraft.client.model.HumanoidModel;
@@ -32,13 +33,21 @@ public final class ClientModEvents {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.BLAUER_SCHLEIM.get(), BlueSlimeRenderer::createRenderer);
-        event.registerEntityRenderer(ModEntities.KING_SCHLEIM.get(), KingSlimeRenderer::createRenderer);
+        if (EditionRegister.has(ModEntities.KING_SCHLEIM)) {
+            event.registerEntityRenderer(ModEntities.KING_SCHLEIM.get(), KingSlimeRenderer::createRenderer);
+        }
         event.registerEntityRenderer(ModEntities.ENDER_SCHLEIM.get(), EnderSlimeRenderer::createRenderer);
-        event.registerEntityRenderer(ModEntities.CELESTIAL_SLIME.get(), CelestialSlimeRenderer::createRenderer);
+        if (EditionRegister.has(ModEntities.CELESTIAL_SLIME)) {
+            event.registerEntityRenderer(ModEntities.CELESTIAL_SLIME.get(), CelestialSlimeRenderer::createRenderer);
+        }
         event.registerEntityRenderer(ModEntities.CORRUPTED_SILVERFISH.get(), CorruptedSilverfishRenderer::createRenderer);
-        event.registerEntityRenderer(ModEntities.CORRUPTED_SILVERFISH_QUEEN.get(), net.mysith.client.CorruptedSilverfishQueenRenderer::new);
-        event.registerEntityRenderer(ModEntities.LIVING_BOSS.get(),
-                context -> new BlockbenchMobRenderer<>(context, "living_boss", 2.0F, 2.2F));
+        if (EditionRegister.has(ModEntities.CORRUPTED_SILVERFISH_QUEEN)) {
+            event.registerEntityRenderer(ModEntities.CORRUPTED_SILVERFISH_QUEEN.get(), net.mysith.client.CorruptedSilverfishQueenRenderer::new);
+        }
+        if (EditionRegister.has(ModEntities.LIVING_BOSS)) {
+            event.registerEntityRenderer(ModEntities.LIVING_BOSS.get(),
+                    context -> new BlockbenchMobRenderer<>(context, "living_boss", 2.0F, 2.2F));
+        }
         event.registerEntityRenderer(ModEntities.FROST_STRAY.get(),
                 context -> new BlockbenchMobRenderer<>(context, "frost_stray", 1.0F, 0.5F));
         event.registerEntityRenderer(ModEntities.WEB_CAVE_SPIDER.get(), WebCaveSpiderRenderer::new);
@@ -46,8 +55,10 @@ public final class ClientModEvents {
                 context -> new BlockbenchMobRenderer<>(context, "coral_drowned", 1.0F, 0.5F));
         event.registerEntityRenderer(ModEntities.OCTOPUS.get(),
                 context -> new BlockbenchMobRenderer<>(context, "octopus", 1.0F, 0.8F));
-        event.registerEntityRenderer(ModEntities.WITCH_BOSS.get(),
-                context -> new BlockbenchMobRenderer<>(context, "witch_boss", 1.0F, 0.6F));
+        if (EditionRegister.has(ModEntities.WITCH_BOSS)) {
+            event.registerEntityRenderer(ModEntities.WITCH_BOSS.get(),
+                    context -> new BlockbenchMobRenderer<>(context, "witch_boss", 1.0F, 0.6F));
+        }
         event.registerEntityRenderer(ModEntities.HELPING_ALLAY.get(),
                 context -> new BlockbenchMobRenderer<>(context, "helping_allay", 1.0F, 0.3F));
         event.registerEntityRenderer(ModEntities.LIVING_SQUID.get(),
@@ -155,9 +166,12 @@ public final class ClientModEvents {
         // UMR shields (living, voidbound, balance, celestial): same "blocking" property as the vanilla shield, so the
         // *_blocking item model override raises the shield while blocking.
         event.enqueueWork(() -> {
-            for (var shield : java.util.List.of(ModItems.LIVING_SHIELD.get(), ModItems.VOIDBOUND_SHIELD.get(),
-                    ModItems.BALANCE_SHIELD.get(), ModItems.CELESTIAL_SHIELD.get())) {
-                ItemProperties.register(shield, ResourceLocation.withDefaultNamespace("blocking"),
+            for (var shieldObject : java.util.List.of(ModItems.LIVING_SHIELD, ModItems.VOIDBOUND_SHIELD,
+                    ModItems.BALANCE_SHIELD, ModItems.CELESTIAL_SHIELD)) {
+                if (!EditionRegister.has(shieldObject)) {
+                    continue; // Repath shields are not registered in the core edition.
+                }
+                ItemProperties.register(shieldObject.get(), ResourceLocation.withDefaultNamespace("blocking"),
                         (stack, level, entity, seed) ->
                                 entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0F : 0.0F);
             }

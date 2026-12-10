@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.event;
 
+import com.Momik.usless_mobs.registry.EditionRegister;
+
 import com.Momik.usless_mobs.entity.FrostStrayEntity;
 import com.Momik.usless_mobs.Usless_mobs;
 import java.util.HashMap;
@@ -159,7 +161,7 @@ public class LivingRaidHandler {
             return;
         }
 
-        ItemStack reward = new ItemStack(com.Momik.usless_mobs.registry.ModItems.AWAKENED_LIVING_CRYSTAL.get());
+        ItemStack reward = EditionRegister.stack(com.Momik.usless_mobs.registry.ModItems.AWAKENED_LIVING_CRYSTAL);
         if (!player.getInventory().add(reward)) {
             player.drop(reward, false);
         }

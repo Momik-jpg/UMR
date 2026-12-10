@@ -1,5 +1,7 @@
 package net.mysith.event;
 
+import com.Momik.usless_mobs.registry.EditionRegister;
+
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
@@ -154,7 +156,7 @@ public class ScytheCraftHandler {
     public static void refundScytheMaterials(ServerPlayer player) {
         giveOrDrop(player, new ItemStack(Items.NETHERITE_INGOT, 4));
         giveOrDrop(player, new ItemStack(Items.NETHER_STAR, 1));
-        giveOrDrop(player, new ItemStack(ModItems.SOUL_CRYSTAL.get(), 1));
+        giveOrDrop(player, EditionRegister.stack(ModItems.SOUL_CRYSTAL, 1));
         giveOrDrop(player, new ItemStack(Items.STICK, 1));
     }
 
@@ -279,7 +281,7 @@ public class ScytheCraftHandler {
                 copyScytheData(crafted, event.getInventory());
                 return;
             }
-            if (!crafted.is(ModItems.SITH_SCYTHE.get())) return;
+            if (!EditionRegister.is(crafted, ModItems.SITH_SCYTHE)) return;
             if (!(event.getEntity() instanceof ServerPlayer player)) return;
 
             MinecraftServer server = player.getServer();
@@ -311,9 +313,9 @@ public class ScytheCraftHandler {
         }
 
         private static boolean isScytheUpgrade(ItemStack crafted) {
-            return crafted.is(ModItems.VOIDBOUND_SCYTHE.get())
-                    || crafted.is(ModItems.CELESTIAL_SCYTHE.get())
-                    || crafted.is(ModItems.BALANCE_SCYTHE.get());
+            return EditionRegister.is(crafted, ModItems.VOIDBOUND_SCYTHE)
+                    || EditionRegister.is(crafted, ModItems.CELESTIAL_SCYTHE)
+                    || EditionRegister.is(crafted, ModItems.BALANCE_SCYTHE);
         }
 
         private static void copyScytheData(ItemStack crafted, Container ingredients) {

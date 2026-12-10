@@ -8,6 +8,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
 import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -35,6 +36,9 @@ public final class CreativeTabEvents {
     }
 
     private static void add(BuildCreativeModeTabContentsEvent event, Supplier<? extends ItemLike> item) {
+        if (item instanceof RegistryObject<?> object && !object.isPresent()) {
+            return; // Repath item that this edition does not register.
+        }
         add(event, new ItemStack(item.get()));
     }
 
@@ -72,12 +76,12 @@ public final class CreativeTabEvents {
             add(event, ModItems.CORRUPTED_SHARD);
             add(event, ModItems.CORRUPTED_CRYSTAL);
             add(event, ModItems.CORRUPTED_LURE);
-            add(event, net.mysith.registry.ModItems.DARK_CRYSTAL.get());
-            add(event, net.mysith.registry.ModItems.CELESTIAL_CRYSTAL.get());
-            add(event, net.mysith.registry.ModItems.AWAKENED_CELESTIAL_CRYSTAL.get());
-            add(event, net.mysith.registry.ModItems.VOID_CRYSTAL.get());
-            add(event, net.mysith.registry.ModItems.AWAKENED_VOID_CRYSTAL.get());
-            add(event, net.mysith.registry.ModItems.VOID_CORE.get());
+            add(event, net.mysith.registry.ModItems.DARK_CRYSTAL);
+            add(event, net.mysith.registry.ModItems.CELESTIAL_CRYSTAL);
+            add(event, net.mysith.registry.ModItems.AWAKENED_CELESTIAL_CRYSTAL);
+            add(event, net.mysith.registry.ModItems.VOID_CRYSTAL);
+            add(event, net.mysith.registry.ModItems.AWAKENED_VOID_CRYSTAL);
+            add(event, net.mysith.registry.ModItems.VOID_CORE);
             add(event, ModItems.SCHLEIMREAKTOR_SCHMIEDEVORLAGE);
         }
 
@@ -104,10 +108,10 @@ public final class CreativeTabEvents {
             add(event, ModItems.SILVER_FLARE);
             add(event, ModItems.SILVER_DUST_BOMB);
             add(event, ModItems.INFESTED_BAIT);
-            add(event, net.mysith.registry.ModItems.VOID_SUMMONER.get());
-            add(event, net.mysith.registry.ModItems.VOIDBOUND_SCYTHE.get());
-            add(event, net.mysith.registry.ModItems.CELESTIAL_SCYTHE.get());
-            add(event, net.mysith.registry.ModItems.BALANCE_SCYTHE.get());
+            add(event, net.mysith.registry.ModItems.VOID_SUMMONER);
+            add(event, net.mysith.registry.ModItems.VOIDBOUND_SCYTHE);
+            add(event, net.mysith.registry.ModItems.CELESTIAL_SCYTHE);
+            add(event, net.mysith.registry.ModItems.BALANCE_SCYTHE);
             add(event, ModItems.VOIDBOUND_AXE);
             add(event, ModItems.VOIDBOUND_PICKAXE);
             add(event, ModItems.VOIDBOUND_SHOVEL);
@@ -132,9 +136,9 @@ public final class CreativeTabEvents {
             add(event, ModItems.ARMOR_OF_BALANCE_BOOTS);
             add(event, ModItems.KING_SLIME_KRONE);
             add(event, ModItems.NETHERITE_KINGS_KRONE);
-            add(event, net.mysith.registry.ModItems.VOIDBOUND_SCYTHE.get());
-            add(event, net.mysith.registry.ModItems.CELESTIAL_SCYTHE.get());
-            add(event, net.mysith.registry.ModItems.BALANCE_SCYTHE.get());
+            add(event, net.mysith.registry.ModItems.VOIDBOUND_SCYTHE);
+            add(event, net.mysith.registry.ModItems.CELESTIAL_SCYTHE);
+            add(event, net.mysith.registry.ModItems.BALANCE_SCYTHE);
             add(event, ModItems.SCHLEIMKERN_SCHWERT);
             add(event, ModItems.NETHERITE_SLIME_CORE_SWORD);
             add(event, ModItems.VOID_SLIME_CORE_SWORD);

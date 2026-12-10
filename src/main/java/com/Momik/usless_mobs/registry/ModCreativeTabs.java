@@ -47,7 +47,8 @@ public final class ModCreativeTabs {
     public static final RegistryObject<CreativeModeTab> COMBAT_TAB = CREATIVE_TABS.register("combat_tab",
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.usless_mobs.combat"))
-                    .icon(() -> new ItemStack(ModItems.SCHLEIMKERN_SCHWERT.get()))
+                    .icon(() -> EditionRegister.has(ModItems.SCHLEIMKERN_SCHWERT)
+                            ? new ItemStack(ModItems.SCHLEIMKERN_SCHWERT.get()) : new ItemStack(ModItems.ICE_ARROW.get()))
                     .withTabsBefore(ITEMS_TAB.getKey())
                     .displayItems((params, output) -> visibleItemsFor(Section.COMBAT).forEach(output::accept))
                     .build());

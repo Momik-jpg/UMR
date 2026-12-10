@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.entity;
 
+import com.Momik.usless_mobs.registry.EditionRegister;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -101,7 +103,7 @@ public class EnderSlimeEntity extends Slime {
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (stack.is(ModItems.DARK_CRYSTAL.get())) {
+        if (EditionRegister.is(stack, ModItems.DARK_CRYSTAL)) {
             return DarkCrystalItem.awakenCelestialSlime(stack, player, hand, this);
         }
         return super.mobInteract(player, hand);
@@ -185,7 +187,7 @@ public class EnderSlimeEntity extends Slime {
                 this.spawnAtLocation(new ItemStack(Items.ENDER_EYE));
             }
             if (this.random.nextFloat() < Math.min(0.20F, 0.08F + (0.03F * safeLooting))) {
-                this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.VOID_TALISMAN.get()));
+                this.spawnAtLocation(EditionRegister.stack(com.Momik.usless_mobs.registry.ModItems.VOID_TALISMAN));
             }
             if (this.random.nextFloat() < Math.min(0.12F, 0.04F + (0.01F * safeLooting))) {
                 this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.VOID_FRAGMENT_BLOCK_ITEM.get(),

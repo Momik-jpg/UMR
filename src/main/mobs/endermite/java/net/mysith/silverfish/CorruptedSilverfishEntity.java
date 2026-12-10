@@ -1,5 +1,7 @@
 package net.mysith.silverfish;
 
+import com.Momik.usless_mobs.registry.EditionRegister;
+
 import net.minecraft.core.BlockPos;
 import java.util.function.Supplier;
 import net.minecraft.network.chat.Component;
@@ -467,7 +469,7 @@ public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
         // 12 % (+3 % per Looting level, at most 30 %): at 5 % a single Balance catalyst (18 shards) took ~350 kills
         float shardChance = cappedDropChance(0.12F, 0.03F, safeLooting, 0.30F);
         if (this.random.nextFloat() < shardChance) {
-            this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.CORRUPTED_SHARD.get()));
+            this.spawnAtLocation(EditionRegister.stack(com.Momik.usless_mobs.registry.ModItems.CORRUPTED_SHARD));
         }
     }
 

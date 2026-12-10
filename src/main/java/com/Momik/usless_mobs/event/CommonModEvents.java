@@ -21,6 +21,7 @@ import com.Momik.usless_mobs.entity.OctopusEntity;
 import com.Momik.usless_mobs.entity.RootedHuskEntity;
 import com.Momik.usless_mobs.entity.WebCaveSpiderEntity;
 import com.Momik.usless_mobs.entity.WitchBossEntity;
+import com.Momik.usless_mobs.registry.EditionRegister;
 import com.Momik.usless_mobs.registry.ModEntities;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -38,17 +39,27 @@ public final class CommonModEvents {
     @SubscribeEvent
     public static void registerAttributes(EntityAttributeCreationEvent event) {
         event.put(ModEntities.BLAUER_SCHLEIM.get(), BlueSlimeEntity.createAttributes().build());
-        event.put(ModEntities.KING_SCHLEIM.get(), KingSlimeEntity.createAttributes().build());
+        if (EditionRegister.has(ModEntities.KING_SCHLEIM)) {
+            event.put(ModEntities.KING_SCHLEIM.get(), KingSlimeEntity.createAttributes().build());
+        }
         event.put(ModEntities.ENDER_SCHLEIM.get(), EnderSlimeEntity.createAttributes().build());
-        event.put(ModEntities.CELESTIAL_SLIME.get(), CelestialSlimeEntity.createAttributes().build());
+        if (EditionRegister.has(ModEntities.CELESTIAL_SLIME)) {
+            event.put(ModEntities.CELESTIAL_SLIME.get(), CelestialSlimeEntity.createAttributes().build());
+        }
         event.put(ModEntities.CORRUPTED_SILVERFISH.get(), CorruptedSilverfishEntity.createAttributes().build());
-        event.put(ModEntities.CORRUPTED_SILVERFISH_QUEEN.get(), net.mysith.silverfish.CorruptedSilverfishQueenEntity.createQueenAttributes().build());
-        event.put(ModEntities.LIVING_BOSS.get(), LivingBossEntity.createAttributes().build());
+        if (EditionRegister.has(ModEntities.CORRUPTED_SILVERFISH_QUEEN)) {
+            event.put(ModEntities.CORRUPTED_SILVERFISH_QUEEN.get(), net.mysith.silverfish.CorruptedSilverfishQueenEntity.createQueenAttributes().build());
+        }
+        if (EditionRegister.has(ModEntities.LIVING_BOSS)) {
+            event.put(ModEntities.LIVING_BOSS.get(), LivingBossEntity.createAttributes().build());
+        }
         event.put(ModEntities.FROST_STRAY.get(), FrostStrayEntity.createAttributes().build());
         event.put(ModEntities.WEB_CAVE_SPIDER.get(), WebCaveSpiderEntity.createAttributes().build());
         event.put(ModEntities.CORAL_DROWNED.get(), CoralDrownedEntity.createAttributes().build());
         event.put(ModEntities.OCTOPUS.get(), OctopusEntity.createAttributes().build());
-        event.put(ModEntities.WITCH_BOSS.get(), WitchBossEntity.createAttributes().build());
+        if (EditionRegister.has(ModEntities.WITCH_BOSS)) {
+            event.put(ModEntities.WITCH_BOSS.get(), WitchBossEntity.createAttributes().build());
+        }
         event.put(ModEntities.HELPING_ALLAY.get(), HelpingAllayEntity.createAttributes().build());
         event.put(ModEntities.LIVING_SQUID.get(), LivingSquidEntity.createAttributes().build());
         event.put(ModEntities.GIANT_SQUID.get(), GiantSquidEntity.createAttributes().build());
@@ -78,21 +89,25 @@ public final class CommonModEvents {
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 BlueSlimeEntity::checkBlueSlimeSpawnRules,
                 SpawnPlacementRegisterEvent.Operation.OR);
-        event.register(ModEntities.KING_SCHLEIM.get(),
-                SpawnPlacements.Type.ON_GROUND,
-                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                KingSlimeEntity::checkKingSlimeSpawnRules,
-                SpawnPlacementRegisterEvent.Operation.OR);
+        if (EditionRegister.has(ModEntities.KING_SCHLEIM)) {
+            event.register(ModEntities.KING_SCHLEIM.get(),
+                    SpawnPlacements.Type.ON_GROUND,
+                    Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    KingSlimeEntity::checkKingSlimeSpawnRules,
+                    SpawnPlacementRegisterEvent.Operation.OR);
+        }
         event.register(ModEntities.ENDER_SCHLEIM.get(),
                 SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 EnderSlimeEntity::checkEnderSlimeSpawnRules,
                 SpawnPlacementRegisterEvent.Operation.OR);
-        event.register(ModEntities.CELESTIAL_SLIME.get(),
-                SpawnPlacements.Type.ON_GROUND,
-                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                CelestialSlimeEntity::checkCelestialSlimeSpawnRules,
-                SpawnPlacementRegisterEvent.Operation.OR);
+        if (EditionRegister.has(ModEntities.CELESTIAL_SLIME)) {
+            event.register(ModEntities.CELESTIAL_SLIME.get(),
+                    SpawnPlacements.Type.ON_GROUND,
+                    Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    CelestialSlimeEntity::checkCelestialSlimeSpawnRules,
+                    SpawnPlacementRegisterEvent.Operation.OR);
+        }
         event.register(ModEntities.CORRUPTED_SILVERFISH.get(),
                 SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,

@@ -1,5 +1,6 @@
 package com.Momik.usless_mobs.repath;
 
+import com.Momik.usless_mobs.UmrEdition;
 import com.Momik.usless_mobs.Usless_mobs;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -36,7 +37,7 @@ public final class RepathPack {
 
     @SubscribeEvent
     public static void addPackFinders(AddPackFindersEvent event) {
-        if (event.getPackType() != PackType.SERVER_DATA) {
+        if (event.getPackType() != PackType.SERVER_DATA || !UmrEdition.COMPLETE) {
             return;
         }
         Path root = ModList.get().getModFileById(Usless_mobs.MODID).getFile().findResource("repath");
@@ -51,6 +52,7 @@ public final class RepathPack {
 
     /** True when the world was created with (or later enabled) the UMR Repath data pack. */
     public static boolean isEnabled(MinecraftServer server) {
-        return server != null && server.getPackRepository().getSelectedIds().contains(PACK_ID);
+        // The core edition has no Repath at all: no pack, no registered Repath content.
+        return UmrEdition.COMPLETE && server != null && server.getPackRepository().getSelectedIds().contains(PACK_ID);
     }
 }

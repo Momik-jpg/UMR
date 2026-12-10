@@ -12,6 +12,8 @@ public class CommonModEvents {
     @SubscribeEvent
     public static void onAttributeCreation(EntityAttributeCreationEvent event) {
         event.put(ModEntities.SOUL_ENDERMITE.get(), SoulEndermite.createAttributes().build());
-        event.put(ModEntities.VOID_REAPER.get(), VoidReaperEntity.createAttributes().build());
+        if (com.Momik.usless_mobs.registry.EditionRegister.has(ModEntities.VOID_REAPER)) {
+            event.put(ModEntities.VOID_REAPER.get(), VoidReaperEntity.createAttributes().build());
+        }
     }
 }

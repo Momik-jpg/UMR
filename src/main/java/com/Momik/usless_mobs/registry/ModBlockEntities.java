@@ -10,7 +10,7 @@ import net.minecraftforge.registries.RegistryObject;
 public final class ModBlockEntities {
     private ModBlockEntities() {}
 
-    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES = DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, Usless_mobs.MODID);
+    public static final EditionDeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES = EditionDeferredRegister.of(DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, Usless_mobs.MODID));
 
     public static final RegistryObject<BlockEntityType<KingSlimeTrophyBlockEntity>> KING_SLIME_TROPHY_BLOCK_ENTITY = BLOCK_ENTITY_TYPES.register("king_slime_trophy",
             () -> BlockEntityType.Builder.of(KingSlimeTrophyBlockEntity::new, ModBlocks.KING_SLIME_TROPHY_BLOCK.get()).build(null));

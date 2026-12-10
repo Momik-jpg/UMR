@@ -1,5 +1,7 @@
 package net.mysith.silverfish;
 
+import com.Momik.usless_mobs.registry.EditionRegister;
+
 import com.Momik.usless_mobs.registry.ModEntities;
 import com.Momik.usless_mobs.registry.ModItems;
 import net.minecraft.core.particles.ParticleTypes;
@@ -110,7 +112,7 @@ public class CorruptedSilverfishQueenEntity extends CorruptedSilverfishEntity {
     protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
         super.dropCustomDeathLoot(source, looting, recentlyHit);
         int safeLooting = Math.min(5, Math.max(0, looting));
-        this.spawnAtLocation(new ItemStack(ModItems.CORRUPTED_SHARD.get(), 6 + this.random.nextInt(4 + safeLooting)));
+        this.spawnAtLocation(EditionRegister.stack(ModItems.CORRUPTED_SHARD, 6 + this.random.nextInt(4 + safeLooting)));
         this.spawnAtLocation(new ItemStack(ModItems.SILVER_DUST.get(), 4 + this.random.nextInt(4)));
     }
 

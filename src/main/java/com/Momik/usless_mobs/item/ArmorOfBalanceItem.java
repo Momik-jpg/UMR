@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.item;
 
+import com.Momik.usless_mobs.registry.EditionRegister;
+
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 import com.Momik.usless_mobs.client.WornTruePathArmorModel;
@@ -96,10 +98,10 @@ public class ArmorOfBalanceItem extends ArmorItem {
     }
 
     private static boolean hasFullBalanceSet(Player player) {
-        return player.getItemBySlot(EquipmentSlot.HEAD).is(com.Momik.usless_mobs.registry.ModItems.ARMOR_OF_BALANCE_HELMET.get())
-                && player.getItemBySlot(EquipmentSlot.CHEST).is(com.Momik.usless_mobs.registry.ModItems.ARMOR_OF_BALANCE_CHESTPLATE.get())
-                && player.getItemBySlot(EquipmentSlot.LEGS).is(com.Momik.usless_mobs.registry.ModItems.ARMOR_OF_BALANCE_LEGGINGS.get())
-                && player.getItemBySlot(EquipmentSlot.FEET).is(com.Momik.usless_mobs.registry.ModItems.ARMOR_OF_BALANCE_BOOTS.get());
+        return EditionRegister.is(player.getItemBySlot(EquipmentSlot.HEAD), com.Momik.usless_mobs.registry.ModItems.ARMOR_OF_BALANCE_HELMET)
+                && EditionRegister.is(player.getItemBySlot(EquipmentSlot.CHEST), com.Momik.usless_mobs.registry.ModItems.ARMOR_OF_BALANCE_CHESTPLATE)
+                && EditionRegister.is(player.getItemBySlot(EquipmentSlot.LEGS), com.Momik.usless_mobs.registry.ModItems.ARMOR_OF_BALANCE_LEGGINGS)
+                && EditionRegister.is(player.getItemBySlot(EquipmentSlot.FEET), com.Momik.usless_mobs.registry.ModItems.ARMOR_OF_BALANCE_BOOTS);
     }
 
     @Override

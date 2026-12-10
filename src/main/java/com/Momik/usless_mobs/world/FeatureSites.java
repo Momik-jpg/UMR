@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.world;
 
+import com.Momik.usless_mobs.registry.EditionRegister;
+
 import com.Momik.usless_mobs.Usless_mobs;
 import com.Momik.usless_mobs.registry.ModBlocks;
 import java.util.ArrayList;
@@ -67,9 +69,9 @@ public final class FeatureSites extends SavedData {
         Predicate<BlockState> marker() {
             return switch (this) {
                 case SLIME_CAVE -> s -> s.is(ModBlocks.GOLDENER_SCHLEIMBLOCK.get()) || s.is(ModBlocks.BLAUER_SCHLEIMBLOCK.get());
-                case LIVING_GROVE -> s -> s.is(ModBlocks.LIVING_CRYSTAL_BLOCK.get());
-                case VOID_SHRINE -> s -> s.is(ModBlocks.VOID_FRAGMENT_BLOCK.get());
-                case CELESTIAL_SPIRE -> s -> s.is(ModBlocks.CELESTIAL_AETHER_BLOCK.get());
+                case LIVING_GROVE -> s -> EditionRegister.is(s, ModBlocks.LIVING_CRYSTAL_BLOCK);
+                case VOID_SHRINE -> s -> EditionRegister.is(s, ModBlocks.VOID_FRAGMENT_BLOCK);
+                case CELESTIAL_SPIRE -> s -> EditionRegister.is(s, ModBlocks.CELESTIAL_AETHER_BLOCK);
             };
         }
 

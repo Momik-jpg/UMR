@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.compat.jei;
 
+import com.Momik.usless_mobs.registry.EditionRegister;
+
 import com.Momik.usless_mobs.recipe.NetherOnlyShapedRecipe;
 import com.Momik.usless_mobs.Usless_mobs;
 import com.Momik.usless_mobs.client.ItemHintTooltips;
@@ -42,15 +44,15 @@ public class UslessMobsJeiPlugin implements IModPlugin {
                 .toList();
 
         registration.addRecipes(RecipeTypes.CRAFTING, netherOnlyRecipes);
-        registration.addItemStackInfo(new ItemStack(com.Momik.usless_mobs.registry.ModItems.SCHLEIMKERN.get()),
+        addInfo(registration, com.Momik.usless_mobs.registry.ModItems.SCHLEIMKERN,
                 Component.translatable("jei.usless_mobs.slime_core_drop"));
-        registration.addItemStackInfo(new ItemStack(com.Momik.usless_mobs.registry.ModItems.KING_SLIME_KRONE.get()),
+        addInfo(registration, com.Momik.usless_mobs.registry.ModItems.KING_SLIME_KRONE,
                 Component.translatable("jei.usless_mobs.king_slime_crown_drop"));
-        registration.addItemStackInfo(new ItemStack(com.Momik.usless_mobs.registry.ModItems.KING_SLIME_SPAWNER.get()),
+        addInfo(registration, com.Momik.usless_mobs.registry.ModItems.KING_SLIME_SPAWNER,
                 Component.translatable("jei.usless_mobs.nether_only"));
-        registration.addItemStackInfo(new ItemStack(com.Momik.usless_mobs.registry.ModItems.KING_SLIME_TROPHY.get()),
+        addInfo(registration, com.Momik.usless_mobs.registry.ModItems.KING_SLIME_TROPHY,
                 Component.translatable("jei.usless_mobs.king_slime_trophy"));
-        registration.addItemStackInfo(new ItemStack(com.Momik.usless_mobs.registry.ModItems.CORRUPTED_SHARD.get()),
+        addInfo(registration, com.Momik.usless_mobs.registry.ModItems.CORRUPTED_SHARD,
                 Component.translatable("jei.usless_mobs.corrupted_shard_drop"));
         registration.addItemStackInfo(new ItemStack(com.Momik.usless_mobs.registry.ModItems.BLAUER_SCHLEIMBALL.get()),
                 Component.translatable("jei.usless_mobs.blue_slime_lore"));
@@ -60,25 +62,35 @@ public class UslessMobsJeiPlugin implements IModPlugin {
                 Component.translatable("jei.usless_mobs.void_slime_lore"));
         registration.addItemStackInfo(new ItemStack(com.Momik.usless_mobs.registry.ModItems.ENDER_SCHLEIM_SPAWN_EGG.get()),
                 Component.translatable("jei.usless_mobs.ender_slime_lore"));
-        registration.addItemStackInfo(new ItemStack(com.Momik.usless_mobs.registry.ModItems.CELESTIAL_SLIME_SPAWN_EGG.get()),
+        addInfo(registration, com.Momik.usless_mobs.registry.ModItems.CELESTIAL_SLIME_SPAWN_EGG,
                 Component.translatable("jei.usless_mobs.celestial_slime_lore"));
-        registration.addItemStackInfo(new ItemStack(com.Momik.usless_mobs.registry.ModItems.SCHLEIMREAKTOR_BRUSTPANZER.get()),
+        addInfo(registration, com.Momik.usless_mobs.registry.ModItems.SCHLEIMREAKTOR_BRUSTPANZER,
                 Component.translatable("jei.usless_mobs.slime_reactor_lore"));
-        registration.addItemStackInfo(new ItemStack(com.Momik.usless_mobs.registry.ModItems.NETHERITE_KINGS_KRONE.get()),
+        addInfo(registration, com.Momik.usless_mobs.registry.ModItems.NETHERITE_KINGS_KRONE,
                 Component.translatable("jei.usless_mobs.netherite_crown_lore"));
-        registration.addItemStackInfo(new ItemStack(com.Momik.usless_mobs.registry.ModItems.LORE_TOME.get()),
+        addInfo(registration, com.Momik.usless_mobs.registry.ModItems.LORE_TOME,
                 Component.translatable("jei.usless_mobs.lore_tome.info"));
 
         // Source-and-use hints (also shown in the tooltip with Shift); items above keep their own info page.
-        Set<Item> ownInfo = Set.of(com.Momik.usless_mobs.registry.ModItems.SCHLEIMKERN.get(),
-                com.Momik.usless_mobs.registry.ModItems.BLAUER_SCHLEIMBALL.get(),
-                com.Momik.usless_mobs.registry.ModItems.GOLDENER_SCHLEIMBALL.get(),
-                com.Momik.usless_mobs.registry.ModItems.CORRUPTED_SHARD.get());
+        Set<Item> ownInfo = java.util.stream.Stream.of(com.Momik.usless_mobs.registry.ModItems.SCHLEIMKERN,
+                        com.Momik.usless_mobs.registry.ModItems.BLAUER_SCHLEIMBALL,
+                        com.Momik.usless_mobs.registry.ModItems.GOLDENER_SCHLEIMBALL,
+                        com.Momik.usless_mobs.registry.ModItems.CORRUPTED_SHARD)
+                .filter(EditionRegister::has).map(net.minecraftforge.registries.RegistryObject::get)
+                .collect(java.util.stream.Collectors.toSet());
         for (Item item : ForgeRegistries.ITEMS.getValues()) {
             ItemStack stack = new ItemStack(item);
             if (!ownInfo.contains(item) && ItemHintTooltips.hasHint(stack)) {
                 registration.addItemStackInfo(stack, Component.translatable(ItemHintTooltips.hintKey(stack)));
             }
+        }
+    }
+
+    /** Info page for an item, skipped for Repath items that the core edition does not register. */
+    private static void addInfo(IRecipeRegistration registration,
+                                net.minecraftforge.registries.RegistryObject<? extends Item> item, Component... text) {
+        if (EditionRegister.has(item)) {
+            registration.addItemStackInfo(new ItemStack(item.get()), text);
         }
     }
 }

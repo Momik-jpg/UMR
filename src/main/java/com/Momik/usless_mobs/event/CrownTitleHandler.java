@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.event;
 
+import com.Momik.usless_mobs.registry.EditionRegister;
+
 import com.Momik.usless_mobs.allegiance.AllegiancePath;
 import com.Momik.usless_mobs.Usless_mobs;
 import com.Momik.usless_mobs.world.TrueCrownTracker;
@@ -50,13 +52,13 @@ public class CrownTitleHandler {
     }
 
     private static AllegiancePath pathFor(ItemStack stack) {
-        if (stack.is(com.Momik.usless_mobs.registry.ModItems.TRUE_VOID_HELMET.get())) {
+        if (EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.TRUE_VOID_HELMET)) {
             return AllegiancePath.VOID;
         }
-        if (stack.is(com.Momik.usless_mobs.registry.ModItems.TRUE_LIVING_HELMET.get())) {
+        if (EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.TRUE_LIVING_HELMET)) {
             return AllegiancePath.LIVING;
         }
-        if (stack.is(com.Momik.usless_mobs.registry.ModItems.TRUE_CELESTIAL_HELMET.get())) {
+        if (EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.TRUE_CELESTIAL_HELMET)) {
             return AllegiancePath.CELESTIAL;
         }
         return AllegiancePath.NONE;

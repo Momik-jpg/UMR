@@ -72,6 +72,10 @@ On Windows:
 
 The generated mod artifact is placed in **build/libs/**.
 
+### Two editions: UMR and UMR Core
+
+One source tree builds two jars with the same mod id `usless_mobs`; install only one of them. `./gradlew build` builds the full mod (`build/libs/usless_mobs-<version>.jar`, including UMR Repath: bosses, paths, altars, crowns, path weapons and armour). `./gradlew build -Pumr_edition=core` builds UMR Core (`build-core/libs/usless_mobs-core-<version>.jar`): only the reworked mobs, slimes, Deep Ocean and their normal drops. `RepathContent` decides what belongs to Repath; UMR Core does not register it at all.
+
 ## Quality assurance
 
 Use Python 3.11 in a virtual environment for the Python checks. Install the same dependencies as the build workflow:

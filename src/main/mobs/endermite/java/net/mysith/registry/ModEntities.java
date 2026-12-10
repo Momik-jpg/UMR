@@ -1,5 +1,7 @@
 package net.mysith.registry;
 
+import com.Momik.usless_mobs.registry.EditionDeferredRegister;
+
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.registries.DeferredRegister;
@@ -11,8 +13,8 @@ import net.mysith.entity.VoidReaperEntity;
 import net.mysith.MySithMod;
 
 public class ModEntities {
-    public static final DeferredRegister<EntityType<?>> ENTITIES =
-            DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MySithMod.MODID);
+    public static final EditionDeferredRegister<EntityType<?>> ENTITIES =
+            EditionDeferredRegister.of(DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MySithMod.MODID));
 
     public static final RegistryObject<EntityType<SoulEndermite>> SOUL_ENDERMITE =
             ENTITIES.register("soul_endermite",
