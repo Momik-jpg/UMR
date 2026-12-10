@@ -34,7 +34,7 @@ git status --short
 
 Alle übrigen Mobs laufen als **Blockbench-Cuboid-Modelle (GeckoLib)** aus dem Toolkit `tools/blockbench/` (ein Modul pro Mob unter `tools/blockbench/mobs/`, Build mit `python tools/blockbench/build_mob.py <id> --install`). Texturen: HD-Dichte 2 mit Codex-Materialstudie (`Modelle/Blockbench/<id>/material/`), auf 32 Farben quantisiert, binäres Alpha, optional Glowmask.
 
-- `BlockbenchMobRenderer` (Massstab, Schatten in `ClientModEvents`): living_boss 2,0 · frost_stray · coral_drowned · octopus · witch_boss · helping_allay · living_squid 0,7 · giant_squid 1,6 · living_glow_squid · living_polar_bear · living_axolotl · living_ocelot · living_bat · rooted_husk.
+- `BlockbenchMobRenderer` (Massstab, Schatten in `ClientModEvents`): living_boss 2,0 · frost_stray · coral_drowned · octopus · witch_boss · helping_allay · living_squid 0,7 · giant_squid 1,6 · living_glow_squid · living_polar_bear · living_axolotl · living_ocelot · living_bat · rooted_husk · living_strider (10.12.2026, Texturvarianten `_cold`/`_saddled`, Jungtiere 0,5).
 - Eigene GeckoLib-Renderer mit denselben Toolkit-Assets: web_cave_spider (0,7), void_reaper, soul_endermite, king_schleim (Krone verbatim, UV auf normierter Ecke 60/64..1 für `KingSlimeCrownUv`), celestial_slime.
 - Slimes Runde 2 (2026-12-01, von Andrin gewählt): King = K1 (128×128-Atlas, eigene Bones face/eyes/mouth, Sternen-Textur, Krone unverändert mit eigener Textur), Celestial = C1 (128×128, Glowmask-Layer im `CelestialSlimeRenderer`). Freigegebene King-Textur liegt in `Grafiken/entity/king_slime_geo.png`; Kandidaten und Installer im Claude-Scratchpad `slimev2/`.
 - Vanilla-Slime-Renderer: blauer_schleim, ender_schleim.

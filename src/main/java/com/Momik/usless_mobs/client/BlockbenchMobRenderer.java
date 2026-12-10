@@ -97,6 +97,24 @@ public class BlockbenchMobRenderer<T extends Mob & UmrBlockbenchMob> extends Geo
         }
     }
 
+    private float babyScale = 1.0F;
+
+    /** Babies render at this fraction of the adult size (GeckoLib draws them full size). */
+    public BlockbenchMobRenderer<T> withBabyScale(float scale) {
+        this.babyScale = scale;
+        return this;
+    }
+
+    @Override
+    public void preRender(com.mojang.blaze3d.vertex.PoseStack poseStack, T animatable, software.bernie.geckolib.cache.object.BakedGeoModel model,
+                          MultiBufferSource bufferSource, com.mojang.blaze3d.vertex.VertexConsumer buffer, boolean isReRender,
+                          float partialTick, int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
+        if (!isReRender && this.babyScale != 1.0F && animatable.isBaby()) {
+            poseStack.scale(this.babyScale, this.babyScale, this.babyScale);
+        }
+        super.preRender(poseStack, animatable, model, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, red, green, blue, alpha);
+    }
+
     @Override
     public Color getRenderColor(T animatable, float partialTick, int packedLight) {
         return new Color(animatable.umrRenderTint(partialTick));

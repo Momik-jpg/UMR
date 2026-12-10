@@ -153,6 +153,14 @@ public final class ModItems {
             () -> new TentacleItem(new Item.Properties().food(new net.minecraft.world.food.FoodProperties.Builder()
                     .nutrition(3).saturationMod(0.35F).meat().build()).rarity(Rarity.UNCOMMON)));
 
+    /** Lava fishing catch from a Lava Strider's saddle: lava-proof, eaten it gives 30 s of Fire Resistance. */
+    public static final RegistryObject<Item> EMBER_FISH = ITEMS.register("ember_fish",
+            () -> new Item(new Item.Properties().fireResistant().rarity(Rarity.UNCOMMON)
+                    .food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(3).saturationMod(0.4F)
+                            .effect(() -> new net.minecraft.world.effect.MobEffectInstance(
+                                    net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, 600, 0), 1.0F)
+                            .build())));
+
     public static final RegistryObject<Item> GLOW_FLARE = ITEMS.register("glow_flare",
             () -> new GlowFlareItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
 

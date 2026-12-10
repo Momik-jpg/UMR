@@ -82,6 +82,9 @@ def build(mob_id: str, install: bool) -> bool:
         variant_files.append(f"{vname}.png")
         vglow = folder / f"{vname}_glowmask.png"
         if has_glow or vp.glow.getbbox() is not None:
+            if vp.glow.getbbox() is None:
+                # GeckoLib's glow layer crashes the client on a glowmask without a single pixel
+                raise ValueError(f"{vname}: the base texture glows, so this variant needs at least one glowing texel")
             vp.glow.save(vglow)
             variant_files.append(vglow.name)
         elif vglow.exists():
