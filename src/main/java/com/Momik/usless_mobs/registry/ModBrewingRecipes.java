@@ -13,6 +13,11 @@ public final class ModBrewingRecipes {
     }
 
     public static void register() {
+        // Coral scales from Coral Drowned: a second way to water breathing next to the pufferfish
+        BrewingRecipeRegistry.addRecipe(
+                Ingredient.of(potionStack(Potions.AWKWARD)),
+                Ingredient.of(ModItems.CORAL_SCALE.get()),
+                potionStack(Potions.WATER_BREATHING));
         BrewingRecipeRegistry.addRecipe(
                 Ingredient.of(potionStack(Potions.AWKWARD)),
                 Ingredient.of(ModItems.BLAUER_SCHLEIMBALL.get()),

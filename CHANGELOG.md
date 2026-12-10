@@ -2,6 +2,16 @@
 
 Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Das Projekt verwendet Semantic Versioning, solange dies mit den Minecraft-/Forge-Kompatibilitätsgrenzen vereinbar ist.
 
+## [Unveröffentlicht] – Korallen-Ertrunkener als Core-Ersatz
+
+- **Korallen-Ertrunkener fairer:** Weil er in Core die meisten Ertrunkenen ersetzt, ist er jetzt ein verbesserter Alltags-Mob statt eines Mini-Bosses: 26 statt 34 Lebenspunkte, 3,5 statt 5 Schaden, weniger Rückstossfestigkeit, 8 statt 14 Erfahrung. Im Wasser gibt es nur noch Tempo, keine Dauer-Resistenz.
+- **Fähigkeiten:** Wassergriff zieht schwächer (2 Schaden, Langsamkeit I für 3 s, keine Schwäche) und fehlt auf Leicht. Wasserbändigen schiesst einen Wasserstrahl (auf Schwer einen Fächer aus drei), und nur ohne Dreizack. Die Korallenwelle kommt seltener, hat eine etwas längere Warnung und trifft keine anderen Ertrunkenen.
+- **Riffhüter:** Er greift keine Meeresschildkröten an, zertrampelt keine Schildkröteneier und kämpft gegen Axolotl nur, wenn sie ihn zuerst angreifen. Ohne Gegner belebt er ab und zu tote Korallen in seiner Nähe wieder (nur im Wasser, wo sie überleben).
+- **Beute:** Verrottetes Fleisch und manchmal Kupfer wie beim Ertrunkenen, 1–2 Korallenschuppen (vorher doppelt gewürfelt), oft ein lebender Korallenfächer und selten eine Nautilusschale.
+- **Korallenschuppe im Braustand:** Seltsamer Trank + Korallenschuppe ergibt Trank der Wasseratmung.
+- **Zwei neue Fortschritte** unter «Korallenbrecher»: «Im eigenen Element» (Korallen-Ertrunkenen im Wasser besiegen) und «Korallenatem» (Trank der Wasseratmung brauen).
+- **Überprüfung:** GameTests in `CoralDrownedGameTests` (Werte, Schildkröten, Korallen beleben, Brau-Rezept, Fortschritte, Beute).
+
 ## [1.0.0] – Nachtrag 2026-12-06
 
 ### Ausbau des Hauptmods
