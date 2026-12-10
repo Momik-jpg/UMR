@@ -49,11 +49,10 @@ FORBIDDEN_PREFIXES = (
 )
 
 
-def required_entries() -> set[str]:
+def required_entries(*, edition: str = "complete") -> set[str]:
     entries = {
         "META-INF/mods.toml",
         "usless_mobs.mixins.json",
-        "repath/pack.mcmeta",
         "com/Momik/usless_mobs/Usless_mobs.class",
         "com/Momik/usless_mobs/entity/SlimeEquipmentRules.class",
         "com/Momik/usless_mobs/repath/RepathPack.class",
@@ -69,6 +68,8 @@ def required_entries() -> set[str]:
         "net/mysith/silverfish/CorruptedSilverfishAttackGoal.class",
         "net/mysith/client/particle/SilverfishCrystalParticle.class",
     }
+    if edition == "complete":
+        entries.add("repath/pack.mcmeta")
     for mob in BLOCKBENCH_MOBS:
         entries.add(f"assets/usless_mobs/geo/{mob}.geo.json")
         entries.add(f"assets/usless_mobs/animations/{mob}.animation.json")
@@ -92,7 +93,7 @@ def project_version() -> str:
     raise ValueError("gradle.properties has no mod_version")
 
 
-def verify(jar_path: Path, expected_version: str) -> None:
+def verify(jar_path: Path, expected_version: str, *, edition: str = "complete") -> None:
     if not jar_path.is_file():
         raise ValueError(f"Release JAR does not exist: {jar_path}")
 
@@ -102,9 +103,11 @@ def verify(jar_path: Path, expected_version: str) -> None:
             raise ValueError(f"Release JAR has a damaged entry: {damaged}")
 
         names = set(archive.namelist())
-        missing = sorted(required_entries() - names)
+        missing = sorted(required_entries(edition=edition) - names)
         if missing:
             raise ValueError("Release JAR is missing required entries:\n" + "\n".join(missing))
+        if edition == "core" and any(name.startswith("repath/") for name in names):
+            raise ValueError("Core JAR includes Repath data")
         if any(marker in name for marker in FORBIDDEN_MARKERS for name in names):
             raise ValueError("Development-only Silverfish QA or GameTests leaked into release JAR")
         legacy = sorted(name for name in names if name.startswith(FORBIDDEN_PREFIXES))
@@ -121,15 +124,17 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("jar", type=Path, help="Production JAR to verify")
     parser.add_argument("--version", default=project_version(), help="Expected embedded mod version")
+    parser.add_argument("--edition", choices=("complete", "core"), default="complete",
+                        help="Expected UMR edition")
     args = parser.parse_args(argv)
     try:
-        verify(args.jar, args.version)
+        verify(args.jar, args.version, edition=args.edition)
     except (ValueError, zipfile.BadZipFile) as error:
         print(f"UMR_RELEASE_JAR_FAIL: {error}", file=sys.stderr)
         return 1
     print(
         f"UMR_RELEASE_JAR_PASS jar={args.jar.name} "
-        f"blockbench_mobs={len(BLOCKBENCH_MOBS)} required_entries={len(required_entries())}"
+        f"blockbench_mobs={len(BLOCKBENCH_MOBS)} required_entries={len(required_entries(edition=args.edition))}"
     )
     return 0
 
