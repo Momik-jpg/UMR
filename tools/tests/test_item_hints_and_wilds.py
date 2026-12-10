@@ -39,7 +39,7 @@ def test_wilds_advancements_reference_real_items_entities_and_lang():
     de, en = _lang('de_de'), _lang('en_us')
     items, entities = _registered(), _entities()
     files = sorted(WILDS.glob('*.json'))
-    assert len(files) == 16
+    assert len(files) == 18
     for path in files:
         adv = json.loads(path.read_text(encoding='utf-8'))
         text = json.dumps(adv)

@@ -16,6 +16,8 @@ import net.minecraft.world.level.Level;
 
 public class PressurizedInkSacItem extends Item {
     private static final int COOLDOWN_TICKS = 300;
+    /** Speed added along the view when used under water. */
+    public static final double JET_STRENGTH = 1.1D;
 
     public PressurizedInkSacItem(Properties properties) { super(properties); }
 
@@ -35,6 +37,13 @@ public class PressurizedInkSacItem extends Item {
                     48, 1.8D, 1.0D, 1.8D, 0.04D);
             level.playSound(null, player.blockPosition(), SoundEvents.SQUID_SQUIRT,
                     SoundSource.PLAYERS, 0.9F, 0.75F);
+            if (player.isInWaterOrBubble()) {
+                // under water the pressure becomes a jet: a short dash along the view, like a fleeing squid
+                net.minecraft.world.phys.Vec3 jet = player.getLookAngle().scale(JET_STRENGTH);
+                player.setDeltaMovement(player.getDeltaMovement().add(jet));
+                player.hurtMarked = true;
+                player.addEffect(new MobEffectInstance(MobEffects.DOLPHINS_GRACE, 60, 0));
+            }
             player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
             if (!player.getAbilities().instabuild) stack.shrink(1);
         }
