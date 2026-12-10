@@ -165,7 +165,7 @@ public final class CreativeTabEvents {
 
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             add(event, ModItems.BLAUER_SCHLEIM_SPAWN_EGG);
-            add(event, ModItems.GOLDENER_SCHLEIM_SPAWN_EGG.get().getDefaultInstance());
+            add(event, ModItems.GOLDENER_SCHLEIM_SPAWN_EGG);
             add(event, ModItems.KING_SCHLEIM_SPAWN_EGG);
             add(event, ModItems.ENDER_SCHLEIM_SPAWN_EGG);
             add(event, ModItems.CELESTIAL_SLIME_SPAWN_EGG);
@@ -186,6 +186,9 @@ public final class CreativeTabEvents {
             add(event, ModItems.LIVING_OCELOT_SPAWN_EGG);
             add(event, ModItems.LIVING_BAT_SPAWN_EGG);
             add(event, ModItems.ROOTED_HUSK_SPAWN_EGG);
+            add(event, ModItems.LIVING_LLAMA_SPAWN_EGG);
+            add(event, ModItems.LIVING_PANDA_SPAWN_EGG);
+            add(event, ModItems.LIVING_STRIDER_SPAWN_EGG);
             add(event, ModItems.KING_SLIME_SPAWNER);
         }
     }

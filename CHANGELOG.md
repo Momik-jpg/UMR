@@ -2,6 +2,27 @@
 
 Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Das Projekt verwendet Semantic Versioning, solange dies mit den Minecraft-/Forge-Kompatibilitätsgrenzen vereinbar ist.
 
+## [1.0.0] – Nachtrag 2026-12-10
+
+### Core-Mobs: Balance, Nutzen und Fortschritte
+- **Verwurzelter Husk:** Ein Axthieb macht auf Normal 8 statt rund 11 Schaden (4 Herzen). Er trifft man schon früh in der Wüste.
+- **Seelen-Endermilbe:** 24 Leben und 5 Schaden statt 36 und 7, Tempo 0,40. Die Ältere Milbe bleibt unverändert. In UMR Core lässt sie jetzt eine Enderperle fallen (vorher gar nichts, weil der Seelensplitter zu Repath gehört).
+- **Blauer Schleim** (nur noch UMR Complete) spawnt nicht mehr auf Pilzinseln, die in Vanilla monsterfrei sind.
+- **Lebende Fledermaus:** beisst auf Friedlich nicht mehr und ist etwas seltener (Gewicht 3 → 2).
+- **Lebendes Gewebe** hat jetzt einen Nutzen: Seltsamer Trank + Gewebe ergibt einen Trank der Regeneration.
+- **Verderbnis-Resonator** gehört jetzt zu UMR Core, damit Chitin, Silberstaub und Steinfragmente auch dort ihr Werkzeug haben.
+- **Schleimbälle:** Blaue und Goldene Schleimbälle stehen im Tag `forge:slimeballs`, und ein Blauer Schleimball lässt sich zurück in einen normalen Schleimball verwandeln.
+- **Fortschritte ohne eigenen Tab:** Der Tab «Useless Mobs Reworked» ist aufgelöst. Seine Fortschritte hängen jetzt in den Vanilla-Tabs Abenteuer, Landwirtschaft und Das Ende. Neu dazu kommen «Es krabbelt im Stein», «Bärendienst», «Nutzlos? Von wegen!», «Raubkatze», «Seelenbeistand», «Leuchtende Freundschaft», «Acht Arme, ein Bissen», «Blinder Passagier» sowie in Complete «Schwerelos» und «Quantensprung».
+- **Phantom-Rework:** Ein Phantom kündigt jeden Sturzflug an (Schrei, kurzes Leuchten, Funkenspur), es trifft also nie mehr ungesehen. Wer 6 Nächte nicht schläft, wird zu 35 % von einem **Albtraum-Phantom** gejagt: grösser, 34 Leben, sein Biss verdunkelt kurz die Sicht, und es lässt 1 bis 3 Phantomhäute fallen. Wer es besiegt, gilt als ausgeschlafen: Die Phantome hören auf, bis man wieder lange wach bleibt. Neuer Fortschritt «Ausgeträumt».
+- **UMR Core ersetzt, UMR Complete ergänzt:** In Core werden Kalmar, Leuchtkalmar, Fledermaus, Eisbär, Axolotl, Ozelot, Lama, Panda und Schreiter vollständig durch die UMR-Version ersetzt, bei Stray, Husk, Ertrunkenem, Höhlenspinne und Silberfisch etwa 2 von 3. Silberfische, die ein Verderbter Silberfisch zu Hilfe ruft, bleiben normal. Benannte, angeleinte und dauerhafte Mobs bleiben, wie sie sind. In Complete kommen die UMR-Mobs wie bisher zusätzlich dazu.
+- **Karawanen-Lama (neu):** immer 15 Truhenplätze, die Spucke macht +2 Schaden und verlangsamt, ein gezähmtes Lama bespuckt Monster, die seinen Besitzer angreifen. Fortschritt «Karawane».
+- **Lebender Panda (neu):** 30 Leben, mit Bambus gefüttert niest er nach 3 Sekunden ein Geschenk aus (Bambus, Kakao, Leuchtbeeren, Schleimball, Melone, selten Smaragd; höchstens alle 5 Minuten) und beschützt danach seinen Freund vor Monstern. Fortschritt «Gesundheit!».
+- **Lava-Schreiter (neu):** geritten ein Viertel schneller, er rettet Gegenstände in der Nähe aus der Lava direkt ins Inventar des Reiters und lässt manchmal Magmacreme fallen. Fortschritt «Lavafähre».
+- Lama, Panda und Schreiter verwenden vorerst die Vanilla-Modelle.
+- **UMR Core ohne Schleime:** Blauer, Goldener, Ender- und Sternenschleim, der King Slime, die Schleimhöhle, Schleimblöcke, Schleim-Kompass und Fundort-Kompass gibt es nur noch in UMR Complete. Die Silberfisch-Königin war schon vorher nur in Complete. «Nutzlos? Von wegen!» verlangt in beiden Ausgaben keine Schleime mehr.
+- **Build:** GameTests der Core-Ausgabe finden die Mixin-Zuordnung jetzt auch in `build-core`.
+- **Überprüfung:** neue GameTests in `CoreBalanceGameTests` (auch Albtraum-Phantom) und `AnimalReworkGameTests`, angepasste Husk-, Milben- und Fortschritts-Tests.
+
 ## [1.0.0] – Nachtrag 2026-12-06
 
 ### Ausbau des Hauptmods

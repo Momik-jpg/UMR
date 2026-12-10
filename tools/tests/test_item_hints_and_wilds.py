@@ -19,7 +19,9 @@ def _registered():
 
 def _entities():
     java = (ROOT / 'src/main/java/com/Momik/usless_mobs/registry/ModEntities.java').read_text(encoding='utf-8')
-    return set(re.findall(r'ENTITY_TYPES\.register\(\s*"([a-z0-9_]+)"', java))
+    mysith = (ROOT / 'src/main/mobs/endermite/java/net/mysith/registry/ModEntities.java').read_text(encoding='utf-8')
+    return (set(re.findall(r'ENTITY_TYPES\.register\(\s*"([a-z0-9_]+)"', java))
+            | set(re.findall(r'ENTITIES\.register\(\s*"([a-z0-9_]+)"', mysith)))
 
 
 def test_hints_exist_in_both_languages_for_registered_items():
@@ -39,7 +41,7 @@ def test_wilds_advancements_reference_real_items_entities_and_lang():
     de, en = _lang('de_de'), _lang('en_us')
     items, entities = _registered(), _entities()
     files = sorted(WILDS.glob('*.json'))
-    assert len(files) == 16
+    assert len(files) == 29
     for path in files:
         adv = json.loads(path.read_text(encoding='utf-8'))
         text = json.dumps(adv)
@@ -51,3 +53,10 @@ def test_wilds_advancements_reference_real_items_entities_and_lang():
         for key in (adv['display']['title']['translate'], adv['display']['description']['translate']):
             assert key in de and key in en, key
         assert set(sum(adv['requirements'], [])) == set(adv['criteria'])
+
+
+def test_wilds_advancements_live_in_vanilla_tabs():
+    """No own UMR tab: every advancement hangs below a vanilla one (directly or through another wilds one)."""
+    for path in sorted(WILDS.glob('*.json')):
+        parent = json.loads(path.read_text(encoding='utf-8')).get('parent', '')
+        assert parent.startswith(('minecraft:adventure/', 'minecraft:husbandry/', 'minecraft:end/', 'minecraft:nether/', 'usless_mobs:wilds/')), path.name

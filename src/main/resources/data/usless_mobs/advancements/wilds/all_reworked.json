@@ -1,0 +1,144 @@
+{
+  "parent": "minecraft:adventure/kill_all_mobs",
+  "display": {
+    "icon": {
+      "item": "usless_mobs:frost_core"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.wilds.all_reworked.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.wilds.all_reworked.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "corrupted_silverfish": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "usless_mobs:corrupted_silverfish"
+            }
+          }
+        ]
+      }
+    },
+    "soul_endermite": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "usless_mobs:soul_endermite"
+            }
+          }
+        ]
+      }
+    },
+    "frost_stray": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "usless_mobs:frost_stray"
+            }
+          }
+        ]
+      }
+    },
+    "web_cave_spider": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "usless_mobs:web_cave_spider"
+            }
+          }
+        ]
+      }
+    },
+    "coral_drowned": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "usless_mobs:coral_drowned"
+            }
+          }
+        ]
+      }
+    },
+    "rooted_husk": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "usless_mobs:rooted_husk"
+            }
+          }
+        ]
+      }
+    },
+    "octopus": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "usless_mobs:octopus"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "corrupted_silverfish"
+    ],
+    [
+      "soul_endermite"
+    ],
+    [
+      "frost_stray"
+    ],
+    [
+      "web_cave_spider"
+    ],
+    [
+      "coral_drowned"
+    ],
+    [
+      "rooted_husk"
+    ],
+    [
+      "octopus"
+    ]
+  ],
+  "rewards": {
+    "experience": 100
+  }
+}

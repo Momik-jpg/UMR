@@ -1,0 +1,28 @@
+{
+  "parent": "minecraft:husbandry/allay_deliver_item_to_player",
+  "display": {
+    "icon": {
+      "item": "usless_mobs:helping_amethyst"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.wilds.helping_allay.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.wilds.helping_allay.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "trigger": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "trigger"
+    ]
+  ]
+}

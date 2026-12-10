@@ -73,11 +73,7 @@ public class Usless_mobs {
                         Config.oceanBiomeRegionWeight));
             }
         });
-        LOGGER.info("Registered slime content: entity {}, blocks {}, {}, core {}",
-                ModEntities.BLAUER_SCHLEIM.getId(),
-                ModBlocks.BLAUER_SCHLEIMBLOCK.getId(),
-                ModBlocks.GOLDENER_SCHLEIMBLOCK.getId(),
-                ModItems.NETHERITE_SCHLEIMKERN.getId());
+        LOGGER.info("UMR edition: {}", UmrEdition.COMPLETE ? "Complete" : "Core");
     }
 
     @SubscribeEvent

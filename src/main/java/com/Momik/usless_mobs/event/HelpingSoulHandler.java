@@ -90,6 +90,7 @@ public class HelpingSoulHandler {
             serverLevel.playSound(null, helpingAllay.blockPosition(), ModSounds.HELPING_ALLAY_BOND.get(), SoundSource.NEUTRAL, 0.9F, 1.25F);
             player.displayClientMessage(Component.translatable("item.usless_mobs.helping_soul.received")
                     .withStyle(ChatFormatting.AQUA), true);
+            CoreAdvancements.grant(player, CoreAdvancements.HELPING_ALLAY);
         }
 
         event.setCancellationResult(InteractionResult.SUCCESS);

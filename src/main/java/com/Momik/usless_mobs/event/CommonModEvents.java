@@ -38,11 +38,15 @@ public final class CommonModEvents {
 
     @SubscribeEvent
     public static void registerAttributes(EntityAttributeCreationEvent event) {
-        event.put(ModEntities.BLAUER_SCHLEIM.get(), BlueSlimeEntity.createAttributes().build());
+        if (EditionRegister.has(ModEntities.BLAUER_SCHLEIM)) {
+            event.put(ModEntities.BLAUER_SCHLEIM.get(), BlueSlimeEntity.createAttributes().build());
+        }
         if (EditionRegister.has(ModEntities.KING_SCHLEIM)) {
             event.put(ModEntities.KING_SCHLEIM.get(), KingSlimeEntity.createAttributes().build());
         }
-        event.put(ModEntities.ENDER_SCHLEIM.get(), EnderSlimeEntity.createAttributes().build());
+        if (EditionRegister.has(ModEntities.ENDER_SCHLEIM)) {
+            event.put(ModEntities.ENDER_SCHLEIM.get(), EnderSlimeEntity.createAttributes().build());
+        }
         if (EditionRegister.has(ModEntities.CELESTIAL_SLIME)) {
             event.put(ModEntities.CELESTIAL_SLIME.get(), CelestialSlimeEntity.createAttributes().build());
         }
@@ -73,6 +77,9 @@ public final class CommonModEvents {
         event.put(ModEntities.WITCH_HOUND.get(), net.minecraft.world.entity.animal.Wolf.createAttributes().build());
         event.put(ModEntities.WITCH_DECOY.get(), net.minecraft.world.entity.animal.Rabbit.createAttributes().build());
         event.put(ModEntities.ROOTED_HUSK.get(), RootedHuskEntity.createAttributes().build());
+        event.put(ModEntities.LIVING_LLAMA.get(), com.Momik.usless_mobs.entity.LivingLlamaEntity.createAttributes().build());
+        event.put(ModEntities.LIVING_PANDA.get(), com.Momik.usless_mobs.entity.LivingPandaEntity.createAttributes().build());
+        event.put(ModEntities.LIVING_STRIDER.get(), com.Momik.usless_mobs.entity.LivingStriderEntity.createAttributes().build());
     }
 
     /** The reworked mobs extend their vanilla model; its spawn rule is typed to the vanilla entity type. */
@@ -84,11 +91,13 @@ public final class CommonModEvents {
 
     @SubscribeEvent
     public static void registerSpawnPlacements(SpawnPlacementRegisterEvent event) {
-        event.register(ModEntities.BLAUER_SCHLEIM.get(),
-                SpawnPlacements.Type.ON_GROUND,
-                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                BlueSlimeEntity::checkBlueSlimeSpawnRules,
-                SpawnPlacementRegisterEvent.Operation.OR);
+        if (EditionRegister.has(ModEntities.BLAUER_SCHLEIM)) {
+            event.register(ModEntities.BLAUER_SCHLEIM.get(),
+                    SpawnPlacements.Type.ON_GROUND,
+                    Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    BlueSlimeEntity::checkBlueSlimeSpawnRules,
+                    SpawnPlacementRegisterEvent.Operation.OR);
+        }
         if (EditionRegister.has(ModEntities.KING_SCHLEIM)) {
             event.register(ModEntities.KING_SCHLEIM.get(),
                     SpawnPlacements.Type.ON_GROUND,
@@ -96,11 +105,13 @@ public final class CommonModEvents {
                     KingSlimeEntity::checkKingSlimeSpawnRules,
                     SpawnPlacementRegisterEvent.Operation.OR);
         }
-        event.register(ModEntities.ENDER_SCHLEIM.get(),
-                SpawnPlacements.Type.ON_GROUND,
-                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                EnderSlimeEntity::checkEnderSlimeSpawnRules,
-                SpawnPlacementRegisterEvent.Operation.OR);
+        if (EditionRegister.has(ModEntities.ENDER_SCHLEIM)) {
+            event.register(ModEntities.ENDER_SCHLEIM.get(),
+                    SpawnPlacements.Type.ON_GROUND,
+                    Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    EnderSlimeEntity::checkEnderSlimeSpawnRules,
+                    SpawnPlacementRegisterEvent.Operation.OR);
+        }
         if (EditionRegister.has(ModEntities.CELESTIAL_SLIME)) {
             event.register(ModEntities.CELESTIAL_SLIME.get(),
                     SpawnPlacements.Type.ON_GROUND,
@@ -172,6 +183,24 @@ public final class CommonModEvents {
                 SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 net.minecraft.world.entity.monster.Monster::checkMonsterSpawnRules,
+                SpawnPlacementRegisterEvent.Operation.OR);
+        event.register(ModEntities.LIVING_LLAMA.get(),
+                SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (type, level, reason, pos, random) -> net.minecraft.world.entity.animal.Animal.checkAnimalSpawnRules(
+                        castType(type), level, reason, pos, random),
+                SpawnPlacementRegisterEvent.Operation.OR);
+        event.register(ModEntities.LIVING_PANDA.get(),
+                SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (type, level, reason, pos, random) -> net.minecraft.world.entity.animal.Animal.checkAnimalSpawnRules(
+                        castType(type), level, reason, pos, random),
+                SpawnPlacementRegisterEvent.Operation.OR);
+        event.register(ModEntities.LIVING_STRIDER.get(),
+                SpawnPlacements.Type.IN_LAVA,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (type, level, reason, pos, random) -> net.minecraft.world.entity.monster.Strider.checkStriderSpawnRules(
+                        castType(type), level, reason, pos, random),
                 SpawnPlacementRegisterEvent.Operation.OR);
         event.register(ModEntities.GIANT_GLOW_SQUID.get(),
                 SpawnPlacements.Type.IN_WATER,

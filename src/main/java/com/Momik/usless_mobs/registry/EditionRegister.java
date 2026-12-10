@@ -34,7 +34,7 @@ public final class EditionRegister {
 
     /** True when this edition registers the given id of this mod. */
     public static boolean included(ResourceLocation id) {
-        return UmrEdition.COMPLETE || !RepathContent.isRepath(id);
+        return UmrEdition.COMPLETE || !RepathContent.isCompleteOnly(id);
     }
 
     /** A stack of the item, or {@link ItemStack#EMPTY} when this edition does not register it. */
