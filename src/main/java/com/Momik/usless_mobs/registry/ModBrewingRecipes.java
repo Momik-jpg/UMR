@@ -13,6 +13,7 @@ public final class ModBrewingRecipes {
     }
 
     public static void register() {
+        WebGlandBrewing.register();
         BrewingRecipeRegistry.addRecipe(
                 Ingredient.of(potionStack(Potions.AWKWARD)),
                 Ingredient.of(ModItems.BLAUER_SCHLEIMBALL.get()),

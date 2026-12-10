@@ -1,7 +1,7 @@
 package com.Momik.usless_mobs.entity;
 
 import com.Momik.usless_mobs.registry.ModSounds;
-import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -13,7 +13,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
-import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -21,6 +20,7 @@ import net.minecraft.world.entity.monster.CaveSpider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
@@ -39,8 +39,18 @@ public class WebCaveSpiderEntity extends CaveSpider implements GeoEntity {
     private static final int WEB_CAST_ANIMATION_TICKS = 12;
     private static final EntityDataAccessor<Integer> WEB_CAST_SEQUENCE =
             SynchedEntityData.defineId(WebCaveSpiderEntity.class, EntityDataSerializers.INT);
-    private int webShotCooldown = 50;
-    private int webTrapCooldown = 95;
+    /** Ticks between the web cast animation starting and the silk landing: the cue the player can react to. */
+    static final int WEB_WINDUP_TICKS = 10;
+    /** How long a spun cobweb lasts before it dissolves (5 s). */
+    static final int WEB_LIFETIME_TICKS = 100;
+    /** Range in which the spider spins at its target (blocks). Closer than the minimum it simply bites. */
+    static final double WEB_MIN_RANGE = 3.0D;
+    static final double WEB_MAX_RANGE = 12.0D;
+    /** Web spiders from one spawner or nest take turns: one web per 2 s in a 10 block radius. */
+    static final int GROUP_CAST_GAP_TICKS = 40;
+    private int webShotCooldown = 40;
+    private int webWindupTicks;
+    private long lastCastGameTime = Long.MIN_VALUE / 2;
     private int webCastAnimationTicks;
     private int observedWebCastSequence;
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
@@ -49,14 +59,18 @@ public class WebCaveSpiderEntity extends CaveSpider implements GeoEntity {
 
     public WebCaveSpiderEntity(EntityType<? extends CaveSpider> entityType, Level level) {
         super(entityType, level);
-        this.xpReward = 9;
+        this.xpReward = 7;
     }
 
+    /**
+     * Core replaces the vanilla cave spider (also in mineshaft spawners, where they come in numbers). So the web
+     * spider is only a little tougher than a cave spider (12 HP / 2) and its threat is the web, not raw damage.
+     */
     public static AttributeSupplier.Builder createAttributes() {
         return CaveSpider.createAttributes()
-                .add(Attributes.MAX_HEALTH, 22.0D)
-                .add(Attributes.ATTACK_DAMAGE, 4.0D)
-                .add(Attributes.MOVEMENT_SPEED, 0.34D);
+                .add(Attributes.MAX_HEALTH, 18.0D)
+                .add(Attributes.ATTACK_DAMAGE, 3.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.32D);
     }
 
     @Override
@@ -83,61 +97,112 @@ public class WebCaveSpiderEntity extends CaveSpider implements GeoEntity {
         if (this.webShotCooldown > 0) {
             this.webShotCooldown--;
         }
-        if (this.webTrapCooldown > 0) {
-            this.webTrapCooldown--;
-        }
 
         LivingEntity target = this.getTarget();
-        if (target == null || !target.isAlive() || this.distanceToSqr(target) > 12.0D * 12.0D || !this.hasLineOfSight(target)) {
+        if (this.webWindupTicks > 0) {
+            if (--this.webWindupTicks == 0 && target != null && canStillHit(target)) {
+                spinWebAt(target);
+            }
             return;
         }
+        if (target != null) {
+            tryStartWebCast(target);
+        }
+    }
 
-        if (this.webTrapCooldown <= 0 && this.distanceToSqr(target) >= 3.0D * 3.0D) {
-            createWebTrap(target);
-            this.webTrapCooldown = this.level().getDifficulty() == net.minecraft.world.Difficulty.HARD ? 145 : 185;
+    /** Starts the wind-up of a web at the target if the cooldown, range, sight and the group turn allow it. */
+    public boolean tryStartWebCast(LivingEntity target) {
+        if (this.webShotCooldown > 0 || this.webWindupTicks > 0 || !canStartWeb(target)) {
+            return false;
+        }
+        startWebCast();
+        return true;
+    }
+
+    /** True when the spider would start a web cast at this target right now (cooldown aside). */
+    public boolean canStartWeb(LivingEntity target) {
+        if (!target.isAlive() || this.isOnFire() || this.isInWaterOrBubble()) {
+            return false; // fire burns silk, water washes it away
+        }
+        if (target instanceof Player player && (player.isCreative() || player.isSpectator())) {
+            return false;
+        }
+        double distanceSqr = this.distanceToSqr(target);
+        if (distanceSqr < WEB_MIN_RANGE * WEB_MIN_RANGE || distanceSqr > WEB_MAX_RANGE * WEB_MAX_RANGE || !this.hasLineOfSight(target)) {
+            return false;
+        }
+        if (isWebbed(target)) {
+            return false; // never chain-lock a target that is still caught or slowed
+        }
+        return !aSpiderNearbyJustCast();
+    }
+
+    private boolean canStillHit(LivingEntity target) {
+        return target.isAlive() && !this.isOnFire()
+                && this.distanceToSqr(target) <= (WEB_MAX_RANGE + 2.0D) * (WEB_MAX_RANGE + 2.0D)
+                && this.hasLineOfSight(target);
+    }
+
+    static boolean isWebbed(LivingEntity target) {
+        return target.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)
+                || target.level().getBlockState(target.blockPosition()).is(Blocks.COBWEB);
+    }
+
+    private boolean aSpiderNearbyJustCast() {
+        long now = this.level().getGameTime();
+        for (WebCaveSpiderEntity other : this.level().getEntitiesOfClass(WebCaveSpiderEntity.class,
+                this.getBoundingBox().inflate(10.0D), spider -> spider != this)) {
+            if (now - other.lastCastGameTime < GROUP_CAST_GAP_TICKS) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void startWebCast() {
+        this.webWindupTicks = WEB_WINDUP_TICKS;
+        this.lastCastGameTime = this.level().getGameTime();
+        this.webShotCooldown = switch (this.level().getDifficulty()) {
+            case HARD -> 110;
+            case EASY -> 180;
+            default -> 140;
+        };
+        triggerWebCastAnimation();
+        this.level().playSound(null, this.blockPosition(), ModSounds.WEB_CAVE_SPIDER_CAST.get(), SoundSource.HOSTILE, 1.0F, 0.8F);
+    }
+
+    /**
+     * Lands the silk on the target: a real cobweb at its feet that dissolves after 5 s (cut it with a sword or
+     * shears to get out sooner). Without mob griefing, or where no web fits (water, a block in the way), the silk
+     * only slows. No mining fatigue or weakness: the player must be able to cut themselves free.
+     */
+    public void spinWebAt(LivingEntity target) {
+        if (!(this.level() instanceof ServerLevel serverLevel)) {
             return;
         }
-
-        if (this.webShotCooldown > 0) {
-            return;
+        BlockPos feet = target.blockPosition();
+        boolean webbed = net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(serverLevel, this)
+                && com.Momik.usless_mobs.world.TemporaryWebs.place(serverLevel, feet, WEB_LIFETIME_TICKS);
+        if (!webbed) {
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1), this);
         }
-
-        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 120, 3));
-        target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 90, 0));
-        target.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 100, 1));
         if (target instanceof Player player) {
             player.setSprinting(false);
         }
-        triggerWebCastAnimation();
-        if (this.level() instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(net.mysith.registry.ModParticles.SILK_STRAND.get(),
-                    target.getX(), target.getY(0.6D), target.getZ(),
-                    18, 0.35D, 0.35D, 0.35D, 0.03D);
-            serverLevel.playSound(null, target.blockPosition(), ModSounds.WEB_CAVE_SPIDER_CAST.get(), SoundSource.HOSTILE, 1.0F, 0.8F);
-        }
-        this.webShotCooldown = this.level().getDifficulty() == net.minecraft.world.Difficulty.HARD ? 90 : 120;
+        serverLevel.sendParticles(net.mysith.registry.ModParticles.SILK_STRAND.get(),
+                target.getX(), target.getY(0.4D), target.getZ(),
+                18, 0.35D, 0.35D, 0.35D, 0.03D);
+        serverLevel.playSound(null, feet, ModSounds.WEB_CAVE_SPIDER_CAST.get(), SoundSource.HOSTILE, 0.8F, 1.1F);
     }
 
-    private void createWebTrap(LivingEntity target) {
-        triggerWebCastAnimation();
-        AreaEffectCloud cloud = new AreaEffectCloud(this.level(), target.getX(), target.getY(), target.getZ());
-        cloud.setOwner(this);
-        cloud.setRadius(2.45F);
-        cloud.setRadiusPerTick(-0.012F);
-        cloud.setWaitTime(14);
-        cloud.setDuration(125);
-        cloud.setParticle(net.mysith.registry.ModParticles.SILK_STRAND.get());
-        cloud.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 130, 3));
-        cloud.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 115, 1));
-        cloud.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 0));
-        this.level().addFreshEntity(cloud);
+    /** Test hook: true while the spider is winding up a web. */
+    public boolean isWindingUpWeb() {
+        return this.webWindupTicks > 0;
+    }
 
-        if (this.level() instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(net.mysith.registry.ModParticles.SILK_STRAND.get(),
-                    target.getX(), target.getY(0.15D), target.getZ(),
-                    30, 1.05D, 0.08D, 1.05D, 0.02D);
-            serverLevel.playSound(null, target.blockPosition(), ModSounds.WEB_CAVE_SPIDER_CAST.get(), SoundSource.HOSTILE, 1.0F, 0.9F);
-        }
+    /** Test hook: allow the next cast right away. */
+    public void resetWebCooldown() {
+        this.webShotCooldown = 0;
     }
 
     private void triggerWebCastAnimation() {
@@ -208,9 +273,14 @@ public class WebCaveSpiderEntity extends CaveSpider implements GeoEntity {
     @Override
     protected void dropCustomDeathLoot(DamageSource damageSource, int looting, boolean recentlyHit) {
         super.dropCustomDeathLoot(damageSource, looting, recentlyHit);
+        // String and spider eyes come from the loot table (entities/web_cave_spider), like the cave spider it
+        // replaces, so spawner farms keep working. Tissue and glands need a player kill.
         int safeLooting = Math.max(0, looting);
+        if (!recentlyHit) {
+            return;
+        }
         this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.LIVING_TISSUE.get(), 1 + this.random.nextInt(1 + Math.max(1, safeLooting + 1))));
-        if (recentlyHit && this.random.nextFloat() < Math.min(0.75F, 0.35F + safeLooting * 0.08F)) {
+        if (this.random.nextFloat() < Math.min(0.75F, 0.35F + safeLooting * 0.08F)) {
             this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.WEB_GLAND.get()));
         }
     }

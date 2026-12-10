@@ -1,0 +1,57 @@
+{
+  "parent": "usless_mobs:wilds/web_cave_spider",
+  "display": {
+    "icon": {
+      "item": "minecraft:cobweb"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.wilds.caught_in_the_web.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.wilds.caught_in_the_web.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "kill_while_caught": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "block": {
+                  "blocks": [
+                    "minecraft:cobweb"
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "usless_mobs:web_cave_spider"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "kill_while_caught"
+    ]
+  ],
+  "rewards": {
+    "experience": 30
+  }
+}
