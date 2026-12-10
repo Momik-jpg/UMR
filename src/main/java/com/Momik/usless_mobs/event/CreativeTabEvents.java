@@ -186,6 +186,9 @@ public final class CreativeTabEvents {
             add(event, ModItems.LIVING_OCELOT_SPAWN_EGG);
             add(event, ModItems.LIVING_BAT_SPAWN_EGG);
             add(event, ModItems.ROOTED_HUSK_SPAWN_EGG);
+            add(event, ModItems.LIVING_LLAMA_SPAWN_EGG);
+            add(event, ModItems.LIVING_PANDA_SPAWN_EGG);
+            add(event, ModItems.LIVING_STRIDER_SPAWN_EGG);
             add(event, ModItems.KING_SLIME_SPAWNER);
         }
     }

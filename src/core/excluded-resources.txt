@@ -17,3 +17,16 @@ data/usless_mobs/worldgen/placed_feature/celestial_spire.json
 data/usless_mobs/worldgen/placed_feature/living_grove.json
 data/usless_mobs/worldgen/placed_feature/void_shrine.json
 data/curios/tags/items/crown.json
+# UMR Core replaces these vanilla animals (CoreMobReplacement), UMR Complete adds them next to vanilla
+data/usless_mobs/forge/biome_modifier/living_llama_spawns.json
+data/usless_mobs/forge/biome_modifier/living_panda_spawns.json
+data/usless_mobs/forge/biome_modifier/living_strider_spawns.json
+# UMR Core: these mobs replace their vanilla originals (CoreMobReplacement), so no extra spawns next to them
+data/usless_mobs/forge/biome_modifier/frost_stray_spawns.json
+data/usless_mobs/forge/biome_modifier/rooted_husk_spawns.json
+data/usless_mobs/forge/biome_modifier/web_cave_spider_spawns.json
+data/usless_mobs/forge/biome_modifier/living_bat_spawns.json
+data/usless_mobs/forge/biome_modifier/living_squid_spawns.json
+data/usless_mobs/forge/biome_modifier/living_glow_squid_spawns.json
+data/usless_mobs/forge/biome_modifier/living_polar_bear_spawns.json
+data/usless_mobs/forge/biome_modifier/living_axolotl_spawns.json

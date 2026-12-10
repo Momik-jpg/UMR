@@ -20,7 +20,9 @@ public final class OceanMobSpawnHandler {
 
     @SubscribeEvent
     public static void onEntityJoinLevel(EntityJoinLevelEvent event) {
-        if (!(event.getLevel() instanceof ServerLevel serverLevel) || !(event.getEntity() instanceof Drowned drowned)) {
+        // UMR Core replaces drowned through CoreMobReplacement (about two of three)
+        if (!com.Momik.usless_mobs.UmrEdition.COMPLETE
+                || !(event.getLevel() instanceof ServerLevel serverLevel) || !(event.getEntity() instanceof Drowned drowned)) {
             return;
         }
         if (drowned.getType() != EntityType.DROWNED || drowned.isPersistenceRequired() || drowned.hasCustomName()) {

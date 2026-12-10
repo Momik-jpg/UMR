@@ -1098,5 +1098,17 @@
   "item.usless_mobs.infested_stone_fragment.hint": "Quelle: Korrumpierte Silberfische (30 %).\nNutzen: Verderbter Lockruf, Resonator,\nBefallener Köder, Silberstaub-Bombe.",
   "item.usless_mobs.corrupted_crystal.hint": "Aus 9 Korrumpierten Splittern.\nNutzen: Dunkler Kristall, Kristall-Leggings,\nBalance-Kristall.",
   "hint.usless_mobs.shift": "Shift: Herkunft und Nutzen",
-  "item.usless_mobs.giant_ink_heart.tooltip": "Ein Herz, das noch immer Tinte pumpt."
+  "item.usless_mobs.giant_ink_heart.tooltip": "Ein Herz, das noch immer Tinte pumpt.",
+  "entity.usless_mobs.living_llama": "Karawanen-Lama",
+  "entity.usless_mobs.living_panda": "Lebender Panda",
+  "entity.usless_mobs.living_strider": "Lava-Schreiter",
+  "item.usless_mobs.living_llama_spawn_egg": "Karawanen-Lama-Spawn-Ei",
+  "item.usless_mobs.living_panda_spawn_egg": "Lebender-Panda-Spawn-Ei",
+  "item.usless_mobs.living_strider_spawn_egg": "Lava-Schreiter-Spawn-Ei",
+  "advancements.usless_mobs.wilds.caravan_llama.title": "Karawane",
+  "advancements.usless_mobs.wilds.caravan_llama.description": "Zähme ein Karawanen-Lama.",
+  "advancements.usless_mobs.wilds.panda_gift.title": "Gesundheit!",
+  "advancements.usless_mobs.wilds.panda_gift.description": "Füttere einen Panda mit Bambus und erhalte sein Geschenk.",
+  "advancements.usless_mobs.wilds.lava_rescue.title": "Lavafähre",
+  "advancements.usless_mobs.wilds.lava_rescue.description": "Lass einen Schreiter Gegenstände aus der Lava retten, während du ihn reitest."
 }
