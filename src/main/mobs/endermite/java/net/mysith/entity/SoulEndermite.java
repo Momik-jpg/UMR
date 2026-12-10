@@ -63,6 +63,14 @@ public class SoulEndermite extends Endermite implements GeoEntity {
     public void setElder(boolean v) { this.entityData.set(ELDER, v); }
 
     @Override
+    public void onSyncedDataUpdated(net.minecraft.network.syncher.EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (ELDER.equals(key)) {
+            this.refreshDimensions(); // the client hitbox follows the Elder size too
+        }
+    }
+
+    @Override
     public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("Elder", isElder());
@@ -72,6 +80,21 @@ public class SoulEndermite extends Endermite implements GeoEntity {
     public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         setElder(tag.getBoolean("Elder"));
+        if (isElder()) {
+            // also for /summon ... {Elder:1b}: before this, only the size changed and health and damage stayed normal
+            applyElderStats(!tag.contains("Health"));
+        }
+    }
+
+    /** Elder stats: 80 health, 11 damage, speed 0.40. A fresh Elder starts at full health. */
+    private void applyElderStats(boolean fullHealth) {
+        this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(80.0);
+        this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(11.0);
+        this.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.40);
+        if (fullHealth) {
+            this.setHealth(this.getMaxHealth());
+        }
+        this.refreshDimensions();
     }
 
     @Override
@@ -85,10 +108,7 @@ public class SoulEndermite extends Endermite implements GeoEntity {
         // 10% chance to spawn as Elder variant
         if (this.random.nextFloat() < 0.10F) {
             setElder(true);
-            this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(80.0);
-            this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(11.0);
-            this.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.40);
-            this.setHealth(this.getMaxHealth());
+            applyElderStats(true);
         }
         return super.finalizeSpawn(world, difficulty, reason, data, tag);
     }
@@ -331,6 +351,10 @@ public class SoulEndermite extends Endermite implements GeoEntity {
         super.dropCustomDeathLoot(source, looting, recentlyHit);
         // Base 20% + 10% pro Looting-Level → Looting III = 50%
         float chance = 0.20F + (looting * 0.10F);
+        if (isElder()) {
+            // the Elder has more than twice the health: one shard is certain, the normal roll can add a second
+            this.spawnAtLocation(EditionRegister.stack(ModItems.SOUL_FRAGMENT));
+        }
         if (this.getRandom().nextFloat() < chance) {
             this.spawnAtLocation(EditionRegister.stack(ModItems.SOUL_FRAGMENT));
         }

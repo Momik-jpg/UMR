@@ -355,6 +355,16 @@ public final class LivingMobReworkHandler {
             return;
         }
 
+        if (ocelot.getPersistentData().hasUUID(OCELOT_OWNER_KEY)
+                && !ocelot.getPersistentData().getUUID(OCELOT_OWNER_KEY).equals(player.getUUID())) {
+            // already hunts with another player: no takeover, and the fish is not eaten by the vanilla taming
+            player.displayClientMessage(Component.translatable("entity.usless_mobs.raid_ocelot.taken")
+                    .withStyle(ChatFormatting.GRAY), true);
+            event.setCancellationResult(InteractionResult.FAIL);
+            event.setCanceled(true);
+            return;
+        }
+
         ocelot = becomeLivingOcelot(ocelot);
         ocelot.getPersistentData().putUUID(OCELOT_OWNER_KEY, player.getUUID());
         ocelot.setPersistenceRequired();
@@ -453,6 +463,10 @@ public final class LivingMobReworkHandler {
                 living -> living.isAlive() && living != squid)) {
             living.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 45, 0));
             living.addEffect(new MobEffectInstance(MobEffects.GLOWING, 90, 0));
+        }
+        if (squid instanceof com.Momik.usless_mobs.entity.LivingGlowSquidEntity && attacker.isAlive()) {
+            // the Living Glow Squid's flash also burns its attacker: it fights back instead of only blinding
+            attacker.hurt(squid.damageSources().mobAttack(squid), 2.0F);
         }
         pushAway(squid, attacker, 0.65D);
         Vec3 flee = squid.position().subtract(attacker.position()).normalize().scale(0.52D);

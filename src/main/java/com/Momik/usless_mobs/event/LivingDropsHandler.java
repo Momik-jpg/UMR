@@ -75,7 +75,11 @@ public final class LivingDropsHandler {
             return;
         }
         if (entity instanceof GlowSquid) {
-            maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.GLOW_FLARE.get()), 0.38F + 0.08F * looting);
+            // the Living Glow Squid rolls its own glow flare (LivingGlowSquidEntity#dropCustomDeathLoot);
+            // a second, independent roll here could drop two flares from one kill
+            if (!(entity instanceof com.Momik.usless_mobs.entity.LivingGlowSquidEntity)) {
+                maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.GLOW_FLARE.get()), 0.38F + 0.08F * looting);
+            }
             maybeDrop(event, EditionRegister.stack(com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL), natureCrystalChance(entity, looting));
             return;
         }
