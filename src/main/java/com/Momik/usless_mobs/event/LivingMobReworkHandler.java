@@ -133,7 +133,8 @@ public final class LivingMobReworkHandler {
         if (!(event.getLevel() instanceof ServerLevel serverLevel) || !(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        if (event.getTarget() instanceof LivingOcelotEntity ocelot) {
+        if (event.getTarget() instanceof Ocelot ocelot) {
+            // a wild (vanilla) jungle ocelot too: bindOcelot turns it into the Living Ocelot, the only way to get one
             bindOcelot(event, serverLevel, player, ocelot);
         } else if (event.getTarget() instanceof GlowSquid glowSquid) {
             feedGlowSquid(event, serverLevel, player, glowSquid);

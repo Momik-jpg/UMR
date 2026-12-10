@@ -109,6 +109,29 @@ public final class PlaytestFindingsGameTests {
         });
     }
 
+    /** A wild jungle ocelot can be recruited with fish and turns into the Living Ocelot. */
+    @GameTest(template = "umr_combat_empty", timeoutTicks = 40)
+    public static void wildOcelotCanBeRecruited(GameTestHelper helper) {
+        for (int x = 0; x < 8; x++) {
+            for (int z = 0; z < 8; z++) {
+                helper.setBlock(x, 0, z, Blocks.STONE);
+            }
+        }
+        var wild = helper.spawn(net.minecraft.world.entity.EntityType.OCELOT, new Vec3(3.5, 1, 3.5));
+        wild.setNoAi(true);
+        ServerPlayer player = TestPlayers.survival(helper);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COD, 4));
+        helper.runAtTickTime(5, () -> {
+            MinecraftForge.EVENT_BUS.post(new PlayerInteractEvent.EntityInteract(player, InteractionHand.MAIN_HAND, wild));
+            LivingOcelotEntity living = helper.getLevel().getEntitiesOfClass(LivingOcelotEntity.class,
+                    wild.getBoundingBox().inflate(2.0D)).stream().findFirst().orElse(null);
+            helper.assertTrue(living != null, "the wild ocelot did not become a Living Ocelot");
+            helper.assertTrue(player.getUUID().equals(ownerOf(living)), "the recruited ocelot has no owner");
+            helper.assertTrue(player.getMainHandItem().getCount() == 3, "one fish should be used");
+            helper.succeed();
+        });
+    }
+
     private static UUID ownerOf(LivingOcelotEntity ocelot) {
         CompoundTag data = ocelot.getPersistentData();
         return data.hasUUID("UmrOcelotOwner") ? data.getUUID("UmrOcelotOwner") : null;
