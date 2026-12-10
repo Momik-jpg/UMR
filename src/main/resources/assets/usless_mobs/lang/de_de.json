@@ -1110,5 +1110,18 @@
   "advancements.usless_mobs.wilds.panda_gift.title": "Gesundheit!",
   "advancements.usless_mobs.wilds.panda_gift.description": "Füttere einen Panda mit Bambus und erhalte sein Geschenk.",
   "advancements.usless_mobs.wilds.lava_rescue.title": "Lavafähre",
-  "advancements.usless_mobs.wilds.lava_rescue.description": "Lass einen Schreiter Gegenstände aus der Lava retten, während du ihn reitest."
+  "advancements.usless_mobs.wilds.lava_rescue.description": "Lass einen Schreiter Gegenstände aus der Lava retten, während du ihn reitest.",
+  "advancements.usless_mobs.living_llama.ride.title": "Bergführer",
+  "advancements.usless_mobs.living_llama.ride.description": "Lege deinem Karawanen-Lama einen Teppich auf und reite es.",
+  "advancements.usless_mobs.living_llama.pack.title": "Packtier",
+  "advancements.usless_mobs.living_llama.pack.description": "Lass ein Karawanen-Lama mit Kiste Gegenstände für dich einsammeln.",
+  "advancements.usless_mobs.living_llama.caravan.title": "Grosse Karawane",
+  "advancements.usless_mobs.living_llama.caravan.description": "Reite ein Karawanen-Lama, während dir drei weitere deiner Lamas folgen.",
+  "advancements.usless_mobs.living_llama.shear.title": "Lamawolle",
+  "advancements.usless_mobs.living_llama.shear.description": "Schere ein Karawanen-Lama.",
+  "message.usless_mobs.living_llama.collect_on": "Karawanen-Lama: sammelt Gegenstände ein",
+  "message.usless_mobs.living_llama.collect_off": "Karawanen-Lama: sammelt nicht mehr",
+  "subtitles.usless_mobs.caravan_llama_collect": "Karawanen-Lama packt ein",
+  "subtitles.usless_mobs.caravan_llama_shear": "Karawanen-Lama wird geschoren",
+  "subtitles.usless_mobs.caravan_llama_bell": "Karawanenglocke läutet"
 }
