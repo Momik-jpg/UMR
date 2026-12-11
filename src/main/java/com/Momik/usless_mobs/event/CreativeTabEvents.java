@@ -48,6 +48,7 @@ public final class CreativeTabEvents {
             add(event, ModItems.LIVING_COD_BUCKET);
             add(event, ModItems.LIVING_SALMON_BUCKET);
             add(event, ModItems.LIVING_PUFFERFISH_BUCKET);
+            add(event, ModItems.LIVING_TROPICAL_FISH_BUCKET);
         }
         if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
             add(event, ModItems.BLAUER_SCHLEIMBALL);
@@ -200,6 +201,7 @@ public final class CreativeTabEvents {
             add(event, ModItems.LIVING_COD_SPAWN_EGG);
             add(event, ModItems.LIVING_SALMON_SPAWN_EGG);
             add(event, ModItems.LIVING_PUFFERFISH_SPAWN_EGG);
+            add(event, ModItems.LIVING_TROPICAL_FISH_SPAWN_EGG);
             add(event, ModItems.KING_SLIME_SPAWNER);
         }
     }

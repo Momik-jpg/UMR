@@ -21,6 +21,7 @@ import com.Momik.usless_mobs.entity.LivingStriderEntity;
 import com.Momik.usless_mobs.entity.LivingCodEntity;
 import com.Momik.usless_mobs.entity.LivingSalmonEntity;
 import com.Momik.usless_mobs.entity.LivingPufferfishEntity;
+import com.Momik.usless_mobs.entity.LivingTropicalFishEntity;
 import com.Momik.usless_mobs.entity.PufferSpineProjectile;
 import com.Momik.usless_mobs.entity.LivingPandaEntity;
 import com.Momik.usless_mobs.entity.LivingLlamaEntity;
@@ -219,6 +220,10 @@ public final class ModEntities {
             () -> EntityType.Builder.of(LivingPufferfishEntity::new, MobCategory.WATER_AMBIENT)
                     .sized(0.7F, 0.7F).clientTrackingRange(4)
                     .build(Usless_mobs.MODID + ":living_pufferfish"));
+    public static final RegistryObject<EntityType<LivingTropicalFishEntity>> LIVING_TROPICAL_FISH = ENTITY_TYPES.register("living_tropical_fish",
+            () -> EntityType.Builder.of(LivingTropicalFishEntity::new, MobCategory.WATER_AMBIENT)
+                    .sized(0.5F, 0.4F).clientTrackingRange(4)
+                    .build(Usless_mobs.MODID + ":living_tropical_fish"));
     public static final RegistryObject<EntityType<PufferSpineProjectile>> PUFFER_SPINE = ENTITY_TYPES.register("puffer_spine",
             () -> EntityType.Builder.<PufferSpineProjectile>of(PufferSpineProjectile::new, MobCategory.MISC)
                     .sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(10)

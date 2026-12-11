@@ -83,6 +83,7 @@ public final class CommonModEvents {
         event.put(ModEntities.LIVING_COD.get(), com.Momik.usless_mobs.entity.LivingCodEntity.createAttributes().build());
         event.put(ModEntities.LIVING_SALMON.get(), com.Momik.usless_mobs.entity.LivingSalmonEntity.createAttributes().build());
         event.put(ModEntities.LIVING_PUFFERFISH.get(), com.Momik.usless_mobs.entity.LivingPufferfishEntity.createAttributes().build());
+        event.put(ModEntities.LIVING_TROPICAL_FISH.get(), com.Momik.usless_mobs.entity.LivingTropicalFishEntity.createAttributes().build());
     }
 
     /** The reworked mobs extend their vanilla model; its spawn rule is typed to the vanilla entity type. */
@@ -205,7 +206,8 @@ public final class CommonModEvents {
                 (type, level, reason, pos, random) -> net.minecraft.world.entity.monster.Strider.checkStriderSpawnRules(
                         castType(type), level, reason, pos, random),
                 SpawnPlacementRegisterEvent.Operation.OR);
-        for (var fish : java.util.List.of(ModEntities.LIVING_COD.get(), ModEntities.LIVING_SALMON.get(), ModEntities.LIVING_PUFFERFISH.get())) {
+        for (var fish : java.util.List.of(ModEntities.LIVING_COD.get(), ModEntities.LIVING_SALMON.get(), ModEntities.LIVING_PUFFERFISH.get(),
+                ModEntities.LIVING_TROPICAL_FISH.get())) {
             event.register(fish,
                     SpawnPlacements.Type.IN_WATER,
                     Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,

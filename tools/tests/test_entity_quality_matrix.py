@@ -108,6 +108,7 @@ def test_hostile_and_boss_entities_have_explicit_combat_implementation():
         "LIVING_COD",
         "LIVING_SALMON",
         "LIVING_PUFFERFISH",
+        "LIVING_TROPICAL_FISH",
     }
 
     registered = {entity["constant"] for entity in _entity_registry() if entity["constant"] not in PROJECTILES}

@@ -1135,5 +1135,13 @@
   "advancements.usless_mobs.wilds.salmon_hatch.title": "Fish Nursery",
   "advancements.usless_mobs.wilds.salmon_hatch.description": "Hatch young salmon from Salmon Roe.",
   "advancements.usless_mobs.wilds.puffer_dart.title": "Spine Shooter",
-  "advancements.usless_mobs.wilds.puffer_dart.description": "Hit a creature with a thrown Poison Spine."
+  "advancements.usless_mobs.wilds.puffer_dart.description": "Hit a creature with a thrown Poison Spine.",
+  "entity.usless_mobs.living_tropical_fish": "Reef Fish",
+  "item.usless_mobs.living_tropical_fish_spawn_egg": "Reef Fish Spawn Egg",
+  "item.usless_mobs.living_tropical_fish_bucket": "Bucket of Reef Fish",
+  "message.usless_mobs.reef_guide.nothing": "The reef fish knows no buried treasure around here.",
+  "advancements.usless_mobs.wilds.reef_guide.title": "Reef Pilot",
+  "advancements.usless_mobs.wilds.reef_guide.description": "Follow a reef fish you fed seagrass to a buried treasure.",
+  "advancements.usless_mobs.wilds.reef_cleaner.title": "Cleaning Station",
+  "advancements.usless_mobs.wilds.reef_cleaner.description": "Let a school of reef fish clean off Poison, Hunger or strong Mining Fatigue."
 }

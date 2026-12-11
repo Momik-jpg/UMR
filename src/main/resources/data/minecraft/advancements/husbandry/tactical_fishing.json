@@ -70,6 +70,16 @@
         }
       },
       "trigger": "minecraft:filled_bucket"
+    },
+    "living_tropical_fish_bucket": {
+      "conditions": {
+        "item": {
+          "items": [
+            "usless_mobs:living_tropical_fish_bucket"
+          ]
+        }
+      },
+      "trigger": "minecraft:filled_bucket"
     }
   },
   "display": {
@@ -95,7 +105,8 @@
       "salmon_bucket",
       "living_cod_bucket",
       "living_salmon_bucket",
-      "living_pufferfish_bucket"
+      "living_pufferfish_bucket",
+      "living_tropical_fish_bucket"
     ]
   ],
   "sends_telemetry_event": true
