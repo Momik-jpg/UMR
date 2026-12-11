@@ -6,11 +6,11 @@ Built like the Living Polar Bear and the Living Bat: the vanilla strider's own c
 
 * body on the vanilla 16 x 14 x 16 (rider height and hitbox 0.9 x 1.7 stay), a lit top edge and a
   shaded belly so the block reads round;
-* the face keeps the vanilla frown and the small eyes, drawn sharp: lid, white, pupil, glint; short
-  brow ledges over the eyes give it depth;
+* a friendly face instead of the vanilla frown: big round eyes with two glints, rosy cheeks and a
+  small smile; the vanilla mottling is halved so the skin reads clean;
 * legs split at the knee (upper / lower) into a broad ash foot with three toes; the grey ash of the
   vanilla legs climbs up from the foot;
-* three rows of bristles per side (planes, as in vanilla): separate curled strands, red at the root,
+* three rows of bristles per side (planes, as in vanilla): five tidy tapering tufts, red at the root,
   tan in the middle, cream at the tip, like the vanilla strands;
 * the vanilla saddle as an overlay on the body (inflated 0.5 like vanilla's saddle layer),
   transparent without a saddle.
@@ -37,19 +37,19 @@ PARTS = [
 ]
 
 # strand ramps (vanilla strider bristle colours): root, root shade, middle, tip, tip highlight
-STRAND_WARM = ["#ae3e3e", "#8c2f31", "#cda886", "#f6e0bf", "#fbeedb"]
-STRAND_COLD = ["#886478", "#6b4a5d", "#cda886", "#f6e0bf", "#fbeedb"]
+STRAND_WARM = ["#b8463f", "#d07a5c", "#e8b88a", "#f6e0bf", "#fff3e0"]
+STRAND_COLD = ["#8e6a80", "#b08c96", "#d8bda4", "#efe0cc", "#fbf1e4"]
 ASH = ["#3a363c", "#4f4a52", "#6f686f", "#8d878c"]
-EYE_WHITE, PUPIL, GLINT = "#f4f0ea", "#140c0c", "#ffffff"
+EYE_WHITE, EYE_SHADE, PUPIL, IRIS, GLINT, GLINT2 = "#fbf6ee", "#e2d8cc", "#2a1414", "#6b2a1c", "#ffffff", "#f6e3d0"
+OUTLINE, MOUTH = "#4a1c1c", "#3c1416"
+BLUSH_WARM, BLUSH_COLD = ("#d66a63", "#e8857a"), ("#a8768c", "#c08ea2")
 
 BRISTLES = (("top", 28.5, 50), ("mid", 24.0, 65), ("low", 19.5, 70))  # (row, pivot y, rise degrees, as vanilla)
 
 
 def bones() -> list[Bone]:
     b = [Bone("root", None, (0, 0, 0)),
-         Bone("body", "root", (0, 16, 0), cubes=[box(-8, 15, -8, 16, 14, 16),
-                                                 box(-7.5, 20, -9, 3, 1, 1),   # brow ledges over the eyes
-                                                 box(4.5, 20, -9, 3, 1, 1)]),
+         Bone("body", "root", (0, 16, 0), cubes=[box(-8, 15, -8, 16, 14, 16)]),
          Bone("saddle", "body", (0, 29, 0), cubes=[box(-8, 15, -8, 16, 14, 16, inflate=0.5)])]
     left = [Bone("leg_left", "root", (4, 16, 0), cubes=[box(2, 8, -2, 4, 8, 4)]),
             Bone("leg_left_lower", "leg_left", (4, 8, 0), cubes=[box(2, 1, -2, 4, 7, 4)]),
@@ -79,6 +79,8 @@ class Skin:
         self.vm = VanillaModel("strider_cold.png" if cold else "strider.png", PARTS, tolerance=0.6)
         self.saddle_vm = VanillaModel("strider_saddle.png", PARTS[:1], tolerance=0.9)
         self.strand = STRAND_COLD if cold else STRAND_WARM
+        self.blush = BLUSH_COLD if cold else BLUSH_WARM
+        self.mean = None
 
     def sample(self, p, n, only):
         c = self.vm.sample(p, n, only=only)
@@ -90,16 +92,21 @@ class Skin:
         return c
 
     # body ---------------------------------------------------------------------
+    def calm(self, c):
+        """Vanilla skin with the mottling halved: friendlier and cleaner at 2 texels per pixel."""
+        if self.mean is None:
+            px = [self.vm.img.getpixel((u, v)) for u in range(0, 64) for v in range(16, 30)]
+            px = [q for q in px if q[3] > 0]
+            self.mean = tuple(sum(q[i] for q in px) // len(px) for i in range(3))
+        return tuple(int(c[i] * 0.5 + self.mean[i] * 0.5) for i in range(3)) + (c[3],)
+
     def body(self, p, n):
         x, y, z = p
-        if z < -8 - 1e-3:  # brow ledges: the skin just above / below them, lit on top
-            base = self.sample((x, y, -8), (0, 0, -1), ["body"])
-            return _shade(base, 1.12 if n[1] > 0 else 0.8 if n[1] < 0 else 0.95)
-        c = self.sample(p, n, ["body"])
+        c = self.calm(self.sample(p, n, ["body"]))
         if n[2] < 0:
-            eye = self.eye(x, y)
-            if eye:
-                return eye
+            face = self.face(x, y)
+            if face:
+                return face
         if n[1] > 0:  # top: a lit rim
             rim = max(abs(x), abs(z)) > 7.25
             return _shade(c, 1.12 if rim else 1.0)
@@ -109,16 +116,39 @@ class Skin:
         f = 1.1 if row < 0.5 else 1.0 if row < 10 else 0.9 if row < 12.5 else 0.78
         return _shade(c, f)
 
-    def eye(self, x: float, y: float):
-        """The vanilla eyes, redrawn at 2 texels per pixel: dark lid, white, pupil towards the middle, glint."""
-        c, r = _i((x + 8) * 2), _i((29 - y) * 2)  # 32 x 28 texels on the face
-        a = min(c, 31 - c)  # mirrored: 0 at the outer edge
-        if 17 <= r <= 19 and 2 <= a <= 5:  # vanilla eye pixels: face row 9, columns 1-2
-            if r == 17:
-                return _shade(self.sample((x, 20.4, -8), (0, 0, -1), ["body"]), 0.62)  # lid
-            if a >= 4:
-                return hexc(GLINT) if (r == 18 and a == 4) else hexc(PUPIL)
-            return hexc(EYE_WHITE) if r == 18 else _shade(hexc(EYE_WHITE), 0.86)
+    def skin(self, x: float, y: float):
+        """Plain face skin (vanilla noise) from the clean forehead rows, for repainting the lower face."""
+        return self.calm(self.sample((x, 26.5 - ((29 - y) % 2.0), -8), (0, 0, -1), ["body"]))
+
+    def face(self, x: float, y: float):
+        """A friendly face: big round eyes with two glints, rosy cheeks and a small smile instead of
+        the vanilla frown. 32 x 28 texels; c from the left, r from the top."""
+        c, r = _i((x + 8) * 2), _i((29 - y) * 2)
+        a = min(c, 31 - c)  # mirrored: 0 at the outer edge, 15 at the middle
+        # eyes: 7 wide x 8 high, columns a 3-9, rows 9-16, rounded corners
+        if 9 <= r <= 16 and 3 <= a <= 9:
+            er, ea = r - 9, a - 3  # 0..7, 0..6 (ea 6 = towards the middle)
+            if er in (0, 7) and ea in (0, 6):
+                return self.skin(x, y)
+            if er in (0, 7) or ea in (0, 6):
+                return hexc(OUTLINE)
+            if 2 <= er <= 6 and 2 <= ea <= 5:  # pupil: low and towards the middle
+                if er in (2, 3) and ea in (2, 3):
+                    return hexc(GLINT)   # big glint
+                if er == 5 and ea == 5:
+                    return hexc(GLINT2)  # small glint
+                return hexc(IRIS) if er == 6 else hexc(PUPIL)
+            return hexc(EYE_WHITE) if er < 5 else hexc(EYE_SHADE)
+        # cheeks: soft blush under the outer eye corner
+        if 18 <= r <= 19 and 2 <= a <= 6:
+            return hexc(self.blush[1] if (r == 18 and 3 <= a <= 5) else self.blush[0])
+        # mouth: the vanilla frown painted over with skin, then a small smile
+        if 17 <= r <= 25:
+            if (r == 21 and a >= 12) or (r == 20 and a in (10, 11)):
+                return hexc(MOUTH)
+            if r == 22 and a >= 13:
+                return hexc(self.blush[1])  # a hint of tongue
+            return self.skin(x, y)
         return None
 
     # legs ---------------------------------------------------------------------
@@ -145,22 +175,21 @@ class Skin:
         x, y, z = p
         out = abs(x) - 8.0  # 0 at the body, 12 at the outer edge
         row = name.split("_")[1]
-        salt = {"top": 0, "mid": 3, "low": 5}[row]
-        # seven strands along the 16 px of the plane (vanilla spacing), each curls towards -z
-        for k, z0 in enumerate((-6.5, -4.0, -1.5, 1.0, 3.5, 6.0, 7.5)):
-            length = 8.0 + ((k * 5 + salt) % 4)  # 8 - 11 px
+        lengths = {"top": (8, 9.5, 10, 9.5, 8), "mid": (9, 10.5, 11, 10.5, 9), "low": (8, 9, 9.5, 9, 8)}[row]
+        # five tidy tufts along the plane, 1.5 px thick at the root, tapering, bending gently back
+        for z0, length in zip((-6.0, -3.0, 0.0, 3.0, 6.0), lengths):
             if out > length:
                 continue
             t = out / length
-            centre = z0 - 2.0 * t * t  # the curl
-            if abs(z - centre) <= 0.5:
-                if t < 0.3:
-                    tone = self.strand[0] if n[1] > 0 else self.strand[1]
-                elif t < 0.72:
-                    tone = self.strand[2]
+            centre = z0 + 1.2 * t * t
+            if abs(z - centre) <= 0.75 * (1.0 - 0.55 * t):
+                if t < 0.35:
+                    tone = self.strand[0]
+                elif t < 0.55:
+                    tone = self.strand[1] if t < 0.45 else self.strand[2]
                 else:
-                    tone = self.strand[4] if (t > 0.9 and n[1] > 0) else self.strand[3]
-                return hexc(tone) if n[1] > 0 else _shade(hexc(tone), 0.85)
+                    tone = self.strand[4] if (z - centre) < -0.1 else self.strand[3]
+                return hexc(tone) if n[1] > 0 else _shade(hexc(tone), 0.88)
         return None
 
     # saddle -------------------------------------------------------------------
