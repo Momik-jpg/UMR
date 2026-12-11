@@ -39,6 +39,11 @@ public final class ModBrewingRecipes {
                 StrictNBTIngredient.of(potionStack(Potions.AWKWARD)),
                 Ingredient.of(ModItems.FROST_CORE.get()),
                 potionStack(Potions.FIRE_RESISTANCE));
+        // Coral scales from Coral Drowned: a second way to water breathing next to the pufferfish
+        BrewingRecipeRegistry.addRecipe(
+                StrictNBTIngredient.of(potionStack(Potions.AWKWARD)),
+                Ingredient.of(ModItems.CORAL_SCALE.get()),
+                potionStack(Potions.WATER_BREATHING));
         // Living tissue from husks and spiders: an Overworld way to regeneration (the ghast tear stays the Nether way)
         BrewingRecipeRegistry.addRecipe(
                 StrictNBTIngredient.of(potionStack(Potions.AWKWARD)),

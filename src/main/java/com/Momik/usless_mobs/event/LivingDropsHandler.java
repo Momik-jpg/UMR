@@ -71,6 +71,9 @@ public final class LivingDropsHandler {
             maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.LIVING_TISSUE.get()), 0.28F + 0.055F * looting);
             return;
         }
+        if (entity instanceof com.Momik.usless_mobs.entity.CoralDrownedEntity) {
+            return; // rolls its own scales, coral and shells (CoralDrownedEntity#dropCustomDeathLoot)
+        }
         if (entity instanceof Drowned) {
             maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.CORAL_SCALE.get(), 1 + entity.getRandom().nextInt(1 + Math.max(1, looting + 1))), 0.42F + 0.08F * looting);
             maybeDrop(event, EditionRegister.stack(com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL), 0.10F + 0.035F * looting);
