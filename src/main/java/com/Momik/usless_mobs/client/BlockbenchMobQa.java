@@ -45,6 +45,8 @@ public final class BlockbenchMobQa {
     private static final boolean EXIT = Boolean.getBoolean("umr.qa.exit");
     private static final double DISTANCE = Double.parseDouble(System.getProperty("umr.qa.bbdistance", "2.0"));
     private static final double HEIGHT = Double.parseDouble(System.getProperty("umr.qa.bbheight", "0.9"));
+    /** Height above the stage the camera aims at (small mobs such as fish need it lower). */
+    private static final double AIM = Double.parseDouble(System.getProperty("umr.qa.bbaim", "0.3"));
 
     private static int ticks;
     private static int setupTick = -1;
@@ -271,7 +273,7 @@ public final class BlockbenchMobQa {
         subject.setYHeadRot(subjectYaw);
         double a = Math.toRadians(degrees);
         Vec3 eye = stage.add(-DISTANCE * Math.sin(a), HEIGHT, -DISTANCE * Math.cos(a));
-        Vec3 look = stage.add(0, 0.3, 0).subtract(eye);
+        Vec3 look = stage.add(0, AIM, 0).subtract(eye);
         float yaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));
         float pitch = (float) Math.toDegrees(-Math.atan2(look.y, Math.hypot(look.x, look.z)));
         ServerPlayer player = server.getPlayerList().getPlayers().get(0);

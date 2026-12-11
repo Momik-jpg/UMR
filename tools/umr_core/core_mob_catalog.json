@@ -286,5 +286,45 @@
       "string",
       "magma_cream"
     ]
+  },
+  {
+    "id": "living_cod",
+    "source_set": "main",
+    "track": "water",
+    "base_role": "passive",
+    "base_drops": [
+      "cod",
+      "cod_liver_oil"
+    ]
+  },
+  {
+    "id": "living_salmon",
+    "source_set": "main",
+    "track": "water",
+    "base_role": "passive",
+    "base_drops": [
+      "salmon",
+      "salmon_roe"
+    ]
+  },
+  {
+    "id": "living_pufferfish",
+    "source_set": "main",
+    "track": "water",
+    "base_role": "passive",
+    "base_drops": [
+      "pufferfish",
+      "puffer_spine"
+    ]
+  },
+  {
+    "id": "living_tropical_fish",
+    "source_set": "main",
+    "track": "water",
+    "base_role": "passive",
+    "base_drops": [
+      "tropical_fish",
+      "dye"
+    ]
   }
 ]

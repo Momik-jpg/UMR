@@ -1,0 +1,29 @@
+{
+  "name": "Red Lipped Blenny",
+  "name_de": "Rotlippen-Schleimfisch",
+  "faction": "Living",
+  "summary": "Langer, stumpfköpfiger Schleimfisch in Dunkelgrau-Braun mit hellem Fleckenmuster und roten Flossensäumen.",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
+  "sounds": [],
+  "id": "reef_red_lipped_blenny",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "name": "Anemone",
+  "name_de": "Anemonenfisch",
+  "faction": "Living",
+  "summary": "Schlanker Anemonenfisch in Pfirsich-Orange mit einem weissen Streifen über den ganzen Rücken.",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
+  "sounds": [],
+  "id": "reef_anemone",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}

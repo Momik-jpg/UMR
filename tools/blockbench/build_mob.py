@@ -52,7 +52,8 @@ def build(mob_id: str, install: bool) -> bool:
                     ch["rotation"] = {t: [round(v - r, 3) for v, r in zip(val, rest[bone])]
                                       for t, val in ch["rotation"].items()}
     umr_mob.normalize_clip_timing(clips)
-    anim = umr_mob.animation_file(mob_id, clips)
+    # shapes of one mob that swap at runtime share clip names (e.g. the two tropical fish models)
+    anim = umr_mob.animation_file(spec.get("animation_prefix", mob_id), clips)
     names = {b["name"] for b in geo["minecraft:geometry"][0]["bones"]}
     tex_name = spec.get("texture_name", mob_id)
     for clip_name, clip in anim["animations"].items():

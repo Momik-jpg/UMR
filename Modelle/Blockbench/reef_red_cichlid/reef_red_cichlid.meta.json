@@ -1,0 +1,29 @@
+{
+  "name": "Red Cichlid",
+  "name_de": "Roter Buntbarsch",
+  "faction": "Living",
+  "summary": "Tiefroter Juwelenbarsch mit Reihen kleiner weisser Perlpunkte, dunklem Kiemenfleck und hell gesäumten Flossen.",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
+  "sounds": [],
+  "id": "reef_red_cichlid",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}

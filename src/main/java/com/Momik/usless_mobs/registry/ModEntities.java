@@ -18,6 +18,11 @@ import com.Momik.usless_mobs.entity.LivingSquidEntity;
 import com.Momik.usless_mobs.entity.LivingGlowSquidEntity;
 import com.Momik.usless_mobs.entity.LivingPolarBearEntity;
 import com.Momik.usless_mobs.entity.LivingStriderEntity;
+import com.Momik.usless_mobs.entity.LivingCodEntity;
+import com.Momik.usless_mobs.entity.LivingSalmonEntity;
+import com.Momik.usless_mobs.entity.LivingPufferfishEntity;
+import com.Momik.usless_mobs.entity.LivingTropicalFishEntity;
+import com.Momik.usless_mobs.entity.PufferSpineProjectile;
 import com.Momik.usless_mobs.entity.LivingPandaEntity;
 import com.Momik.usless_mobs.entity.LivingLlamaEntity;
 import com.Momik.usless_mobs.entity.LivingAxolotlEntity;
@@ -201,6 +206,28 @@ public final class ModEntities {
             () -> EntityType.Builder.of(LivingStriderEntity::new, MobCategory.CREATURE)
                     .fireImmune().sized(0.9F, 1.7F).clientTrackingRange(10)
                     .build(Usless_mobs.MODID + ":living_strider"));
+
+    // UMR fish: own Blockbench models; in UMR Core they replace cod, salmon and pufferfish (CoreMobReplacement)
+    public static final RegistryObject<EntityType<LivingCodEntity>> LIVING_COD = ENTITY_TYPES.register("living_cod",
+            () -> EntityType.Builder.of(LivingCodEntity::new, MobCategory.WATER_AMBIENT)
+                    .sized(0.6F, 0.4F).clientTrackingRange(4)
+                    .build(Usless_mobs.MODID + ":living_cod"));
+    public static final RegistryObject<EntityType<LivingSalmonEntity>> LIVING_SALMON = ENTITY_TYPES.register("living_salmon",
+            () -> EntityType.Builder.of(LivingSalmonEntity::new, MobCategory.WATER_AMBIENT)
+                    .sized(0.7F, 0.4F).clientTrackingRange(4)
+                    .build(Usless_mobs.MODID + ":living_salmon"));
+    public static final RegistryObject<EntityType<LivingPufferfishEntity>> LIVING_PUFFERFISH = ENTITY_TYPES.register("living_pufferfish",
+            () -> EntityType.Builder.of(LivingPufferfishEntity::new, MobCategory.WATER_AMBIENT)
+                    .sized(0.7F, 0.7F).clientTrackingRange(4)
+                    .build(Usless_mobs.MODID + ":living_pufferfish"));
+    public static final RegistryObject<EntityType<LivingTropicalFishEntity>> LIVING_TROPICAL_FISH = ENTITY_TYPES.register("living_tropical_fish",
+            () -> EntityType.Builder.of(LivingTropicalFishEntity::new, MobCategory.WATER_AMBIENT)
+                    .sized(0.5F, 0.4F).clientTrackingRange(4)
+                    .build(Usless_mobs.MODID + ":living_tropical_fish"));
+    public static final RegistryObject<EntityType<PufferSpineProjectile>> PUFFER_SPINE = ENTITY_TYPES.register("puffer_spine",
+            () -> EntityType.Builder.<PufferSpineProjectile>of(PufferSpineProjectile::new, MobCategory.MISC)
+                    .sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(10)
+                    .build(Usless_mobs.MODID + ":puffer_spine"));
 
     // summons and decoys: vanilla models and behaviour, own entity types for their own look and voice
     public static final RegistryObject<EntityType<RootSpiritEntity>> ROOT_SPIRIT = ENTITY_TYPES.register("root_spirit",
