@@ -214,10 +214,8 @@ def _head(bone, p, n):
     if n[1] < 0:
         return _r(BELLY, 1)
     if n[2] < 0:
-        if z < -9.9:  # snout tip: one plain mouth line, a little wider than the jaw
-            if y < 3.5:
-                return hexc(MOUTH) if abs(x) < 1.0 else _r(FLANK, 1)
-            return _r(FLANK, 0) if y < 5.0 else _r(BACK, 1)
+        if z < -9.9:  # snout tip: plain skin, the mouth is only drawn along the sides
+            return _r(FLANK, 1) if y < 3.5 else _r(FLANK, 0) if y < 5.0 else _r(BACK, 1)
         return _r(FLANK, 2)
     if n[2] > 0:
         return _r(FLANK, 3)

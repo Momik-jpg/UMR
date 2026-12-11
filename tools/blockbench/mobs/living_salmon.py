@@ -183,9 +183,7 @@ def _head(bone, p, n):
         return _r(BELLY, 1)
     if n[2] < 0:
         if z < -10.9:
-            if y < 4.0:
-                return hexc(MOUTH) if abs(x) < 0.75 else _r(BRONZE, 1)
-            return _r(BRONZE, 1) if y < 5.0 else _r(BACK, 1)
+            return _r(BRONZE, 1) if y < 5.0 else _r(BACK, 1)  # plain skin, mouth only on the sides
         return _r(BRONZE, 2)
     if n[2] > 0:
         return _r(BACK, 3)
