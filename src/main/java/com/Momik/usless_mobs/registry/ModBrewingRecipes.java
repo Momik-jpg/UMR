@@ -34,6 +34,11 @@ public final class ModBrewingRecipes {
                     Ingredient.of(Items.GLOWSTONE_DUST),
                     potionStack(ModPotions.STRONG_GOLDEN_FLOW_POTION.get()));
         }
+        // frost core: the cold that shields from heat, a Fire Resistance brew before the first Nether trip
+        BrewingRecipeRegistry.addRecipe(
+                StrictNBTIngredient.of(potionStack(Potions.AWKWARD)),
+                Ingredient.of(ModItems.FROST_CORE.get()),
+                potionStack(Potions.FIRE_RESISTANCE));
         // Living tissue from husks and spiders: an Overworld way to regeneration (the ghast tear stays the Nether way)
         BrewingRecipeRegistry.addRecipe(
                 StrictNBTIngredient.of(potionStack(Potions.AWKWARD)),

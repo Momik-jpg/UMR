@@ -35,13 +35,22 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
     /** Kristallbrecher-Stray: the Living-Raid attacker, drawn with the ice-plated "_raid" texture. */
     private static final EntityDataAccessor<Boolean> CRYSTAL_BREAKER =
             SynchedEntityData.defineId(FrostStrayEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Natural leader of a frost pack, drawn with the ice-plated "_raid" look; raid strays are not leaders. */
+    private static final String FROST_CAPTAIN_TAG = "FrostCaptain";
+    private static final UUID CAPTAIN_HEALTH_ID = UUID.fromString("6f1c2b52-5a0e-4c7e-9d3a-1f0c4b6f7a21");
+    private static final UUID CAPTAIN_ARMOR_ID = UUID.fromString("0d7e4f16-8a2b-4d9c-b3e5-7c1a9e2f4b30");
+    private static final UUID CAPTAIN_KNOCKBACK_ID = UUID.fromString("9b3a5c71-2e4d-4f80-a6b1-5d8c0e7f3a42");
+    /** Health of a common Frost-Stray: it replaces most Strays in UMR Core, so it stays close to the vanilla 20. */
+    public static final double BASE_HEALTH = 26.0D;
+    public static final double CAPTAIN_EXTRA_HEALTH = 22.0D;
     private int iceVolleyCooldown = 110;
     private int iceVolleyWarmup = 0;
     private UUID iceVolleyTargetId = null;
+    private boolean frostCaptain = false;
 
     public FrostStrayEntity(EntityType<? extends Stray> entityType, Level level) {
         super(entityType, level);
-        this.xpReward = 12;
+        this.xpReward = 8;
     }
 
     @Override
@@ -68,12 +77,66 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
     public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("CrystalBreaker", isCrystalBreaker());
+        tag.putBoolean(FROST_CAPTAIN_TAG, this.frostCaptain);
     }
 
     @Override
     public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         setCrystalBreaker(tag.getBoolean("CrystalBreaker"));
+        this.frostCaptain = tag.getBoolean(FROST_CAPTAIN_TAG);
+        if (this.frostCaptain) {
+            this.xpReward = 20;
+        }
+    }
+
+    public boolean isFrostCaptain() {
+        return this.frostCaptain;
+    }
+
+    /**
+     * Makes this stray the leader of its pack: more health, armor and a steadier stance, the ice-plated look, a
+     * faster and wider ice volley, and a richer drop. The attribute modifiers are saved with the entity.
+     */
+    public void makeFrostCaptain() {
+        if (this.frostCaptain) {
+            return;
+        }
+        this.frostCaptain = true;
+        this.xpReward = 20;
+        setCrystalBreaker(true);
+        addPermanent(Attributes.MAX_HEALTH, CAPTAIN_HEALTH_ID, "Frost captain health", CAPTAIN_EXTRA_HEALTH);
+        addPermanent(Attributes.ARMOR, CAPTAIN_ARMOR_ID, "Frost captain armor", 4.0D);
+        addPermanent(Attributes.KNOCKBACK_RESISTANCE, CAPTAIN_KNOCKBACK_ID, "Frost captain stance", 0.5D);
+        this.setHealth(this.getMaxHealth());
+        this.setCustomName(net.minecraft.network.chat.Component.translatable("entity.usless_mobs.frost_stray.captain"));
+    }
+
+    private void addPermanent(net.minecraft.world.entity.ai.attributes.Attribute attribute, UUID id, String name, double amount) {
+        net.minecraft.world.entity.ai.attributes.AttributeInstance instance = this.getAttribute(attribute);
+        if (instance != null && instance.getModifier(id) == null) {
+            instance.addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                    id, name, amount, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION));
+        }
+    }
+
+    /** Chance that a naturally spawned Frost-Stray leads a pack: 3 % on calm ground, up to 7 % at full regional difficulty. */
+    public static float captainChance(float clampedRegionalDifficulty) {
+        return 0.03F + 0.04F * Math.max(0.0F, Math.min(1.0F, clampedRegionalDifficulty));
+    }
+
+    @Override
+    public net.minecraft.world.entity.SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level,
+            net.minecraft.world.DifficultyInstance difficulty, net.minecraft.world.entity.MobSpawnType reason,
+            net.minecraft.world.entity.SpawnGroupData spawnData, net.minecraft.nbt.CompoundTag tag) {
+        net.minecraft.world.entity.SpawnGroupData data = super.finalizeSpawn(level, difficulty, reason, spawnData, tag);
+        boolean wild = reason == net.minecraft.world.entity.MobSpawnType.NATURAL
+                || reason == net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION
+                || reason == net.minecraft.world.entity.MobSpawnType.CONVERSION;
+        if (wild && !isCrystalBreaker() && this.random.nextFloat() < captainChance(difficulty.getSpecialMultiplier())) {
+            makeFrostCaptain();
+        }
+        return data;
     }
 
     public boolean isIceVolleyCharging() {
@@ -82,7 +145,7 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 34.0D)
+                .add(Attributes.MAX_HEALTH, BASE_HEALTH)
                 .add(Attributes.MOVEMENT_SPEED, 0.25D)
                 .add(Attributes.ATTACK_DAMAGE, 4.0D)
                 .add(Attributes.FOLLOW_RANGE, 36.0D);
@@ -91,10 +154,10 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
     @Override
     protected AbstractArrow getArrow(ItemStack arrowStack, float velocity) {
         AbstractArrow arrow = super.getArrow(arrowStack, velocity);
-        arrow.setBaseDamage(arrow.getBaseDamage() + 1.5D);
+        // the vanilla Stray arrow already slows (Slowness I, 30 s); the frost adds a short, harder bite
+        arrow.setBaseDamage(arrow.getBaseDamage() + 0.5D);
         if (arrow instanceof Arrow tippedArrow) {
-            tippedArrow.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 220, 2));
-            tippedArrow.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120, 0));
+            tippedArrow.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 1));
         }
         return arrow;
     }
@@ -110,6 +173,13 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
             serverLevel.sendParticles(net.mysith.registry.ModParticles.FROST_SHARD.get(),
                     this.getX(), this.getY(0.75D), this.getZ(),
                     4, 0.25D, 0.45D, 0.25D, 0.01D);
+        }
+        if (this.onGround() && this.tickCount % 4 == 0 && serverLevel.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING)) {
+            // frost path: still water under its feet turns to frosted ice that melts again, so packs cross frozen rivers
+            net.minecraft.world.item.enchantment.FrostWalkerEnchantment.onEntityMoved(this, serverLevel, this.blockPosition(), 0);
+        }
+        if (this.frostCaptain && this.tickCount % 20 == 0) {
+            rallyPack(serverLevel);
         }
         if (this.iceVolleyCooldown > 0) {
             this.iceVolleyCooldown--;
@@ -127,12 +197,87 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
         }
     }
 
+    /** A captain shares its target with the Frost-Strays around it, so a pack attacks together. */
+    private void rallyPack(ServerLevel serverLevel) {
+        LivingEntity target = this.getTarget();
+        if (target == null || !target.isAlive()) {
+            return;
+        }
+        for (FrostStrayEntity stray : serverLevel.getEntitiesOfClass(FrostStrayEntity.class, this.getBoundingBox().inflate(16.0D),
+                other -> other != this && other.isAlive() && other.getTarget() == null)) {
+            stray.setTarget(target);
+        }
+    }
+
+    /** Ice-volley cooldown in ticks: rarer on Easy, a captain fires more often. */
+    int iceVolleyCooldownTicks() {
+        int ticks = switch (this.level().getDifficulty()) {
+            case HARD -> 170;
+            case EASY -> 260;
+            default -> 220;
+        };
+        return this.frostCaptain ? ticks * 3 / 4 : ticks;
+    }
+
+    /** Arrows of one ice volley: 2 on Easy, 3 on Normal, 4 on Hard, one more for a captain. */
+    public int iceVolleyArrowCount() {
+        int arrows = switch (this.level().getDifficulty()) {
+            case HARD -> 4;
+            case EASY -> 2;
+            default -> 3;
+        };
+        return this.frostCaptain ? arrows + 1 : arrows;
+    }
+
+    /** Hitting a Frost-Stray while it gathers its volley shatters the ice: the volley is lost and comes back sooner. */
+    private void interruptIceVolley(ServerLevel serverLevel, DamageSource source) {
+        this.iceVolleyWarmup = 0;
+        this.iceVolleyTargetId = null;
+        this.entityData.set(ICE_VOLLEY_CHARGING, false);
+        this.iceVolleyCooldown = iceVolleyCooldownTicks() / 2;
+        serverLevel.sendParticles(net.mysith.registry.ModParticles.FROST_SHARD.get(),
+                this.getX(), this.getEyeY(), this.getZ(), 14, 0.3D, 0.3D, 0.3D, 0.08D);
+        serverLevel.playSound(null, this.blockPosition(), ModSounds.FROST_STRAY_HURT.get(), SoundSource.HOSTILE, 0.9F, 1.6F); // the gathered ice cracks
+        if (source.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
+            net.minecraft.advancements.Advancement advancement = player.server.getAdvancements()
+                    .getAdvancement(net.minecraft.resources.ResourceLocation.tryBuild("usless_mobs", "wilds/shatter_volley"));
+            if (advancement != null) {
+                player.getAdvancements().award(advancement, "shatter");
+            }
+        }
+    }
+
+    public boolean isGatheringIceVolley() {
+        return this.iceVolleyWarmup > 0;
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        float dealt = amount;
+        if (source.is(net.minecraft.tags.DamageTypeTags.IS_FIRE)) {
+            dealt = amount * 1.5F; // frost melts: fire and flame arrows hit harder
+        }
+        boolean hurt = super.hurt(source, dealt);
+        if (hurt && this.iceVolleyWarmup > 0 && source.getEntity() instanceof LivingEntity
+                && this.level() instanceof ServerLevel serverLevel) {
+            interruptIceVolley(serverLevel, source);
+        }
+        return hurt;
+    }
+
+    /** Starts gathering an ice volley at this target now (the ice volley's AI and the GameTests use it). */
+    public void beginIceVolley(LivingEntity target) {
+        if (this.level() instanceof ServerLevel serverLevel) {
+            startIceVolley(target, serverLevel);
+        }
+    }
+
     private void startIceVolley(LivingEntity target, ServerLevel serverLevel) {
         this.iceVolleyTargetId = target.getUUID();
         this.iceVolleyWarmup = ICE_VOLLEY_WARMUP_TICKS;
         this.entityData.set(ICE_VOLLEY_CHARGING, true);
         this.triggerAnim(UmrBlockbenchMob.ACTION, "volley");
-        this.iceVolleyCooldown = this.level().getDifficulty() == net.minecraft.world.Difficulty.HARD ? 150 : 195;
+        this.iceVolleyCooldown = iceVolleyCooldownTicks();
         // the volley sound swells for ~1.1 s into its burst: at pitch 1.2 the burst lands on the release (18 ticks)
         serverLevel.playSound(null, this.blockPosition(), ModSounds.FROST_STRAY_VOLLEY.get(), SoundSource.HOSTILE, 0.9F, 1.2F);
     }
@@ -179,15 +324,19 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
             side = side.normalize();
         }
 
-        int arrows = this.level().getDifficulty() == net.minecraft.world.Difficulty.HARD ? 5 : 3;
+        int arrows = iceVolleyArrowCount();
+        boolean hard = this.level().getDifficulty() == net.minecraft.world.Difficulty.HARD;
         double center = (arrows - 1) / 2.0D;
         for (int i = 0; i < arrows; i++) {
             double offset = (i - center) * 0.13D;
             Arrow arrow = new Arrow(this.level(), this);
             arrow.setPos(origin.x, origin.y, origin.z);
-            arrow.setBaseDamage(arrow.getBaseDamage() + 1.0D);
-            arrow.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 180, 2));
-            arrow.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 0));
+            arrow.setBaseDamage(arrow.getBaseDamage() + 0.5D);
+            arrow.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 1));
+            if (hard) {
+                arrow.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 0));
+            }
+            arrow.pickup = AbstractArrow.Pickup.DISALLOWED; // volley ice shatters, no free arrows
             Vec3 direction = aim.add(side.scale(offset)).normalize();
             arrow.shoot(direction.x, direction.y + 0.03D, direction.z, 1.75F, 0.75F);
             this.level().addFreshEntity(arrow);
@@ -204,8 +353,9 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
     public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
         boolean hurt = super.doHurtTarget(target);
         if (hurt && target instanceof net.minecraft.world.entity.LivingEntity living) {
-            living.setTicksFrozen(Math.max(living.getTicksFrozen(), 180));
-            living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 2));
+            // below the 140 ticks where freezing starts to hurt: the frost slows, it does not stack damage
+            living.setTicksFrozen(Math.max(living.getTicksFrozen(), 100));
+            living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
             this.playSound(ModSounds.FROST_STRAY_HURT.get(), 0.5F, 1.4F); // ice crackles on the frozen target
         }
         return hurt;
@@ -229,13 +379,27 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
     @Override
     protected void dropCustomDeathLoot(DamageSource damageSource, int looting, boolean recentlyHit) {
         super.dropCustomDeathLoot(damageSource, looting, recentlyHit);
-        int safeLooting = Math.max(0, looting);
-        if (this.random.nextFloat() < Math.min(0.75F, 0.35F + safeLooting * 0.12F)) {
+        int safeLooting = Math.max(0, Math.min(5, looting));
+        if (!recentlyHit) {
+            return; // like vanilla rare drops: only kills by a player give the frost loot
+        }
+        if (this.frostCaptain) {
+            this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.FROST_CORE.get(), 2 + this.random.nextInt(1 + safeLooting)));
+            this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.ICE_ARROW.get(), 4 + this.random.nextInt(5)));
+            this.spawnAtLocation(new ItemStack(net.minecraft.world.item.Items.BLUE_ICE, 1 + this.random.nextInt(2)));
+            return;
+        }
+        if (this.random.nextFloat() < frostCoreChance(safeLooting)) {
             this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.FROST_CORE.get()));
         }
-        if (this.random.nextFloat() < Math.min(0.85F, 0.45F + safeLooting * 0.10F)) {
-            this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.ICE_ARROW.get(), 2 + this.random.nextInt(3)));
+        if (this.random.nextFloat() < Math.min(0.75F, 0.35F + safeLooting * 0.10F)) {
+            this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.ICE_ARROW.get(), 1 + this.random.nextInt(3)));
         }
+    }
+
+    /** Frost-core chance of a common Frost-Stray kill: 25 %, +8 % per Looting level, at most 65 %. */
+    public static float frostCoreChance(int looting) {
+        return Math.min(0.65F, 0.25F + Math.max(0, looting) * 0.08F);
     }
 
     @Override
