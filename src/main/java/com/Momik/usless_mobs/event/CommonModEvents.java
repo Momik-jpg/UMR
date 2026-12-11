@@ -80,6 +80,9 @@ public final class CommonModEvents {
         event.put(ModEntities.LIVING_LLAMA.get(), com.Momik.usless_mobs.entity.LivingLlamaEntity.createAttributes().build());
         event.put(ModEntities.LIVING_PANDA.get(), com.Momik.usless_mobs.entity.LivingPandaEntity.createAttributes().build());
         event.put(ModEntities.LIVING_STRIDER.get(), com.Momik.usless_mobs.entity.LivingStriderEntity.createAttributes().build());
+        event.put(ModEntities.LIVING_COD.get(), com.Momik.usless_mobs.entity.LivingCodEntity.createAttributes().build());
+        event.put(ModEntities.LIVING_SALMON.get(), com.Momik.usless_mobs.entity.LivingSalmonEntity.createAttributes().build());
+        event.put(ModEntities.LIVING_PUFFERFISH.get(), com.Momik.usless_mobs.entity.LivingPufferfishEntity.createAttributes().build());
     }
 
     /** The reworked mobs extend their vanilla model; its spawn rule is typed to the vanilla entity type. */
@@ -202,6 +205,14 @@ public final class CommonModEvents {
                 (type, level, reason, pos, random) -> net.minecraft.world.entity.monster.Strider.checkStriderSpawnRules(
                         castType(type), level, reason, pos, random),
                 SpawnPlacementRegisterEvent.Operation.OR);
+        for (var fish : java.util.List.of(ModEntities.LIVING_COD.get(), ModEntities.LIVING_SALMON.get(), ModEntities.LIVING_PUFFERFISH.get())) {
+            event.register(fish,
+                    SpawnPlacements.Type.IN_WATER,
+                    Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    (type, level, reason, pos, random) -> net.minecraft.world.entity.animal.WaterAnimal.checkSurfaceWaterAnimalSpawnRules(
+                            castType(type), level, reason, pos, random),
+                    SpawnPlacementRegisterEvent.Operation.OR);
+        }
         event.register(ModEntities.GIANT_GLOW_SQUID.get(),
                 SpawnPlacements.Type.IN_WATER,
                 Heightmap.Types.OCEAN_FLOOR,

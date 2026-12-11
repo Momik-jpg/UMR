@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "AAA",
+    "ASA",
+    "AAA"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:arrow"
+    },
+    "S": {
+      "item": "usless_mobs:puffer_spine"
+    }
+  },
+  "result": {
+    "item": "minecraft:tipped_arrow",
+    "count": 8,
+    "nbt": {
+      "Potion": "minecraft:poison"
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "Living Cod",
+  "name_de": "Schwarm-Kabeljau",
+  "faction": "Living",
+  "summary": "Atlantischer Kabeljau: schwerer Kopf mit Kinnbartel und Kiemendeckeln, gerundeter Körper aus Kern, Rückengrat und Bauchkiel, drei Rücken- und zwei Afterflossen, fast gerade Schwanzflosse; olivbrauner Rücken mit Leopardenflecken, helle Seitenlinie, cremefarbener Bauch. Schwimmt in Schwärmen, die sich um Angelhaken sammeln.",
+  "abilities": [
+    "Schwarm sammelt sich um den Angelhaken",
+    "Schwarmfang: doppelt so schneller Biss und Bonusfisch",
+    "Lebertran"
+  ],
+  "sounds": [],
+  "id": "living_cod",
+  "scale": 0.62,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "hurt",
+    "idle",
+    "walk"
+  ],
+  "triggers": []
+}

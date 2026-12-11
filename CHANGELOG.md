@@ -2,6 +2,16 @@
 
 Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Das Projekt verwendet Semantic Versioning, solange dies mit den Minecraft-/Forge-Kompatibilitätsgrenzen vereinbar ist.
 
+## [1.0.0] – Nachtrag 2026-12-11
+
+### Fische mit Nutzen (Kabeljau, Lachs, Kugelfisch)
+- **UMR Core ersetzt** Kabeljau, Lachs und Kugelfisch vollständig durch die UMR-Versionen, in Complete kommen sie zusätzlich dazu. Alle drei haben eigene Modelle mit Animationen (Schwimmen, Zappeln an Land, Kiemenatmen, Sprung, Aufblasen).
+- **Schwarm-Kabeljau:** Schwärme ziehen zum ausgeworfenen Angelhaken. Steht ein Schwarm am Haken, beisst es schneller an und man fängt einen zusätzlichen Kabeljau plus Erfahrung. Kabeljau lässt manchmal **Lebertran** fallen: heilt Hunger und Vergiftung und gibt kurz Regeneration.
+- **Wanderlachs:** schwimmt Wasserfälle hoch und gegen die Strömung, springt an der Oberfläche. Er lässt **Lachsrogen** fallen: auf eine Wasserquelle angewendet schlüpfen zwei junge Lachse (höchstens 8 in der Nähe), sonst ist er essbar.
+- **Stachel-Kugelfisch:** bläst sich nicht mehr bei jedem Spieler auf, nur noch bei Monstern oder wer ihn angegriffen hat. Aufgeblasen sticht er Monster in der Nähe und verlangsamt sie. Mit der Schere bekommt man alle 5 Minuten einen **Giftstachel**: geworfen 3 Schaden und Vergiftung (Untote werden verlangsamt), 8 Pfeile um einen Stachel ergeben 8 Giftpfeile.
+- Neue Fortschritte in den Vanilla-Tabs: «Schwarmfischer», «Ein Löffel für die Gesundheit», «Kinderstube», «Stachelschütze». «Taktisches Fischen» zählt auch die UMR-Fischeimer.
+- **Überprüfung:** neue GameTests in `FishReworkGameTests`.
+
 ## [1.0.0] – Nachtrag 2026-12-10
 
 ### Core-Mobs: Balance, Nutzen und Fortschritte
