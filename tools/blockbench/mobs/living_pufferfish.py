@@ -26,8 +26,8 @@ BELLY = ["#fcf8e8", "#efe6c8", "#d9cca4"]
 SADDLE, DOT = "#7a6420", "#5c4a16"
 FIN = ["#62b4c0", "#3f9aa8", "#2a6e7a", "#1c4c56"]
 EYE_RIM, PUPIL, GLINT = "#fdf6dc", "#15110c", "#fbf8ee"
-LIP = "#8a5a28"
-LIP_PALE, GAP = "#d89a3a", "#2a1a10"
+LIP = "#c08030"
+LIP_PALE, GAP = "#d8963a", "#f0c070"  # no black mouth: a closed pout
 SPINE, SPINE_TIP = "#f4ecc8", "#b89a50"
 
 SPINE_REST = 0.35
@@ -126,7 +126,7 @@ def _mouth(p, n):
     x, y, z = p
     if n[2] >= 0:
         return _r(BODY, 1) if n[1] >= 0 else _r(BELLY, 1)
-    # 4 x 4 texels on the front: a small round "o" mouth, orange lips around a dark centre
+    # 4 x 4 texels on the front: a small closed pout, orange lips around a light centre
     iu, iv = min(3, _i((x + 1) * 2)), min(3, _i((4 - y) * 2))
     edge_u, edge_v = iu in (0, 3), iv in (0, 3)
     if edge_u and edge_v:
