@@ -18,7 +18,11 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.OcelotAttackGoal;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Ocelot;
 import net.minecraft.world.level.Level;
@@ -38,8 +42,13 @@ public final class LivingOcelotEntity extends Ocelot implements UmrBlockbenchMob
             SynchedEntityData.defineId(LivingOcelotEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Integer> ACTION_TICKS =
             SynchedEntityData.defineId(LivingOcelotEntity.class, EntityDataSerializers.INT);
+    /** Persistent-data key of the recruiting player (written by OcelotCompanion). */
+    public static final String OWNER_KEY = "UmrOcelotOwner";
+    /** A recruited ocelot gets this much health; a wild one keeps the lighter base value. */
+    public static final double RECRUITED_MAX_HEALTH = 30.0D;
     private UUID attackTargetId;
     private int attackEffectEvents;
+    private boolean ownerGoalsAdjusted;
     private static final EntityDimensions NATIVE_REAR_DIMENSIONS = EntityDimensions.scalable(1.85F, 1.60F);
     private static final EntityDimensions NATIVE_BITE_DIMENSIONS = EntityDimensions.scalable(1.75F, 1.15F);
 
@@ -98,7 +107,7 @@ public final class LivingOcelotEntity extends Ocelot implements UmrBlockbenchMob
 
     public static AttributeSupplier.Builder createAttributes() {
         return Ocelot.createAttributes()
-                .add(Attributes.MAX_HEALTH, 24.0D)
+                .add(Attributes.MAX_HEALTH, 20.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.34D)
                 .add(Attributes.ATTACK_DAMAGE, 5.0D);
     }
@@ -108,6 +117,46 @@ public final class LivingOcelotEntity extends Ocelot implements UmrBlockbenchMob
         super.defineSynchedData();
         this.entityData.define(ACTION_STATE, ACTION_IDLE);
         this.entityData.define(ACTION_TICKS, 0);
+    }
+
+    /** True once a player recruited this ocelot as hunting companion. */
+    public boolean isRecruited() {
+        return this.getPersistentData().hasUUID(OWNER_KEY);
+    }
+
+    public UUID getOwnerId() {
+        return isRecruited() ? this.getPersistentData().getUUID(OWNER_KEY) : null;
+    }
+
+    /**
+     * Vanilla ocelots that never "trusted" a player run from every player. A recruited one must not flee from its
+     * own owner, so the avoid-player goal goes once it is recruited (also after a reload, when vanilla re-adds it).
+     */
+    @Override
+    protected void reassessTrustingGoals() {
+        super.reassessTrustingGoals();
+        this.ownerGoalsAdjusted = false;
+    }
+
+    @Override
+    public void customServerAiStep() {
+        super.customServerAiStep();
+        if (!this.ownerGoalsAdjusted && isRecruited()) {
+            this.goalSelector.removeAllGoals(goal -> goal instanceof AvoidEntityGoal<?>);
+            this.ownerGoalsAdjusted = true;
+        }
+    }
+
+    /** True while the avoid-player goal is still registered (GameTests). */
+    public boolean fleesFromPlayers() {
+        return this.goalSelector.getAvailableGoals().stream()
+                .anyMatch(wrapped -> wrapped.getGoal() instanceof AvoidEntityGoal<?>);
+    }
+
+    /** Kittens of Living Ocelots are Living Ocelots too, not plain vanilla ones. */
+    @Override
+    public Ocelot getBreedOffspring(ServerLevel level, AgeableMob partner) {
+        return com.Momik.usless_mobs.registry.ModEntities.LIVING_OCELOT.get().create(level);
     }
 
     @Override
@@ -210,6 +259,11 @@ public final class LivingOcelotEntity extends Ocelot implements UmrBlockbenchMob
             return;
         }
         boolean scratch = getActionState() == ACTION_REAR_SCRATCH;
+        if (!scratch && isRecruited() && target instanceof LivingEntity prey && prey.isAlive()) {
+            // A companion's pounce pins the prey: it glows for the owner and is briefly slowed.
+            prey.addEffect(new MobEffectInstance(MobEffects.GLOWING, 65, 0));
+            prey.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 45, 0));
+        }
         serverLevel.sendParticles(
                 scratch ? net.mysith.registry.ModParticles.FUR_TUFT.get() : net.mysith.registry.ModParticles.FUR_TUFT.get(),
                 target.getX(), target.getY(0.6D), target.getZ(),
