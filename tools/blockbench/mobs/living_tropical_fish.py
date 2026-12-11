@@ -30,7 +30,7 @@ def bones() -> list[Bone]:
         Bone("root", None, (0, 3, 0)),
         Bone("body", "root", (0, 3, 0), cubes=[box(-1.5, 0.5, -3, 3, 5, 6), box(-1, 5.5, -2, 2, 1, 4), box(-1, -0.5, -2, 2, 1, 4)]),
         Bone("head", "body", (0, 3, -3), cubes=[box(-1.5, 1, -6, 3, 4, 3), box(-1, 5, -5, 2, 1, 2), box(-1, 2, -7.5, 2, 2, 2)]),
-        Bone("gill_cover", "head", (0, 3, -3), cubes=[box(-2, 1, -3.4, 4, 4, 1)]),
+        Bone("gill_cover", "head", (0, 3, -3), cubes=[box(-1.75, 1, -3.4, 3.5, 4, 1)]),
         Bone("fin_dorsal", "body", (0, 6.5, -1), cubes=[box(0, 6.5, -2.5, 0, 3, 8)]),
         Bone("body_back", "body", (0, 3, 3), cubes=[box(-1, 1, 3, 2, 4, 2), box(-1, 1.5, 5, 2, 3, 1)]),
         Bone("fin_anal", "body_back", (0, 1, 4), cubes=[box(0, -1, 3, 0, 2, 3)]),

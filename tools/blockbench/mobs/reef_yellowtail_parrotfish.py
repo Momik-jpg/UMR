@@ -13,8 +13,8 @@ TEAL, EDGE, YELLOW, BEAK = "#2a9cb0", "#1a7488", "#f6d22c", "#d4eef0"
 
 def paint(part, p, n, u, v):
     x, y, z = p
-    if z < -7.5:
-        return BEAK
+    if z < -7.5 and v < 0.7:
+        return BEAK  # the beak: the lower front of the snout
     if z >= 5.5:
         return YELLOW
     if n[0] != 0 and z > -3.5 and parrot.scale_edge(p):

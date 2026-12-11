@@ -23,9 +23,13 @@ from __future__ import annotations
 import math
 from typing import Callable
 
-from surface import hexc, surface_material
+from surface import hash01, hexc, surface_material
 from umr_mob import Bone, box, mirror, to_geo_hd
 from mobs import _fish, _tropical
+
+
+def half_px(v: float) -> float:
+    return math.floor(v * 2 + 0.5) / 2
 
 
 def lerp_profile(points: list[tuple[float, float]]) -> Callable[[float], float]:
@@ -68,12 +72,13 @@ class Species:
         self.swim, self.scale, self.min_contrast = swim, scale, min_contrast
 
     # ---------------------------------------------------------------- outline (rounded to whole pixels)
-    def _raw_col(self, z: float) -> tuple[int, int, int]:
+    def _raw_col(self, z: float) -> tuple[float, float, float]:
+        """Outline rounded to half pixels: smoother silhouettes than whole-pixel steps."""
         zc = math.floor(z) + 0.5
-        b, t = round(self._bottom(zc)), round(self._top(zc))
+        b, t = half_px(self._bottom(zc)), half_px(self._top(zc))
         if t - b < 1:
             t = b + 1
-        return b, t, max(1, round(self._width(zc)))
+        return b, t, max(1.0, half_px(self._width(zc)))
 
     def _eye_columns(self) -> list[float]:
         ez = self.eye[1]
@@ -88,9 +93,10 @@ class Species:
         return b, t, w
 
     def eye_box(self) -> tuple[float, float, float]:
-        """(centre y, centre z, head half width) of the eye: kept 0.5 px inside the head outline."""
+        """(centre y, centre z, head half width) of the eye, inside the full-width core of the head."""
         ey, ez = self.eye
         cols = [self._raw_col(c) for c in self._eye_columns()]
+        # the columns under the eye have no narrower cap (see _columns), so the full flank carries it
         top = min(c[1] for c in cols) - 0.5
         bottom = max(c[0] for c in cols) + 0.5
         ey = max(bottom + 1, min(ey, top - 1))
@@ -110,8 +116,10 @@ class Species:
     def _columns(self, z0: float, z1: float) -> list:
         cubes, run = [], None
         z = z0
+        eye_cols = self._eye_columns()
         while z < z1 - 1e-6:
-            key = self.col(z)
+            # columns under the eye are full-width boxes (no rounded cap): the flat eye needs flank behind it
+            key = self.col(z) + ((math.floor(z) + 0.5) in eye_cols,)
             if run and run[2] == key:
                 run[1] = z + 1
             else:
@@ -125,9 +133,9 @@ class Species:
 
     @staticmethod
     def _column_cubes(z0, z1, key):
-        b, t, w = key
+        b, t, w, flat = key
         length = round(z1 - z0)
-        if t - b >= 3 and w >= 2:
+        if t - b >= 3 and w >= 2 and not flat:
             return [box(-w / 2, b + 1, z0, w, t - b - 2, length), box(-(w - 1) / 2, b, z0, w - 1, t - b, length)]
         return [box(-w / 2, b, z0, w, t - b, length)]
 
@@ -144,6 +152,8 @@ class Species:
         ]
         bb, _, _ = self.col(self.head_end + 1)
         pel_len, pel_depth = self.pelvic
+        pel_depth = min(pel_depth, 1.2)  # short and swept back: deeper ones dangle like legs
+        pel_len = max(pel_len, 2.5)
         if pel_depth > 0:
             left.append(Bone("fin_pelvic_left", "body", (0.6, bb + 0.5, self.head_end + 0.5), rotation=(0, 0, 10),
                              cubes=[box(0.6, bb + 0.5 - round(pel_depth), self.head_end, 0, round(pel_depth), round(pel_len))]))
@@ -221,7 +231,8 @@ class Species:
             return None if far > limit else far / max(0.3, limit)
         if bone.startswith("fin_pelvic"):
             bb, _, _ = self.col(self.head_end + 1)
-            return _tropical.swept_fin(y, z, top=bb + 0.5, z0=self.head_end, depth=self.pelvic[1], length=self.pelvic[0], width=1.2)
+            return _tropical.swept_fin(y, z, top=bb + 0.5, z0=self.head_end, depth=min(self.pelvic[1], 1.2),
+                                       length=max(self.pelvic[0], 2.5), width=1.2)
         return None
 
     # ---------------------------------------------------------------- painting
@@ -263,6 +274,9 @@ class Species:
                 k = 0.95
             else:
                 k = 0.9 if v < 0.18 else 1.04 if v > 0.82 else 1.0
+            # a faint, staggered scale grain (like vanilla mob textures) so big flanks never look flat
+            grain = hash01(tx(z), tx(y), 1 if x > 0 else 0)
+            k *= 0.96 if grain < 0.22 else 1.03 if grain > 0.85 else 1.0
             return _shade(c, k)
         return surface_material(fn)
 
@@ -305,13 +319,23 @@ def disc(z0: float, z1: float, y_mid: float, half: float, *, snout: float = 2.0,
     """Tall round body (tangs, angelfish, butterflyfish) with a pointed snout of ``snout`` px."""
     zs = z0 + snout
 
-    def shape(z):
-        if z < zs:
-            return 1.0 + (z - z0) / snout * 0.6
+    def body(z):
         u = (z - zs) / (z1 - zs)
         return max(peduncle, half * math.sqrt(max(0.0, 1 - (2 * u - 0.85) ** 2 / 1.25)))
 
-    return (lambda z: y_mid + shape(z)), (lambda z: y_mid - shape(z) * 0.95)
+    def top(z):
+        if z < zs:  # the forehead slopes down into a narrow snout that ends low, where the mouth is
+            k = (z - z0) / snout
+            return y_mid - 0.2 + (body(zs) + 0.2) * k ** 1.3
+        return y_mid + body(z)
+
+    def bottom(z):
+        if z < zs:
+            k = (z - z0) / snout
+            return y_mid - 0.9 - (body(zs) * 0.95 - 0.9) * k ** 1.6
+        return y_mid - body(z) * 0.95
+
+    return top, bottom
 
 
 # ---------------------------------------------------------------- paint helpers

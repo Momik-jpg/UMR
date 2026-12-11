@@ -1,7 +1,7 @@
 """Reef fish species: Triggerfish (vanilla "Triggerfish": sunstreak, gray / white).
 
 Real fish: the Picasso triggerfish (Rhinecanthus aculeatus). A diamond-shaped body with a long sloping
-face, the eye set high and far back, a short "trigger" spine on the back, soft dorsal and anal fins
+face, the eye set high and far back, the "trigger" spine folded flat into its groove, soft dorsal and anal fins
 opposite each other and a rounded square tail. Beige-grey back, white belly, blue and black lines from
 the eye to the pectoral fin, a black wedge with slanted white-blue lines on the rear flank.
 Built with _reef.Species.
@@ -19,7 +19,7 @@ def paint(part, p, n, u, v):
         if -4.0 <= z < -1.5 and abs((y - 3.6) + (z + 4.0) * 0.45) < 0.3:
             return BLUE  # the line from the eye down to the pectoral fin
         if 0.5 <= z < 4.0 and 0.3 < v < 0.65:
-            return WHITE if (_reef.tx(z) - _reef.tx(y)) % 3 == 0 else BLACK  # the striped wedge
+            return "#9ccbe8" if (_reef.tx(z) - _reef.tx(y)) % 4 == 0 else BLACK  # black wedge, slanted pale-blue lines
         if 4.0 <= z < 5.5 and 0.35 < v < 0.6:
             return BLACK
     if z < -6.5 and v < 0.5:
@@ -28,8 +28,6 @@ def paint(part, p, n, u, v):
 
 
 def dorsal(z):
-    if -2.0 <= z < -1.0:
-        return 1.4  # the trigger spine
     if 1.5 <= z < 5.0:
         return 1.8 * (1 - abs(z - 3.0) / 2.5) + 0.4
     return 0.0
@@ -48,7 +46,7 @@ S = _reef.Species(
     summary="Rautenförmiger Drückerfisch mit langem Gesicht, hohem Auge, Abzugsstachel, blauen Augenlinien und schwarz-weiss gestreiftem Keil.",
     snout=-8, tail_root=6, head_end=-3, body_end=2, back_end=4.5,
     top=TOP, bottom=BOTTOM, width=_reef.lerp_profile([(-8, 1.2), (-4, 2.6), (2, 2.6), (6, 1.2)]),
-    dorsal=dorsal, dorsal_span=(-2, 5), anal=lambda z: 1.8 * (1 - abs(z - 3.0) / 2.5) + 0.4, anal_span=(1, 5),
+    dorsal=dorsal, dorsal_span=(1.5, 5), anal=lambda z: 1.8 * (1 - abs(z - 3.0) / 2.5) + 0.4, anal_span=(1, 5),
     tail_kind="square", tail_len=3, tail_height=5.5,
     eye=(4.8, -3.5), pectoral=(2.0, 2), pelvic=(1.0, 0),
     paint=paint, fin_paint=fin_paint, swim=(1.4, 0.5, 18))
