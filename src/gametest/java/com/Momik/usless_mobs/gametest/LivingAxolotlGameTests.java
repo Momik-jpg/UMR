@@ -55,7 +55,7 @@ public final class LivingAxolotlGameTests {
     }
 
     /** Two Living Axolotls breed a Living baby (not a plain axolotl) and each sheds a gill. */
-    @GameTest(template = "umr_combat_empty", timeoutTicks = 40)
+    @GameTest(template = "umr_combat_empty", batch = "isolated_axolotl_breeding", timeoutTicks = 40)
     public static void breedingGivesLivingBabyAndGills(GameTestHelper helper) {
         pool(helper);
         LivingAxolotlEntity mother = helper.spawn(ModEntities.LIVING_AXOLOTL.get(), new Vec3(2.5, 1.5, 2.5));

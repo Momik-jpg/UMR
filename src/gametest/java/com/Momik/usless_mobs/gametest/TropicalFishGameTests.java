@@ -121,7 +121,7 @@ public final class TropicalFishGameTests {
     }
 
     /** A school of three cleans Poison and Hunger off a swimmer and weakens Mining Fatigue III to I; two fish are not enough. */
-    @GameTest(template = "umr_combat_empty", timeoutTicks = 40)
+    @GameTest(template = "umr_combat_empty", batch = "isolated_reef_cleaning", timeoutTicks = 40)
     public static void schoolCleansTheSwimmer(GameTestHelper helper) {
         pool(helper, 8, 8, 3);
         ServerPlayer diver = TestPlayers.survival(helper);
