@@ -96,7 +96,10 @@ public final class RootedHuskGameTests {
         floor(helper, Blocks.SAND);
         RootedHuskEntity husk = husk(helper, 1.5, 1.5);
         Pig pig = dummy(helper, 6.5, 6.5);
-        helper.runAtTickTime(2, () -> husk.setTarget(pig));
+        // keep the target set: squid and octopus tests running next to this one clear the targets of nearby mobs
+        helper.onEachTick(() -> {
+            if (husk.getTarget() != pig) husk.setTarget(pig);
+        });
         // first snare after half the cooldown (100 ticks), so it must be up within 120 ticks
         helper.runAtTickTime(2 + RootedHuskEntity.SNARE_COOLDOWN_TICKS / 2 + 20 + RootedHuskEntity.SNARE_WARNING_TICKS + 4,
                 () -> {
@@ -213,7 +216,7 @@ public final class RootedHuskGameTests {
         helper.runAtTickTime(10, () -> {
             helper.assertTrue(husk.isRemoved(), "husk did not convert");
             var zombies = helper.getLevel().getEntitiesOfClass(Zombie.class,
-                    new net.minecraft.world.phys.AABB(helper.absolutePos(BlockPos.ZERO)).inflate(10),
+                    husk.getBoundingBox().inflate(3), // only this test's zombie, not a neighbour test's
                     z -> z.getType() == EntityType.ZOMBIE);
             helper.assertTrue(zombies.size() == 1, "expected one zombie, got " + zombies.size());
             helper.assertTrue(zombies.get(0).getMainHandItem().isEmpty(), "converted zombie kept the axe");

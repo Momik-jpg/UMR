@@ -174,8 +174,11 @@ public final class SilverfishCoreUseGameTests {
         assertBrew(helper, PotionUtils.setPotion(new ItemStack(Items.SPLASH_POTION), Potions.AWKWARD), dust, SilverfishBrewing.HASTE.get());
         // Strict inputs: no shortcut from a water bottle, and no cross-talk with other mod potions.
         assertBrew(helper, potion(Potions.WATER), dust, null);
-        assertBrew(helper, potion(SilverfishBrewing.HASTE.get()), new ItemStack(ModItems.BLAUER_SCHLEIMBALL.get()), null);
-        assertBrew(helper, potion(ModPotions.ELASTICITY_POTION.get()), new ItemStack(Items.REDSTONE), ModPotions.LONG_ELASTICITY_POTION.get());
+        // the slimeball and its potions exist only in UMR Complete
+        if (com.Momik.usless_mobs.registry.EditionRegister.has(ModItems.BLAUER_SCHLEIMBALL)) {
+            assertBrew(helper, potion(SilverfishBrewing.HASTE.get()), new ItemStack(ModItems.BLAUER_SCHLEIMBALL.get()), null);
+            assertBrew(helper, potion(ModPotions.ELASTICITY_POTION.get()), new ItemStack(Items.REDSTONE), ModPotions.LONG_ELASTICITY_POTION.get());
+        }
         helper.assertTrue(SilverfishBrewing.HASTE.get().getEffects().get(0).getEffect() == MobEffects.DIG_SPEED, "Haste effect");
         helper.succeed();
     }
