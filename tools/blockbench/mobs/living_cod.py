@@ -1,7 +1,7 @@
 """Living Cod (Schwarm-Kabeljau, V2 after the UMR quality rules of living_axolotl/octopus).
 
 Natural reference (Atlantic cod, Gadus morhua): a heavy, deep-bellied fish with a big head, an
-overhanging upper jaw and the single chin barbel; three rounded dorsal fins and two anal fins, a
+overhanging upper jaw (the chin barbel is left out on purpose); three rounded dorsal fins and two anal fins, a
 broad, almost square tail; olive-brown back with dense leopard spots that fade into a sand flank,
 the pale lateral line that arches over the pectoral fin, a cream belly.
 
@@ -30,7 +30,7 @@ SPOT, SPOT_DARK = "#5a4a28", "#443720"
 LINE, LINE_SHADE = "#f4eed8", "#d8cca6"
 FIN = ["#a48c5c", "#8c764a", "#6e5c38", "#4e4028"]
 PUPIL, GLINT = "#0d0b07", "#fbf8ee"
-MOUTH, GUM, BARBEL = "#0c0a08", "#9c5a48", "#e6dcc0"
+MOUTH, GUM = "#0c0a08", "#9c5a48"
 EYE_RIM = "#ece2c4"
 
 
@@ -47,7 +47,6 @@ def bones() -> list[Bone]:
                                                 box(-1.5, 3, -10, 3, 3, 2), box(-1.5, 0.5, -7, 3, 1, 3)]),
         Bone("gill_cover", "head", (0, 4, -4.5), cubes=[box(-2.5, 1.5, -5, 5, 4, 1)]),
         Bone("jaw", "head", (0, 3, -7), cubes=[box(-1.5, 2, -9.5, 3, 1, 2.5)]),
-        Bone("barbel", "jaw", (0, 2, -9), cubes=[box(0, 0, -9, 0, 2, 1)]),
         Bone("fin_dorsal_front", "body", (0, 8, -1), cubes=[box(0, 8, -3, 0, 4, 5)]),
         Bone("body_back", "body", (0, 4, 4), cubes=[box(-1.5, 1.5, 4, 3, 5, 5), box(-1, 6.5, 4, 2, 1, 4), box(-1, 0.5, 4, 2, 1, 4)]),
         Bone("fin_dorsal_mid", "body_back", (0, 7.5, 6), cubes=[box(0, 7.5, 4, 0, 3, 4)]),
@@ -205,8 +204,6 @@ def _head(bone, p, n):
         if n[2] < 0:  # the lower jaw sits back under the overhanging snout
             return _r(FLANK, 1) if y > 2.5 else _r(BELLY, 1)
         return _r(BELLY, 1) if n[1] < 0 else _r(FLANK, 1) if y > 2.5 else _r(BELLY, 0)
-    if bone == "barbel":
-        return hexc(BARBEL) if n[1] >= 0 else _r(BELLY, 2)
     # skull, forehead step, snout, throat
     if n[1] > 0:
         s = _spot(p)
@@ -234,7 +231,7 @@ def _paint(bone, p, n):
         return _fin(bone, p, n)
     if bone.startswith("eye"):
         return _eye(p, n)
-    if bone in ("head", "gill_cover", "jaw", "barbel"):
+    if bone in ("head", "gill_cover", "jaw"):
         return _head(bone, p, n)
     if bone == "body":
         return _flank(p, n, 8.0, 0.0)
