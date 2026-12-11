@@ -22,7 +22,7 @@ TAIL_MID = 4.0
 
 def bones() -> list[Bone]:
     left = [
-        Bone("eye_left", "head", (1.5, 5.5, -4), cubes=[box(1, 4.5, -5, 1, 2, 2)]),
+        Bone("eye_left", "head", (1.5, 5.5, -4), cubes=[box(1.52, 4.5, -5, 0, 2, 2)]),
         Bone("fin_pectoral_left", "body", (1.5, 3, -2), rotation=(0, -30, 30), cubes=[box(1.5, 3, -2, 3, 0, 2)]),
         Bone("fin_pelvic_left", "body", (0.8, 0, -1.5), rotation=(0, 0, 10), cubes=[box(0.8, -3.5, -2, 0, 4, 5)]),
     ]

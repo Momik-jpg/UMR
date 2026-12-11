@@ -68,13 +68,33 @@ class Species:
         self.swim, self.scale, self.min_contrast = swim, scale, min_contrast
 
     # ---------------------------------------------------------------- outline (rounded to whole pixels)
-    def col(self, z: float) -> tuple[int, int, int]:
-        """(bottom, top, width) of the one-pixel column that contains z."""
+    def _raw_col(self, z: float) -> tuple[int, int, int]:
         zc = math.floor(z) + 0.5
         b, t = round(self._bottom(zc)), round(self._top(zc))
         if t - b < 1:
             t = b + 1
         return b, t, max(1, round(self._width(zc)))
+
+    def _eye_columns(self) -> list[float]:
+        ez = self.eye[1]
+        return [z + 0.5 for z in range(math.floor(ez - 1), math.ceil(ez + 1))]
+
+    def col(self, z: float) -> tuple[int, int, int]:
+        """(bottom, top, width) of the one-pixel column that contains z. The columns under the eye share
+        one width, so the eye lies flat on the head (Momik 2026-12-11: nothing may float)."""
+        b, t, w = self._raw_col(z)
+        if any(math.floor(z) + 0.5 == c for c in self._eye_columns()):
+            w = max(self._raw_col(c)[2] for c in self._eye_columns())
+        return b, t, w
+
+    def eye_box(self) -> tuple[float, float, float]:
+        """(centre y, centre z, head half width) of the eye: kept 0.5 px inside the head outline."""
+        ey, ez = self.eye
+        cols = [self._raw_col(c) for c in self._eye_columns()]
+        top = min(c[1] for c in cols) - 0.5
+        bottom = max(c[0] for c in cols) + 0.5
+        ey = max(bottom + 1, min(ey, top - 1))
+        return ey, ez, self.col(ez)[2] / 2
 
     @property
     def mid(self) -> float:
@@ -113,13 +133,14 @@ class Species:
 
     def bones(self) -> list[Bone]:
         mid = self.mid
-        ez_y, ez_z = self.eye
-        _, _, hw = self.col(ez_z)
+        ez_y, ez_z, ex = self.eye_box()
+        pw = self.col(self.head_end + 0.5)[2] / 2  # the pectoral fin sits on the flank where it starts
         tb = self.tail_height
         left = [
-            Bone("eye_left", "head", (hw / 2, ez_y, ez_z), cubes=[box(hw / 2 - 0.5, ez_y - 1, ez_z - 1, 1, 2, 2)]),
-            Bone("fin_pectoral_left", "body", (hw / 2, mid - 0.5, self.head_end + 0.5), rotation=(0, -30, 30),
-                 cubes=[box(hw / 2, mid - 0.5, self.head_end + 0.5, round(self.pectoral[0]), 0, round(self.pectoral[1]))]),
+            # the eye is a flat plane on the flank, never a block that stands off the head
+            Bone("eye_left", "head", (ex, ez_y, ez_z), cubes=[box(ex + 0.02, ez_y - 1, ez_z - 1, 0, 2, 2)]),
+            Bone("fin_pectoral_left", "body", (pw, mid - 0.5, self.head_end + 0.5), rotation=(0, -30, 30),
+                 cubes=[box(pw, mid - 0.5, self.head_end + 0.5, round(self.pectoral[0]), 0, round(self.pectoral[1]))]),
         ]
         bb, _, _ = self.col(self.head_end + 1)
         pel_len, pel_depth = self.pelvic
@@ -194,8 +215,7 @@ class Species:
                 return None
             return max(0.0, (base - y) / h)
         if bone.startswith("fin_pectoral"):
-            _, _, hw = self.col(self.eye[1])
-            far = abs(x) - hw / 2
+            far = abs(x) - self.col(self.head_end + 0.5)[2] / 2
             zz = z - (self.head_end + 0.5)
             limit = self.pectoral[0] * (1 - 0.45 * zz / max(1, self.pectoral[1]))
             return None if far > limit else far / max(0.3, limit)
@@ -206,7 +226,7 @@ class Species:
 
     # ---------------------------------------------------------------- painting
     def material(self):
-        ey, ez = self.eye
+        ey, ez, _ = self.eye_box()
 
         def fn(bone, p, n):
             x, y, z = p
@@ -222,6 +242,9 @@ class Species:
                 if t is None:
                     return None
                 part = "fin_pectoral" if bone.startswith("fin_pectoral") else "fin_pelvic" if bone.startswith("fin_pelvic") else bone
+                paired = part in ("fin_pectoral", "fin_pelvic")
+                if paired:
+                    t = min(t, 0.5)  # small paired fins: no dark rim, which would read as loose specks
                 c = (self.fin_paint_fn or self.paint_fn)(part, p, n, t, (z - self.snout) / (self.tail_root - self.snout))
                 ray = math.floor((y if bone == "tail" else z) * 2 + 1e-4) % 2 == 0
                 k = 0.93 if ray else 1.0
