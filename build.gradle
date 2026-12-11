@@ -119,7 +119,7 @@ minecraft {
             // Enables refMap remapping using the SRG->MCP conversion output so mixins
             // resolve correctly under our 'official' mappings.
             property 'mixin.env.remapRefMap', 'true'
-            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+            property 'mixin.env.refMapRemappingFile', "${layout.buildDirectory.get().asFile}/createSrgToMcp/output.srg" // build-core in the core edition
 
             mods {
                 "${mod_id}" {

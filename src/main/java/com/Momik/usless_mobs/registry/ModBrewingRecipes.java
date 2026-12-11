@@ -14,6 +14,11 @@ public final class ModBrewingRecipes {
     }
 
     public static void register() {
+        // frost core: the cold that shields from heat, a Fire Resistance brew before the first Nether trip
+        BrewingRecipeRegistry.addRecipe(
+                Ingredient.of(potionStack(Potions.AWKWARD)),
+                Ingredient.of(ModItems.FROST_CORE.get()),
+                potionStack(Potions.FIRE_RESISTANCE));
         BrewingRecipeRegistry.addRecipe(
                 StrictNBTIngredient.of(potionStack(Potions.AWKWARD)),
                 Ingredient.of(ModItems.BLAUER_SCHLEIMBALL.get()),
