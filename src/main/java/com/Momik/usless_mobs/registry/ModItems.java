@@ -223,12 +223,7 @@ public final class ModItems {
             });
 
     public static final RegistryObject<Item> HELPING_SOUL = ITEMS.register("helping_soul",
-            () -> new Item(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)) {
-                @Override
-                public boolean isFoil(ItemStack stack) {
-                    return true;
-                }
-            });
+            () -> new com.Momik.usless_mobs.item.HelpingSoulItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
 
     public static final RegistryObject<Item> LIVING_CRYSTAL_HELMET = ITEMS.register("living_crystal_helmet",
             () -> new LivingCrystalHelmetItem(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC)));
