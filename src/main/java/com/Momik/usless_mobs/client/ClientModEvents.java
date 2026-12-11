@@ -94,6 +94,13 @@ public final class ClientModEvents {
                 context -> new net.minecraft.client.renderer.entity.LlamaRenderer(context, net.minecraft.client.model.geom.ModelLayers.LLAMA));
         event.registerEntityRenderer(ModEntities.LIVING_PANDA.get(), net.minecraft.client.renderer.entity.PandaRenderer::new);
         event.registerEntityRenderer(ModEntities.LIVING_STRIDER.get(), net.minecraft.client.renderer.entity.StriderRenderer::new);
+        event.registerEntityRenderer(ModEntities.LIVING_COD.get(),
+                context -> new BlockbenchMobRenderer<>(context, "living_cod", 0.62F, 0.35F));
+        event.registerEntityRenderer(ModEntities.LIVING_SALMON.get(),
+                context -> new BlockbenchMobRenderer<>(context, "living_salmon", 0.68F, 0.4F));
+        event.registerEntityRenderer(ModEntities.LIVING_PUFFERFISH.get(),
+                context -> new BlockbenchMobRenderer<>(context, "living_pufferfish", 0.6F, 0.25F));
+        event.registerEntityRenderer(ModEntities.PUFFER_SPINE.get(), ThrownItemRenderer::new);
         event.registerEntityRenderer(ModEntities.WATER_SHOT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
     }
 

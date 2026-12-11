@@ -616,6 +616,41 @@ public final class ModItems {
     public static final RegistryObject<Item> LIVING_STRIDER_SPAWN_EGG = ITEMS.register("living_strider_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.LIVING_STRIDER, 0x9C3436, 0xF2A33A, new Item.Properties().rarity(Rarity.RARE)));
 
+    public static final RegistryObject<Item> LIVING_COD_SPAWN_EGG = ITEMS.register("living_cod_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_COD, 0xA08B5A, 0xEEE6CC, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> LIVING_SALMON_SPAWN_EGG = ITEMS.register("living_salmon_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_SALMON, 0x9C3634, 0x2C3A2A, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> LIVING_PUFFERFISH_SPAWN_EGG = ITEMS.register("living_pufferfish_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_PUFFERFISH, 0xF0C83C, 0x3F9AA8, new Item.Properties().rarity(Rarity.RARE)));
+
+    // own buckets: a fish carried in a vanilla bucket would come back as a vanilla fish
+    public static final RegistryObject<Item> LIVING_COD_BUCKET = ITEMS.register("living_cod_bucket",
+            () -> new net.minecraft.world.item.MobBucketItem(ModEntities.LIVING_COD, () -> net.minecraft.world.level.material.Fluids.WATER,
+                    () -> net.minecraft.sounds.SoundEvents.BUCKET_EMPTY_FISH, new Item.Properties().stacksTo(1)));
+
+    public static final RegistryObject<Item> LIVING_SALMON_BUCKET = ITEMS.register("living_salmon_bucket",
+            () -> new net.minecraft.world.item.MobBucketItem(ModEntities.LIVING_SALMON, () -> net.minecraft.world.level.material.Fluids.WATER,
+                    () -> net.minecraft.sounds.SoundEvents.BUCKET_EMPTY_FISH, new Item.Properties().stacksTo(1)));
+
+    public static final RegistryObject<Item> LIVING_PUFFERFISH_BUCKET = ITEMS.register("living_pufferfish_bucket",
+            () -> new net.minecraft.world.item.MobBucketItem(ModEntities.LIVING_PUFFERFISH, () -> net.minecraft.world.level.material.Fluids.WATER,
+                    () -> net.minecraft.sounds.SoundEvents.BUCKET_EMPTY_FISH, new Item.Properties().stacksTo(1)));
+
+    public static final RegistryObject<Item> COD_LIVER_OIL = ITEMS.register("cod_liver_oil",
+            () -> new com.Momik.usless_mobs.item.CodLiverOilItem(new Item.Properties().stacksTo(16).food(new net.minecraft.world.food.FoodProperties.Builder()
+                    .nutrition(1).saturationMod(0.3F).alwaysEat()
+                    .effect(() -> new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION, 10 * 20, 0), 1.0F)
+                    .build())));
+
+    public static final RegistryObject<Item> SALMON_ROE = ITEMS.register("salmon_roe",
+            () -> new com.Momik.usless_mobs.item.SalmonRoeItem(new Item.Properties().food(new net.minecraft.world.food.FoodProperties.Builder()
+                    .nutrition(2).saturationMod(0.2F).fast().build())));
+
+    public static final RegistryObject<Item> PUFFER_SPINE = ITEMS.register("puffer_spine",
+            () -> new com.Momik.usless_mobs.item.PufferSpineItem(new Item.Properties().stacksTo(16)));
+
     public static final RegistryObject<Item> LIVING_AXOLOTL_SPAWN_EGG = ITEMS.register("living_axolotl_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.LIVING_AXOLOTL, 0x102B3B, 0x73DCE8, new Item.Properties().rarity(Rarity.RARE)));
 

@@ -1,0 +1,35 @@
+{
+  "parent": "usless_mobs:wilds/cod_school_catch",
+  "display": {
+    "icon": {
+      "item": "usless_mobs:cod_liver_oil"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.wilds.cod_liver_oil.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.wilds.cod_liver_oil.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "drink": {
+      "trigger": "minecraft:consume_item",
+      "conditions": {
+        "item": {
+          "items": [
+            "usless_mobs:cod_liver_oil"
+          ]
+        }
+      }
+    }
+  },
+  "requirements": [
+    [
+      "drink"
+    ]
+  ]
+}

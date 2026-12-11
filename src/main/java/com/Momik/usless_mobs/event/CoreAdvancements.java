@@ -14,6 +14,9 @@ public final class CoreAdvancements {
     public static final String VOID_TELEPORT = "wilds/void_teleport";
     public static final String PANDA_GIFT = "wilds/panda_gift";
     public static final String LAVA_RESCUE = "wilds/lava_rescue";
+    public static final String COD_SCHOOL_CATCH = "wilds/cod_school_catch";
+    public static final String SALMON_HATCH = "wilds/salmon_hatch";
+    public static final String PUFFER_DART = "wilds/puffer_dart";
 
     private CoreAdvancements() {}
 
