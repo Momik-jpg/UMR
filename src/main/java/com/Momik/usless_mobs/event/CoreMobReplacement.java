@@ -50,6 +50,7 @@ public final class CoreMobReplacement {
                     Map.entry(EntityType.COD, new Replacement(ModEntities.LIVING_COD, ANIMAL_SHARE, true)),
                     Map.entry(EntityType.SALMON, new Replacement(ModEntities.LIVING_SALMON, ANIMAL_SHARE, true)),
                     Map.entry(EntityType.PUFFERFISH, new Replacement(ModEntities.LIVING_PUFFERFISH, ANIMAL_SHARE, true)),
+                    Map.entry(EntityType.TROPICAL_FISH, new Replacement(ModEntities.LIVING_TROPICAL_FISH, ANIMAL_SHARE, true)),
                     Map.entry(EntityType.STRAY, new Replacement(ModEntities.FROST_STRAY, MONSTER_SHARE, false)),
                     Map.entry(EntityType.HUSK, new Replacement(ModEntities.ROOTED_HUSK, MONSTER_SHARE, false)),
                     Map.entry(EntityType.DROWNED, new Replacement(ModEntities.CORAL_DROWNED, MONSTER_SHARE, false)),

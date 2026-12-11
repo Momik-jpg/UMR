@@ -1135,5 +1135,13 @@
   "advancements.usless_mobs.wilds.salmon_hatch.title": "Kinderstube",
   "advancements.usless_mobs.wilds.salmon_hatch.description": "Lass aus Lachsrogen junge Lachse schlüpfen.",
   "advancements.usless_mobs.wilds.puffer_dart.title": "Stachelschütze",
-  "advancements.usless_mobs.wilds.puffer_dart.description": "Triff ein Wesen mit einem geworfenen Giftstachel."
+  "advancements.usless_mobs.wilds.puffer_dart.description": "Triff ein Wesen mit einem geworfenen Giftstachel.",
+  "entity.usless_mobs.living_tropical_fish": "Riff-Fisch",
+  "item.usless_mobs.living_tropical_fish_spawn_egg": "Riff-Fisch-Spawn-Ei",
+  "item.usless_mobs.living_tropical_fish_bucket": "Riff-Fisch im Eimer",
+  "message.usless_mobs.reef_guide.nothing": "Der Riff-Fisch kennt hier keinen vergrabenen Schatz.",
+  "advancements.usless_mobs.wilds.reef_guide.title": "Riff-Lotse",
+  "advancements.usless_mobs.wilds.reef_guide.description": "Folge einem Riff-Fisch, den du mit Seegras gefüttert hast, bis zu einem vergrabenen Schatz.",
+  "advancements.usless_mobs.wilds.reef_cleaner.title": "Putzstation",
+  "advancements.usless_mobs.wilds.reef_cleaner.description": "Lass dich von einem Schwarm Riff-Fische von Gift, Hunger oder starker Abbaulähmung befreien."
 }

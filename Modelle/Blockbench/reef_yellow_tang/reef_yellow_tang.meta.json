@@ -1,0 +1,29 @@
+{
+  "name": "Yellow Tang",
+  "name_de": "Gelber Segelflossendoktor",
+  "faction": "Living",
+  "summary": "Zitronengelbe, hohe Scheibe mit spitzer Schnauze, hohen Rücken- und Afterflossen und weissem Skalpelldorn am Schwanz.",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
+  "sounds": [],
+  "id": "reef_yellow_tang",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}

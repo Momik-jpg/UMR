@@ -316,5 +316,15 @@
       "pufferfish",
       "puffer_spine"
     ]
+  },
+  {
+    "id": "living_tropical_fish",
+    "source_set": "main",
+    "track": "water",
+    "base_role": "passive",
+    "base_drops": [
+      "tropical_fish",
+      "dye"
+    ]
   }
 ]

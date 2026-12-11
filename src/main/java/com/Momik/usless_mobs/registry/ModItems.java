@@ -625,6 +625,9 @@ public final class ModItems {
     public static final RegistryObject<Item> LIVING_PUFFERFISH_SPAWN_EGG = ITEMS.register("living_pufferfish_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.LIVING_PUFFERFISH, 0xF0C83C, 0x3F9AA8, new Item.Properties().rarity(Rarity.RARE)));
 
+    public static final RegistryObject<Item> LIVING_TROPICAL_FISH_SPAWN_EGG = ITEMS.register("living_tropical_fish_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_TROPICAL_FISH, 0xEF6915, 0xFFF9EF, new Item.Properties().rarity(Rarity.RARE)));
+
     // own buckets: a fish carried in a vanilla bucket would come back as a vanilla fish
     public static final RegistryObject<Item> LIVING_COD_BUCKET = ITEMS.register("living_cod_bucket",
             () -> new net.minecraft.world.item.MobBucketItem(ModEntities.LIVING_COD, () -> net.minecraft.world.level.material.Fluids.WATER,
@@ -637,6 +640,9 @@ public final class ModItems {
     public static final RegistryObject<Item> LIVING_PUFFERFISH_BUCKET = ITEMS.register("living_pufferfish_bucket",
             () -> new net.minecraft.world.item.MobBucketItem(ModEntities.LIVING_PUFFERFISH, () -> net.minecraft.world.level.material.Fluids.WATER,
                     () -> net.minecraft.sounds.SoundEvents.BUCKET_EMPTY_FISH, new Item.Properties().stacksTo(1)));
+
+    public static final RegistryObject<Item> LIVING_TROPICAL_FISH_BUCKET = ITEMS.register("living_tropical_fish_bucket",
+            () -> new com.Momik.usless_mobs.item.LivingTropicalFishBucketItem(new Item.Properties().stacksTo(1)));
 
     public static final RegistryObject<Item> COD_LIVER_OIL = ITEMS.register("cod_liver_oil",
             () -> new com.Momik.usless_mobs.item.CodLiverOilItem(new Item.Properties().stacksTo(16).food(new net.minecraft.world.food.FoodProperties.Builder()

@@ -12,6 +12,14 @@ Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Da
 - Neue Fortschritte in den Vanilla-Tabs: «Schwarmfischer», «Ein Löffel für die Gesundheit», «Kinderstube», «Stachelschütze». «Taktisches Fischen» zählt auch die UMR-Fischeimer.
 - **Überprüfung:** neue GameTests in `FishReworkGameTests`.
 
+### Riff-Fisch (Tropenfisch mit Nutzen)
+- **UMR Core ersetzt** den Tropenfisch vollständig durch den Riff-Fisch, in Complete kommt er dazu (warme Ozeane, Mangroven, üppige Höhlen). Form, Muster und beide Farben bleiben erhalten: zwei eigene Modelle (kleine und hohe Vanilla-Form), die zwölf Vanilla-Muster als eingefärbte Ebenen, alle 16 × 16 Farben. Schlichte Fischaugen, kein gemaltes Maul.
+- **22 echte Arten:** Die 22 benannten Vanilla-Tropenfische, die meisten natürlichen Spawns, haben je ein eigenes Modell in ihren echten Farben: Clownfisch, Tomaten-Clownfisch, Anemonenfisch, Paletten-Doktorfisch, Gelber und Schwarzer Segelflossendoktor, Falterfisch, Prachtfalterfisch, Fähnchen-Falterfisch, Halfterfisch (langer Flossenfaden), Königin-Kaiserfisch, Buntbarsch, Roter Buntbarsch, Zuckerwatte-Kampffisch (riesige Schleierflossen), Zwergbarsch, Kaiserschnapper, Roter Schnapper, Meerbarbe, Papageifisch, Gelbschwanz-Papageifisch, Rotlippen-Schleimfisch und Picasso-Drückerfisch. Körperform (Scheibe, Barsch, Torpedo), Flossen und Schwanzform (rund, gerade, gegabelt, Sichel, Fächer) sind je Art anders. Alle anderen Farb-Muster-Mischungen bleiben bei den eingefärbten Modellen.
+- **Riff-Lotse:** Mit Seegras gefüttert schwimmt der Fisch zum nächsten vergrabenen Schatz voraus (wie eine Schatzkarte, jeder Schatz nur einmal), wartet auf den Spieler und markiert die Stelle mit einer Blasensäule. Sein Schwarm folgt ihm. Ohne Schatz in Reichweite bleibt das Seegras.
+- **Putzerfisch:** Riff-Fische fliehen nicht mehr vor Spielern. Ab drei Fischen um einen schwimmenden Spieler putzen sie Gift und Hunger weg und schwächen die Abbaulähmung des Grossen Wächters auf Stufe I.
+- **Bunte Schuppen:** Vom Spieler erlegt lässt er oft Farbstoff seiner Grundfarbe fallen. Axolotl jagen alle UMR-Fische wie die Vanilla-Fische.
+- Neue Fortschritte «Riff-Lotse» und «Putzstation», «Taktisches Fischen» zählt auch den Riff-Fisch-Eimer. GameTests in `TropicalFishGameTests`.
+
 ## [1.0.0] – Nachtrag 2026-12-10
 
 ### Core-Mobs: Balance, Nutzen und Fortschritte
