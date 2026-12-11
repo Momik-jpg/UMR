@@ -1,0 +1,28 @@
+{
+  "parent": "usless_mobs:wilds/befriend_polar_bear",
+  "display": {
+    "icon": {
+      "item": "minecraft:salmon"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.wilds.polar_bear_fish_gift.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.wilds.polar_bear_fish_gift.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "trigger": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "trigger"
+    ]
+  ]
+}

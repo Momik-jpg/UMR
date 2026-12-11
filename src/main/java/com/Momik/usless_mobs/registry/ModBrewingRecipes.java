@@ -46,13 +46,18 @@ public final class ModBrewingRecipes {
                 potionStack(Potions.WATER_BREATHING));
         // Axolotl gills (shed after Living Axolotls breed): a potion of Dolphin's Grace
         BrewingRecipeRegistry.addRecipe(
-                StrictNBTStrictNBTIngredient.of(potionStack(Potions.AWKWARD)),
+                StrictNBTIngredient.of(potionStack(Potions.AWKWARD)),
                 Ingredient.of(ModItems.AXOLOTL_GILLS.get()),
                 potionStack(ModPotions.DOLPHINS_GRACE_POTION.get()));
         BrewingRecipeRegistry.addRecipe(
-                StrictNBTStrictNBTIngredient.of(potionStack(ModPotions.DOLPHINS_GRACE_POTION.get())),
+                StrictNBTIngredient.of(potionStack(ModPotions.DOLPHINS_GRACE_POTION.get())),
                 Ingredient.of(Items.REDSTONE),
                 potionStack(ModPotions.LONG_DOLPHINS_GRACE_POTION.get()));
+        // Bear claw: an overworld way to Strength (the Nether's blaze powder still works), so the claw is worth keeping.
+        BrewingRecipeRegistry.addRecipe(
+                StrictNBTIngredient.of(potionStack(Potions.AWKWARD)),
+                Ingredient.of(ModItems.BEAR_CLAW.get()),
+                potionStack(Potions.STRENGTH));
         // Living tissue from husks and spiders: an Overworld way to regeneration (the ghast tear stays the Nether way)
         BrewingRecipeRegistry.addRecipe(
                 StrictNBTIngredient.of(potionStack(Potions.AWKWARD)),
