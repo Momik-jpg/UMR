@@ -21,7 +21,7 @@ Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Da
 - Lama und Panda verwenden vorerst die Vanilla-Modelle.
 
 ### Lava-Schreiter als echtes Lavataxi
-- **Eigenes Modell:** Blockbench-Cuboid-Modell (GeckoLib) nah am Vanilla-Schreiter, aber feiner: doppelt aufgelöste Textur, Knie-Gelenke, breite Aschefüsse mit Zehen, gelockte Borsten, ein schlichtes Minecraft-Gesicht mit leichtem Lächeln statt Stirnrunzeln, weiche 3D-Haarlocken statt flacher Borsten und echter Sattel. Ausserhalb der Lava wird er grau-violett und zittert. Animationen: Stehen, Laufen, Zittern, Rettung, Treffer, Tod. Jungtiere sind halb so gross.
+- **Eigenes Modell:** Blockbench-Cuboid-Modell (GeckoLib) nah am Vanilla-Schreiter, aber feiner: doppelt aufgelöste Textur, Knie-Gelenke, breite Aschefüsse mit Zehen, gelockte Borsten, das Vanilla-Gesicht geschärft (kleine Augen unter schweren Lidern, tiefes Stirnrunzeln), weiche 3D-Haarlocken statt flacher Borsten und echter Sattel. Ausserhalb der Lava wird er grau-violett und zittert. Animationen: Stehen, Laufen, Zittern, Rettung, Treffer, Tod. Jungtiere sind halb so gross.
 - **Feuerfester Reiter:** Wer ihn reitet, brennt nicht und nimmt keinen Feuer- oder Lavaschaden.
 - **Itemschutz:** Gegenstände in der Lava rund um den gerittenen Schreiter landen im Inventar. Ist es voll, werden sie lavafest und treiben auf der Lava, bis Platz ist.
 - **Rettungsring:** Fällt der Reiter in die Lava, zieht ihn der Schreiter innerhalb von 10 Sekunden zurück in den Sattel und gibt ihm 5 Sekunden Feuerresistenz (höchstens alle 30 Sekunden). Neuer Fortschritt «Rettungsring».
