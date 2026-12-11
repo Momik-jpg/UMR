@@ -6,11 +6,11 @@ Built like the Living Polar Bear and the Living Bat: the vanilla strider's own c
 
 * body on the vanilla 16 x 14 x 16 (rider height and hitbox 0.9 x 1.7 stay), a lit top edge and a
   shaded belly so the block reads round;
-* a plain Minecraft face in the vanilla layout: eyes two pixels tall, a calm straight mouth instead
+* a plain Minecraft face in the vanilla layout: eyes two pixels tall, a small calm smile instead
   of the deep frown; the vanilla mottling is halved so the skin reads clean;
 * legs split at the knee (upper / lower) into a broad ash foot with three toes; the grey ash of the
   vanilla legs climbs up from the foot;
-* three rows of bristles per side (planes, as in vanilla): five tidy tapering tufts, red at the root,
+* three rows of hair per side, as chunky 3D locks instead of vanilla's flat planes, red at the root,
   tan in the middle, cream at the tip, like the vanilla strands;
 * the vanilla saddle as an overlay on the body (inflated 0.5 like vanilla's saddle layer),
   transparent without a saddle.
@@ -37,12 +37,14 @@ PARTS = [
 ]
 
 # strand ramps (vanilla strider bristle colours): root, root shade, middle, tip, tip highlight
-STRAND_WARM = ["#b8463f", "#d07a5c", "#e8b88a", "#f6e0bf", "#fff3e0"]
+STRAND_WARM = ["#b8463f", "#d9785a", "#eeb985", "#f8dfbd", "#fff4e2"]
 STRAND_COLD = ["#8e6a80", "#b08c96", "#d8bda4", "#efe0cc", "#fbf1e4"]
 ASH = ["#3a363c", "#4f4a52", "#6f686f", "#8d878c"]
 EYE_WHITE, PUPIL, MOUTH = "#f2ede6", "#1a1010", "#4a1a1c"
 
-BRISTLES = (("top", 28.5, 50), ("mid", 24.0, 65), ("low", 19.5, 70))  # (row, pivot y, rise degrees, as vanilla)
+BRISTLES = (("top", 27.5, 40), ("mid", 23.5, 55), ("low", 19.5, 68))  # (row, pivot y, rise degrees, as vanilla)
+
+LOCK_LEN = {"top": 6, "mid": 7, "low": 5}
 
 
 def bones() -> list[Bone]:
@@ -56,8 +58,9 @@ def bones() -> list[Bone]:
                                                                   box(3.5, 0, -3.5, 1, 1, 1),
                                                                   box(5.5, 0, -3.5, 1, 1, 1)])]
     for row, y, rise in BRISTLES:
-        left.append(Bone(f"bristle_{row}_left", "body", (8, y, -8), rotation=(0, 0, -rise),
-                         cubes=[box(8, y, -8, 12, 0, 16)]))
+        # three chunky locks per row (real 3D hair instead of flat vanilla planes), the middle one longest
+        locks = [box(8, y - 1, z0 - 1, LOCK_LEN[row] + (1 if z0 == 0 else 0), 2, 2) for z0 in (-5, 0, 5)]
+        left.append(Bone(f"bristle_{row}_left", "body", (8, y, 0), rotation=(0, 0, -rise), cubes=locks))
     return b + left + mirror(left)
 
 
@@ -124,11 +127,13 @@ class Skin:
         c, r = _i((x + 8) * 2), _i((29 - y) * 2)
         a = min(c, 31 - c)  # mirrored: 0 at the outer edge, 15 at the middle
         if 16 <= r <= 19 and 2 <= a <= 5:
-            return hexc(PUPIL) if a >= 4 else hexc(EYE_WHITE)
+            if a >= 4:
+                return hexc(EYE_WHITE) if (r == 16 and a == 4) else hexc(PUPIL)  # one catchlight
+            return hexc(EYE_WHITE)
         if 20 <= r <= 25:  # the vanilla frown painted over with skin
-            if r == 22 and a >= 8:
+            if (r == 22 and a >= 9) or (r == 21 and a in (7, 8)):  # a small, calm smile
                 return hexc(MOUTH)
-            if r == 23 and a >= 8:
+            if r == 23 and a >= 9:
                 return _shade(self.skin(x, y), 0.85)
             return self.skin(x, y)
         return None
@@ -154,25 +159,19 @@ class Skin:
 
     # bristles -----------------------------------------------------------------
     def bristle(self, p, n, name: str):
+        """Chunky soft locks: warm red at the root, peach in the middle, cream at the tip; lit on top,
+        a lighter tip cap, shaded underneath."""
         x, y, z = p
-        out = abs(x) - 8.0  # 0 at the body, 12 at the outer edge
-        row = name.split("_")[1]
-        lengths = {"top": (8, 9.5, 10, 9.5, 8), "mid": (9, 10.5, 11, 10.5, 9), "low": (8, 9, 9.5, 9, 8)}[row]
-        # five tidy tufts along the plane, 1.5 px thick at the root, tapering, bending gently back
-        for z0, length in zip((-6.0, -3.0, 0.0, 3.0, 6.0), lengths):
-            if out > length:
-                continue
-            t = out / length
-            centre = z0 + 1.2 * t * t
-            if abs(z - centre) <= 0.75 * (1.0 - 0.55 * t):
-                if t < 0.35:
-                    tone = self.strand[0]
-                elif t < 0.55:
-                    tone = self.strand[1] if t < 0.45 else self.strand[2]
-                else:
-                    tone = self.strand[4] if (z - centre) < -0.1 else self.strand[3]
-                return hexc(tone) if n[1] > 0 else _shade(hexc(tone), 0.88)
-        return None
+        out = abs(x) - 8.0  # 0 at the body
+        t = out / (LOCK_LEN[name.split("_")[1]] + 1)
+        if n[0] != 0 and abs(x) > 8.5:  # the tip cap
+            return hexc(self.strand[4])
+        tone = self.strand[0] if t < 0.3 else self.strand[1] if t < 0.5 else self.strand[2] if t < 0.75 else self.strand[3]
+        if n[1] > 0:
+            return hexc(tone)
+        if n[1] < 0:
+            return _shade(hexc(tone), 0.72)
+        return _shade(hexc(tone), 0.9)
 
     # saddle -------------------------------------------------------------------
     def saddle(self, p, n):
