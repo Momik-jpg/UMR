@@ -241,7 +241,7 @@
             "condition": "minecraft:entity_properties",
             "entity": "this",
             "predicate": {
-              "type": "minecraft:panda"
+              "type": "#usless_mobs:pandas"
             }
           }
         ]

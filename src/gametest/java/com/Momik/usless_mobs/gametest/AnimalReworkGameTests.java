@@ -97,6 +97,104 @@ public final class AnimalReworkGameTests {
         });
     }
 
+    private static LivingPandaEntity panda(GameTestHelper helper, net.minecraft.world.entity.animal.Panda.Gene gene) {
+        LivingPandaEntity panda = helper.spawn(ModEntities.LIVING_PANDA.get(), 3, 1, 3);
+        panda.setNoAi(true);
+        panda.setMainGene(gene);
+        panda.setHiddenGene(gene);
+        return panda;
+    }
+
+    @GameTest(template = "umr_combat_empty")
+    public static void livingPandaDropsVanillaLootAndUsesGeneTextures(GameTestHelper helper) {
+        LivingPandaEntity panda = panda(helper, net.minecraft.world.entity.animal.Panda.Gene.LAZY);
+        helper.assertTrue(panda.getLootTable().equals(EntityType.PANDA.getDefaultLootTable()), "loot " + panda.getLootTable());
+        helper.assertTrue("_lazy".equals(panda.umrTextureVariant()), "lazy texture " + panda.umrTextureVariant());
+        panda.setMainGene(net.minecraft.world.entity.animal.Panda.Gene.NORMAL);
+        panda.setHiddenGene(net.minecraft.world.entity.animal.Panda.Gene.NORMAL);
+        helper.assertTrue(panda.umrTextureVariant().isEmpty(), "normal uses the base texture");
+        helper.succeed();
+    }
+
+    @GameTest(template = "umr_combat_empty")
+    public static void weakPandaSneezesAHealingCloudOnceAtHalfHealth(GameTestHelper helper) {
+        LivingPandaEntity panda = panda(helper, net.minecraft.world.entity.animal.Panda.Gene.WEAK);
+        ServerPlayer player = TestPlayers.survival(helper);
+        player.moveTo(panda.getX() + 2, panda.getY(), panda.getZ());
+        panda.personalityTick(player);
+        helper.assertTrue(!player.hasEffect(MobEffects.REGENERATION), "no heal at full health");
+        player.setHealth(8.0F);
+        panda.personalityTick(player);
+        helper.assertTrue(player.hasEffect(MobEffects.REGENERATION), "healing sneeze at half health");
+        int clouds = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.AreaEffectCloud.class, panda.getBoundingBox().inflate(6)).size();
+        helper.assertTrue(clouds == 1, "one cloud " + clouds);
+        panda.personalityTick(player);
+        clouds = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.AreaEffectCloud.class, panda.getBoundingBox().inflate(6)).size();
+        helper.assertTrue(clouds == 1, "cooldown: still one cloud " + clouds);
+        helper.succeed();
+    }
+
+    @GameTest(template = "umr_combat_empty")
+    public static void worriedPandaMakesMonstersNearItsFriendGlow(GameTestHelper helper) {
+        LivingPandaEntity panda = panda(helper, net.minecraft.world.entity.animal.Panda.Gene.WORRIED);
+        ServerPlayer player = TestPlayers.survival(helper);
+        player.moveTo(panda.getX() + 1, panda.getY(), panda.getZ());
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, 6, 1, 6);
+        zombie.setNoAi(true);
+        panda.tickCount = 40;
+        panda.personalityTick(player);
+        helper.assertTrue(zombie.hasEffect(MobEffects.GLOWING), "the zombie glows");
+        helper.assertTrue(!panda.hasEffect(MobEffects.GLOWING), "the panda itself does not");
+        helper.succeed();
+    }
+
+    @GameTest(template = "umr_combat_empty")
+    public static void lazyPandaGivesRegenerationOnlyToACrouchingFriend(GameTestHelper helper) {
+        LivingPandaEntity panda = panda(helper, net.minecraft.world.entity.animal.Panda.Gene.LAZY);
+        ServerPlayer player = TestPlayers.survival(helper);
+        player.moveTo(panda.getX() + 1.5, panda.getY(), panda.getZ());
+        panda.personalityTick(player);
+        helper.assertTrue(!player.hasEffect(MobEffects.REGENERATION), "standing friend gets nothing");
+        player.setShiftKeyDown(true);
+        panda.personalityTick(player);
+        helper.assertTrue(player.hasEffect(MobEffects.REGENERATION), "cuddle break");
+        helper.succeed();
+    }
+
+    @GameTest(template = "umr_combat_empty")
+    public static void playfulAndBrownPandasGiveBetterGifts(GameTestHelper helper) {
+        LivingPandaEntity playful = panda(helper, net.minecraft.world.entity.animal.Panda.Gene.PLAYFUL);
+        helper.assertTrue(playful.giftCooldown() < LivingPandaEntity.GIFT_COOLDOWN_TICKS, "playful gifts more often");
+        LivingPandaEntity brown = panda(helper, net.minecraft.world.entity.animal.Panda.Gene.BROWN);
+        helper.assertTrue(brown.giftCooldown() == LivingPandaEntity.GIFT_COOLDOWN_TICKS, "brown keeps the normal cooldown");
+        int emeralds = 0;
+        for (int i = 0; i < 400; i++) {
+            ItemStack gift = brown.rollGift();
+            helper.assertTrue(!gift.is(Items.SLIME_BALL) && !gift.is(Items.BAMBOO), "brown table " + gift);
+            if (gift.is(Items.EMERALD)) {
+                emeralds++;
+            }
+        }
+        helper.assertTrue(emeralds > 20 && emeralds < 110, "brown emeralds ~15 % " + emeralds);
+        helper.succeed();
+    }
+
+    @GameTest(template = "umr_combat_empty")
+    public static void befriendingRemembersEveryPandaGene(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survival(helper);
+        LivingPandaEntity panda = panda(helper, net.minecraft.world.entity.animal.Panda.Gene.NORMAL);
+        for (net.minecraft.world.entity.animal.Panda.Gene gene : net.minecraft.world.entity.animal.Panda.Gene.values()) {
+            panda.setMainGene(gene);
+            panda.setHiddenGene(gene);
+            panda.befriend(player);
+        }
+        int genes = player.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG)
+                .getInt(LivingPandaEntity.PLAYER_GENES_KEY);
+        helper.assertTrue(Integer.bitCount(genes) == 7, "genes " + Integer.toBinaryString(genes));
+        helper.assertTrue(player.getUUID().equals(panda.getPersistentData().getUUID(LivingPandaEntity.FRIEND_KEY)), "friend");
+        helper.succeed();
+    }
+
     @GameTest(template = "umr_combat_empty")
     public static void lavaStriderRescuesItemsForItsRider(GameTestHelper helper) {
         for (int x = 0; x < 6; x++) {

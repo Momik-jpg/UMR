@@ -92,7 +92,6 @@ public final class ClientModEvents {
         // vanilla model and textures for now; own Blockbench models can replace them later
         event.registerEntityRenderer(ModEntities.LIVING_LLAMA.get(),
                 context -> new net.minecraft.client.renderer.entity.LlamaRenderer(context, net.minecraft.client.model.geom.ModelLayers.LLAMA));
-        event.registerEntityRenderer(ModEntities.LIVING_PANDA.get(), net.minecraft.client.renderer.entity.PandaRenderer::new);
         event.registerEntityRenderer(ModEntities.LIVING_COD.get(),
                 context -> new BlockbenchMobRenderer<>(context, "living_cod", 0.62F, 0.35F));
         event.registerEntityRenderer(ModEntities.LIVING_SALMON.get(),
@@ -103,6 +102,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.PUFFER_SPINE.get(), ThrownItemRenderer::new);
         event.registerEntityRenderer(ModEntities.LIVING_STRIDER.get(),
                 context -> new BlockbenchMobRenderer<>(context, "living_strider", 1.0F, 0.5F).withBabyScale(0.5F));
+        event.registerEntityRenderer(ModEntities.LIVING_PANDA.get(), LivingPandaRenderer::new);
         event.registerEntityRenderer(ModEntities.WATER_SHOT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
     }
 
