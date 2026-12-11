@@ -17,6 +17,9 @@ import com.Momik.usless_mobs.entity.RootSpiritEntity;
 import com.Momik.usless_mobs.entity.LivingSquidEntity;
 import com.Momik.usless_mobs.entity.LivingGlowSquidEntity;
 import com.Momik.usless_mobs.entity.LivingPolarBearEntity;
+import com.Momik.usless_mobs.entity.LivingStriderEntity;
+import com.Momik.usless_mobs.entity.LivingPandaEntity;
+import com.Momik.usless_mobs.entity.LivingLlamaEntity;
 import com.Momik.usless_mobs.entity.LivingAxolotlEntity;
 import com.Momik.usless_mobs.entity.LivingOcelotEntity;
 import com.Momik.usless_mobs.entity.OctopusEntity;
@@ -184,6 +187,20 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .updateInterval(2)
                     .build(Usless_mobs.MODID + ":living_ocelot"));
+
+    // vanilla model and textures, own behaviour; in UMR Core they replace the vanilla animal (CoreMobReplacement)
+    public static final RegistryObject<EntityType<LivingLlamaEntity>> LIVING_LLAMA = ENTITY_TYPES.register("living_llama",
+            () -> EntityType.Builder.of(LivingLlamaEntity::new, MobCategory.CREATURE)
+                    .sized(0.9F, 1.87F).clientTrackingRange(10)
+                    .build(Usless_mobs.MODID + ":living_llama"));
+    public static final RegistryObject<EntityType<LivingPandaEntity>> LIVING_PANDA = ENTITY_TYPES.register("living_panda",
+            () -> EntityType.Builder.of(LivingPandaEntity::new, MobCategory.CREATURE)
+                    .sized(1.3F, 1.25F).clientTrackingRange(10)
+                    .build(Usless_mobs.MODID + ":living_panda"));
+    public static final RegistryObject<EntityType<LivingStriderEntity>> LIVING_STRIDER = ENTITY_TYPES.register("living_strider",
+            () -> EntityType.Builder.of(LivingStriderEntity::new, MobCategory.CREATURE)
+                    .fireImmune().sized(0.9F, 1.7F).clientTrackingRange(10)
+                    .build(Usless_mobs.MODID + ":living_strider"));
 
     // summons and decoys: vanilla models and behaviour, own entity types for their own look and voice
     public static final RegistryObject<EntityType<RootSpiritEntity>> ROOT_SPIRIT = ENTITY_TYPES.register("root_spirit",

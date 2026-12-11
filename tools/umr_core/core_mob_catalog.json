@@ -257,5 +257,34 @@
     "track": "utility",
     "base_role": "utility",
     "base_drops": []
+  },
+  {
+    "id": "living_llama",
+    "source_set": "main",
+    "track": "land",
+    "base_role": "passive",
+    "base_drops": [
+      "leather"
+    ]
+  },
+  {
+    "id": "living_panda",
+    "source_set": "main",
+    "track": "land",
+    "base_role": "passive",
+    "base_drops": [
+      "bamboo",
+      "emerald"
+    ]
+  },
+  {
+    "id": "living_strider",
+    "source_set": "main",
+    "track": "land",
+    "base_role": "passive",
+    "base_drops": [
+      "string",
+      "magma_cream"
+    ]
   }
 ]

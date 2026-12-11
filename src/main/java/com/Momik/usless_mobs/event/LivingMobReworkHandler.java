@@ -382,6 +382,7 @@ public final class LivingMobReworkHandler {
         serverLevel.playSound(null, ocelot.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_OCELOT_PURR.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
         player.displayClientMessage(Component.translatable("entity.usless_mobs.raid_ocelot.recruited")
                 .withStyle(ChatFormatting.GREEN), true);
+        CoreAdvancements.grant(player, CoreAdvancements.RECRUIT_OCELOT);
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
     }
@@ -408,6 +409,7 @@ public final class LivingMobReworkHandler {
                 glowSquid.getX(), glowSquid.getY(0.6D), glowSquid.getZ(),
                 28, 0.45D, 0.35D, 0.45D, 0.03D);
         serverLevel.playSound(null, glowSquid.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_GLOW_SQUID_FEED.get(), SoundSource.NEUTRAL, 0.9F, 1.0F);
+        CoreAdvancements.grant(player, CoreAdvancements.FEED_GLOW_SQUID);
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
     }

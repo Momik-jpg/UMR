@@ -14,22 +14,30 @@ public final class ModBrewingRecipes {
     }
 
     public static void register() {
+        // the slimeball potions need the slimes, which only UMR Complete has
+        if (EditionRegister.has(ModItems.BLAUER_SCHLEIMBALL)) {
+            BrewingRecipeRegistry.addRecipe(
+                    StrictNBTIngredient.of(potionStack(Potions.AWKWARD)),
+                    Ingredient.of(ModItems.BLAUER_SCHLEIMBALL.get()),
+                    potionStack(ModPotions.ELASTICITY_POTION.get()));
+            BrewingRecipeRegistry.addRecipe(
+                    StrictNBTIngredient.of(potionStack(ModPotions.ELASTICITY_POTION.get())),
+                    Ingredient.of(Items.REDSTONE),
+                    potionStack(ModPotions.LONG_ELASTICITY_POTION.get()));
+            BrewingRecipeRegistry.addRecipe(
+                    StrictNBTIngredient.of(potionStack(Potions.AWKWARD)),
+                    Ingredient.of(ModItems.GOLDENER_SCHLEIMBALL.get()),
+                    potionStack(ModPotions.GOLDEN_FLOW_POTION.get()));
+            BrewingRecipeRegistry.addRecipe(
+                    StrictNBTIngredient.of(potionStack(ModPotions.GOLDEN_FLOW_POTION.get())),
+                    Ingredient.of(Items.GLOWSTONE_DUST),
+                    potionStack(ModPotions.STRONG_GOLDEN_FLOW_POTION.get()));
+        }
+        // Living tissue from husks and spiders: an Overworld way to regeneration (the ghast tear stays the Nether way)
         BrewingRecipeRegistry.addRecipe(
                 StrictNBTIngredient.of(potionStack(Potions.AWKWARD)),
-                Ingredient.of(ModItems.BLAUER_SCHLEIMBALL.get()),
-                potionStack(ModPotions.ELASTICITY_POTION.get()));
-        BrewingRecipeRegistry.addRecipe(
-                StrictNBTIngredient.of(potionStack(ModPotions.ELASTICITY_POTION.get())),
-                Ingredient.of(Items.REDSTONE),
-                potionStack(ModPotions.LONG_ELASTICITY_POTION.get()));
-        BrewingRecipeRegistry.addRecipe(
-                StrictNBTIngredient.of(potionStack(Potions.AWKWARD)),
-                Ingredient.of(ModItems.GOLDENER_SCHLEIMBALL.get()),
-                potionStack(ModPotions.GOLDEN_FLOW_POTION.get()));
-        BrewingRecipeRegistry.addRecipe(
-                StrictNBTIngredient.of(potionStack(ModPotions.GOLDEN_FLOW_POTION.get())),
-                Ingredient.of(Items.GLOWSTONE_DUST),
-                potionStack(ModPotions.STRONG_GOLDEN_FLOW_POTION.get()));
+                Ingredient.of(ModItems.LIVING_TISSUE.get()),
+                potionStack(Potions.REGENERATION));
     }
 
     private static ItemStack potionStack(Potion potion) {
