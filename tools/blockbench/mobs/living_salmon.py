@@ -28,7 +28,7 @@ BELLY = ["#f4ece6", "#e4d6ce", "#cdbcb2"]
 SPOT, BAR = "#141a10", "#7a2a28"
 FIN = ["#7a5a44", "#62463a", "#4a342c", "#33231e"]
 PUPIL, GLINT = "#0b0907", "#fbf6ec"
-MOUTH, GUM, KYPE = "#5e5030", "#a85a50", "#c9b8a6"
+MOUTH, GUM, KYPE = "#0c0a08", "#a85a50", "#c9b8a6"
 EYE_RIM = "#ece0c8"
 
 
@@ -189,10 +189,8 @@ def _head(bone, p, n):
         return _r(BRONZE, 2)
     if n[2] > 0:
         return _r(BACK, 3)
-    # a plain, friendly mouth line along the snout whose corner turns up a little
+    # a plain, straight black mouth line along the snout
     if z < -9.5 and 3.5 <= y < 4.0:
-        return hexc(MOUTH)
-    if -9.5 <= z < -9 and 4.0 <= y < 4.5:
         return hexc(MOUTH)
     if y > 5.0:  # olive crown, bronze cheek, pale throat
         return _r(BACK, 0)

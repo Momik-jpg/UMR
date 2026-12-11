@@ -30,7 +30,7 @@ SPOT, SPOT_DARK = "#5a4a28", "#443720"
 LINE, LINE_SHADE = "#f4eed8", "#d8cca6"
 FIN = ["#a48c5c", "#8c764a", "#6e5c38", "#4e4028"]
 PUPIL, GLINT = "#0d0b07", "#fbf8ee"
-MOUTH, GUM, BARBEL = "#8e784a", "#9c5a48", "#e6dcc0"
+MOUTH, GUM, BARBEL = "#0c0a08", "#9c5a48", "#e6dcc0"
 EYE_RIM = "#ece2c4"
 
 
@@ -221,10 +221,8 @@ def _head(bone, p, n):
         return _r(FLANK, 2)
     if n[2] > 0:
         return _r(FLANK, 3)
-    # a plain, friendly mouth line along the snout whose corner turns up a little
+    # a plain, straight black mouth line along the snout
     if z < -8.5 and 3.0 <= y < 3.5:
-        return hexc(MOUTH)
-    if -8.5 <= z < -8 and 3.5 <= y < 4.0:
         return hexc(MOUTH)
     if y > 5.0:  # cheeks: olive crown, sand cheek, cream throat
         return _r(BACK, 0 if y < 6 else 1)
