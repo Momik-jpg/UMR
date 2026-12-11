@@ -86,7 +86,8 @@ public final class LivingMobReworkHandler {
             tickDrowned(drowned, serverLevel);
         } else if (entity instanceof GlowSquid glowSquid) {
             tickGlowSquid(glowSquid, serverLevel);
-        } else if (entity instanceof Squid squid && !(entity instanceof OctopusEntity)) {
+        } else if (entity instanceof Squid squid && !(entity instanceof OctopusEntity)
+                && !(entity instanceof com.Momik.usless_mobs.entity.LivingSquidEntity)) {
             tickSquid(squid, serverLevel);
         } else if (entity instanceof PolarBear polarBear) {
             tickPolarBear(polarBear, serverLevel);
@@ -124,7 +125,8 @@ public final class LivingMobReworkHandler {
                 // flashes on its own (LivingGlowSquidEntity#flash): bystanders and its friend are spared
             } else if (hurtEntity instanceof GlowSquid glowSquid && source instanceof LivingEntity attacker) {
                 glowSquidFlash(glowSquid, attacker, serverLevel);
-            } else if (hurtEntity instanceof Squid squid && !(hurtEntity instanceof OctopusEntity) && source instanceof LivingEntity attacker) {
+            } else if (hurtEntity instanceof Squid squid && !(hurtEntity instanceof OctopusEntity)
+                    && !(hurtEntity instanceof com.Momik.usless_mobs.entity.LivingSquidEntity) && source instanceof LivingEntity attacker) {
                 squidInkBurst(squid, attacker, serverLevel);
             }
         }
