@@ -40,6 +40,7 @@ PARTS = [
 STRAND_WARM = ["#b8463f", "#d9785a", "#eeb985", "#f8dfbd", "#fff4e2"]
 STRAND_COLD = ["#8e6a80", "#b08c96", "#d8bda4", "#efe0cc", "#fbf1e4"]
 ASH = ["#3a363c", "#4f4a52", "#6f686f", "#8d878c"]
+CLAW = "#221e22"  # blackened claw tips on the toes
 EYE_WHITE, PUPIL, MOUTH = "#f2ede6", "#1a1010", "#4a1a1c"
 
 BRISTLES = (("top", 27.5, 40), ("mid", 23.5, 55), ("low", 19.5, 68))  # (row, pivot y, rise degrees, as vanilla)
@@ -53,10 +54,13 @@ def bones() -> list[Bone]:
          Bone("saddle", "body", (0, 29, 0), cubes=[box(-8, 15, -8, 16, 14, 16, inflate=0.5)])]
     left = [Bone("leg_left", "root", (4, 16, 0), cubes=[box(2, 8, -2, 4, 8, 4)]),
             Bone("leg_left_lower", "leg_left", (4, 8, 0), cubes=[box(2, 1, -2, 4, 7, 4)]),
-            Bone("foot_left", "leg_left_lower", (4, 1, 0), cubes=[box(1.5, 0, -2.5, 5, 1, 5),
-                                                                  box(1.5, 0, -3.5, 1, 1, 1),   # three toes
-                                                                  box(3.5, 0, -3.5, 1, 1, 1),
-                                                                  box(5.5, 0, -3.5, 1, 1, 1)])]
+            Bone("foot_left", "leg_left_lower", (4, 1, 0), cubes=[box(1.5, 0, -2.5, 5, 1.5, 5),
+                                                                  # three toes splayed a little, the middle one
+                                                                  # longest; a heel spur behind
+                                                                  box(1.5, 0, -4, 1, 1, 1.5),
+                                                                  box(3.5, 0, -4.5, 1, 1, 2),
+                                                                  box(5.5, 0, -4, 1, 1, 1.5),
+                                                                  box(3.5, 0, 2.5, 1, 1, 1)])]
     for row, y, rise in BRISTLES:
         # three chunky locks per row (real 3D hair instead of flat vanilla planes), the middle one longest
         locks = [box(8, y - 1, z0 - 1, LOCK_LEN[row] + (1 if z0 == 0 else 0), 2, 2) for z0 in (-5, 0, 5)]
@@ -141,11 +145,20 @@ class Skin:
         x, y, z = p
         side = "leg_left" if "_left" in name else "leg_right"
         if name.startswith("foot"):
-            if z < -2.5 - 1e-3:  # toes
-                return hexc(ASH[3] if n[1] > 0 else ASH[1])
+            if z < -2.5 - 1e-3 or z > 2.5 + 1e-3:  # toes and heel spur: pale knuckles, dark claw tips
+                tip = z < -3.5 or z > 3.0
+                if n[1] < 0:
+                    return hexc(ASH[0])
+                if n[2] != 0 and abs(z) > 3.0:
+                    return hexc(CLAW) if _i(y * 2) == 0 else hexc(ASH[2])
+                if n[1] > 0:
+                    return hexc(ASH[3] if not tip else ASH[2])
+                return hexc(ASH[1] if _i(y * 2) == 0 else ASH[2])
             if n[1] < 0:
                 return hexc(ASH[0])
-            return hexc(ASH[2] if n[1] > 0 else ASH[1])
+            if n[1] > 0:  # top of the foot: a lighter rim round the ankle
+                return hexc(ASH[3] if abs(abs(x) - 4) > 2.0 or abs(z) > 2.0 else ASH[2])
+            return hexc(ASH[2] if _i(y * 2) == 2 else ASH[1] if _i(y * 2) == 1 else ASH[0])
         c = self.sample(p, n, [side])
         if n[1] < 0:
             return _shade(c, 0.6)
