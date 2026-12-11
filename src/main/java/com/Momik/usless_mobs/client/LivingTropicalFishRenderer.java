@@ -65,7 +65,7 @@ public class LivingTropicalFishRenderer extends GeoEntityRenderer<LivingTropical
         @Override
         public void render(PoseStack poseStack, LivingTropicalFishEntity fish, BakedGeoModel bakedModel, RenderType renderType,
                            MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
-            String asset = fish.umrAssetId();
+            String asset = fish.umrShapeAsset();
             TropicalFish.Pattern variant = fish.getVariant();
             ResourceLocation texture = rl("textures/entity/" + asset + (this.pattern ? "_" + variant.getSerializedName() : "_face") + ".png");
             RenderType type = RenderType.entityCutoutNoCull(texture);
@@ -84,17 +84,17 @@ public class LivingTropicalFishRenderer extends GeoEntityRenderer<LivingTropical
     private static final class Model extends GeoModel<LivingTropicalFishEntity> {
         @Override
         public ResourceLocation getModelResource(LivingTropicalFishEntity fish) {
-            return rl("geo/" + fish.umrAssetId() + ".geo.json");
+            return rl("geo/" + fish.umrShapeAsset() + ".geo.json");
         }
 
         @Override
         public ResourceLocation getTextureResource(LivingTropicalFishEntity fish) {
-            return rl("textures/entity/" + fish.umrAssetId() + ".png");
+            return rl("textures/entity/" + fish.umrShapeAsset() + ".png");
         }
 
         @Override
         public ResourceLocation getAnimationResource(LivingTropicalFishEntity fish) {
-            return rl("animations/" + fish.umrAssetId() + ".animation.json");
+            return rl("animations/" + fish.umrShapeAsset() + ".animation.json");
         }
     }
 }

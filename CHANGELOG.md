@@ -12,6 +12,13 @@ Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Da
 - Neue Fortschritte in den Vanilla-Tabs: «Schwarmfischer», «Ein Löffel für die Gesundheit», «Kinderstube», «Stachelschütze». «Taktisches Fischen» zählt auch die UMR-Fischeimer.
 - **Überprüfung:** neue GameTests in `FishReworkGameTests`.
 
+### Riff-Fisch (Tropenfisch mit Nutzen)
+- **UMR Core ersetzt** den Tropenfisch vollständig durch den Riff-Fisch, in Complete kommt er dazu (warme Ozeane, Mangroven, üppige Höhlen). Form, Muster und beide Farben bleiben erhalten: zwei eigene Modelle (kleine und hohe Vanilla-Form), die zwölf Vanilla-Muster als eingefärbte Ebenen, alle 16 × 16 Farben. Schlichte Minecraft-Augen, gerades schwarzes Maul nur seitlich.
+- **Riff-Lotse:** Mit Seegras gefüttert schwimmt der Fisch zum nächsten vergrabenen Schatz voraus (wie eine Schatzkarte, jeder Schatz nur einmal), wartet auf den Spieler und markiert die Stelle mit einer Blasensäule. Sein Schwarm folgt ihm. Ohne Schatz in Reichweite bleibt das Seegras.
+- **Putzerfisch:** Riff-Fische fliehen nicht mehr vor Spielern. Ab drei Fischen um einen schwimmenden Spieler putzen sie Gift und Hunger weg und schwächen die Abbaulähmung des Grossen Wächters auf Stufe I.
+- **Bunte Schuppen:** Vom Spieler erlegt lässt er oft Farbstoff seiner Grundfarbe fallen. Axolotl jagen alle UMR-Fische wie die Vanilla-Fische.
+- Neue Fortschritte «Riff-Lotse» und «Putzstation», «Taktisches Fischen» zählt auch den Riff-Fisch-Eimer. GameTests in `TropicalFishGameTests`.
+
 ## [1.0.0] – Nachtrag 2026-12-10
 
 ### Core-Mobs: Balance, Nutzen und Fortschritte

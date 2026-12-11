@@ -24,12 +24,12 @@ def bones() -> list[Bone]:
     left = [
         Bone("eye_left", "head", (1.5, 5.5, -4), cubes=[box(1, 4.5, -5, 1, 2, 2)]),
         Bone("fin_pectoral_left", "body", (1.5, 3, -2), rotation=(0, -30, 30), cubes=[box(1.5, 3, -2, 3, 0, 2)]),
-        Bone("fin_pelvic_left", "body", (0.8, 0, -1.5), rotation=(0, 0, 15), cubes=[box(0.8, -3, -2, 0, 3, 3)]),
+        Bone("fin_pelvic_left", "body", (0.8, 0, -1.5), rotation=(0, 0, 10), cubes=[box(0.8, -3.5, -2, 0, 4, 5)]),
     ]
     return [
         Bone("root", None, (0, 4, 0)),
         Bone("body", "root", (0, 4, 0), cubes=[box(-1.5, 0, -3, 3, 8, 7), box(-1, 8, -2, 2, 1, 5), box(-1, -1, -2, 2, 1, 5)]),
-        Bone("head", "body", (0, 4, -3), cubes=[box(-1.5, 1.5, -5, 3, 5, 2), box(-1, 6.5, -4, 2, 1, 1), box(-1, 2.5, -6, 2, 2, 1)]),
+        Bone("head", "body", (0, 4, -3), cubes=[box(-1.5, 1.5, -5, 3, 5, 2), box(-1, 6.5, -4, 2, 1, 1), box(-1, 2.5, -6.5, 2, 2, 2)]),
         Bone("gill_cover", "head", (0, 4, -3), cubes=[box(-2, 1.5, -3, 4, 5, 1)]),
         Bone("fin_dorsal", "body", (0, 8.5, -1), cubes=[box(0, 8.5, -2, 0, 5, 8)]),
         Bone("body_back", "body", (0, 4, 4), cubes=[box(-1, 1, 4, 2, 6, 1), box(-1, 2, 5, 2, 4, 1)]),
@@ -68,13 +68,8 @@ def fin_shape(bone: str, p, n):
         limit = 2.8 - (z + 2) * 0.6
         t = far / max(0.3, limit)
         h = limit
-    elif bone.startswith("fin_pelvic"):  # long, thin, trailing
-        u = (z + 2) / 3
-        reach = 3 * (1 - u) if u > 0.15 else 0
-        h = reach
-        t = (0 - y) / max(0.3, h)
-        if u > 0.6:
-            return None
+    elif bone.startswith("fin_pelvic"):  # long, thin, trailing back
+        return _tropical.swept_fin(y, z, top=0.5, z0=-2.0, depth=3.6, length=4.8, width=1.2)
     else:
         return None
     if t > 1.0 or h <= 0.3:
@@ -84,7 +79,7 @@ def fin_shape(bone: str, p, n):
 
 def mouth(x: float, y: float, z: float) -> bool:
     """A straight black line along both sides of the small snout, nothing on its front."""
-    return 3.0 <= y < 3.5 and z < -4.6
+    return 3.0 <= y < 3.5 and abs(x) < 1.2 and z < -5.0
 
 
 SHAPE = _tropical.Shape(bones(), EYE, mouth, fin_shape)
@@ -105,6 +100,7 @@ SPEC = {
     "sounds": [],
     "bones": bones, "clips": lambda: _tropical.clips(1.4, 0.5, 20), "scale": 0.45, "bounds": (1, 1),
     "density": 1, "post_geo": _post_geo,
+    "animation_prefix": "living_tropical_fish",  # same clip names as shape A: the entity keeps one animation set
     "min_contrast": (60, "greyscale body tinted with the vanilla base colour; light on purpose so dark dyes stay readable"),
     "materials": [("*", _tropical.base_material(SHAPE))],
     "texture_variants": _tropical.variants(SHAPE, _tropical.large_patterns(SHAPE), EYE),

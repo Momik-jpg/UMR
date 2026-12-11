@@ -80,7 +80,7 @@ public final class TropicalFishGameTests {
                 LivingTropicalFishEntity fish = living.get(0);
                 helper.assertTrue(fish.getVariant() == TropicalFish.Pattern.STRIPEY && fish.getBaseColor() == DyeColor.ORANGE
                         && fish.getPatternColor() == DyeColor.WHITE, "look kept: " + fish.getVariant() + " " + fish.getBaseColor() + " " + fish.getPatternColor());
-                helper.assertTrue("living_tropical_fish_large".equals(fish.umrAssetId()), "stripey uses the tall model");
+                helper.assertTrue("living_tropical_fish_large".equals(fish.umrShapeAsset()), "stripey uses the tall model");
             }
             helper.succeed();
         });
@@ -95,7 +95,7 @@ public final class TropicalFishGameTests {
         fish.saveToBucketTag(bucket);
         helper.assertTrue(bucket.is(ModItems.LIVING_TROPICAL_FISH_BUCKET.get()), "own bucket");
         helper.assertTrue(bucket.getTag() != null && bucket.getTag().contains(TropicalFish.BUCKET_VARIANT_TAG), "look in the bucket");
-        helper.assertTrue("living_tropical_fish".equals(fish.umrAssetId()), "kob uses the small model");
+        helper.assertTrue("living_tropical_fish".equals(fish.umrShapeAsset()), "kob uses the small model");
         helper.assertTrue(fish.getLootTable().equals(EntityType.TROPICAL_FISH.getDefaultLootTable()), "vanilla loot");
         helper.succeed();
     }
@@ -173,11 +173,7 @@ public final class TropicalFishGameTests {
         ServerPlayer hunter = TestPlayers.survival(helper);
         for (int i = 0; i < 30; i++) {
             LivingTropicalFishEntity fish = fish(helper, 1.5 + (i % 6), 1.5, 1.5 + (i / 6));
-            fish.setVariant(TropicalFish.Pattern.KOB);
-            net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
-            fish.addAdditionalSaveData(tag);
-            tag.putInt("Variant", new TropicalFish.Variant(TropicalFish.Pattern.KOB, DyeColor.MAGENTA, DyeColor.WHITE).getPackedId());
-            fish.readAdditionalSaveData(tag);
+            fish.setLook(new TropicalFish.Variant(TropicalFish.Pattern.KOB, DyeColor.MAGENTA, DyeColor.WHITE));
             fish.hurt(helper.getLevel().damageSources().playerAttack(hunter), 50.0F);
         }
         helper.succeedWhen(() -> {

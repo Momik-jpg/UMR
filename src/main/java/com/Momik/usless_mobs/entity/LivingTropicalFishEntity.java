@@ -296,9 +296,36 @@ public class LivingTropicalFishEntity extends TropicalFish implements UmrBlockbe
         return pattern.base() == Base.LARGE ? "living_tropical_fish_large" : "living_tropical_fish";
     }
 
+    /** Clip names (animation.living_tropical_fish.*) are the same for both shapes, so a fish can change its look. */
     @Override
     public String umrAssetId() {
+        return "living_tropical_fish";
+    }
+
+    /** Model, animation file and textures of this fish's shape. */
+    public String umrShapeAsset() {
         return assetFor(this.getVariant());
+    }
+
+    /** QA: {@code look-<pattern>-<base colour>-<pattern colour>}, e.g. {@code look-stripey-orange-white}, changes the look. */
+    @Override
+    public boolean umrQaAction(String action) {
+        String[] parts = action.split("-");
+        if (parts.length != 4 || !"look".equals(parts[0])) {
+            return false;
+        }
+        Pattern pattern = Pattern.valueOf(parts[1].toUpperCase(java.util.Locale.ROOT));
+        setLook(new Variant(pattern, net.minecraft.world.item.DyeColor.byName(parts[2], net.minecraft.world.item.DyeColor.WHITE),
+                net.minecraft.world.item.DyeColor.byName(parts[3], net.minecraft.world.item.DyeColor.WHITE)));
+        return true;
+    }
+
+    /** Sets shape, pattern and both colours (vanilla keeps the packed setter private; its save tag is public). */
+    public void setLook(Variant look) {
+        CompoundTag tag = new CompoundTag();
+        this.addAdditionalSaveData(tag);
+        tag.putInt("Variant", look.getPackedId());
+        this.readAdditionalSaveData(tag);
     }
 
     @Override

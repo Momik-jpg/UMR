@@ -72,6 +72,18 @@ def bones_by_name(bones, name):
     return [((c[0][2]), 0, 0, c[0][2] + c[1][2]) for b in bones if b.name == name for c in b.cubes]
 
 
+def swept_fin(y: float, z: float, *, top: float, z0: float, depth: float, length: float, width: float = 1.4):
+    """A pelvic fin that sweeps back like a blade (never hangs down like a leg): a slanted strip from
+    (z0, top) down and back to (z0 + length, top - depth). Returns 0..1 from base to tip or None."""
+    d = top - y
+    if d < 0 or d > depth:
+        return None
+    lead = z0 + d / depth * (length - width)
+    if not lead <= z <= lead + width * (1 - 0.6 * d / depth):
+        return None
+    return d / depth
+
+
 # ------------------------------------------------------------------ greyscale body (tinted by the base colour)
 def shade(shape: Shape, bone: str, p, n) -> int | None:
     """Grey value of a texel, None = cut out (outside a fin outline)."""

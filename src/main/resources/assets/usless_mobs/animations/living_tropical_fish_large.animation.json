@@ -1,7 +1,7 @@
 {
   "format_version": "1.8.0",
   "animations": {
-    "animation.living_tropical_fish_large.idle": {
+    "animation.living_tropical_fish.idle": {
       "animation_length": 1.4,
       "bones": {
         "body": {
@@ -917,7 +917,7 @@
       },
       "loop": true
     },
-    "animation.living_tropical_fish_large.walk": {
+    "animation.living_tropical_fish.walk": {
       "animation_length": 0.5,
       "bones": {
         "body": {
@@ -1328,7 +1328,7 @@
       },
       "loop": true
     },
-    "animation.living_tropical_fish_large.flop": {
+    "animation.living_tropical_fish.flop": {
       "animation_length": 0.6,
       "bones": {
         "root": {
@@ -1578,7 +1578,7 @@
       },
       "loop": true
     },
-    "animation.living_tropical_fish_large.attack": {
+    "animation.living_tropical_fish.attack": {
       "animation_length": 0.4,
       "bones": {
         "body": {
@@ -1677,7 +1677,7 @@
         }
       }
     },
-    "animation.living_tropical_fish_large.hurt": {
+    "animation.living_tropical_fish.hurt": {
       "animation_length": 0.3,
       "bones": {
         "body": {
@@ -1730,7 +1730,7 @@
         }
       }
     },
-    "animation.living_tropical_fish_large.death": {
+    "animation.living_tropical_fish.death": {
       "animation_length": 1.5,
       "bones": {
         "root": {
@@ -1996,7 +1996,7 @@
       },
       "loop": "hold_on_last_frame"
     },
-    "animation.living_tropical_fish_large.guide": {
+    "animation.living_tropical_fish.guide": {
       "animation_length": 1.0,
       "bones": {
         "body": {
@@ -2098,7 +2098,7 @@
         }
       }
     },
-    "animation.living_tropical_fish_large.nibble": {
+    "animation.living_tropical_fish.nibble": {
       "animation_length": 0.8,
       "bones": {
         "body": {

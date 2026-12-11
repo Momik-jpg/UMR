@@ -24,12 +24,12 @@ def bones() -> list[Bone]:
     left = [
         Bone("eye_left", "head", (1.5, 4, -4.6), cubes=[box(1, 3, -5.6, 1, 2, 2)]),
         Bone("fin_pectoral_left", "body", (1.5, 2.5, -2), rotation=(0, -30, 30), cubes=[box(1.5, 2.5, -2, 3, 0, 2)]),
-        Bone("fin_pelvic_left", "body", (0.8, 0, -2), rotation=(0, 0, 20), cubes=[box(0.8, -2, -2.5, 0, 2, 2)]),
+        Bone("fin_pelvic_left", "body", (0.8, 0, -2), rotation=(0, 0, 10), cubes=[box(0.8, -1.5, -2.5, 0, 2, 4)]),
     ]
     return [
         Bone("root", None, (0, 3, 0)),
         Bone("body", "root", (0, 3, 0), cubes=[box(-1.5, 0.5, -3, 3, 5, 6), box(-1, 5.5, -2, 2, 1, 4), box(-1, -0.5, -2, 2, 1, 4)]),
-        Bone("head", "body", (0, 3, -3), cubes=[box(-1.5, 1, -6, 3, 4, 3), box(-1, 5, -5, 2, 1, 2), box(-1, 2, -7, 2, 2, 1)]),
+        Bone("head", "body", (0, 3, -3), cubes=[box(-1.5, 1, -6, 3, 4, 3), box(-1, 5, -5, 2, 1, 2), box(-1, 2, -7.5, 2, 2, 2)]),
         Bone("gill_cover", "head", (0, 3, -3), cubes=[box(-2, 1, -3.4, 4, 4, 1)]),
         Bone("fin_dorsal", "body", (0, 6.5, -1), cubes=[box(0, 6.5, -2.5, 0, 3, 8)]),
         Bone("body_back", "body", (0, 3, 3), cubes=[box(-1, 1, 3, 2, 4, 2), box(-1, 1.5, 5, 2, 3, 1)]),
@@ -63,9 +63,7 @@ def fin_shape(bone: str, p, n):
         t = far / max(0.3, limit)
         h = limit
     elif bone.startswith("fin_pelvic"):
-        u = (z + 2.5) / 2
-        h = 2 * (1 - u * 0.55)
-        t = (0 - y) / max(0.3, h)
+        return _tropical.swept_fin(y, z, top=0.5, z0=-2.5, depth=1.8, length=3.6)
     else:
         return None
     if t > 1.0 or h <= 0.3:
@@ -74,8 +72,8 @@ def fin_shape(bone: str, p, n):
 
 
 def mouth(x: float, y: float, z: float) -> bool:
-    """A straight black line along both sides of the snout, nothing on its front."""
-    return 2.5 <= y < 3.0 and z < -5.3
+    """A straight black line along both sides of the snout (only the snout, so a front view shows no second dash)."""
+    return 2.5 <= y < 3.0 and abs(x) < 1.2 and z < -6.0
 
 
 SHAPE = _tropical.Shape(bones(), EYE, mouth, fin_shape)
