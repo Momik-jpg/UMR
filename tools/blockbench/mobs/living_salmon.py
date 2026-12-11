@@ -28,7 +28,7 @@ BELLY = ["#f4ece6", "#e4d6ce", "#cdbcb2"]
 SPOT, BAR = "#141a10", "#7a2a28"
 FIN = ["#7a5a44", "#62463a", "#4a342c", "#33231e"]
 PUPIL, GLINT = "#0b0907", "#fbf6ec"
-MOUTH, GUM, KYPE = "#5a4c2e", "#a85a50", "#c9b8a6"
+KYPE = "#c9b8a6"
 EYE_RING = "#b89a48"
 
 
@@ -173,7 +173,7 @@ def _head(bone, p, n):
         return _r(BACK, 2) if n[1] > 0 else _r(BELLY, 2) if n[1] < 0 else _r(BRONZE, 2)
     if bone == "jaw":  # pale kype, dark gape
         if n[1] > 0:
-            return hexc(GUM) if z > -11 else hexc(KYPE)
+            return _r(BELLY, 2) if z > -11 else hexc(KYPE)  # skin tone inside: no red stripe
         if n[2] < 0:
             return hexc(KYPE)
         return hexc(KYPE) if y < 3 or z < -11 else _r(BELLY, 2)
@@ -187,11 +187,7 @@ def _head(bone, p, n):
         return _r(BRONZE, 2)
     if n[2] > 0:
         return _r(BACK, 3)
-    # the jaw edge along the snout: a light lip over a shadow in a darker skin tone, no black line
-    if z < -9.5 and 3.5 <= y < 4.0:
-        return hexc(MOUTH)
-    if z < -9.5 and 4.0 <= y < 4.5:
-        return _r(BRONZE, 0)
+    # no painted mouth: the hinged jaw under the snout shapes it
     if y > 5.0:  # olive crown, bronze cheek, pale throat
         return _r(BACK, 0)
     if y > 2.5:

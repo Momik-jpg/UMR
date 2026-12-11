@@ -30,7 +30,6 @@ SPOT, SPOT_DARK = "#5a4a28", "#443720"
 LINE, LINE_SHADE = "#f4eed8", "#d8cca6"
 FIN = ["#a48c5c", "#8c764a", "#6e5c38", "#4e4028"]
 PUPIL, GLINT = "#0d0b07", "#fbf8ee"
-MOUTH, GUM = "#7a6640", "#9c5a48"  # mouth = jaw-edge shadow in a darker skin tone, never black
 EYE_RING = "#b8943c"
 
 
@@ -200,7 +199,7 @@ def _head(bone, p, n):
         return _r(FLANK, 2)
     if bone == "jaw":
         if n[1] > 0:
-            return hexc(GUM)
+            return _r(BELLY, 2)  # inside of the jaw in skin tone: no red stripe when it breathes
         if n[2] < 0:  # the lower jaw sits back under the overhanging snout
             return _r(FLANK, 1) if y > 2.5 else _r(BELLY, 1)
         return _r(BELLY, 1) if n[1] < 0 else _r(FLANK, 1) if y > 2.5 else _r(BELLY, 0)
@@ -216,11 +215,7 @@ def _head(bone, p, n):
         return _r(FLANK, 2)
     if n[2] > 0:
         return _r(FLANK, 3)
-    # the jaw edge along the snout: a light lip over a shadow in a darker skin tone, no black line
-    if z < -8.5 and 3.0 <= y < 3.5:
-        return hexc(MOUTH)
-    if z < -8.5 and 3.5 <= y < 4.0:
-        return _r(FLANK, 0)
+    # no painted mouth: the hinged jaw under the snout shapes it
     if y > 5.0:  # cheeks: olive crown, sand cheek, cream throat
         return _r(BACK, 0 if y < 6 else 1)
     if y > 2.5:
