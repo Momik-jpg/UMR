@@ -20,6 +20,8 @@ public final class CoreAdvancements {
     public static final String PUFFER_DART = "wilds/puffer_dart";
     public static final String REEF_GUIDE = "wilds/reef_guide";
     public static final String REEF_CLEANER = "wilds/reef_cleaner";
+    public static final String STRIDER_RIDER_RESCUE = "wilds/strider_rider_rescue";
+    public static final String LAVA_ANGLER = "wilds/lava_angler";
 
     private CoreAdvancements() {}
 

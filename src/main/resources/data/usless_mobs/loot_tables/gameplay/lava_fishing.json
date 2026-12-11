@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:fishing",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {"type": "minecraft:item", "name": "usless_mobs:ember_fish", "weight": 55, "quality": -1},
+        {"type": "minecraft:item", "name": "minecraft:magma_cream", "weight": 10},
+        {"type": "minecraft:item", "name": "minecraft:gold_nugget", "weight": 10,
+         "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 2, "max": 6}}]},
+        {"type": "minecraft:item", "name": "minecraft:quartz", "weight": 8,
+         "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 1, "max": 3}}]},
+        {"type": "minecraft:item", "name": "minecraft:fire_charge", "weight": 5},
+        {"type": "minecraft:item", "name": "minecraft:string", "weight": 5,
+         "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 1, "max": 3}}]},
+        {"type": "minecraft:item", "name": "minecraft:obsidian", "weight": 3},
+        {"type": "minecraft:item", "name": "minecraft:gilded_blackstone", "weight": 2, "quality": 1},
+        {"type": "minecraft:item", "name": "minecraft:netherite_scrap", "weight": 1, "quality": 2}
+      ]
+    }
+  ]
+}

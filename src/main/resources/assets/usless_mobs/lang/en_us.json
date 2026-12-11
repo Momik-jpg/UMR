@@ -1167,5 +1167,12 @@
   "item.usless_mobs.phase_pearl.hint": "Source: ender pearl + Mite Chitin.\nUse: a pearl with no fall damage and no mite,\nalso through End gateways.",
   "advancements.usless_mobs.wilds.phase_pearl.title": "Soft Landing",
   "advancements.usless_mobs.wilds.phase_pearl.description": "Craft a Phase Pearl.",
-  "entity.usless_mobs.soul_endermite.elder": "Elder Soul Endermite"
+  "entity.usless_mobs.soul_endermite.elder": "Elder Soul Endermite",
+  "advancements.usless_mobs.wilds.lava_rescue.description": "Let a Lava Strider rescue items from the lava while you ride it.",
+  "item.usless_mobs.ember_fish": "Ember Fish",
+  "item.usless_mobs.ember_fish.hint": "Source: lava fishing from a Lava Strider's saddle.\nEaten: 30 s Fire Resistance. Does not burn in lava.",
+  "advancements.usless_mobs.wilds.strider_rider_rescue.title": "Lifebuoy",
+  "advancements.usless_mobs.wilds.strider_rider_rescue.description": "Fall into the lava and let your Lava Strider pull you back into the saddle.",
+  "advancements.usless_mobs.wilds.lava_angler.title": "Ember Angler",
+  "advancements.usless_mobs.wilds.lava_angler.description": "Catch something in the lava while riding a Lava Strider."
 }

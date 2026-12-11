@@ -67,6 +67,7 @@ public final class CreativeTabEvents {
             add(event, ModItems.COD_LIVER_OIL);
             add(event, ModItems.SALMON_ROE);
             add(event, ModItems.PUFFER_SPINE);
+            add(event, ModItems.EMBER_FISH);
             add(event, ModItems.GLOW_FLARE);
             add(event, ModItems.POTION_OF_LIFE);
             add(event, ModItems.CORAL_SCALE);

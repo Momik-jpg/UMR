@@ -51,7 +51,19 @@ Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Da
 - **Karawanen-Lama (neu):** immer 15 Truhenplätze, die Spucke macht +2 Schaden und verlangsamt, ein gezähmtes Lama bespuckt Monster, die seinen Besitzer angreifen. Fortschritt «Karawane».
 - **Lebender Panda (neu):** 30 Leben, mit Bambus gefüttert niest er nach 3 Sekunden ein Geschenk aus (Bambus, Kakao, Leuchtbeeren, Schleimball, Melone, selten Smaragd; höchstens alle 5 Minuten) und beschützt danach seinen Freund vor Monstern. Fortschritt «Gesundheit!».
 - **Lava-Schreiter (neu):** geritten ein Viertel schneller, er rettet Gegenstände in der Nähe aus der Lava direkt ins Inventar des Reiters und lässt manchmal Magmacreme fallen. Fortschritt «Lavafähre».
-- Lama, Panda und Schreiter verwenden vorerst die Vanilla-Modelle.
+- Lama und Panda verwenden vorerst die Vanilla-Modelle.
+
+### Lava-Schreiter als echtes Lavataxi
+- **Eigenes Modell:** Blockbench-Cuboid-Modell (GeckoLib) nah am Vanilla-Schreiter, aber feiner: doppelt aufgelöste Textur, Knie-Gelenke, breite Aschefüsse mit Zehen, gelockte Borsten, das Vanilla-Gesicht geschärft (kleine Augen unter schweren Lidern, tiefes Stirnrunzeln), weiche 3D-Haarlocken statt flacher Borsten und echter Sattel. Ausserhalb der Lava wird er grau-violett und zittert. Animationen: Stehen, Laufen, Zittern, Rettung, Treffer, Tod. Jungtiere sind halb so gross.
+- **Feuerfester Reiter:** Wer ihn reitet, brennt nicht und nimmt keinen Feuer- oder Lavaschaden.
+- **Itemschutz:** Gegenstände in der Lava rund um den gerittenen Schreiter landen im Inventar. Ist es voll, werden sie lavafest und treiben auf der Lava, bis Platz ist.
+- **Rettungsring:** Fällt der Reiter in die Lava, zieht ihn der Schreiter innerhalb von 10 Sekunden zurück in den Sattel und gibt ihm 5 Sekunden Feuerresistenz (höchstens alle 30 Sekunden). Neuer Fortschritt «Rettungsring».
+- **Parken:** Nach dem Absteigen wartet er 2 Minuten an Ort und Stelle. Ein Treffer oder ein Wirrpilz in der Hand eines nahen Spielers beendet das Warten.
+- **Lava-Fischen:** Vom Sattel aus treibt der Schwimmer einer Angel auf der Lava. Nach dem Biss (Lava blubbert) holt Einholen einen Fang: meistens den neuen **Glutfisch**, sonst Magmacreme, Goldnuggets, Quarz, Feuerkugel, Faden, Obsidian, selten Vergoldeter Schwarzstein oder Netheritschrott. Köder und Glück des Meeres wirken. Neuer Fortschritt «Glutfischer».
+- **Glutfisch:** verbrennt nicht in Lava, gegessen 3 Hunger und 30 Sekunden Feuerresistenz.
+- **Drops:** Der Lava-Schreiter lässt wie der Vanilla-Schreiter 2 bis 5 Faden fallen (vorher gar keinen), dazu bei einem Spielerkill zu 25 % Magmacreme.
+- **Vanilla-Fortschritte:** Die Nether-Fortschritte zum Schreiter-Reiten (`ride_strider`, `ride_strider_in_overworld_lava`) und «Zwei und zwei» (`bred_all_animals`) zählen auch den Lava-Schreiter (Entity-Tag `usless_mobs:striders`), sonst wären sie in Core unerreichbar.
+- **Überprüfung:** neue GameTests in `LavaStriderGameTests`.
 - **UMR Core ohne Schleime:** Blauer, Goldener, Ender- und Sternenschleim, der King Slime, die Schleimhöhle, Schleimblöcke, Schleim-Kompass und Fundort-Kompass gibt es nur noch in UMR Complete. Die Silberfisch-Königin war schon vorher nur in Complete. «Nutzlos? Von wegen!» verlangt in beiden Ausgaben keine Schleime mehr.
 - **Build:** GameTests der Core-Ausgabe finden die Mixin-Zuordnung jetzt auch in `build-core`.
 - **Überprüfung:** neue GameTests in `CoreBalanceGameTests` (auch Albtraum-Phantom) und `AnimalReworkGameTests`, angepasste Husk-, Milben- und Fortschritts-Tests.

@@ -1167,5 +1167,12 @@
   "item.usless_mobs.phase_pearl.hint": "Quelle: Enderperle + Milbenchitin.\nNutzen: Perle ohne Fallschaden und ohne Milbe,\nauch durch End-Tore.",
   "advancements.usless_mobs.wilds.phase_pearl.title": "Leise Landung",
   "advancements.usless_mobs.wilds.phase_pearl.description": "Stelle eine Phasenperle her.",
-  "entity.usless_mobs.soul_endermite.elder": "Ältere Seelen-Endermilbe"
+  "entity.usless_mobs.soul_endermite.elder": "Ältere Seelen-Endermilbe",
+  "advancements.usless_mobs.wilds.lava_rescue.description": "Lass einen Lava-Schreiter Gegenstände aus der Lava retten, während du ihn reitest.",
+  "item.usless_mobs.ember_fish": "Glutfisch",
+  "item.usless_mobs.ember_fish.hint": "Quelle: Lava-Fischen vom Sattel eines Lava-Schreiters.\nGegessen: 30 s Feuerresistenz. Verbrennt nicht in Lava.",
+  "advancements.usless_mobs.wilds.strider_rider_rescue.title": "Rettungsring",
+  "advancements.usless_mobs.wilds.strider_rider_rescue.description": "Fall in die Lava und lass dich von deinem Lava-Schreiter zurück in den Sattel ziehen.",
+  "advancements.usless_mobs.wilds.lava_angler.title": "Glutfischer",
+  "advancements.usless_mobs.wilds.lava_angler.description": "Fang etwas in der Lava, während du auf einem Lava-Schreiter reitest."
 }

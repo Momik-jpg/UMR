@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:strider",
+    "usless_mobs:living_strider"
+  ]
+}
