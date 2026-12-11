@@ -33,6 +33,7 @@ PALETTES = {
 }
 NOSE, NOSE_HI, MOUTH, GUM, TONGUE = "#141317", "#6c6a72", "#3b2c2c", "#9c5a60", "#d9707e"
 EYE, GLINT, PAD, SOLE, SNOT = "#060607", "#e9eef2", "#0e0d10", "#3c3a40", "#a8dcef"
+CLAW = "#b9b2a4"
 GENES = ("normal", "lazy", "worried", "playful", "aggressive", "weak", "brown")
 
 
@@ -57,11 +58,13 @@ def bones() -> list[Bone]:
     left = [Bone("ear_left", "head", (5, 20.5, -16.5), cubes=[box(3, 20, -17.5, 4, 4, 2)])]
     for label, parent, zc in (("front", "body", FRONT_Z), ("back", "hips", BACK_Z)):
         upper = f"leg_{label}_left"
-        ub = box(1.5, 5, zc - 3, 6, 10, 6)
-        left += [Bone(upper, parent, (LEG_X, 14, zc), cubes=[ub]),
-                 Bone(f"{upper}_layer", upper, (LEG_X, 14, zc), cubes=[ub[:2] + (0.4,)]),
-                 Bone(f"{upper}_lower", upper, (LEG_X, 5.5, zc), cubes=[box(2, 1.5, zc - 2.5, 5, 4, 5)]),
-                 Bone(f"paw_{label}_left", f"{upper}_lower", (LEG_X, 2, zc), cubes=[box(1.5, 0, zc - 4, 6, 2, 7)])]
+        # thick columnar legs: the elbow / knee sits at the belly line inside the body, so the visible
+        # leg is one straight column and every bend happens hidden in the fur; a slightly wider
+        # rounded paw with a row of toes in front
+        left += [Bone(upper, parent, (LEG_X, 14, zc), cubes=[box(1.5, 8, zc - 3, 6, 7, 6)]),
+                 Bone(f"{upper}_lower", upper, (LEG_X, 8.5, zc), cubes=[box(1.75, 1.5, zc - 2.75, 5.5, 7.5, 5.5)]),
+                 Bone(f"paw_{label}_left", f"{upper}_lower", (LEG_X, 2, zc),
+                      cubes=[box(1.25, 0, zc - 3.5, 6.5, 2, 6.5), box(1.75, 0, zc - 4.5, 5.5, 1.5, 1)])]
     return core + left + mirror(left)
 
 
@@ -164,15 +167,6 @@ class Painter:
                 black = bone == "body_layer" and self.shoulder_band(p) or bone == "hips_layer" and self.thigh_patch((x, 8.0, z))
                 return self.tone(black, 3 if up < 2 else 2)
             return None
-        if n[1] != 0 or y > 7.5:
-            return None
-        a = _t(x) if n[2] != 0 else _t(z)
-        if n[2] > 0:  # trousers: long hair on the back of the leg, ragged ends
-            if up < _hang(a, 73, 2):
-                return None
-            return self.tone(True, 3 if up < 3 else 2) if _t(y) % 3 else self.tone(True, 0)
-        if n[0] != 0 and (z - lo[2]) > (hi[2] - lo[2]) * 0.6 and up >= _hang(a, 75, 2):
-            return self.tone(True, 2) if _t(y) % 3 else self.tone(True, 0)
         return None
 
     # -- regions
@@ -337,26 +331,32 @@ class Painter:
 
     def paw(self, bone, p, n, lo, hi):
         x, y, z = p
-        w = _t(hi[0]) - _t(lo[0])                                      # 12
+        w = _t(hi[0]) - _t(lo[0])
         c = (_t(x) - _t(lo[0])) if x > 0 else (_t(hi[0]) - 1 - _t(x))  # 0 = inner
-        k = _t(z) - _t(lo[2])                                          # 0 = toes
-        r = _t(hi[1]) - 1 - _t(y)
-        toes = (1, 4, 7, 10)
-        if n[1] < 0:
-            if k == 1 and c in toes:
+        k = _t(z) - _t(lo[2])                                          # 0 = front
+        r = _t(hi[1]) - 1 - _t(y)                                      # 0 = top
+        if hi[2] - lo[2] < 1.5:  # the toe row: four round toes with short pale claws
+            gap = (c * 4) % w < 2 and c > 0
+            if n[1] < 0:
                 return hexc(PAD)
-            if 4 <= k <= 10 and 2 <= c <= w - 3 and not (k in (4, 10) and c in (2, w - 3)):
+            if n[2] < 0:
+                if gap:
+                    return self.tone(True, 4)
+                if r == _t(hi[1]) - _t(lo[1]) - 1 and (c * 4) % w in (w // 4 - 1, w // 4 - 2):
+                    return hexc(CLAW)
+                return self.tone(True, 1 if r == 0 else 2)
+            if n[1] > 0:
+                return self.tone(True, 4) if gap else self.tone(True, 1)
+            return self.tone(True, 2)
+        if n[1] < 0:  # sole: big black pad, dark grey fur round it
+            if 2 <= k <= w - 2 and 2 <= c <= w - 3 and not (k in (2, w - 2) and c in (2, w - 3)):
                 return hexc(PAD)
             return hexc(SOLE)
+        if n[1] > 0:  # continues the leg fur, a lighter sheen at the toes
+            return self.tone(True, 1 if k < 3 else 2)
         if n[2] < 0:
-            if r == 3 and c in toes:
-                return self.tone(True, 0)  # short pale claws
-            if r >= 2 and c in (2, 5, 8):
-                return self.tone(True, 4)  # gaps between the toes
-            return self.tone(True, 2)
-        if n[1] > 0:
-            return self.tone(True, 1 if k > 2 or c not in (3, 6, 9) else 3)
-        return self.tone(True, 3 if r >= 2 else 2)
+            return self.tone(True, 2 if r == 0 else 3)
+        return self.tone(True, 2 if r == 0 else 3)  # sides and heel: shade where it meets the ground
 
 
 def material(gene: str):
@@ -372,7 +372,7 @@ def material(gene: str):
 def _sole(side: str, kind: str):
     x = LEG_X if side == "left" else -LEG_X
     zc = FRONT_Z if kind == "front" else BACK_Z
-    return (x, 0, zc - 4), (x, 0, zc + 3)
+    return (x, 0, zc - 3.5), (x, 0, zc + 3)
 
 
 LEGS = {f"leg_{k}_{s}": (f"leg_{k}_{s}_lower", f"paw_{k}_{s}") + _sole(s, k)
@@ -415,7 +415,7 @@ def clips() -> dict:
     ip = 6.0
     idle = {"body": {"scale": cycle(3.0, 12, lambda ph: [1 + 0.015 * wave(ph), 1, 1 + 0.005 * wave(ph)]),
                      "rotation": cycle(ip, 8, lambda ph: [0, 0, 1.0 * wave(ph)]),
-                     "position": cycle(ip, 8, lambda ph: [0.25 * wave(ph), -1.0 + 0.1 * wave(2 * ph), 0])},
+                     "position": cycle(ip, 8, lambda ph: [0.25 * wave(ph), -0.6 + 0.1 * wave(2 * ph), 0])},
             "head": {"rotation": cycle(ip, 12, lambda ph: [5 * wave(ph, 0.3) + 2, 14 * wave(ph), 3 * wave(ph, 0.1)])},
             "snout": {"rotation": kf({0: [0, 0, 0], 1.6: [0, 0, 0], 1.7: [-3, 0, 0], 1.8: [0, 0, 0],
                                       1.9: [-3, 0, 0], 2.0: [0, 0, 0], ip: [0, 0, 0]})},
