@@ -9,6 +9,7 @@ import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -16,6 +17,7 @@ import net.minecraft.world.level.Level;
 
 public class WebGlandItem extends Item {
     private static final int COOLDOWN_TICKS = 240;
+    public static final double RADIUS = 4.0D;
 
     public WebGlandItem(Properties properties) { super(properties); }
 
@@ -25,8 +27,9 @@ public class WebGlandItem extends Item {
         if (player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
         if (!level.isClientSide) {
             int affected = 0;
-            for (Mob mob : level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(3.0D),
-                    mob -> mob.isAlive() && !mob.isAlliedTo(player))) {
+            // only hostile mobs: villagers, pets and farm animals next to the player stay free
+            for (Mob mob : level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(RADIUS),
+                    mob -> mob.isAlive() && mob instanceof Enemy && !mob.isAlliedTo(player))) {
                 mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 120, 3));
                 mob.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 0));
                 if (++affected >= 8) break;

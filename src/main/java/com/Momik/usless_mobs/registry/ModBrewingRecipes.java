@@ -14,6 +14,7 @@ public final class ModBrewingRecipes {
     }
 
     public static void register() {
+        WebGlandBrewing.register();
         // the slimeball potions need the slimes, which only UMR Complete has
         if (EditionRegister.has(ModItems.BLAUER_SCHLEIMBALL)) {
             BrewingRecipeRegistry.addRecipe(
