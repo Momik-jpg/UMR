@@ -43,7 +43,7 @@ def bones() -> list[Bone]:
         Bone("head", "body", (0, 4, -5), cubes=[box(-1.5, 1.5, -9, 3, 5, 4), box(-1, 6.5, -8, 2, 1, 3),
                                                 box(-1, 3.5, -11, 2, 2, 2), box(-1, 0.5, -8, 2, 1, 3)]),
         Bone("gill_cover", "head", (0, 4, -5.5), cubes=[box(-2, 1.5, -6, 4, 4, 1)]),
-        Bone("jaw", "head", (0, 3, -8), cubes=[box(-1, 2.5, -11, 2, 1, 3), box(-0.5, 3, -12, 1, 2, 1)]),
+        Bone("jaw", "head", (0, 3, -8), cubes=[box(-1, 2.5, -11, 2, 1, 3), box(-0.5, 3, -12, 1, 1.5, 1)]),
         Bone("fin_dorsal", "body", (0, 8, 0), cubes=[box(0, 8, -2, 0, 4, 5)]),
         Bone("body_back", "body", (0, 4, 4), cubes=[box(-1.5, 1.5, 4, 3, 5, 6), box(-1, 6.5, 4, 2, 1, 4), box(-1, 0.5, 4, 2, 1, 5)]),
         Bone("fin_adipose", "body_back", (0, 6.5, 9), cubes=[box(0, 6.5, 8, 0, 2, 2)]),
@@ -54,16 +54,14 @@ def bones() -> list[Bone]:
 
 
 def _face_density() -> dict:
-    fd = {f"eye_{s}:{f}": 4 for s in ("left", "right") for f in ("west", "east", "north", "south", "up", "down")}
-    fd.update({"head:north": 2, "jaw:north": 2})
-    return fd
+    return _fish.eye_density({"head:north": 4, "jaw:north": 4, "head:east": 2, "head:west": 2})
 
 
 def _post_geo(geo: dict) -> None:
     desc = geo["minecraft:geometry"][0]["description"]
     geo.clear()
     geo.update(to_geo_hd(bones(), desc["identifier"], density=1, bounds=(desc["visible_bounds_width"], desc["visible_bounds_height"]),
-                         sizes=(64, 128), face_density=_face_density()))
+                         sizes=(64, 128, 256), face_density=_face_density()))
 
 
 def _r(ramp, i):
@@ -157,16 +155,9 @@ def _eye(p, n):
     x, y, z = p
     if n[0] == 0:
         return _r(BACK, 1) if n[1] > 0 else _r(BRONZE, 2)
-    r = _i((6.5 - y) * 4)
-    c = _i((z + 8.5) * 4)
-    edge = min(r, 7 - r, c, 7 - c)
-    if edge == 0:
-        return hexc(EYE_RING)
-    if 1 <= r <= 2 and 1 <= c <= 2:
-        return hexc(GLINT)
-    if edge >= 2:
-        return hexc(PUPIL)
-    return hexc(EYE_GOLD)
+    u, v = (z + 8.5) / 2, (6.5 - y) / 2
+    return hexc(_fish.eye_pixel(u, v, skin=BACK[0] if v < 0.5 else BRONZE[0], lid=BACK[3], ring=EYE_RING,
+                                iris=(EYE_RING, EYE_GOLD, "#e6c878"), pupil=PUPIL, glint=GLINT))
 
 
 def _head(bone, p, n):
@@ -191,14 +182,18 @@ def _head(bone, p, n):
         return _r(BELLY, 1)
     if n[2] < 0:
         if z < -10.9:
-            if y < 4.0:
-                return hexc(MOUTH)
-            if 4.5 < y < 5.0 and abs(x) > 0.4:
-                return hexc(SPOT)  # nostrils
-            return _r(BRONZE, 1)
+            if y < 3.75:
+                return hexc(MOUTH) if abs(x) < 0.75 else _r(BRONZE, 3)
+            if y < 4.25:
+                return _r(BRONZE, 0)  # upper lip
+            return _r(BRONZE, 1) if y < 5.0 else _r(BACK, 1)
         return _r(BRONZE, 2)
     if n[2] > 0:
         return _r(BACK, 3)
+    if z < -9.5 and 3.5 <= y < 4.0:
+        return hexc(MOUTH)  # the gape along the side of the snout
+    if -9.5 <= z < -9 and 3.5 <= y < 4.5:
+        return _r(BRONZE, 3)  # corner of the mouth
     if y > 5.0:  # olive crown, bronze cheek, pale throat
         return _r(BACK, 0)
     if y > 2.5:

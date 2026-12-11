@@ -25,9 +25,10 @@ BODY = ["#fbe27a", "#f2cc3e", "#e0b02a", "#c08e1c"]
 BELLY = ["#fcf8e8", "#efe6c8", "#d9cca4"]
 SADDLE, DOT = "#7a6420", "#5c4a16"
 FIN = ["#62b4c0", "#3f9aa8", "#2a6e7a", "#1c4c56"]
-EYE_RING, IRIS, PUPIL, GLINT = "#2a5a3a", "#6fb07a", "#0b0a08", "#fbf8ee"
+EYE_RING, IRIS, PUPIL, GLINT = "#2a3a24", "#6fb07a", "#0b0a08", "#fbf8ee"
 BEAK, LIP, TOOTH = "#b07a3a", "#8a5a28", "#f4ead0"
-SPINE, SPINE_TIP = "#f4ecc8", "#4a3a14"
+LIP_PALE, GAP = "#d89a3a", "#2a1a10"
+SPINE, SPINE_TIP = "#f4ecc8", "#b89a50"
 
 SPINE_REST = 0.35
 SPINE_BONES = ("spines_top", "spines_bottom", "spines_left", "spines_right", "spines_back", "spines_front")
@@ -56,16 +57,14 @@ def bones() -> list[Bone]:
 
 
 def _face_density() -> dict:
-    fd = {f"eye_{s}:{f}": 4 for s in ("left", "right") for f in ("west", "east", "north", "south", "up", "down")}
-    fd.update({"mouth:north": 2, "body:north": 2})
-    return fd
+    return _fish.eye_density({"mouth:north": 4, "body:north": 2})
 
 
 def _post_geo(geo: dict) -> None:
     desc = geo["minecraft:geometry"][0]["description"]
     geo.clear()
     geo.update(to_geo_hd(bones(), desc["identifier"], density=1, bounds=(desc["visible_bounds_width"], desc["visible_bounds_height"]),
-                         sizes=(64, 128), face_density=_face_density()))
+                         sizes=(64, 128, 256), face_density=_face_density()))
 
 
 def _r(ramp, i):
@@ -118,16 +117,25 @@ def _eye(p, n):
     x, y, z = p
     if n[0] == 0:
         return _r(BODY, 2) if n[1] >= 0 else _r(BELLY, 1)
-    r = _i((6 - y) * 4)
-    c = _i((z + 2.5) * 4)
-    edge = min(r, 7 - r, c, 7 - c)
-    if edge == 0:
-        return hexc(EYE_RING)
-    if 1 <= r <= 2 and 1 <= c <= 2:
-        return hexc(GLINT)
-    if edge >= 2:
-        return hexc(PUPIL)
-    return hexc(IRIS)
+    u, v = (z + 2.5) / 2, (6 - y) / 2
+    return hexc(_fish.eye_pixel(u, v, skin=BODY[1] if v < 0.5 else BODY[0], lid=BODY[3], ring=EYE_RING,
+                                iris=(EYE_RING, IRIS, "#a8d8a0"), pupil=PUPIL, glint=GLINT))
+
+
+def _mouth(p, n):
+    x, y, z = p
+    if n[2] >= 0:
+        return _r(BODY, 1) if n[1] >= 0 else _r(BELLY, 1)
+    # 8 x 8 texels on the front: round pale lips, two white beak plates (fused teeth), a dark gap
+    u, v = (x + 1) / 2, (4 - y) / 2
+    d = math.hypot(u - 0.5, v - 0.5) * 2
+    if d > 1.0:
+        return _r(BODY, 1)
+    if d > 0.72:
+        return hexc(LIP_PALE) if v < 0.7 else hexc(LIP)
+    if 0.45 < v < 0.6:
+        return hexc(GAP)
+    return hexc(TOOTH)
 
 
 def _paint(bone, p, n):
@@ -139,9 +147,7 @@ def _paint(bone, p, n):
     if bone.startswith("eye"):
         return _eye(p, n)
     if bone == "mouth":
-        if n[2] < 0:  # beak: fused teeth between dark lips
-            return hexc(TOOTH) if 2.75 < y < 3.25 else hexc(LIP)
-        return hexc(BEAK)
+        return _mouth(p, n)
     if bone == "tail_stalk":
         return _r(BODY, 1) if n[1] >= 0 and y > 3 else _r(BELLY, 1)
     if bone == "tail":  # fan tail with rays and a dark rim

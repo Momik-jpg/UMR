@@ -59,16 +59,15 @@ def bones() -> list[Bone]:
 
 
 def _face_density() -> dict:
-    fd = {f"eye_{s}:{f}": 4 for s in ("left", "right") for f in ("west", "east", "north", "south", "up", "down")}
-    fd.update({"head:north": 2, "jaw:north": 2})
-    return fd
+    return _fish.eye_density({"head:north": 4, "jaw:north": 4, "head:east": 2, "head:west": 2,
+                              "jaw:east": 2, "jaw:west": 2})
 
 
 def _post_geo(geo: dict) -> None:
     desc = geo["minecraft:geometry"][0]["description"]
     geo.clear()
     geo.update(to_geo_hd(bones(), desc["identifier"], density=1, bounds=(desc["visible_bounds_width"], desc["visible_bounds_height"]),
-                         sizes=(64, 128), face_density=_face_density()))
+                         sizes=(64, 128, 256), face_density=_face_density()))
 
 
 def _r(ramp, i):
@@ -183,17 +182,9 @@ def _eye(p, n):
     x, y, z = p
     if n[0] == 0:
         return _r(BACK, 2) if n[1] > 0 else _r(FLANK, 2)  # the skin around the bulge
-    # 8 x 8 texels on the outer face: dark ring, gold iris, big black pupil, glint up front
-    r = _i((6 - y) * 4)
-    c = _i((z + 7.5) * 4)
-    edge = min(r, 7 - r, c, 7 - c)
-    if edge == 0:
-        return hexc(EYE_RING)
-    if 1 <= r <= 2 and 1 <= c <= 2:
-        return hexc(GLINT)
-    if edge >= 2:
-        return hexc(PUPIL)
-    return hexc(EYE_GOLD)
+    u, v = (z + 7.5) / 2, (6 - y) / 2
+    return hexc(_fish.eye_pixel(u, v, skin=BACK[1] if v < 0.5 else FLANK[1], lid=BACK[3], ring=EYE_RING,
+                                iris=(EYE_RING, EYE_GOLD, "#ecd27a"), pupil=PUPIL, glint=GLINT))
 
 
 def _head(bone, p, n):
@@ -212,7 +203,7 @@ def _head(bone, p, n):
         if n[1] > 0:
             return hexc(GUM)
         if n[2] < 0:
-            return hexc(MOUTH) if y > 2.75 else _r(BELLY, 1)
+            return _r(FLANK, 1) if y > 2.5 else _r(BELLY, 2)  # lower lip, shaded chin
         return _r(BELLY, 1) if n[1] < 0 else _r(FLANK, 1)
     if bone == "barbel":
         return hexc(BARBEL) if n[1] >= 0 else _r(BELLY, 2)
@@ -223,15 +214,19 @@ def _head(bone, p, n):
     if n[1] < 0:
         return _r(BELLY, 1)
     if n[2] < 0:
-        if z < -9.9:  # snout tip, 2 texels per pixel: overhanging lip and two nostrils
-            if y < 3.5:
-                return hexc(MOUTH)
-            if 4.5 < y < 5.0 and 0.5 < abs(x) < 1.0:
-                return hexc(SPOT_DARK)
-            return _r(FLANK, 1) if y < 5.5 else _r(BACK, 1)
+        if z < -9.9:  # snout tip, 4 texels per pixel: dark gape under the upper lip
+            if y < 3.25:
+                return hexc(MOUTH) if abs(x) < 1.25 else _r(FLANK, 3)
+            if y < 3.75:
+                return _r(FLANK, 0)  # upper lip
+            return _r(FLANK, 1) if y < 5.25 else _r(BACK, 1)
         return _r(FLANK, 2)
     if n[2] > 0:
         return _r(FLANK, 3)
+    if z < -8.5 and 3.0 <= y < 3.5:
+        return hexc(MOUTH)  # the gape along the side of the snout
+    if -8.5 <= z < -8 and 3.0 <= y < 4.0:
+        return _r(FLANK, 3)  # the corner of the mouth curls up under the eye
     if y > 5.0:  # cheeks: olive crown, sand cheek, cream throat
         return _r(BACK, 0 if y < 6 else 1)
     if y > 2.5:

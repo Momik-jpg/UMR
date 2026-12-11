@@ -79,3 +79,36 @@ def death(root: str = "root", tail: str = "tail", lift: float = 2.0) -> dict:
                "position": track(1.5, lambda t: [0, rise(t), 0])},
         tail: {"rotation": track(1.5, lambda t: [0, 30 * math.sin(t * 22) * max(0.0, 1 - t / 0.7), 0])},
     }, loop="hold_on_last_frame")
+
+
+EYE_DENSITY = 6  # texels per model pixel on the eye cubes: 12 x 12 on a 2 x 2 eye
+
+
+def eye_density(extra: dict | None = None) -> dict:
+    """Face densities for both eye cubes (sharp round eyes) plus any extra faces."""
+    fd = {f"eye_{s}:{f}": EYE_DENSITY for s in ("left", "right") for f in ("west", "east", "north", "south", "up", "down")}
+    fd.update(extra or {})
+    return fd
+
+
+def eye_pixel(u: float, v: float, *, skin: str, lid: str, ring: str, iris: tuple[str, str, str],
+              pupil: str = "#0a0908", glint: str = "#fbf8ee") -> str:
+    """One texel of a round fish eye on the outer face of a square eye cube.
+
+    u runs from the front edge (0) to the back edge (1), v from the top (0) to the bottom (1).
+    The corners take the head colour so the eye reads round; a dark ring and a heavier upper lid
+    frame it; the iris (dark, mid, light) is shaded from the lid down; a round pupil sits slightly
+    forward (the fish looks ahead) with a big glint up front and a small one behind."""
+    du, dv = u - 0.5, v - 0.5
+    d = math.hypot(du, dv) * 2
+    if d > 1.0:
+        return skin
+    if d > 0.8 or (d > 0.62 and v < 0.3):
+        return lid if v < 0.42 else ring
+    if math.hypot(u - 0.3, v - 0.32) < 0.11:
+        return glint
+    if math.hypot(du + 0.04, dv) * 2 < 0.46:
+        return "#3a3a40" if math.hypot(u - 0.62, v - 0.62) < 0.07 else pupil
+    if v < 0.36:
+        return iris[0]
+    return iris[2] if v > 0.66 or (u > 0.62 and v > 0.5) else iris[1]
