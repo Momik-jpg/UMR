@@ -14,6 +14,16 @@ public final class ModBrewingRecipes {
     }
 
     public static void register() {
+        // Axolotl gills (shed after Living Axolotls breed): a potion of Dolphin's Grace. Strict NBT input:
+        // Ingredient.of(potion) matches every potion, so "any potion + redstone" would take this recipe.
+        BrewingRecipeRegistry.addRecipe(
+                StrictNBTIngredient.of(potionStack(Potions.AWKWARD)),
+                Ingredient.of(ModItems.AXOLOTL_GILLS.get()),
+                potionStack(ModPotions.DOLPHINS_GRACE_POTION.get()));
+        BrewingRecipeRegistry.addRecipe(
+                StrictNBTIngredient.of(potionStack(ModPotions.DOLPHINS_GRACE_POTION.get())),
+                Ingredient.of(Items.REDSTONE),
+                potionStack(ModPotions.LONG_DOLPHINS_GRACE_POTION.get()));
         BrewingRecipeRegistry.addRecipe(
                 StrictNBTIngredient.of(potionStack(Potions.AWKWARD)),
                 Ingredient.of(ModItems.BLAUER_SCHLEIMBALL.get()),

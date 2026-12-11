@@ -610,6 +610,13 @@ public final class ModItems {
     public static final RegistryObject<Item> LIVING_AXOLOTL_SPAWN_EGG = ITEMS.register("living_axolotl_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.LIVING_AXOLOTL, 0x102B3B, 0x73DCE8, new Item.Properties().rarity(Rarity.RARE)));
 
+    /** Keeps the Living Axolotl a Living Axolotl: the vanilla bucket would let a plain axolotl out again. */
+    public static final RegistryObject<Item> LIVING_AXOLOTL_BUCKET = ITEMS.register("living_axolotl_bucket",
+            () -> new net.minecraft.world.item.MobBucketItem(ModEntities.LIVING_AXOLOTL,
+                    () -> net.minecraft.world.level.material.Fluids.WATER,
+                    () -> net.minecraft.sounds.SoundEvents.BUCKET_EMPTY_AXOLOTL,
+                    new Item.Properties().stacksTo(1)));
+
     public static final RegistryObject<Item> LIVING_OCELOT_SPAWN_EGG = ITEMS.register("living_ocelot_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.LIVING_OCELOT, 0xD88919, 0x33200F, new Item.Properties().rarity(Rarity.RARE)));
 
