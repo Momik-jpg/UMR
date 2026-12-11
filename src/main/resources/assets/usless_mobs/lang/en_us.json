@@ -1110,5 +1110,11 @@
   "advancements.usless_mobs.wilds.panda_gift.title": "Bless You!",
   "advancements.usless_mobs.wilds.panda_gift.description": "Feed a panda bamboo and receive its gift.",
   "advancements.usless_mobs.wilds.lava_rescue.title": "Lava Ferry",
-  "advancements.usless_mobs.wilds.lava_rescue.description": "Let a strider rescue items from the lava while you ride it."
+  "advancements.usless_mobs.wilds.lava_rescue.description": "Let a Lava Strider rescue items from the lava while you ride it.",
+  "item.usless_mobs.ember_fish": "Ember Fish",
+  "item.usless_mobs.ember_fish.hint": "Source: lava fishing from a Lava Strider's saddle.\nEaten: 30 s Fire Resistance. Does not burn in lava.",
+  "advancements.usless_mobs.wilds.strider_rider_rescue.title": "Lifebuoy",
+  "advancements.usless_mobs.wilds.strider_rider_rescue.description": "Fall into the lava and let your Lava Strider pull you back into the saddle.",
+  "advancements.usless_mobs.wilds.lava_angler.title": "Ember Angler",
+  "advancements.usless_mobs.wilds.lava_angler.description": "Catch something in the lava while riding a Lava Strider."
 }

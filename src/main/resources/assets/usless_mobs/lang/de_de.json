@@ -1110,5 +1110,11 @@
   "advancements.usless_mobs.wilds.panda_gift.title": "Gesundheit!",
   "advancements.usless_mobs.wilds.panda_gift.description": "Füttere einen Panda mit Bambus und erhalte sein Geschenk.",
   "advancements.usless_mobs.wilds.lava_rescue.title": "Lavafähre",
-  "advancements.usless_mobs.wilds.lava_rescue.description": "Lass einen Schreiter Gegenstände aus der Lava retten, während du ihn reitest."
+  "advancements.usless_mobs.wilds.lava_rescue.description": "Lass einen Lava-Schreiter Gegenstände aus der Lava retten, während du ihn reitest.",
+  "item.usless_mobs.ember_fish": "Glutfisch",
+  "item.usless_mobs.ember_fish.hint": "Quelle: Lava-Fischen vom Sattel eines Lava-Schreiters.\nGegessen: 30 s Feuerresistenz. Verbrennt nicht in Lava.",
+  "advancements.usless_mobs.wilds.strider_rider_rescue.title": "Rettungsring",
+  "advancements.usless_mobs.wilds.strider_rider_rescue.description": "Fall in die Lava und lass dich von deinem Lava-Schreiter zurück in den Sattel ziehen.",
+  "advancements.usless_mobs.wilds.lava_angler.title": "Glutfischer",
+  "advancements.usless_mobs.wilds.lava_angler.description": "Fang etwas in der Lava, während du auf einem Lava-Schreiter reitest."
 }
