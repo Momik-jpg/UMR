@@ -74,7 +74,11 @@ def bones() -> list[Bone]:
             Bone(leg, "body", (3, 13, zc), cubes=[box(1.5, 6, zc - 1.5, 3, 8, 3)]),
             Bone(f"{leg}_fleece", leg, (3, 13, zc), cubes=[box(1.5, 9, zc - 1.5, 3, 5, 3, inflate=0.6)]),
             Bone(f"{leg}_lower", leg, (3, 6, zc), cubes=[box(1.5, 1, zc - 1.5, 3, 5, 3)]),
-            Bone(f"foot_{label}_left", f"{leg}_lower", (3, 1, zc), cubes=[box(1.5, 0, zc - 2.5, 3, 1, 4)]),
+            # padded two-toed foot: a soft heel pad under the pastern and two toes that reach a pixel
+            # forward, each with its own dark nail (the cleft between them is painted)
+            Bone(f"foot_{label}_left", f"{leg}_lower", (3, 1, zc),
+                 cubes=[box(1.5, 0, zc - 1.5, 3, 1, 3),
+                        box(1.25, 0, zc - 3, 1.75, 1.5, 2), box(3, 0, zc - 3, 1.75, 1.5, 2)]),
         ]
     return core + left + mirror(left)
 
@@ -107,20 +111,23 @@ class _Coat:
 
 
 def _crimp(a: int, b: int, salt: int, cw: int = 5, ch: int = 4) -> str | None:
-    """Crimped wool: rows of small curled locks (a C-shape of darker texels with a light crest),
-    every other row shifted half a lock. Deterministic, no noise."""
-    rb = b // ch
-    shift = cw // 2 if rb % 2 else 0
-    ca = (a - shift) // cw
-    if hash01(ca, rb, salt) > 0.82:
-        return None  # a few calm cells
-    da, db = a - (ca * cw + shift), b - rb * ch
-    if db == ch - 1 and 1 <= da <= cw - 2:
-        return "light"   # crest of the lock
-    if db == 0 and 1 <= da <= cw - 2:
-        return "dark"    # shadow under the lock
-    if da == 0 and 1 <= db <= ch - 2:
-        return "dark"
+    """Crimped wool: rows of small round curls - a light crest on top, a short soft shadow curving
+    under one side - every other row shifted half a curl, each curl nudged by up to a texel so the
+    rows never line up into bricks. A few cells stay calm. Deterministic, no noise."""
+    rb0 = b // ch
+    for rb in (rb0, rb0 - 1):
+        shift = cw // 2 if rb % 2 else 0
+        ca0 = (a - shift) // cw
+        for ca in (ca0, ca0 - 1):
+            if hash01(ca, rb, salt) > 0.78:
+                continue
+            ja = int(hash01(ca, rb, salt, 3) * 2)
+            jb = int(hash01(ca, rb, salt, 4) * 2)
+            da, db = a - (ca * cw + shift + ja), b - (rb * ch + jb)
+            if db == 2 and da in (1, 2):
+                return "light"   # crest of the curl
+            if (db == 0 and da in (2, 3)) or (db == 1 and da == 3):
+                return "dark"    # the shadow curving round under the curl
     return None
 
 
@@ -237,6 +244,8 @@ def _ear(coat: _Coat, p, n, lo, hi, tip: bool = True):
 
 
 def _leg(coat: _Coat, bone: str, p, n, lo, hi):
+    """Slim, short-haired legs: lit front, shaded back and inside, fine vertical hair streaks and a
+    darker tuft at the fetlock where the hair hangs over the foot (no horizontal bands)."""
     x, y, z = p
     if n[1] > 0:
         return coat.tone(2)
@@ -245,28 +254,42 @@ def _leg(coat: _Coat, bone: str, p, n, lo, hi):
     lower = bone.endswith("_lower")
     if not lower and y > 11.5:
         return coat.tone(3)   # in the body's shadow, hidden under the fleece
-    if n[2] > 0:
-        return coat.tone(3)
-    k = _t(y)
-    return coat.tone(2 if (k + (1 if lower else 0)) % 6 else 3) if n[2] < 0 else coat.tone(2 if k % 7 else 3)
+    a = _t(z) if n[0] != 0 else _t(abs(x))
+    if lower and _t(y) - _t(lo[1]) == 0:
+        return coat.tone(3 if a % 2 else 4)   # fetlock tuft over the foot
+    base = 3 if n[2] > 0 else 2
+    if n[0] != 0 and (x > 0) != (n[0] > 0):
+        base = 3                               # inner side of the leg
+    streak = hash01(a, _t(y) // 3, 17 if lower else 19) < 0.18
+    return coat.tone(base + 1 if streak else base)
 
 
-def _foot(p, n, lo, hi):
+def _foot(coat: _Coat, p, n, lo, hi):
+    """Heel pad and two toes with dark nails, a cleft between the toes."""
     x, y, z = p
-    w = _t(hi[0]) - _t(lo[0])   # 6
-    c = (_t(x) - _t(lo[0])) if x > 0 else (_t(hi[0]) - 1 - _t(x))
-    k = _t(z) - _t(lo[2])       # 0 = toes
-    if n[2] < 0:  # two toes with dark nails, a cleft between them
-        if c in (w // 2 - 1, w // 2):
-            return hexc(NAIL) if k == 0 and n[1] == 0 else hexc(PAD)
-        return hexc(NAIL)
-    if n[1] > 0:
-        if k <= 1:
-            return hexc(NAIL) if c not in (w // 2 - 1, w // 2) else hexc(PAD)
-        return hexc(PAD)
+    toe = hi[1] - lo[1] > 1.2
+    inner_edge = abs(abs(x) - 3) < 0.26           # texel column next to the cleft (x = +-3)
+    if not toe:                                   # heel pad behind the toes
+        if n[1] < 0:
+            return hexc(PAD)
+        if n[1] > 0:
+            return coat.tone(3)                   # hair from the pastern covers it
+        return hexc(PAD) if _t(y) == 0 else coat.tone(4)
+    r = _t(hi[1]) - 1 - _t(y)                     # 0..2 from the top
+    k = _t(z) - _t(lo[2])                         # 0 = tip of the toe
     if n[1] < 0:
-        return hexc(PAD) if 1 <= k <= 6 and 1 <= c <= w - 2 else hexc(NAIL)
-    return hexc(NAIL) if k <= 1 else hexc(PAD)
+        return hexc(PAD)
+    if inner_edge and (n[1] > 0 or n[2] < 0) and r < 2:
+        return coat.tone(5)                       # the cleft between the two toes
+    if n[2] < 0:                                  # hair over the toe, the nail, the soft toe below
+        return coat.tone(3) if r == 0 else hexc(NAIL) if r == 1 else hexc(PAD)
+    if n[1] > 0:
+        if k == 0:
+            return hexc(NAIL)
+        return coat.tone(3)
+    if r == 2:
+        return hexc(PAD)                          # the soft toe where it meets the ground
+    return hexc(NAIL) if k <= 1 and r == 1 else coat.tone(3 if r == 0 else 4)
 
 
 def _tail(coat: _Coat, p, n, lo, hi):
@@ -388,7 +411,7 @@ def _painter(coat_name: str):
         if bone == "tail":
             return _tail(coat, p, n, lo, hi)
         if bone.startswith("foot_"):
-            return _foot(p, n, lo, hi)
+            return _foot(coat, p, n, lo, hi)
         if bone.startswith("leg_"):
             return _leg(coat, bone, p, n, lo, hi)
         return coat.tone(2)
