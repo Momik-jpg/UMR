@@ -81,7 +81,7 @@ def death(root: str = "root", tail: str = "tail", lift: float = 2.0) -> dict:
     }, loop="hold_on_last_frame")
 
 
-EYE_DENSITY = 2  # texels per model pixel on the eye cubes: a 4 x 4 Minecraft-style eye
+EYE_DENSITY = 3  # texels per model pixel on the eye cubes: a 6 x 6 fish eye on a 2 x 2 eye
 
 
 def eye_density(extra: dict | None = None) -> dict:
@@ -91,18 +91,18 @@ def eye_density(extra: dict | None = None) -> dict:
     return fd
 
 
-def eye_pixel(u: float, v: float, *, skin: str, rim: str, pupil: str = "#15110c", glint: str = "#fbf8ee") -> str:
-    """One texel of a friendly, plain Minecraft fish eye (4 x 4 texels on the outer face).
+def eye_pixel(u: float, v: float, *, skin: str, ring: str, pupil: str = "#0c0a08", glint: str = "#e8e4d8") -> str:
+    """One texel of a plain fish eye, the shared UMR fish style (6 x 6 texels on the outer face).
 
     u runs from the front edge (0) to the back edge (1), v from the top (0) to the bottom (1).
-    Skin-coloured corners round it off, a light rim frames a 2 x 2 dark pupil, and one white
-    glint texel sits in the pupil's upper front corner: no iris, no realism."""
-    iu, iv = min(3, int(u * 4)), min(3, int(v * 4))
-    edge_u, edge_v = iu in (0, 3), iv in (0, 3)
+    Skin-coloured corners round it off, a thin coloured ring (gold on most fish) frames a big
+    4 x 4 black pupil with one glint texel up front: a mob's fish eye, no white sclera, no iris."""
+    iu, iv = min(5, int(u * 6)), min(5, int(v * 6))
+    edge_u, edge_v = iu in (0, 5), iv in (0, 5)
     if edge_u and edge_v:
         return skin
     if edge_u or edge_v:
-        return rim
+        return ring
     if iu == 1 and iv == 1:
         return glint
     return pupil

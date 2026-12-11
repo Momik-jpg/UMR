@@ -25,7 +25,7 @@ BODY = ["#fbe27a", "#f2cc3e", "#e0b02a", "#c08e1c"]
 BELLY = ["#fcf8e8", "#efe6c8", "#d9cca4"]
 SADDLE, DOT = "#7a6420", "#5c4a16"
 FIN = ["#62b4c0", "#3f9aa8", "#2a6e7a", "#1c4c56"]
-EYE_RIM, PUPIL, GLINT = "#fdf6dc", "#15110c", "#fbf8ee"
+EYE_RING, PUPIL, GLINT = "#5e7e34", "#0c0a08", "#fbf8ee"
 LIP = "#c08030"
 LIP_PALE, GAP = "#d8963a", "#f0c070"  # no black mouth: a closed pout
 SPINE, SPINE_TIP = "#f4ecc8", "#b89a50"
@@ -118,7 +118,7 @@ def _eye(p, n):
     if n[0] == 0:
         return _r(BODY, 2) if n[1] >= 0 else _r(BELLY, 1)
     u, v = (z + 2.5) / 2, (6 - y) / 2
-    return hexc(_fish.eye_pixel(u, v, skin=BODY[1] if v < 0.5 else BODY[0], rim=EYE_RIM,
+    return hexc(_fish.eye_pixel(u, v, skin=BODY[1] if v < 0.5 else BODY[0], ring=EYE_RING,
                                 pupil=PUPIL, glint=GLINT))
 
 

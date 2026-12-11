@@ -28,8 +28,8 @@ BELLY = ["#f4ece6", "#e4d6ce", "#cdbcb2"]
 SPOT, BAR = "#141a10", "#7a2a28"
 FIN = ["#7a5a44", "#62463a", "#4a342c", "#33231e"]
 PUPIL, GLINT = "#0b0907", "#fbf6ec"
-MOUTH, GUM, KYPE = "#0c0a08", "#a85a50", "#c9b8a6"
-EYE_RIM = "#ece0c8"
+MOUTH, GUM, KYPE = "#5a4c2e", "#a85a50", "#c9b8a6"
+EYE_RING = "#b89a48"
 
 
 def bones() -> list[Bone]:
@@ -157,7 +157,7 @@ def _eye(p, n):
     if n[0] == 0:
         return _r(BACK, 1) if n[1] > 0 else _r(BRONZE, 2)
     u, v = (z + 8.5) / 2, (6.5 - y) / 2
-    return hexc(_fish.eye_pixel(u, v, skin=BACK[0] if v < 0.5 else BRONZE[0], rim=EYE_RIM,
+    return hexc(_fish.eye_pixel(u, v, skin=BACK[0] if v < 0.5 else BRONZE[0], ring=EYE_RING,
                                 pupil=PUPIL, glint=GLINT))
 
 
@@ -187,9 +187,11 @@ def _head(bone, p, n):
         return _r(BRONZE, 2)
     if n[2] > 0:
         return _r(BACK, 3)
-    # a plain, straight black mouth line along the snout
+    # the jaw edge along the snout: a light lip over a shadow in a darker skin tone, no black line
     if z < -9.5 and 3.5 <= y < 4.0:
         return hexc(MOUTH)
+    if z < -9.5 and 4.0 <= y < 4.5:
+        return _r(BRONZE, 0)
     if y > 5.0:  # olive crown, bronze cheek, pale throat
         return _r(BACK, 0)
     if y > 2.5:
