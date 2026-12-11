@@ -16,20 +16,20 @@ from __future__ import annotations
 from umr_mob import Bone, box, mirror, to_geo_hd
 from mobs import _fish, _tropical
 
-EYE = (6.5, -5.0, 2.0)  # top, front, size of the outer eye face
+EYE = (6.25, -4.75, 1.5)  # top, front, size of the outer eye face
 TAIL_MID = 4.0
 
 
 def bones() -> list[Bone]:
     left = [
-        Bone("eye_left", "head", (1.5, 5.5, -4), cubes=[box(1.52, 4.5, -5, 0, 2, 2)]),
+        Bone("eye_left", "head", (1.5, 5.5, -4), cubes=[box(1.52, 4.75, -4.75, 0, 1.5, 1.5)]),
         Bone("fin_pectoral_left", "body", (1.5, 3, -2), rotation=(0, -30, 30), cubes=[box(1.5, 3, -2, 3, 0, 2)]),
         Bone("fin_pelvic_left", "body", (0.8, 0, -1.5), rotation=(0, 0, 10), cubes=[box(0.8, -3.5, -2, 0, 4, 5)]),
     ]
     return [
         Bone("root", None, (0, 4, 0)),
         Bone("body", "root", (0, 4, 0), cubes=[box(-1.5, 0, -3, 3, 8, 7), box(-1, 8, -2, 2, 1, 5), box(-1, -1, -2, 2, 1, 5)]),
-        Bone("head", "body", (0, 4, -3), cubes=[box(-1.5, 1.5, -5, 3, 5, 2), box(-1, 6.5, -4, 2, 1, 1), box(-1, 2.5, -6.5, 2, 2, 2)]),
+        Bone("head", "body", (0, 4, -3), cubes=[box(-1.5, 1.5, -5, 3, 5, 2), box(-1, 6.5, -4, 2, 1, 1), box(-0.75, 2.75, -6.25, 1.5, 1.5, 1.5)]),
         Bone("gill_cover", "head", (0, 4, -3), cubes=[box(-1.75, 1.5, -3, 3.5, 5, 1)]),
         Bone("fin_dorsal", "body", (0, 8.5, -1), cubes=[box(0, 8.5, -2, 0, 5, 8)]),
         Bone("body_back", "body", (0, 4, 4), cubes=[box(-1, 1, 4, 2, 6, 1), box(-1, 2, 5, 2, 4, 1)]),

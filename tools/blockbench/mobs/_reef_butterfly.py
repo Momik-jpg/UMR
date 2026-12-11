@@ -8,7 +8,7 @@ from __future__ import annotations
 from mobs import _reef
 
 EYE_BAR = "#1c1a1a"
-TOP, BOTTOM = _reef.disc(-7.5, 5, 3, 4.2, snout=1.5)
+TOP, BOTTOM = _reef.disc(-7.5, 5, 3, 4.2, snout=1.0)
 
 
 def eye_bar(p) -> bool:

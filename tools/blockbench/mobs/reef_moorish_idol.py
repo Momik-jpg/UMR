@@ -41,7 +41,7 @@ def fin_paint(part, p, n, t, u):
     return WHITE
 
 
-TOP, BOTTOM = _reef.disc(-8.5, 5, 3, 4.0, snout=3.0)
+TOP, BOTTOM = _reef.disc(-8.5, 5, 3, 4.0, snout=2.0)
 
 S = _reef.Species(
     "reef_moorish_idol", name="Moorish Idol", name_de="Halfterfisch",

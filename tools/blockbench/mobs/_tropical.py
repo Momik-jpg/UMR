@@ -31,7 +31,8 @@ PUPIL, GLINT, RING = "#0c0a08", "#e8e4d8", "#d8b24a"
 
 
 def eye_density() -> dict:
-    return _fish.eye_density()
+    """The 1.5 px eye keeps the 6 x 6 texels of the shared fish eye (4 texels per pixel)."""
+    return {f"eye_{s}:{f}": 4 for s in ("left", "right") for f in ("west", "east", "north", "south", "up", "down")}
 
 
 def fish_eye_pixel(u: float, v: float) -> str | None:

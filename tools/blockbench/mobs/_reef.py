@@ -59,7 +59,7 @@ class Species:
                  eye: tuple[float, float] = (5, -5), ring: str = "#d8b24a",
                  pectoral: tuple[float, float] = (3, 2), pelvic: tuple[float, float] = (2, 3),
                  paint: Callable = None, fin_paint: Callable = None, swim: tuple[float, float, float] = (1.3, 0.48, 22),
-                 scale: float = 0.45, min_contrast: int = 40):
+                 scale: float = 0.45, min_contrast: int = 40, eye_size: float = 1.5):
         self.sid, self.name, self.name_de, self.summary = sid, name, name_de, summary
         self.snout, self.tail_root = snout, tail_root
         self.head_end, self.body_end, self.back_end = head_end, body_end, back_end
@@ -70,6 +70,7 @@ class Species:
         self.pectoral, self.pelvic = pectoral, pelvic
         self.paint_fn, self.fin_paint_fn = paint, fin_paint
         self.swim, self.scale, self.min_contrast = swim, scale, min_contrast
+        self.eye_size = eye_size  # 1.5 px: a real reef fish eye, about a quarter of the head height
 
     # ---------------------------------------------------------------- outline (rounded to whole pixels)
     def _raw_col(self, z: float) -> tuple[float, float, float]:
@@ -81,8 +82,8 @@ class Species:
         return b, t, max(1.0, half_px(self._width(zc)))
 
     def _eye_columns(self) -> list[float]:
-        ez = self.eye[1]
-        return [z + 0.5 for z in range(math.floor(ez - 1), math.ceil(ez + 1))]
+        ez, h = self.eye[1], self.eye_size / 2
+        return [z + 0.5 for z in range(math.floor(ez - h), math.ceil(ez + h))]
 
     def col(self, z: float) -> tuple[int, int, int]:
         """(bottom, top, width) of the one-pixel column that contains z. The columns under the eye share
@@ -99,7 +100,8 @@ class Species:
         # the columns under the eye have no narrower cap (see _columns), so the full flank carries it
         top = min(c[1] for c in cols) - 0.5
         bottom = max(c[0] for c in cols) + 0.5
-        ey = max(bottom + 1, min(ey, top - 1))
+        h = self.eye_size / 2
+        ey = max(bottom + h, min(ey, top - h))
         return ey, ez, self.col(ez)[2] / 2
 
     @property
@@ -146,7 +148,7 @@ class Species:
         tb = self.tail_height
         left = [
             # the eye is a flat plane on the flank, never a block that stands off the head
-            Bone("eye_left", "head", (ex, ez_y, ez_z), cubes=[box(ex + 0.02, ez_y - 1, ez_z - 1, 0, 2, 2)]),
+            Bone("eye_left", "head", (ex, ez_y, ez_z), cubes=[box(ex + 0.02, ez_y - self.eye_size / 2, ez_z - self.eye_size / 2, 0, self.eye_size, self.eye_size)]),
             Bone("fin_pectoral_left", "body", (pw, mid - 0.5, self.head_end + 0.5), rotation=(0, -30, 30),
                  cubes=[box(pw, mid - 0.5, self.head_end + 0.5, round(self.pectoral[0]), 0, round(self.pectoral[1]))]),
         ]
@@ -243,7 +245,8 @@ class Species:
             x, y, z = p
             if bone.startswith("eye"):
                 if n[0] != 0:
-                    c = _fish.eye_pixel((z - (ez - 1)) / 2, ((ey + 1) - y) / 2, skin="", ring=self.ring)
+                    es = self.eye_size
+                    c = _fish.eye_pixel((z - (ez - es / 2)) / es, ((ey + es / 2) - y) / es, skin="", ring=self.ring)
                     if c:
                         return hexc(c)
                 u, v = self.uv(p)
@@ -280,6 +283,11 @@ class Species:
             return _shade(c, k)
         return surface_material(fn)
 
+    def eye_density(self) -> dict:
+        """The eye keeps its 6 x 6 texels whatever its size."""
+        d = round(6 / self.eye_size)
+        return {f"eye_{side}:{f}": d for side in ("left", "right") for f in ("west", "east", "north", "south", "up", "down")}
+
     def spec(self) -> dict:
         bones = self.bones
 
@@ -287,7 +295,7 @@ class Species:
             desc = geo["minecraft:geometry"][0]["description"]
             geo.clear()
             geo.update(to_geo_hd(bones(), desc["identifier"], density=2, bounds=(1.2, 1.2),
-                                 sizes=(64, 128, 256), face_density=_fish.eye_density()))
+                                 sizes=(64, 128, 256), face_density=self.eye_density()))
 
         return {
             "name": self.name, "name_de": self.name_de, "faction": "Living", "summary": self.summary,
@@ -303,37 +311,43 @@ class Species:
 # ---------------------------------------------------------------- shared body plans (outline helpers)
 def oval(z0: float, z1: float, y_mid: float, half: float, *, snout_drop: float = 0.0, peduncle: float = 1.0):
     """Top and bottom of a classic oval fish from snout z0 to tail root z1."""
+    def floor_(u):  # the peduncle keeps its height, the snout tip narrows to about 1 px
+        return peduncle if u > 0.5 else 0.45
+
     def top(z):
         u = (z - z0) / (z1 - z0)
         s = math.sin(math.pi * min(1.0, max(0.0, u)) ** 0.85)
-        return y_mid + max(peduncle, half * s) - snout_drop * max(0.0, 0.25 - u) * 4
+        return y_mid + max(floor_(u), half * s) - snout_drop * max(0.0, 0.25 - u) * 4
 
     def bottom(z):
         u = (z - z0) / (z1 - z0)
         s = math.sin(math.pi * min(1.0, max(0.0, u)) ** 0.8)
-        return y_mid - max(peduncle, half * 0.9 * s)
+        return y_mid - max(floor_(u), half * 0.9 * s)
     return top, bottom
 
 
 def disc(z0: float, z1: float, y_mid: float, half: float, *, snout: float = 2.0, peduncle: float = 1.0):
-    """Tall round body (tangs, angelfish, butterflyfish) with a pointed snout of ``snout`` px."""
+    """Tall round body (tangs, angelfish, butterflyfish) whose forehead slopes smoothly into a narrow,
+    slightly low snout of about ``snout`` px (no tube stuck on a round body)."""
     zs = z0 + snout
 
     def body(z):
         u = (z - zs) / (z1 - zs)
         return max(peduncle, half * math.sqrt(max(0.0, 1 - (2 * u - 0.85) ** 2 / 1.25)))
 
+    blend = snout + 2.5  # the forehead and the throat slope over this many px
+
+    def ease(z):
+        k = min(1.0, max(0.0, (z - z0) / blend))
+        return k * k * (3 - 2 * k)
+
     def top(z):
-        if z < zs:  # the forehead slopes down into a narrow snout that ends low, where the mouth is
-            k = (z - z0) / snout
-            return y_mid - 0.2 + (body(zs) + 0.2) * k ** 1.3
-        return y_mid + body(z)
+        tip = y_mid + 0.3
+        return tip + (y_mid + body(max(z, zs)) - tip) * ease(z)
 
     def bottom(z):
-        if z < zs:
-            k = (z - z0) / snout
-            return y_mid - 0.9 - (body(zs) * 0.95 - 0.9) * k ** 1.6
-        return y_mid - body(z) * 0.95
+        tip = y_mid - 0.7
+        return tip + (y_mid - body(max(z, zs)) * 0.95 - tip) * ease(z)
 
     return top, bottom
 

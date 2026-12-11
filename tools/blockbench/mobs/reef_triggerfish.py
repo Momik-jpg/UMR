@@ -39,7 +39,7 @@ def fin_paint(part, p, n, t, u):
     return "#e0d6c0" if t < 0.7 else BEIGE
 
 
-TOP, BOTTOM = _reef.disc(-8, 6, 2.8, 3.8, snout=3.0)
+TOP, BOTTOM = _reef.disc(-8, 6, 2.8, 3.8, snout=1.5)
 
 S = _reef.Species(
     "reef_triggerfish", name="Triggerfish", name_de="Picasso-Drückerfisch",
