@@ -13,6 +13,8 @@ public final class CoreAdvancements {
     public static final String FEED_GLOW_SQUID = "wilds/feed_glow_squid";
     public static final String VOID_TELEPORT = "wilds/void_teleport";
     public static final String PANDA_GIFT = "wilds/panda_gift";
+    public static final String PANDA_PERSONALITY = "wilds/panda_personality";
+    public static final String PANDA_ALL_GENES = "wilds/panda_all_genes";
     public static final String LAVA_RESCUE = "wilds/lava_rescue";
 
     private CoreAdvancements() {}

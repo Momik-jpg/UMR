@@ -1,0 +1,36 @@
+{
+  "name": "Living Panda",
+  "name_de": "Lebendiger Panda",
+  "faction": "Living",
+  "summary": "Runder Bambusbär mit echtem Pandagesicht. Wird mit Bambus zum Freund, niest Geschenke und hilft dir je nach Persönlichkeit: wacht, warnt, heilt, findet Schätze oder kämpft.",
+  "abilities": [
+    "Bambusfreund: niest Geschenke",
+    "Persönlichkeiten mit Wirkung (7 Gene)",
+    "Sitzt und kaut, rollt, liegt auf dem Rücken, zittert bei Gewitter"
+  ],
+  "sounds": [
+    "panda/ambient",
+    "panda/sneeze",
+    "panda/hurt",
+    "panda/death"
+  ],
+  "id": "living_panda",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "lie",
+    "roll",
+    "run",
+    "scared",
+    "sit",
+    "sneeze",
+    "walk"
+  ],
+  "triggers": [
+    "sneeze"
+  ]
+}

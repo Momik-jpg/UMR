@@ -1110,5 +1110,9 @@
   "advancements.usless_mobs.wilds.panda_gift.title": "Bless You!",
   "advancements.usless_mobs.wilds.panda_gift.description": "Feed a panda bamboo and receive its gift.",
   "advancements.usless_mobs.wilds.lava_rescue.title": "Lava Ferry",
-  "advancements.usless_mobs.wilds.lava_rescue.description": "Let a strider rescue items from the lava while you ride it."
+  "advancements.usless_mobs.wilds.lava_rescue.description": "Let a strider rescue items from the lava while you ride it.",
+  "advancements.usless_mobs.wilds.panda_personality.title": "Quite a Character",
+  "advancements.usless_mobs.wilds.panda_personality.description": "Get the special help of a panda friend with a personality.",
+  "advancements.usless_mobs.wilds.panda_all_genes.title": "Seven Characters",
+  "advancements.usless_mobs.wilds.panda_all_genes.description": "Befriend pandas of all seven personalities."
 }
