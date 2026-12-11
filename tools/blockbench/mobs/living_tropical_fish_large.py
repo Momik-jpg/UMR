@@ -77,9 +77,16 @@ def fin_shape(bone: str, p, n):
     return t
 
 
-def mouth(x: float, y: float, z: float) -> bool:
-    """A straight black line along both sides of the small snout, nothing on its front."""
-    return 3.0 <= y < 3.5 and abs(x) < 1.2 and z < -5.0
+def mouth(x: float, y: float, z: float, n) -> str | None:
+    """The mouth only on the sides of the small snout (x = +-1, z -6.5..-5): a lighter lip row over a jaw seam
+    in a darker shade of the body colour. Never black; the front of the snout stays plain skin."""
+    if n[0] == 0 or z > -5.0 or abs(x) > 1.2:
+        return None
+    if 3.5 <= y < 4.0:
+        return "lip"
+    if 3.0 <= y < 3.5:
+        return "seam"
+    return None
 
 
 SHAPE = _tropical.Shape(bones(), EYE, mouth, fin_shape)
@@ -90,7 +97,7 @@ def _post_geo(geo: dict) -> None:
     desc = geo["minecraft:geometry"][0]["description"]
     geo.clear()
     geo.update(to_geo_hd(bones(), desc["identifier"], density=2, bounds=(desc["visible_bounds_width"], desc["visible_bounds_height"]),
-                         sizes=(64, 128, 256), face_density=_fish.eye_density()))
+                         sizes=(64, 128, 256), face_density=_tropical.eye_density()))
 
 
 SPEC = {

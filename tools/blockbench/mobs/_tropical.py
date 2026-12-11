@@ -7,8 +7,13 @@ so every vanilla fish keeps its colours and its pattern after the Core replaceme
 * ``<id>.png``            greyscale body, tinted with the base colour (light from above, darker seams,
                           fin rays and rims). It is light on purpose so dark dyes stay readable.
 * ``<id>_<pattern>.png``  the pattern as an alpha mask with the same shading, tinted with the pattern colour.
-* ``<id>_face.png``       eyes and mouth, never tinted: plain friendly Minecraft eyes (4 x 4: light rim,
-                          dark pupil, one glint) and a straight black mouth line on the sides only.
+* ``<id>_face.png``       the eyes, never tinted: a real fish eye (6 x 6 texels: rounded skin corners, a thin
+                          golden ring, a big black pupil, one glint).
+
+The mouth is part of the tinted body (Momik 2026-12-11: no black mouth strokes, look like a fish): on the
+sides of the snout only, a light lip row over a jaw seam in a darker shade of the fish's own colour, never
+black; the snout front stays plain (a mark there read as a moustache). Same style as cod and salmon (PR 52).
+A pattern over the snout covers the mouth too, with the same shading.
 
 The patterns keep the vanilla names and their idea (kob = two-tone front, sunstreak = flank stripe, ...),
 painted from where a texel sits on the model so they run over the cube edges.
@@ -24,7 +29,18 @@ from mobs import _fish
 BODY_BONES = ("body", "head", "body_back", "peduncle", "gill_cover")
 FIN_BONES = ("fin_", "tail")
 
-PUPIL, GLINT, EYE_RIM, MOUTH = "#15110c", "#fbf8ee", "#efe9dc", "#0c0a08"
+PUPIL, GLINT, RING = "#0c0a08", "#e8e4d8", "#d8b24a"
+
+
+def eye_density() -> dict:
+    return _fish.eye_density()
+
+
+def fish_eye_pixel(u: float, v: float) -> str | None:
+    """The shared UMR fish eye (_fish.eye_pixel: 6 x 6, golden ring, big black pupil, glint); the skin corners
+    stay transparent so the tinted body shows through."""
+    c = _fish.eye_pixel(u, v, skin="", ring=RING, pupil=PUPIL, glint=GLINT)
+    return c or None
 
 
 def _g(v: int, a: int = 255) -> tuple[int, int, int, int]:
@@ -40,7 +56,7 @@ def _hx(h: str) -> tuple[int, int, int, int]:
 class Shape:
     """Outline of one fish shape, read from its bones: for a z the lowest and highest body point."""
 
-    def __init__(self, bones, eye: tuple[float, float, float], mouth: Callable[[float, float, float], bool],
+    def __init__(self, bones, eye: tuple[float, float, float], mouth: Callable[[float, float, float, tuple], str | None],
                  fin_shape: Callable[[str, tuple, tuple], float | None]):
         self.cubes = []
         for b in bones:
@@ -98,6 +114,12 @@ def shade(shape: Shape, bone: str, p, n) -> int | None:
         return (226 if ray else 242) - (14 if t > 0.5 else 0)
     if bone.startswith("eye"):
         return 220 if n[1] <= 0 else 205
+    if bone == "head":
+        part = shape.mouth(x, y, z, n)
+        if part == "lip":
+            return 255  # the upper lip catches the light
+        if part == "seam":
+            return 150  # the jaw line: a darker shade of the body colour, never black
     u, v = shape.uv(p)
     if n[1] > 0:
         return 214 if abs(x) < 0.6 else 202
@@ -242,11 +264,8 @@ def face_material(shape: Shape, eye_box: tuple[float, float, float]):
         if bone.startswith("eye"):
             if n[0] == 0:
                 return None
-            u, v = (z - ez) / es, (ey - y) / es
-            c = _fish.eye_pixel(u, v, skin="", rim=EYE_RIM, pupil=PUPIL, glint=GLINT)
+            c = fish_eye_pixel((z - ez) / es, (ey - y) / es)
             return _hx(c) if c else None
-        if bone in ("head",) and n[0] != 0 and shape.mouth(x, y, z):
-            return _hx(MOUTH)
         return None
     return surface_material(fn)
 
