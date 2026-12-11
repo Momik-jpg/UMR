@@ -64,7 +64,10 @@ def bones() -> list[Bone]:
         left += [Bone(upper, parent, (LEG_X, 14, zc), cubes=[box(1.5, 8, zc - 3, 6, 7, 6)]),
                  Bone(f"{upper}_lower", upper, (LEG_X, 8.5, zc), cubes=[box(1.75, 1.5, zc - 2.75, 5.5, 7.5, 5.5)]),
                  Bone(f"paw_{label}_left", f"{upper}_lower", (LEG_X, 2, zc),
-                      cubes=[box(1.25, 0, zc - 3.5, 6.5, 2, 6.5), box(1.75, 0, zc - 4.5, 5.5, 1.5, 1)])]
+                      cubes=[box(1.25, 0, zc - 3.5, 6.5, 2, 6.5),
+                             # four round toes in a fan: the middle two reach furthest
+                             box(1.5, 0, zc - 4, 1.5, 1.5, 1), box(3, 0, zc - 4.5, 1.5, 1.5, 1.5),
+                             box(4.5, 0, zc - 4.5, 1.5, 1.5, 1.5), box(6, 0, zc - 4, 1.5, 1.5, 1)])]
     return core + left + mirror(left)
 
 
@@ -149,11 +152,11 @@ class Painter:
             i = base + (0 if f < 0.3 else 1 if f < 0.75 else 2)
             if belly and h - row <= belly + (_hang(a, salt + 9) if h - row > 1 else 0):
                 i = max(i, base + 2) if h - row > 1 else 4  # shaggy belly band, shade on the last row
-            t = _lock(a, _t(y), lock, cell[0], cell[1], salt)
+            t = _lock(a, _t(y), lock, cell[0], cell[1], salt, fill=0.6)
         if t == "dark":
-            i += 2 if not black else 1
+            i += 1
         elif t == "light":
-            i = 0 if black else i - 1
+            i -= 1
         return self.tone(black, i)
 
     def layer(self, bone: str, p, n, lo, hi):
@@ -335,19 +338,17 @@ class Painter:
         c = (_t(x) - _t(lo[0])) if x > 0 else (_t(hi[0]) - 1 - _t(x))  # 0 = inner
         k = _t(z) - _t(lo[2])                                          # 0 = front
         r = _t(hi[1]) - 1 - _t(y)                                      # 0 = top
-        if hi[2] - lo[2] < 1.5:  # the toe row: four round toes with short pale claws
-            gap = (c * 4) % w < 2 and c > 0
+        if hi[1] - lo[1] < 1.9:  # one of the four round toes, a short pale claw at its tip
+            tc = _t(abs(x)) - _t(min(abs(lo[0]), abs(hi[0])))       # 0..2 across the toe
             if n[1] < 0:
-                return hexc(PAD)
+                return hexc(PAD)                                     # black toe bean
             if n[2] < 0:
-                if gap:
-                    return self.tone(True, 4)
-                if r == _t(hi[1]) - _t(lo[1]) - 1 and (c * 4) % w in (w // 4 - 1, w // 4 - 2):
+                if tc == 1 and r == 2:
                     return hexc(CLAW)
-                return self.tone(True, 1 if r == 0 else 2)
+                return self.tone(True, 0 if r == 0 and tc == 1 else 1 if r == 0 else 2)
             if n[1] > 0:
-                return self.tone(True, 4) if gap else self.tone(True, 1)
-            return self.tone(True, 2)
+                return self.tone(True, 0 if tc == 1 else 1)          # the sheen on the toe knuckle
+            return self.tone(True, 3)                                # the shadowed gap between toes
         if n[1] < 0:  # sole: big black pad, dark grey fur round it
             if 2 <= k <= w - 2 and 2 <= c <= w - 3 and not (k in (2, w - 2) and c in (2, w - 3)):
                 return hexc(PAD)
