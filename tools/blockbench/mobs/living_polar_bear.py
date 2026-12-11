@@ -37,6 +37,15 @@ EYE, EYE_RIM, EAR_IN, CLAW, PAD, GUM = "#0a0a0b", "#4a4744", "#9d9891", "#34302b
 
 
 # ---------------------------------------------------------------- model
+def _paw_cubes(z0: float) -> list:
+    """Snowshoe paw (left side, toes at ``z0``): a broad palm, a fan of four toes in front (the
+    middle two reach furthest, the outer two sit half a pixel back and lower), so the paw has a
+    rounded toe line instead of a flat slab."""
+    return [box(0.8, 0, z0 + 1, 6, 2, 6),
+            box(0.8, 0, z0 + 0.5, 1.5, 1.5, 1), box(2.3, 0, z0, 1.5, 1.5, 1.5),
+            box(3.8, 0, z0, 1.5, 1.5, 1.5), box(5.3, 0, z0 + 0.5, 1.5, 1.5, 1)]
+
+
 def bones() -> list[Bone]:
     core = [
         Bone("root", None, (0, 0, 0)),
@@ -55,14 +64,13 @@ def bones() -> list[Bone]:
     ]
     left = [Bone("ear_left", "head", (3, 19, -22), cubes=[box(2, 18, -22.5, 2, 2, 1)])]
     # columnar legs (upper, lower) on snowshoe paws; x stays off the torso sides (no z-fighting)
-    for label, parent, zc, paw in (("front", "body", -8, box(0.8, 0, -12, 6, 2, 7)),
-                                   ("back", "hips", 7, box(0.8, 0, 3, 6, 2, 7))):
+    for label, parent, zc, paw in (("front", "body", -8, _paw_cubes(-12)), ("back", "hips", 7, _paw_cubes(3))):
         upper = f"leg_{label}_left"
         ub = box(0.8, 6, zc - 2.5, 6, 10, 5) if label == "front" else box(0.8, 6, zc - 3, 6, 10, 6)
         left += [Bone(upper, parent, (3.8, 15, zc), cubes=[ub]),
                  Bone(f"{upper}_layer", upper, (3.8, 15, zc), cubes=[ub[:2] + (0.4,)]),
                  Bone(f"{upper}_lower", upper, (3.8, 6.5, zc), cubes=[box(1.3, 2, zc - 2, 5, 5, 4)]),
-                 Bone(f"paw_{label}_left", f"{upper}_lower", (3.8, 2, zc), cubes=[paw])]
+                 Bone(f"paw_{label}_left", f"{upper}_lower", (3.8, 2, zc), cubes=paw)]
     return core + left + mirror(left)
 
 
@@ -374,30 +382,35 @@ def _ear(p, n, lo, hi):
 
 def _paw(bone, p, n, lo, hi):
     x, y, z = p
+    if hi[1] - lo[1] < 1.9:                                        # one of the four toes
+        c = _t(abs(x)) - _t(min(abs(lo[0]), abs(hi[0])))           # 0..2 across the toe
+        r = _t(hi[1]) - 1 - _t(y)                                  # 0..2 from the top
+        if n[1] < 0:
+            return hexc(PAD)                                       # black toe pad
+        if n[2] < 0:                                               # front: fur over a short claw
+            if c == 1 and r >= 1:
+                return hexc(CLAW) if r == 2 else _tone(5)
+            return _tone(3 if r == 0 else 4)
+        if n[1] > 0:
+            return _tone(2 if c == 1 else 3)                       # rounded, lit toe top
+        return _tone(4)                                            # the shaded gap between two toes
     w = _t(hi[0]) - _t(lo[0])                                      # 12 texels
     c = (_t(x) - _t(lo[0])) if x > 0 else (_t(hi[0]) - 1 - _t(x))  # 0 = inner
-    k = _t(z) - _t(lo[2])                                          # 0 = toes
+    k = _t(z) - _t(lo[2])                                          # 0 = front of the palm
     r = _t(hi[1]) - 1 - _t(y)                                      # 0..3 from the top
-    toes = (1, 3, 6, 8, 10)
-    if n[2] < 0:  # toes: furred, the fur hangs over; five short claws at the bottom edge
-        if r == 3:
-            return hexc(CLAW) if c in toes else _tone(4)
-        if r == 2 and c in (0, 2, 5, 7, 9, 11) and c % 3 != 1:
-            return _tone(4)  # the gap between two toes
-        return _tone(3)
-    if n[1] < 0:  # sole: black toe pads, a big black sole pad, fur between them
-        if k == 1 and c in toes:
-            return hexc(PAD)
-        heel = 11 if "back" in bone else 9
-        if 4 <= k <= heel and 2 <= c <= w - 3 and not (k in (4, heel) and c in (2, w - 3)):
+    if n[2] < 0:  # front of the palm above the toes: fur hanging over the toe roots
+        return _tone(3 if r == 0 else 4)
+    if n[1] < 0:  # sole: a big black pad with a furred rim (bears walk on fur-soled paws)
+        heel = 9 if "back" in bone else 7
+        if 1 <= k <= heel and 2 <= c <= w - 3 and not (k in (1, heel) and c in (2, w - 3)):
             return hexc(PAD)
         return _tone(5)
-    if n[1] > 0:  # continues the leg fur; the toes show as short furrows
-        if k <= 2 and c in (2, 5, 7, 9) and k > 0:
-            return _tone(4)
-        return _tone(3 if k < 3 else 4)
-    # sides and heel: leg fur colour, a cool texel row where it meets the ground
-    return _tone(4) if r >= 2 else _tone(3)
+    if n[1] > 0:  # continues the leg fur, a lock row before the toes
+        return _tone(4 if k == 0 and c % 3 == 1 else 3)
+    # sides and heel: leg fur that hangs over the paw in short locks, cool at the ground
+    if r == 0:
+        return _tone(2 if (_t(z) + c) % 3 == 0 else 3)
+    return _tone(4) if r >= 3 else _tone(3)
 
 
 def _layer(bone, p, n, lo, hi):
