@@ -115,7 +115,7 @@ public final class ReleaseAuditQa {
             new Fight("web_cave_spider", "player", "land"),
             new Fight("coral_drowned", "player", "land"),
             new Fight("rooted_husk", "player", "land"),
-            new Fight("living_bat", "player", "land", 1.5D, 200, false),
+            new Fight("living_bat", "player", "land", 1.5D, 200, true),
             new Fight("living_polar_bear", "player", "land"),
             new Fight("soul_endermite", "player", "land"),
             new Fight("living_ocelot", "minecraft:zombie", "land", 3.0D, 200, true),

@@ -1,0 +1,28 @@
+{
+  "parent": "usless_mobs:living_bat/tame",
+  "display": {
+    "icon": {
+      "item": "usless_mobs:bat_wing"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.living_bat.echo.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.living_bat.echo.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "granted": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "granted"
+    ]
+  ]
+}

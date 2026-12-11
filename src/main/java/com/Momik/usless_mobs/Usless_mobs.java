@@ -69,6 +69,7 @@ public class Usless_mobs {
             ModBrewingRecipes.register();
             // living tissue rots down like other flesh-and-plant matter (same chance as kelp or saplings)
             net.minecraft.world.level.block.ComposterBlock.COMPOSTABLES.put(ModItems.LIVING_TISSUE.get(), 0.3F);
+            com.Momik.usless_mobs.registry.LivingBatBrewing.register();
             if (Config.oceanBiomeRegionWeight > 0) {
                 Regions.register(new UmrOceanRegion(
                         ResourceLocation.tryBuild(MODID, "ocean_region"),
