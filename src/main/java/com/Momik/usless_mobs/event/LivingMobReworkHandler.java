@@ -174,38 +174,31 @@ public final class LivingMobReworkHandler {
         event.setCanceled(true);
     }
 
+    /**
+     * Heilblase: an axolotl that is not hunting heals the players and animals in the water around it.
+     * (An older ranged "bubble" attack here read Mob#getTarget, which axolotls never set: their brain keeps
+     * the target in a memory. The Living Axolotl has its real water bolt in LivingAxolotlEntity.)
+     */
     private static void tickAxolotl(Axolotl axolotl, ServerLevel level) {
-        LivingEntity target = axolotl.getTarget();
-        if ((target == null || !target.isAlive()) && axolotl.isInWaterOrBubble() && cooldownReady(axolotl, 95)) {
-            AABB area = axolotl.getBoundingBox().inflate(4.0D);
-            int healed = 0;
-            for (LivingEntity living : level.getEntitiesOfClass(LivingEntity.class, area,
-                    living -> living.isAlive() && living != axolotl && !(living instanceof Monster))) {
-                if ((living instanceof Player || living instanceof Animal) && living.isInWaterOrBubble() && living.getHealth() < living.getMaxHealth()) {
-                    living.heal(2.0F);
-                    healed++;
-                }
-            }
-            if (healed > 0) {
-                level.sendParticles(ParticleTypes.BUBBLE_POP,
-                        axolotl.getX(), axolotl.getY(0.6D), axolotl.getZ(),
-                        18, 0.45D, 0.25D, 0.45D, 0.03D);
-                level.playSound(null, axolotl.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_AXOLOTL_HEAL.get(), SoundSource.NEUTRAL, 0.9F, 1.0F);
-            }
+        if (axolotl.getBrain().hasMemoryValue(net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET)
+                || axolotl.isPlayingDead() || !axolotl.isInWaterOrBubble() || !cooldownReady(axolotl, 95)) {
             return;
         }
-
-        if (target == null || !target.isAlive() || axolotl.distanceToSqr(target) > 8.0D * 8.0D
-                || !cooldownReady(axolotl, 60)) {
-            return;
+        AABB area = axolotl.getBoundingBox().inflate(4.0D);
+        int healed = 0;
+        for (LivingEntity living : level.getEntitiesOfClass(LivingEntity.class, area,
+                living -> living.isAlive() && living != axolotl && !(living instanceof Monster))) {
+            if ((living instanceof Player || living instanceof Animal) && living.isInWaterOrBubble() && living.getHealth() < living.getMaxHealth()) {
+                living.heal(2.0F);
+                healed++;
+            }
         }
-        target.hurt(axolotl.damageSources().mobAttack(axolotl), 2.5F);
-        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 65, 0));
-        pushAway(axolotl, target, 0.42D);
-        level.sendParticles(ParticleTypes.BUBBLE,
-                target.getX(), target.getY(0.55D), target.getZ(),
-                20, 0.35D, 0.25D, 0.35D, 0.04D);
-        level.playSound(null, target.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_AXOLOTL_BUBBLE.get(), SoundSource.NEUTRAL, 0.8F, 1.1F);
+        if (healed > 0) {
+            level.sendParticles(ParticleTypes.BUBBLE_POP,
+                    axolotl.getX(), axolotl.getY(0.6D), axolotl.getZ(),
+                    18, 0.45D, 0.25D, 0.45D, 0.03D);
+            level.playSound(null, axolotl.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_AXOLOTL_HEAL.get(), SoundSource.NEUTRAL, 0.9F, 1.0F);
+        }
     }
 
     // Hinweis: Das alte PDC-basierte "Pseudo-Coral-Drowned"-System (Custom Name + Persistenz

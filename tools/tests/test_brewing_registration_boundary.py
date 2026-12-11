@@ -27,6 +27,8 @@ def test_brewing_registry_owns_all_five_recipe_contracts():
     assert "ModPotions.GOLDEN_FLOW_POTION" in source
     assert "ModPotions.STRONG_GOLDEN_FLOW_POTION" in source
     assert "ModItems.LIVING_TISSUE" in source and "Potions.REGENERATION" in source
+    assert "ModPotions.DOLPHINS_GRACE_POTION" in source
+    assert "ModPotions.LONG_DOLPHINS_GRACE_POTION" in source
 
 
 def test_coral_scale_brews_water_breathing():

@@ -1253,5 +1253,18 @@
   "advancements.usless_mobs.helping_allay.creeper_warning.description": "Lass dich von deinem Hilfsseelen-Allay vor einem zischenden Creeper warnen.",
   "advancements.usless_mobs.helping_allay.long_song.title": "Ein langes Lied",
   "advancements.usless_mobs.helping_allay.long_song.description": "Halte das Lied deines Hilfsseelen-Allays mit Leuchtfackeln 20 Minuten lang wach.",
-  "entity.usless_mobs.helping_allay.lost": "Dein Hilfsseelen-Allay ist verstummt."
+  "entity.usless_mobs.helping_allay.lost": "Dein Hilfsseelen-Allay ist verstummt.",
+  "item.usless_mobs.living_axolotl_bucket": "Eimer mit lebendem Axolotl",
+  "item.usless_mobs.living_axolotl_bucket.hint": "Quelle: Lebenden Axolotl mit Wassereimer fangen.\nNutzen: Ausleeren setzt ihn wieder als lebenden\nAxolotl frei, etwa als Begleiter beim Tauchen.",
+  "item.usless_mobs.axolotl_gills.hint": "Quelle: Lebende Axolotl werfen nach der Zucht je eine\nKieme ab; auch von besiegten Axolotl.\nNutzen: Benutzen für Wasseratmung, oder mit\nSeltsamem Trank zum Trank der Delfinanmut brauen.",
+  "item.minecraft.potion.effect.dolphins_grace": "Trank der Delfinanmut",
+  "item.minecraft.splash_potion.effect.dolphins_grace": "Wurftrank der Delfinanmut",
+  "item.minecraft.lingering_potion.effect.dolphins_grace": "Verweiltrank der Delfinanmut",
+  "item.minecraft.tipped_arrow.effect.dolphins_grace": "Pfeil der Delfinanmut",
+  "item.minecraft.potion.effect.long_dolphins_grace": "Trank der langen Delfinanmut",
+  "item.minecraft.splash_potion.effect.long_dolphins_grace": "Wurftrank der langen Delfinanmut",
+  "item.minecraft.lingering_potion.effect.long_dolphins_grace": "Verweiltrank der langen Delfinanmut",
+  "item.minecraft.tipped_arrow.effect.long_dolphins_grace": "Pfeil der langen Delfinanmut",
+  "advancements.usless_mobs.wilds.axolotl_air.title": "Atemspende",
+  "advancements.usless_mobs.wilds.axolotl_air.description": "Lass dir unter Wasser von einem lebenden Axolotl Luft schenken."
 }

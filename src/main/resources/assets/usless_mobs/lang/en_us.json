@@ -1253,5 +1253,18 @@
   "advancements.usless_mobs.helping_allay.creeper_warning.description": "Get warned about a hissing creeper by your Helping Allay.",
   "advancements.usless_mobs.helping_allay.long_song.title": "A Long Song",
   "advancements.usless_mobs.helping_allay.long_song.description": "Keep your Helping Allay's song going for 20 minutes with Glow Flares.",
-  "entity.usless_mobs.helping_allay.lost": "Your Helping Allay has fallen silent."
+  "entity.usless_mobs.helping_allay.lost": "Your Helping Allay has fallen silent.",
+  "item.usless_mobs.living_axolotl_bucket": "Bucket of Living Axolotl",
+  "item.usless_mobs.living_axolotl_bucket.hint": "Source: catch a Living Axolotl with a water bucket.\nUse: empty it to release it as a Living Axolotl\nagain, e.g. as a diving companion.",
+  "item.usless_mobs.axolotl_gills.hint": "Source: Living Axolotls each shed a gill after\nbreeding; also from defeated axolotls.\nUse: use for water breathing, or brew with an\nAwkward Potion into a Potion of Dolphin's Grace.",
+  "item.minecraft.potion.effect.dolphins_grace": "Potion of Dolphin's Grace",
+  "item.minecraft.splash_potion.effect.dolphins_grace": "Splash Potion of Dolphin's Grace",
+  "item.minecraft.lingering_potion.effect.dolphins_grace": "Lingering Potion of Dolphin's Grace",
+  "item.minecraft.tipped_arrow.effect.dolphins_grace": "Arrow of Dolphin's Grace",
+  "item.minecraft.potion.effect.long_dolphins_grace": "Long Potion of Dolphin's Grace",
+  "item.minecraft.splash_potion.effect.long_dolphins_grace": "Long Splash Potion of Dolphin's Grace",
+  "item.minecraft.lingering_potion.effect.long_dolphins_grace": "Long Lingering Potion of Dolphin's Grace",
+  "item.minecraft.tipped_arrow.effect.long_dolphins_grace": "Long Arrow of Dolphin's Grace",
+  "advancements.usless_mobs.wilds.axolotl_air.title": "Breath of Life",
+  "advancements.usless_mobs.wilds.axolotl_air.description": "Let a Living Axolotl give you air underwater."
 }

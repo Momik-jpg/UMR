@@ -44,6 +44,15 @@ public final class ModBrewingRecipes {
                 StrictNBTIngredient.of(potionStack(Potions.AWKWARD)),
                 Ingredient.of(ModItems.CORAL_SCALE.get()),
                 potionStack(Potions.WATER_BREATHING));
+        // Axolotl gills (shed after Living Axolotls breed): a potion of Dolphin's Grace
+        BrewingRecipeRegistry.addRecipe(
+                StrictNBTStrictNBTIngredient.of(potionStack(Potions.AWKWARD)),
+                Ingredient.of(ModItems.AXOLOTL_GILLS.get()),
+                potionStack(ModPotions.DOLPHINS_GRACE_POTION.get()));
+        BrewingRecipeRegistry.addRecipe(
+                StrictNBTStrictNBTIngredient.of(potionStack(ModPotions.DOLPHINS_GRACE_POTION.get())),
+                Ingredient.of(Items.REDSTONE),
+                potionStack(ModPotions.LONG_DOLPHINS_GRACE_POTION.get()));
         // Living tissue from husks and spiders: an Overworld way to regeneration (the ghast tear stays the Nether way)
         BrewingRecipeRegistry.addRecipe(
                 StrictNBTIngredient.of(potionStack(Potions.AWKWARD)),
