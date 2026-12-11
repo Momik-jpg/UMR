@@ -55,7 +55,9 @@ public final class CoreMobReplacement {
                     Map.entry(EntityType.HUSK, new Replacement(ModEntities.ROOTED_HUSK, MONSTER_SHARE, false)),
                     Map.entry(EntityType.DROWNED, new Replacement(ModEntities.CORAL_DROWNED, MONSTER_SHARE, false)),
                     Map.entry(EntityType.CAVE_SPIDER, new Replacement(ModEntities.WEB_CAVE_SPIDER, MONSTER_SHARE, false)),
-                    Map.entry(EntityType.SILVERFISH, new Replacement(ModEntities.CORRUPTED_SILVERFISH, MONSTER_SHARE, false)));
+                    Map.entry(EntityType.SILVERFISH, new Replacement(ModEntities.CORRUPTED_SILVERFISH, MONSTER_SHARE, false)),
+                    // the pearl mite: overworld soul mites are the weaker 16/3 form (SoulEndermite#finalizeSpawn)
+                    Map.entry(EntityType.ENDERMITE, new Replacement(net.mysith.registry.ModEntities.SOUL_ENDERMITE, MONSTER_SHARE, false)));
         }
         return replacements;
     }

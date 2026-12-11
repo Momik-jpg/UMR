@@ -412,7 +412,7 @@
   "jei.usless_mobs.soul_container.info": "Empty until carried. Fills with souls of those slain by the Scythe. Witness to the harvest.",
   "jei.usless_mobs.soul_codex.info": "Right-click to read. Now crafted from a book, ink, and one Soul Fragment, or found in old chests. It explains the bright slime path and the dark Reaper path.",
   "jei.usless_mobs.soul_compass.info": "Points always to the bearer of the Scythe. When no Scythe exists, it spins lost.",
-  "jei.usless_mobs.soul_endermite_spawn_egg.info": "A curled, red-eyed cousin of the Endermite. Drops Soul Fragments. Watch its eyes.",
+  "jei.usless_mobs.soul_endermite_spawn_egg.info": "A curled, red-eyed cousin of the Endermite. Follows pearls through End gateways and replaces the Endermite in UMR Core. Dodges some arrows. Drops Mite Chitin; Elders sometimes also drop a shulker shell.",
   "entity.usless_mobs.soul_endermite": "Soul Endermite",
   "entity.usless_mobs.void_reaper": "The Void Reaper",
   "death.attack.usless_mobs.reaped": "%1$s was reaped by %2$s",
@@ -1155,5 +1155,13 @@
   "advancements.usless_mobs.wilds.reef_guide.title": "Reef Pilot",
   "advancements.usless_mobs.wilds.reef_guide.description": "Follow a reef fish you fed seagrass to a buried treasure.",
   "advancements.usless_mobs.wilds.reef_cleaner.title": "Cleaning Station",
-  "advancements.usless_mobs.wilds.reef_cleaner.description": "Let a school of reef fish clean off Poison, Hunger or strong Mining Fatigue."
+  "advancements.usless_mobs.wilds.reef_cleaner.description": "Let a school of reef fish clean off Poison, Hunger or strong Mining Fatigue.",
+  "item.usless_mobs.mite_chitin": "Mite Chitin",
+  "item.usless_mobs.phase_pearl": "Phase Pearl",
+  "item.usless_mobs.phase_pearl.tooltip": "Lands softly: no fall damage, no mite.",
+  "item.usless_mobs.mite_chitin.hint": "Source: Soul Endermites (Elders: always).\nUse: with an ender pearl into a Phase Pearl.",
+  "item.usless_mobs.phase_pearl.hint": "Source: ender pearl + Mite Chitin.\nUse: a pearl with no fall damage and no mite,\nalso through End gateways.",
+  "advancements.usless_mobs.wilds.phase_pearl.title": "Soft Landing",
+  "advancements.usless_mobs.wilds.phase_pearl.description": "Craft a Phase Pearl.",
+  "entity.usless_mobs.soul_endermite.elder": "Elder Soul Endermite"
 }

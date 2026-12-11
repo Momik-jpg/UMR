@@ -80,6 +80,7 @@ public final class CreativeTabEvents {
             add(event, ModItems.TRUE_LIVING_TEMPLATE);
             add(event, ModItems.BALANCE_CATALYST);
             add(event, ModItems.CORRUPTED_CHITIN);
+            add(event, ModItems.MITE_CHITIN);
             add(event, ModItems.SILVER_DUST);
             add(event, ModItems.INFESTED_STONE_FRAGMENT);
             add(event, ModItems.CORRUPTED_SHARD);
@@ -104,6 +105,7 @@ public final class CreativeTabEvents {
         }
 
         if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+            add(event, ModItems.PHASE_PEARL);
             add(event, ModItems.SCHLEIMKERN);
             add(event, ModItems.NETHERITE_SCHLEIMKERN);
             add(event, ModItems.SLIME_KOMPASS);

@@ -82,6 +82,112 @@ public final class SoulEndermiteGatewayGameTests {
     }
 
     @GameTest(template = "umr_combat_empty", timeoutTicks = 100)
+    public static void gatewayPhasePearlBringsNoMite(GameTestHelper helper) {
+        ServerLevel end = end(helper);
+        BlockPos gatewayPos = new BlockPos(2404, 200, 2404);
+        BlockPos exit = new BlockPos(2410, 201, 2410);
+        forceChunk(end, gatewayPos, true);
+        platform(end, exit.below(), Blocks.OBSIDIAN);
+        platform(end, new BlockPos(2400, 200, 2400), Blocks.OBSIDIAN);
+
+        BlockState gatewayState = Blocks.END_GATEWAY.defaultBlockState();
+        end.setBlock(gatewayPos, gatewayState, 3);
+        TheEndGatewayBlockEntity gateway = (TheEndGatewayBlockEntity) end.getBlockEntity(gatewayPos);
+        helper.assertTrue(gateway != null, "End gateway block entity missing");
+        gateway.setExitPosition(exit, true);
+
+        ServerPlayer player = mockPlayerInEnd(helper, end);
+        player.teleportTo(end, 2400.5, 201, 2400.5, 0F, 0F);
+        helper.assertTrue(player.level() == end, "Mock player did not reach the End");
+
+        // A pearl only counts as "in the world" (gateway AABB query, EntityLeaveLevelEvent) once its chunk is entity-ticking.
+        whenEntityTicking(helper, end, gatewayPos, 60, () -> {
+            // run-gametest reuses its world, so count relative to what is already there.
+            int mitesBefore = end.getEntitiesOfClass(SoulEndermite.class, new AABB(exit).inflate(8)).size();
+            ThrownEnderpearl pearl = new ThrownEnderpearl(end, player);
+            pearl.moveTo(gatewayPos.getX() + 0.5, gatewayPos.getY() + 0.25, gatewayPos.getZ() + 0.5, 0F, 0F);
+            pearl.setNoGravity(true);
+            pearl.getPersistentData().putBoolean(com.Momik.usless_mobs.item.PhasePearlItem.PHASE_KEY, true);
+            pearl.setDeltaMovement(0, 0, 0);
+            helper.assertTrue(end.addFreshEntity(pearl), "Pearl was not added to the End");
+
+            // Exactly what the gateway block-entity ticker calls every tick.
+            TheEndGatewayBlockEntity.teleportTick(end, gatewayPos, gatewayState, gateway);
+            helper.assertTrue(pearl.isRemoved(), "Vanilla gateway did not consume the pearl");
+            helper.assertTrue(player.blockPosition().equals(exit),
+                    "Vanilla gateway did not move the owner to the exit, was " + player.blockPosition());
+            helper.assertTrue(player.getPersistentData().getInt(COUNT_KEY) == 0,
+                    "Spawn must be deferred to the server tick, not run inside the gateway");
+
+            helper.runAfterDelay(5, () -> {
+                int count = player.getPersistentData().getInt(COUNT_KEY);
+                List<SoulEndermite> mites = end.getEntitiesOfClass(SoulEndermite.class, new AABB(exit).inflate(8));
+                int newMites = mites.size() - mitesBefore;
+                cleanup(end, player, mites, gatewayPos, exit, new BlockPos(2400, 200, 2400));
+                helper.assertTrue(count == 0, "A phase pearl was counted as gateway pearl: " + count);
+                helper.assertTrue(newMites == 0, "A phase pearl brought " + newMites + " Soul Endermite(s)");
+                helper.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = "umr_combat_empty", timeoutTicks = 100)
+    public static void gatewayPearlBringsNoMiteWhenThreeAreThere(GameTestHelper helper) {
+        ServerLevel end = end(helper);
+        BlockPos gatewayPos = new BlockPos(2804, 200, 2804);
+        BlockPos exit = new BlockPos(2810, 201, 2810);
+        forceChunk(end, gatewayPos, true);
+        platform(end, exit.below(), Blocks.OBSIDIAN);
+        platform(end, new BlockPos(2800, 200, 2800), Blocks.OBSIDIAN);
+
+        BlockState gatewayState = Blocks.END_GATEWAY.defaultBlockState();
+        end.setBlock(gatewayPos, gatewayState, 3);
+        TheEndGatewayBlockEntity gateway = (TheEndGatewayBlockEntity) end.getBlockEntity(gatewayPos);
+        helper.assertTrue(gateway != null, "End gateway block entity missing");
+        gateway.setExitPosition(exit, true);
+
+        ServerPlayer player = mockPlayerInEnd(helper, end);
+        player.teleportTo(end, 2800.5, 201, 2800.5, 0F, 0F);
+        helper.assertTrue(player.level() == end, "Mock player did not reach the End");
+
+        // A pearl only counts as "in the world" (gateway AABB query, EntityLeaveLevelEvent) once its chunk is entity-ticking.
+        whenEntityTicking(helper, end, gatewayPos, 60, () -> {
+            // run-gametest reuses its world, so count relative to what is already there.
+            int mitesBefore = end.getEntitiesOfClass(SoulEndermite.class, new AABB(exit).inflate(8)).size();
+            for (int i = 0; i < 3; i++) {
+                SoulEndermite waiting = net.mysith.registry.ModEntities.SOUL_ENDERMITE.get().create(end);
+                waiting.moveTo(exit.getX() + 0.5 + i - 1, exit.getY(), exit.getZ() + 0.5, 0F, 0F);
+                waiting.setNoAi(true);
+                end.addFreshEntity(waiting);
+            }
+            int mitesBeforeCap = mitesBefore + 3;
+            ThrownEnderpearl pearl = new ThrownEnderpearl(end, player);
+            pearl.moveTo(gatewayPos.getX() + 0.5, gatewayPos.getY() + 0.25, gatewayPos.getZ() + 0.5, 0F, 0F);
+            pearl.setNoGravity(true);
+            pearl.setDeltaMovement(0, 0, 0);
+            helper.assertTrue(end.addFreshEntity(pearl), "Pearl was not added to the End");
+
+            // Exactly what the gateway block-entity ticker calls every tick.
+            TheEndGatewayBlockEntity.teleportTick(end, gatewayPos, gatewayState, gateway);
+            helper.assertTrue(pearl.isRemoved(), "Vanilla gateway did not consume the pearl");
+            helper.assertTrue(player.blockPosition().equals(exit),
+                    "Vanilla gateway did not move the owner to the exit, was " + player.blockPosition());
+            helper.assertTrue(player.getPersistentData().getInt(COUNT_KEY) == 0,
+                    "Spawn must be deferred to the server tick, not run inside the gateway");
+
+            helper.runAfterDelay(5, () -> {
+                int count = player.getPersistentData().getInt(COUNT_KEY);
+                List<SoulEndermite> mites = end.getEntitiesOfClass(SoulEndermite.class, new AABB(exit).inflate(8));
+                int newMites = mites.size() - mitesBeforeCap;
+                cleanup(end, player, mites, gatewayPos, exit, new BlockPos(2800, 200, 2800));
+                helper.assertTrue(count == 1, "Expected exactly one counted gateway pearl, got " + count);
+                helper.assertTrue(newMites == 0, "Three mites were waiting, but the pearl brought " + newMites + " more");
+                helper.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = "umr_combat_empty", timeoutTicks = 100)
     public static void endPearlDiscardedWithoutGatewaySpawnsNothing(GameTestHelper helper) {
         ServerLevel end = end(helper);
         BlockPos stand = new BlockPos(3000, 201, 3000);
@@ -127,7 +233,7 @@ public final class SoulEndermiteGatewayGameTests {
         ServerPlayer player = new ServerPlayer(end.getServer(), helper.getLevel(),
                 new GameProfile(UUID.randomUUID(), "umr-gateway-mock")) {
             @Override public boolean isSpectator() { return false; }
-            @Override public boolean isCreative() { return true; }
+            @Override public boolean isCreative() { return false; } // creative players bring no mite
         };
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
