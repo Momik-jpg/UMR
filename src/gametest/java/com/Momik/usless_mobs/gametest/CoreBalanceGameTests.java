@@ -38,11 +38,11 @@ public final class CoreBalanceGameTests {
     public static void rootedHuskAxeAndSoulEndermiteAreTamed(GameTestHelper helper) {
         RootedHuskEntity husk = ModEntities.ROOTED_HUSK.get().create(helper.getLevel());
         helper.assertTrue(husk != null, "rooted husk not created");
-        // the iron axe adds +8 when equipped, so the base must stay 0 for an 8 damage hit (4 hearts) on Normal
+        // the iron axe adds +8 when equipped, so the base -1 gives a 7 damage hit (3.5 hearts) on Normal
         double base = husk.getAttributeBaseValue(Attributes.ATTACK_DAMAGE);
         double axe = Items.IRON_AXE.getDefaultAttributeModifiers(EquipmentSlot.MAINHAND).get(Attributes.ATTACK_DAMAGE)
                 .stream().mapToDouble(m -> m.getAmount()).sum();
-        helper.assertTrue(Math.abs(base + axe - 8.0D) < 0.01D, "rooted husk axe hit " + (base + axe));
+        helper.assertTrue(Math.abs(base + axe - 7.0D) < 0.01D, "rooted husk axe hit " + (base + axe));
 
         SoulEndermite mite = net.mysith.registry.ModEntities.SOUL_ENDERMITE.get().create(helper.getLevel());
         helper.assertTrue(mite != null, "soul endermite not created");

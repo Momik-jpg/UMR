@@ -12,6 +12,7 @@ public final class CoreAdvancements {
     public static final String HELPING_ALLAY = "wilds/helping_allay";
     public static final String FEED_GLOW_SQUID = "wilds/feed_glow_squid";
     public static final String VOID_TELEPORT = "wilds/void_teleport";
+    public static final String ROOT_SOIL = "wilds/root_soil";
     public static final String PANDA_GIFT = "wilds/panda_gift";
     public static final String LAVA_RESCUE = "wilds/lava_rescue";
     public static final String COD_SCHOOL_CATCH = "wilds/cod_school_catch";

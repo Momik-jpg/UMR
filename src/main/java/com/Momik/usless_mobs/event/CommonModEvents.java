@@ -186,7 +186,10 @@ public final class CommonModEvents {
         event.register(ModEntities.ROOTED_HUSK.get(),
                 SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                net.minecraft.world.entity.monster.Monster::checkMonsterSpawnRules,
+                // the vanilla husk rule: only under open sky (not in the caves below a desert), spawners anywhere
+                (type, level, reason, pos, random) ->
+                        net.minecraft.world.entity.monster.Monster.checkMonsterSpawnRules(type, level, reason, pos, random)
+                                && (reason == net.minecraft.world.entity.MobSpawnType.SPAWNER || level.canSeeSky(pos)),
                 SpawnPlacementRegisterEvent.Operation.OR);
         event.register(ModEntities.LIVING_LLAMA.get(),
                 SpawnPlacements.Type.ON_GROUND,

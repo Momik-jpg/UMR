@@ -50,7 +50,9 @@ public final class LivingDropsHandler {
         }
 
         int looting = Math.max(0, Math.min(5, event.getLootingLevel()));
-        if (entity instanceof FrostStrayEntity || entity instanceof WebCaveSpiderEntity || entity instanceof CoralDrownedEntity) {
+        // these roll their own drops in dropCustomDeathLoot; the Rooted Husk would otherwise also get the husk branch
+        if (entity instanceof FrostStrayEntity || entity instanceof WebCaveSpiderEntity || entity instanceof CoralDrownedEntity
+                || entity instanceof com.Momik.usless_mobs.entity.RootedHuskEntity) {
             return;
         }
         if (entity instanceof Bat) {
