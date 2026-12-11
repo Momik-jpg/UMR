@@ -28,7 +28,7 @@ BELLY = ["#f4ece6", "#e4d6ce", "#cdbcb2"]
 SPOT, BAR = "#141a10", "#7a2a28"
 FIN = ["#7a5a44", "#62463a", "#4a342c", "#33231e"]
 PUPIL, GLINT = "#0b0907", "#fbf6ec"
-MOUTH, GUM, KYPE = "#0c0a08", "#a85a50", "#c9b8a6"
+MOUTH, GUM, KYPE = "#5e5030", "#a85a50", "#c9b8a6"
 EYE_RIM = "#ece0c8"
 
 
