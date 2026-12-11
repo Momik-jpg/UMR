@@ -27,7 +27,7 @@ SADDLE, DOT = "#7a6420", "#5c4a16"
 FIN = ["#62b4c0", "#3f9aa8", "#2a6e7a", "#1c4c56"]
 EYE_RING, IRIS, PUPIL, GLINT = "#2a3a24", "#6fb07a", "#0b0a08", "#fbf8ee"
 BEAK, LIP, TOOTH = "#b07a3a", "#8a5a28", "#f4ead0"
-LIP_PALE, GAP = "#d89a3a", "#2a1a10"
+LIP_PALE, GAP, TOOTH_SEAM = "#d89a3a", "#2a1a10", "#c9bc98"
 SPINE, SPINE_TIP = "#f4ecc8", "#b89a50"
 
 SPINE_REST = 0.35
@@ -131,10 +131,13 @@ def _mouth(p, n):
     d = math.hypot(u - 0.5, v - 0.5) * 2
     if d > 1.0:
         return _r(BODY, 1)
-    if d > 0.72:
+    if d > 0.62:  # thick pouting lips
         return hexc(LIP_PALE) if v < 0.7 else hexc(LIP)
     if 0.45 < v < 0.6:
         return hexc(GAP)
+    # the four fused teeth that give puffers their name (Tetraodontidae): two plates above, two below
+    if abs(u - 0.5) < 0.07:
+        return hexc(TOOTH_SEAM)
     return hexc(TOOTH)
 
 

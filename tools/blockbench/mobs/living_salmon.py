@@ -29,6 +29,7 @@ SPOT, BAR = "#141a10", "#7a2a28"
 FIN = ["#7a5a44", "#62463a", "#4a342c", "#33231e"]
 EYE_GOLD, EYE_RING, PUPIL, GLINT = "#c9a24a", "#5a4a28", "#0b0907", "#fbf6ec"
 MOUTH, GUM, KYPE = "#2a1a14", "#a85a50", "#c9b8a6"
+TOOTH = "#f2ece0"
 
 
 def bones() -> list[Bone]:
@@ -54,7 +55,8 @@ def bones() -> list[Bone]:
 
 
 def _face_density() -> dict:
-    return _fish.eye_density({"head:north": 4, "jaw:north": 4, "head:east": 2, "head:west": 2})
+    return _fish.eye_density({"head:north": 4, "jaw:north": 4, "head:east": 4, "head:west": 4,
+                              "jaw:east": 4, "jaw:west": 4})
 
 
 def _post_geo(geo: dict) -> None:
@@ -175,6 +177,8 @@ def _head(bone, p, n):
             return hexc(GUM) if z > -11 else hexc(KYPE)
         if n[2] < 0:
             return hexc(KYPE)
+        if z >= -11 and y > 3.25:  # lower teeth along the jaw rim, offset against the upper row
+            return hexc(TOOTH) if _i(z * 4) % 3 == 1 and z < -9 else hexc(MOUTH)
         return hexc(KYPE) if y < 3 or z < -11 else _r(BELLY, 2)
     if n[1] > 0:
         return _r(BACK, 1 if abs(x) < 0.6 else 2)
@@ -190,9 +194,12 @@ def _head(bone, p, n):
         return _r(BRONZE, 2)
     if n[2] > 0:
         return _r(BACK, 3)
-    if z < -9.5 and 3.5 <= y < 4.0:
-        return hexc(MOUTH)  # the gape along the side of the snout
-    if -9.5 <= z < -9 and 3.5 <= y < 4.5:
+    # the long predator gape runs back to under the eye, small hooked teeth hang from the upper jaw
+    if z < -8.75 and 3.5 <= y < 3.75:
+        return hexc(TOOTH) if _i(z * 4) % 3 == 0 and z < -9.25 else hexc(MOUTH)
+    if z < -8.5 and 3.75 <= y < 4.0:
+        return _r(BRONZE, 3)  # thin dark upper jaw edge
+    if -8.75 <= z < -8.25 and 3.5 <= y < 4.25:
         return _r(BRONZE, 3)  # corner of the mouth
     if y > 5.0:  # olive crown, bronze cheek, pale throat
         return _r(BACK, 0)

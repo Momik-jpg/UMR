@@ -31,6 +31,7 @@ LINE, LINE_SHADE = "#f4eed8", "#d8cca6"
 FIN = ["#a48c5c", "#8c764a", "#6e5c38", "#4e4028"]
 EYE_GOLD, EYE_RING, PUPIL, GLINT = "#d8b04a", "#7a6430", "#0d0b07", "#fbf8ee"
 MOUTH, GUM, BARBEL = "#3a2a18", "#9c5a48", "#e6dcc0"
+LIP_C, LIP_SHADE = "#efe4c6", "#c9b48a"  # fleshy pale lips
 
 
 def bones() -> list[Bone]:
@@ -45,7 +46,7 @@ def bones() -> list[Bone]:
         Bone("head", "body", (0, 4, -4), cubes=[box(-2, 1.5, -8, 4, 5, 4), box(-1.5, 6.5, -7, 3, 1, 3),
                                                 box(-1.5, 3, -10, 3, 3, 2), box(-1.5, 0.5, -7, 3, 1, 3)]),
         Bone("gill_cover", "head", (0, 4, -4.5), cubes=[box(-2.5, 1.5, -5, 5, 4, 1)]),
-        Bone("jaw", "head", (0, 3, -7), cubes=[box(-1.5, 2, -10, 3, 1, 3)]),
+        Bone("jaw", "head", (0, 3, -7), cubes=[box(-1.5, 2, -9.5, 3, 1, 2.5)]),
         Bone("barbel", "jaw", (0, 2, -9), cubes=[box(0, 0, -9, 0, 2, 1)]),
         Bone("fin_dorsal_front", "body", (0, 8, -1), cubes=[box(0, 8, -3, 0, 4, 5)]),
         Bone("body_back", "body", (0, 4, 4), cubes=[box(-1.5, 1.5, 4, 3, 5, 5), box(-1, 6.5, 4, 2, 1, 4), box(-1, 0.5, 4, 2, 1, 4)]),
@@ -202,9 +203,11 @@ def _head(bone, p, n):
     if bone == "jaw":
         if n[1] > 0:
             return hexc(GUM)
-        if n[2] < 0:
-            return _r(FLANK, 1) if y > 2.5 else _r(BELLY, 2)  # lower lip, shaded chin
-        return _r(BELLY, 1) if n[1] < 0 else _r(FLANK, 1)
+        if n[2] < 0:  # the lower jaw sits back under the overhanging snout: fleshy lower lip, chin
+            return hexc(LIP_C) if y > 2.5 else hexc(LIP_SHADE)
+        if n[1] < 0:
+            return _r(BELLY, 1)
+        return hexc(LIP_C) if y > 2.5 and z < -8 else _r(BELLY, 0) if y > 2.5 else _r(FLANK, 1)
     if bone == "barbel":
         return hexc(BARBEL) if n[1] >= 0 else _r(BELLY, 2)
     # skull, forehead step, snout, throat
@@ -216,17 +219,20 @@ def _head(bone, p, n):
     if n[2] < 0:
         if z < -9.9:  # snout tip, 4 texels per pixel: dark gape under the upper lip
             if y < 3.25:
-                return hexc(MOUTH) if abs(x) < 1.25 else _r(FLANK, 3)
-            if y < 3.75:
-                return _r(FLANK, 0)  # upper lip
+                return hexc(MOUTH) if abs(x) < 1.25 else hexc(LIP_SHADE)
+            if y < 4.0:
+                return hexc(LIP_C) if abs(x) < 1.25 else hexc(LIP_SHADE)  # thick upper lip
             return _r(FLANK, 1) if y < 5.25 else _r(BACK, 1)
         return _r(FLANK, 2)
     if n[2] > 0:
         return _r(FLANK, 3)
-    if z < -8.5 and 3.0 <= y < 3.5:
-        return hexc(MOUTH)  # the gape along the side of the snout
-    if -8.5 <= z < -8 and 3.0 <= y < 4.0:
-        return _r(FLANK, 3)  # the corner of the mouth curls up under the eye
+    # the wide cod gape: thick pale upper lip over a dark line that runs back under the eye
+    if z < -7.75 and 3.0 <= y < 3.5:
+        return hexc(MOUTH)
+    if z < -8.25 and 3.5 <= y < 4.0:
+        return hexc(LIP_C)
+    if -8.25 <= z < -7.75 and 3.5 <= y < 4.0:
+        return hexc(LIP_SHADE)  # the corner of the mouth
     if y > 5.0:  # cheeks: olive crown, sand cheek, cream throat
         return _r(BACK, 0 if y < 6 else 1)
     if y > 2.5:
