@@ -1178,5 +1178,18 @@
   "advancements.usless_mobs.wilds.panda_personality.title": "Quite a Character",
   "advancements.usless_mobs.wilds.panda_personality.description": "Get the special help of a panda friend with a personality.",
   "advancements.usless_mobs.wilds.panda_all_genes.title": "Seven Characters",
-  "advancements.usless_mobs.wilds.panda_all_genes.description": "Befriend pandas of all seven personalities."
+  "advancements.usless_mobs.wilds.panda_all_genes.description": "Befriend pandas of all seven personalities.",
+  "advancements.usless_mobs.living_llama.ride.title": "Mountain Guide",
+  "advancements.usless_mobs.living_llama.ride.description": "Put a carpet on your Caravan Llama and ride it.",
+  "advancements.usless_mobs.living_llama.pack.title": "Beast of Burden",
+  "advancements.usless_mobs.living_llama.pack.description": "Let a Caravan Llama with a chest pick up items for you.",
+  "advancements.usless_mobs.living_llama.caravan.title": "Grand Caravan",
+  "advancements.usless_mobs.living_llama.caravan.description": "Ride a Caravan Llama with three more of your llamas following.",
+  "advancements.usless_mobs.living_llama.shear.title": "Llama Wool",
+  "advancements.usless_mobs.living_llama.shear.description": "Shear a Caravan Llama.",
+  "message.usless_mobs.living_llama.collect_on": "Caravan Llama: collecting items",
+  "message.usless_mobs.living_llama.collect_off": "Caravan Llama: no longer collecting",
+  "subtitles.usless_mobs.caravan_llama_collect": "Caravan Llama packs an item",
+  "subtitles.usless_mobs.caravan_llama_shear": "Caravan Llama is shorn",
+  "subtitles.usless_mobs.caravan_llama_bell": "Caravan bell rings"
 }

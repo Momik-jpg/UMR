@@ -1,0 +1,30 @@
+{
+  "name": "Caravan Llama",
+  "name_de": "Karawanen-Lama",
+  "faction": "Living",
+  "summary": "Ersetzt in UMR Core das Vanilla-Lama: Packtier mit 15 Plätzen, mit Teppich reitbar, sammelt Beute ein, führt eine Karawane an und lässt sich scheren.",
+  "abilities": [
+    "Mit Teppich lenkbar, trittsicher im Gebirge",
+    "Packtier: sammelt Gegenstände in die Kiste",
+    "Karawane folgt dem Reiter",
+    "Spucke verlangsamt, schützt den Besitzer",
+    "Scherbar: Wolle wächst nach"
+  ],
+  "sounds": [
+    "llama/ambient",
+    "llama/hurt",
+    "llama/death",
+    "llama/spit"
+  ],
+  "id": "living_llama",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "walk"
+  ],
+  "triggers": []
+}

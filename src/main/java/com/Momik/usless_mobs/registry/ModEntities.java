@@ -193,7 +193,7 @@ public final class ModEntities {
                     .updateInterval(2)
                     .build(Usless_mobs.MODID + ":living_ocelot"));
 
-    // vanilla model and textures, own behaviour; in UMR Core they replace the vanilla animal (CoreMobReplacement)
+    // own behaviour; in UMR Core they replace the vanilla animal (CoreMobReplacement). Caravan Llama: own model
     public static final RegistryObject<EntityType<LivingLlamaEntity>> LIVING_LLAMA = ENTITY_TYPES.register("living_llama",
             () -> EntityType.Builder.of(LivingLlamaEntity::new, MobCategory.CREATURE)
                     .sized(0.9F, 1.87F).clientTrackingRange(10)

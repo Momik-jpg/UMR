@@ -90,8 +90,7 @@ public final class ClientModEvents {
             event.registerEntityRenderer(ModEntities.SLIME_SPIKE.get(), ThrownItemRenderer::new);
         }
         // vanilla model and textures for now; own Blockbench models can replace them later
-        event.registerEntityRenderer(ModEntities.LIVING_LLAMA.get(),
-                context -> new net.minecraft.client.renderer.entity.LlamaRenderer(context, net.minecraft.client.model.geom.ModelLayers.LLAMA));
+        event.registerEntityRenderer(ModEntities.LIVING_LLAMA.get(), LivingLlamaRenderer::new);
         event.registerEntityRenderer(ModEntities.LIVING_COD.get(),
                 context -> new BlockbenchMobRenderer<>(context, "living_cod", 0.62F, 0.35F));
         event.registerEntityRenderer(ModEntities.LIVING_SALMON.get(),

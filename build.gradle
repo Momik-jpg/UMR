@@ -148,6 +148,7 @@ minecraft {
                 property 'umr.qa.bbfloor', project.findProperty('umrQaBbFloor') ?: 'minecraft:smooth_stone'
                 property 'umr.qa.bbstage', project.findProperty('umrQaBbStage') ?: 'open'
                 property 'umr.qa.bbcasesfile', project.findProperty('umrQaBbCasesFile') ?: 'umr-bbqa-cases.txt'
+                property 'umr.qa.bbcreate', project.findProperty('umrQaBbCreate') ?: 'false'
             }
             // Worldgen QA (WorldgenStructureQa): fresh world per seed, locate + screenshot ocean structures.
             // Boss fight QA (BossFightQa): full-AI boss against the survival QA player, logged.

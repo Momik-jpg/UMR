@@ -1178,5 +1178,18 @@
   "advancements.usless_mobs.wilds.panda_personality.title": "Charakterkopf",
   "advancements.usless_mobs.wilds.panda_personality.description": "Erlebe die besondere Hilfe eines Panda-Freundes mit Persönlichkeit.",
   "advancements.usless_mobs.wilds.panda_all_genes.title": "Sieben Charaktere",
-  "advancements.usless_mobs.wilds.panda_all_genes.description": "Befreunde dich mit Pandas aller sieben Persönlichkeiten."
+  "advancements.usless_mobs.wilds.panda_all_genes.description": "Befreunde dich mit Pandas aller sieben Persönlichkeiten.",
+  "advancements.usless_mobs.living_llama.ride.title": "Bergführer",
+  "advancements.usless_mobs.living_llama.ride.description": "Lege deinem Karawanen-Lama einen Teppich auf und reite es.",
+  "advancements.usless_mobs.living_llama.pack.title": "Packtier",
+  "advancements.usless_mobs.living_llama.pack.description": "Lass ein Karawanen-Lama mit Kiste Gegenstände für dich einsammeln.",
+  "advancements.usless_mobs.living_llama.caravan.title": "Grosse Karawane",
+  "advancements.usless_mobs.living_llama.caravan.description": "Reite ein Karawanen-Lama, während dir drei weitere deiner Lamas folgen.",
+  "advancements.usless_mobs.living_llama.shear.title": "Lamawolle",
+  "advancements.usless_mobs.living_llama.shear.description": "Schere ein Karawanen-Lama.",
+  "message.usless_mobs.living_llama.collect_on": "Karawanen-Lama: sammelt Gegenstände ein",
+  "message.usless_mobs.living_llama.collect_off": "Karawanen-Lama: sammelt nicht mehr",
+  "subtitles.usless_mobs.caravan_llama_collect": "Karawanen-Lama packt ein",
+  "subtitles.usless_mobs.caravan_llama_shear": "Karawanen-Lama wird geschoren",
+  "subtitles.usless_mobs.caravan_llama_bell": "Karawanenglocke läutet"
 }
