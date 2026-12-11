@@ -18,7 +18,7 @@ public final class LivingBatBrewing {
 
     public static void register() {
         BrewingRecipeRegistry.addRecipe(
-                Ingredient.of(potion(Potions.AWKWARD)),
+                net.minecraftforge.common.crafting.StrictNBTIngredient.of(potion(Potions.AWKWARD)),
                 Ingredient.of(ModItems.BAT_WING.get()),
                 potion(Potions.NIGHT_VISION));
     }
