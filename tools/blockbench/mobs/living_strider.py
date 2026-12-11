@@ -6,8 +6,8 @@ Built like the Living Polar Bear and the Living Bat: the vanilla strider's own c
 
 * body on the vanilla 16 x 14 x 16 (rider height and hitbox 0.9 x 1.7 stay), a lit top edge and a
   shaded belly so the block reads round;
-* a friendly face instead of the vanilla frown: big round eyes with two glints, rosy cheeks and a
-  small smile; the vanilla mottling is halved so the skin reads clean;
+* a plain Minecraft face in the vanilla layout: eyes two pixels tall, a calm straight mouth instead
+  of the deep frown; the vanilla mottling is halved so the skin reads clean;
 * legs split at the knee (upper / lower) into a broad ash foot with three toes; the grey ash of the
   vanilla legs climbs up from the foot;
 * three rows of bristles per side (planes, as in vanilla): five tidy tapering tufts, red at the root,
@@ -40,9 +40,7 @@ PARTS = [
 STRAND_WARM = ["#b8463f", "#d07a5c", "#e8b88a", "#f6e0bf", "#fff3e0"]
 STRAND_COLD = ["#8e6a80", "#b08c96", "#d8bda4", "#efe0cc", "#fbf1e4"]
 ASH = ["#3a363c", "#4f4a52", "#6f686f", "#8d878c"]
-EYE_WHITE, EYE_SHADE, PUPIL, IRIS, GLINT, GLINT2 = "#fbf6ee", "#e2d8cc", "#2a1414", "#6b2a1c", "#ffffff", "#f6e3d0"
-OUTLINE, MOUTH = "#4a1c1c", "#3c1416"
-BLUSH_WARM, BLUSH_COLD = ("#d66a63", "#e8857a"), ("#a8768c", "#c08ea2")
+EYE_WHITE, PUPIL, MOUTH = "#f2ede6", "#1a1010", "#4a1a1c"
 
 BRISTLES = (("top", 28.5, 50), ("mid", 24.0, 65), ("low", 19.5, 70))  # (row, pivot y, rise degrees, as vanilla)
 
@@ -79,7 +77,6 @@ class Skin:
         self.vm = VanillaModel("strider_cold.png" if cold else "strider.png", PARTS, tolerance=0.6)
         self.saddle_vm = VanillaModel("strider_saddle.png", PARTS[:1], tolerance=0.9)
         self.strand = STRAND_COLD if cold else STRAND_WARM
-        self.blush = BLUSH_COLD if cold else BLUSH_WARM
         self.mean = None
 
     def sample(self, p, n, only):
@@ -121,33 +118,18 @@ class Skin:
         return self.calm(self.sample((x, 26.5 - ((29 - y) % 2.0), -8), (0, 0, -1), ["body"]))
 
     def face(self, x: float, y: float):
-        """A friendly face: big round eyes with two glints, rosy cheeks and a small smile instead of
-        the vanilla frown. 32 x 28 texels; c from the left, r from the top."""
+        """A plain Minecraft face in the vanilla layout: the eyes where vanilla has them, two pixels
+        tall (white outside, pupil inside), and a calm straight mouth instead of the deep frown.
+        32 x 28 texels; c from the left, r from the top."""
         c, r = _i((x + 8) * 2), _i((29 - y) * 2)
         a = min(c, 31 - c)  # mirrored: 0 at the outer edge, 15 at the middle
-        # eyes: 7 wide x 8 high, columns a 3-9, rows 9-16, rounded corners
-        if 9 <= r <= 16 and 3 <= a <= 9:
-            er, ea = r - 9, a - 3  # 0..7, 0..6 (ea 6 = towards the middle)
-            if er in (0, 7) and ea in (0, 6):
-                return self.skin(x, y)
-            if er in (0, 7) or ea in (0, 6):
-                return hexc(OUTLINE)
-            if 2 <= er <= 6 and 2 <= ea <= 5:  # pupil: low and towards the middle
-                if er in (2, 3) and ea in (2, 3):
-                    return hexc(GLINT)   # big glint
-                if er == 5 and ea == 5:
-                    return hexc(GLINT2)  # small glint
-                return hexc(IRIS) if er == 6 else hexc(PUPIL)
-            return hexc(EYE_WHITE) if er < 5 else hexc(EYE_SHADE)
-        # cheeks: soft blush under the outer eye corner
-        if 18 <= r <= 19 and 2 <= a <= 6:
-            return hexc(self.blush[1] if (r == 18 and 3 <= a <= 5) else self.blush[0])
-        # mouth: the vanilla frown painted over with skin, then a small smile
-        if 17 <= r <= 25:
-            if (r == 21 and a >= 12) or (r == 20 and a in (10, 11)):
+        if 16 <= r <= 19 and 2 <= a <= 5:
+            return hexc(PUPIL) if a >= 4 else hexc(EYE_WHITE)
+        if 20 <= r <= 25:  # the vanilla frown painted over with skin
+            if r == 22 and a >= 8:
                 return hexc(MOUTH)
-            if r == 22 and a >= 13:
-                return hexc(self.blush[1])  # a hint of tongue
+            if r == 23 and a >= 8:
+                return _shade(self.skin(x, y), 0.85)
             return self.skin(x, y)
         return None
 
