@@ -1,0 +1,310 @@
+"""Builder for the UMR reef fish species (reef_<species>.py): one model per named vanilla tropical fish.
+
+Vanilla names 22 of its tropical fish looks (Clownfish, Blue Tang, Moorish Idol, ...). They make up most
+natural spawns, so UMR gives each of them its own body and its true colours instead of the two generic
+shapes. Every other look keeps the tinted pattern models (living_tropical_fish{,_large}).
+
+A species is described by profile functions instead of hand-placed cubes:
+
+* ``top(z)`` / ``bottom(z)``: the outline seen from the side, ``width(z)``: the thickness (reef fish are
+  flat). The body is built from one-pixel columns, merged where they match, each a core plus a narrower
+  cap so the cross-section is rounded and the back has a ridge.
+* the dorsal and anal fin are cut-out planes whose height follows ``dorsal(z)`` / ``anal(z)`` above /
+  below the outline; the tail fin has a kind (round, square, fork, lunate, fan, lyre).
+* ``paint(part, p, n, u, v)`` returns the colour of a texel (u: 0 snout .. 1 tail root, v: 0 belly ..
+  1 back); the builder adds light from above, darker seams, fin rays and rims, and the shared UMR fish
+  eye (_fish.eye_pixel). No mouth is painted (Momik 2026-12-11): the snout's shape shows it.
+
+All species share the bone names and clips of living_tropical_fish (animation_prefix), so the entity keeps
+one animation set whatever it looks like.
+"""
+from __future__ import annotations
+
+import math
+from typing import Callable
+
+from surface import hexc, surface_material
+from umr_mob import Bone, box, mirror, to_geo_hd
+from mobs import _fish, _tropical
+
+
+def lerp_profile(points: list[tuple[float, float]]) -> Callable[[float], float]:
+    """Piecewise linear function through (z, value) points (clamped at the ends)."""
+    pts = sorted(points)
+
+    def f(z: float) -> float:
+        if z <= pts[0][0]:
+            return pts[0][1]
+        for (z0, a), (z1, b) in zip(pts, pts[1:]):
+            if z <= z1:
+                return a + (b - a) * (z - z0) / (z1 - z0)
+        return pts[-1][1]
+    return f
+
+
+def _shade(h: str, k: float) -> tuple[int, int, int, int]:
+    r, g, b, a = hexc(h)
+    return (max(0, min(255, round(r * k))), max(0, min(255, round(g * k))), max(0, min(255, round(b * k))), a)
+
+
+class Species:
+    def __init__(self, sid: str, *, name: str, name_de: str, summary: str,
+                 snout: float, tail_root: float, head_end: float, body_end: float, back_end: float,
+                 top, bottom, width, dorsal=None, dorsal_span=(0, 0), anal=None, anal_span=(0, 0),
+                 tail_kind: str = "round", tail_len: float = 4, tail_height: float = 7, tail_root_half: float = 1.0,
+                 eye: tuple[float, float] = (5, -5), ring: str = "#d8b24a",
+                 pectoral: tuple[float, float] = (3, 2), pelvic: tuple[float, float] = (2, 3),
+                 paint: Callable = None, fin_paint: Callable = None, swim: tuple[float, float, float] = (1.3, 0.48, 22),
+                 scale: float = 0.45, min_contrast: int = 40):
+        self.sid, self.name, self.name_de, self.summary = sid, name, name_de, summary
+        self.snout, self.tail_root = snout, tail_root
+        self.head_end, self.body_end, self.back_end = head_end, body_end, back_end
+        self._top, self._bottom, self._width = top, bottom, width
+        self.dorsal, self.dorsal_span, self.anal, self.anal_span = dorsal, dorsal_span, anal, anal_span
+        self.tail_kind, self.tail_len, self.tail_height, self.tail_root_half = tail_kind, tail_len, tail_height, tail_root_half
+        self.eye, self.ring = eye, ring
+        self.pectoral, self.pelvic = pectoral, pelvic
+        self.paint_fn, self.fin_paint_fn = paint, fin_paint
+        self.swim, self.scale, self.min_contrast = swim, scale, min_contrast
+
+    # ---------------------------------------------------------------- outline (rounded to whole pixels)
+    def col(self, z: float) -> tuple[int, int, int]:
+        """(bottom, top, width) of the one-pixel column that contains z."""
+        zc = math.floor(z) + 0.5
+        b, t = round(self._bottom(zc)), round(self._top(zc))
+        if t - b < 1:
+            t = b + 1
+        return b, t, max(1, round(self._width(zc)))
+
+    @property
+    def mid(self) -> float:
+        b, t, _ = self.col(self.body_end - 0.5)
+        return (b + t) / 2
+
+    def uv(self, p) -> tuple[float, float]:
+        x, y, z = p
+        b, t, _ = self.col(min(max(z, self.snout), self.tail_root - 0.01))
+        return (z - self.snout) / (self.tail_root - self.snout), (y - b) / max(1, t - b)
+
+    # ---------------------------------------------------------------- bones
+    def _columns(self, z0: float, z1: float) -> list:
+        cubes, run = [], None
+        z = z0
+        while z < z1 - 1e-6:
+            key = self.col(z)
+            if run and run[2] == key:
+                run[1] = z + 1
+            else:
+                if run:
+                    cubes += self._column_cubes(*run)
+                run = [z, z + 1, key]
+            z += 1
+        if run:
+            cubes += self._column_cubes(*run)
+        return cubes
+
+    @staticmethod
+    def _column_cubes(z0, z1, key):
+        b, t, w = key
+        length = round(z1 - z0)
+        if t - b >= 3 and w >= 2:
+            return [box(-w / 2, b + 1, z0, w, t - b - 2, length), box(-(w - 1) / 2, b, z0, w - 1, t - b, length)]
+        return [box(-w / 2, b, z0, w, t - b, length)]
+
+    def bones(self) -> list[Bone]:
+        mid = self.mid
+        ez_y, ez_z = self.eye
+        _, _, hw = self.col(ez_z)
+        tb = self.tail_height
+        left = [
+            Bone("eye_left", "head", (hw / 2, ez_y, ez_z), cubes=[box(hw / 2 - 0.5, ez_y - 1, ez_z - 1, 1, 2, 2)]),
+            Bone("fin_pectoral_left", "body", (hw / 2, mid - 0.5, self.head_end + 0.5), rotation=(0, -30, 30),
+                 cubes=[box(hw / 2, mid - 0.5, self.head_end + 0.5, round(self.pectoral[0]), 0, round(self.pectoral[1]))]),
+        ]
+        bb, _, _ = self.col(self.head_end + 1)
+        pel_len, pel_depth = self.pelvic
+        if pel_depth > 0:
+            left.append(Bone("fin_pelvic_left", "body", (0.6, bb + 0.5, self.head_end + 0.5), rotation=(0, 0, 10),
+                             cubes=[box(0.6, bb + 0.5 - round(pel_depth), self.head_end, 0, round(pel_depth), round(pel_len))]))
+        bones = [
+            Bone("root", None, (0, mid, 0)),
+            Bone("body", "root", (0, mid, self.head_end), cubes=self._columns(self.head_end, self.body_end)),
+            Bone("head", "body", (0, mid, self.head_end), cubes=self._columns(self.snout, self.head_end)),
+            Bone("body_back", "body", (0, mid, self.body_end), cubes=self._columns(self.body_end, self.back_end)),
+            Bone("peduncle", "body_back", (0, mid, self.back_end), cubes=self._columns(self.back_end, self.tail_root)),
+            Bone("tail", "peduncle", (0, mid, self.tail_root),
+                 cubes=[box(0, mid - tb / 2, self.tail_root, 0, round(tb), round(self.tail_len))]),
+        ]
+        if self.dorsal:
+            z0, z1 = self.dorsal_span
+            lo = min(self.col(z)[1] for z in range(math.floor(z0), math.ceil(z1)))
+            hi = max(self.col(z)[1] + self._dh(z + 0.5) for z in range(math.floor(z0), math.ceil(z1)))
+            bones.append(Bone("fin_dorsal", "body", (0, lo, z0),
+                              cubes=[box(0, lo - 0.5, z0, 0, math.ceil(hi - lo + 0.5), round(z1 - z0))]))
+        if self.anal:
+            z0, z1 = self.anal_span
+            hi = max(self.col(z)[0] for z in range(math.floor(z0), math.ceil(z1)))
+            lo = min(self.col(z)[0] - self.anal(z + 0.5) for z in range(math.floor(z0), math.ceil(z1)))
+            bones.append(Bone("fin_anal", "body_back", (0, hi, z0),
+                              cubes=[box(0, math.floor(lo), z0, 0, math.ceil(hi + 0.5 - math.floor(lo)), round(z1 - z0))]))
+        return bones + left + mirror(left)
+
+    def _dh(self, z: float) -> float:
+        h = self.dorsal(z)
+        return h[1] if isinstance(h, tuple) else h
+
+    # ---------------------------------------------------------------- fin outlines: 0 base .. 1 edge, None = cut out
+    def fin_t(self, bone: str, p) -> float | None:
+        x, y, z = p
+        mid = self.mid
+        if bone == "tail":
+            d = (z - self.tail_root) / self.tail_len
+            dy = abs(y - mid) / (self.tail_height / 2)
+            half = self.tail_root_half / (self.tail_height / 2)
+            k = self.tail_kind
+            spread = half + (1 - half) * min(1.0, d * (1.6 if k in ("fork", "lunate", "lyre") else 1.25))
+            if dy > spread:
+                return None
+            if k == "round":
+                rear = 1 - 0.35 * dy * dy
+            elif k == "square":
+                rear = 1.0
+            elif k == "fork":
+                rear = 0.55 + 0.45 * dy
+            elif k == "lunate":
+                rear = 0.35 + 0.65 * dy ** 0.7
+            elif k == "lyre":
+                rear = 0.3 + 0.7 * dy ** 1.6
+            else:  # fan: a big flowing veil
+                rear = 1 - 0.15 * dy
+            if d > rear:
+                return None
+            return max(d / max(0.2, rear), dy / max(0.2, spread))
+        if bone == "fin_dorsal" and self.dorsal:
+            base = self.col(z)[1]
+            h = self.dorsal(z)
+            lo, h = (h if isinstance(h, tuple) else (0.0, h))
+            if h <= 0.2 or y > base + h or y < base + lo:
+                return None
+            return max(0.0, (y - base) / h)
+        if bone == "fin_anal" and self.anal:
+            base = self.col(z)[0]
+            h = self.anal(z)
+            if h <= 0.2 or y < base - h:
+                return None
+            return max(0.0, (base - y) / h)
+        if bone.startswith("fin_pectoral"):
+            _, _, hw = self.col(self.eye[1])
+            far = abs(x) - hw / 2
+            zz = z - (self.head_end + 0.5)
+            limit = self.pectoral[0] * (1 - 0.45 * zz / max(1, self.pectoral[1]))
+            return None if far > limit else far / max(0.3, limit)
+        if bone.startswith("fin_pelvic"):
+            bb, _, _ = self.col(self.head_end + 1)
+            return _tropical.swept_fin(y, z, top=bb + 0.5, z0=self.head_end, depth=self.pelvic[1], length=self.pelvic[0], width=1.2)
+        return None
+
+    # ---------------------------------------------------------------- painting
+    def material(self):
+        ey, ez = self.eye
+
+        def fn(bone, p, n):
+            x, y, z = p
+            if bone.startswith("eye"):
+                if n[0] != 0:
+                    c = _fish.eye_pixel((z - (ez - 1)) / 2, ((ey + 1) - y) / 2, skin="", ring=self.ring)
+                    if c:
+                        return hexc(c)
+                u, v = self.uv(p)
+                return _shade(self.paint_fn("body", p, n, u, v), 0.95)
+            if bone.startswith(("fin_", "tail")):
+                t = self.fin_t(bone, p)
+                if t is None:
+                    return None
+                part = "fin_pectoral" if bone.startswith("fin_pectoral") else "fin_pelvic" if bone.startswith("fin_pelvic") else bone
+                c = (self.fin_paint_fn or self.paint_fn)(part, p, n, t, (z - self.snout) / (self.tail_root - self.snout))
+                ray = math.floor((y if bone == "tail" else z) * 2 + 1e-4) % 2 == 0
+                k = 0.93 if ray else 1.0
+                if t > 0.85:
+                    k *= 0.82
+                return _shade(c, k)
+            u, v = self.uv(p)
+            c = self.paint_fn("body", p, n, u, v)
+            if n[1] > 0:
+                k = 1.06
+            elif n[1] < 0:
+                k = 0.78
+            elif n[2] > 0:
+                k = 0.8
+            elif n[2] < 0:
+                k = 0.95
+            else:
+                k = 0.9 if v < 0.18 else 1.04 if v > 0.82 else 1.0
+            return _shade(c, k)
+        return surface_material(fn)
+
+    def spec(self) -> dict:
+        bones = self.bones
+
+        def post_geo(geo: dict) -> None:
+            desc = geo["minecraft:geometry"][0]["description"]
+            geo.clear()
+            geo.update(to_geo_hd(bones(), desc["identifier"], density=2, bounds=(1.2, 1.2),
+                                 sizes=(64, 128, 256), face_density=_fish.eye_density()))
+
+        return {
+            "name": self.name, "name_de": self.name_de, "faction": "Living", "summary": self.summary,
+            "abilities": ["Riff-Lotse", "Putzerfisch", "Bunte Schuppen"], "sounds": [],
+            "bones": bones, "clips": lambda: _tropical.clips(*self.swim), "scale": self.scale, "bounds": (1.2, 1.2),
+            "density": 1, "post_geo": post_geo, "animation_prefix": "living_tropical_fish",
+            "min_contrast": (self.min_contrast, "natural one-colour reef fish (e.g. yellow or black tang); the look is its true colour"),
+            "materials": [("*", self.material())],
+            "triggers": ["guide", "nibble"],
+        }
+
+
+# ---------------------------------------------------------------- shared body plans (outline helpers)
+def oval(z0: float, z1: float, y_mid: float, half: float, *, snout_drop: float = 0.0, peduncle: float = 1.0):
+    """Top and bottom of a classic oval fish from snout z0 to tail root z1."""
+    def top(z):
+        u = (z - z0) / (z1 - z0)
+        s = math.sin(math.pi * min(1.0, max(0.0, u)) ** 0.85)
+        return y_mid + max(peduncle, half * s) - snout_drop * max(0.0, 0.25 - u) * 4
+
+    def bottom(z):
+        u = (z - z0) / (z1 - z0)
+        s = math.sin(math.pi * min(1.0, max(0.0, u)) ** 0.8)
+        return y_mid - max(peduncle, half * 0.9 * s)
+    return top, bottom
+
+
+def disc(z0: float, z1: float, y_mid: float, half: float, *, snout: float = 2.0, peduncle: float = 1.0):
+    """Tall round body (tangs, angelfish, butterflyfish) with a pointed snout of ``snout`` px."""
+    zs = z0 + snout
+
+    def shape(z):
+        if z < zs:
+            return 1.0 + (z - z0) / snout * 0.6
+        u = (z - zs) / (z1 - zs)
+        return max(peduncle, half * math.sqrt(max(0.0, 1 - (2 * u - 0.85) ** 2 / 1.25)))
+
+    return (lambda z: y_mid + shape(z)), (lambda z: y_mid - shape(z) * 0.95)
+
+
+# ---------------------------------------------------------------- paint helpers
+def tx(v: float) -> int:
+    """Index of the 0.5 px texel that contains v (use this, not round(): round() rounds halves to even)."""
+    return math.floor(v * 2 + 1e-4)
+
+
+def bands(z: float, spans, edge: str | None = None, edge_w: float = 0.5) -> str | None:
+    """Colour of vertical bands: spans = [(z_from, z_to, colour)], optionally edged with ``edge``
+    (``edge_w`` px on both sides). Bands sit on the 0.5 px texel grid, so use multiples of 0.5."""
+    for lo, hi, c in spans:
+        if lo <= z < hi:
+            return c
+    if edge:
+        for lo, hi, _ in spans:
+            if lo - edge_w <= z < hi + edge_w:
+                return edge
+    return None

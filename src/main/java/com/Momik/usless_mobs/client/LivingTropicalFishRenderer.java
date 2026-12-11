@@ -19,9 +19,10 @@ import software.bernie.geckolib.renderer.GeoRenderer;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 
 /**
- * Riff-Fisch renderer. Like vanilla it tints: the greyscale body with the base colour, the pattern mask
- * ({@code <shape>_<pattern>.png}) with the pattern colour; the face layer (eyes, mouth) stays untinted.
- * Shape A and B have their own model and animation file (same bone names).
+ * Riff-Fisch renderer. The 22 named vanilla looks (Clownfish, Blue Tang, ...) use their own species model
+ * ({@code reef_<species>}) with its true colours, untinted. Every other look is tinted like vanilla: the
+ * greyscale body with the base colour, the pattern mask ({@code <shape>_<pattern>.png}) with the pattern
+ * colour; the face layer (eyes) stays untinted. All models share the bone and clip names.
  */
 public class LivingTropicalFishRenderer extends GeoEntityRenderer<LivingTropicalFishEntity> {
     private static final Map<String, ResourceLocation> CACHE = new HashMap<>();
@@ -45,7 +46,7 @@ public class LivingTropicalFishRenderer extends GeoEntityRenderer<LivingTropical
 
     @Override
     public Color getRenderColor(LivingTropicalFishEntity fish, float partialTick, int packedLight) {
-        return tint(fish.getBaseColor());
+        return fish.umrSpecies() != null ? Color.WHITE : tint(fish.getBaseColor());
     }
 
     @Override
@@ -65,6 +66,9 @@ public class LivingTropicalFishRenderer extends GeoEntityRenderer<LivingTropical
         @Override
         public void render(PoseStack poseStack, LivingTropicalFishEntity fish, BakedGeoModel bakedModel, RenderType renderType,
                            MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
+            if (fish.umrSpecies() != null) {
+                return;  // species models carry their colours and eyes in the main texture
+            }
             String asset = fish.umrShapeAsset();
             TropicalFish.Pattern variant = fish.getVariant();
             ResourceLocation texture = rl("textures/entity/" + asset + (this.pattern ? "_" + variant.getSerializedName() : "_face") + ".png");

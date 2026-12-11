@@ -86,6 +86,26 @@ public final class TropicalFishGameTests {
         });
     }
 
+    /** Each of the 22 named vanilla looks gets its own species model; every other look keeps the tinted shape. */
+    @GameTest(template = "umr_combat_empty")
+    public static void namedLooksUseTheirSpeciesModel(GameTestHelper helper) {
+        LivingTropicalFishEntity fish = ModEntities.LIVING_TROPICAL_FISH.get().create(helper.getLevel());
+        helper.assertTrue(TropicalFish.COMMON_VARIANTS.size() == LivingTropicalFishEntity.SPECIES.size(), "one species per named look");
+        for (int i = 0; i < TropicalFish.COMMON_VARIANTS.size(); i++) {
+            fish.setLook(TropicalFish.COMMON_VARIANTS.get(i));
+            String asset = fish.umrShapeAsset();
+            helper.assertTrue(("reef_" + LivingTropicalFishEntity.SPECIES.get(i)).equals(asset), "named look " + i + " -> " + asset);
+            for (String file : new String[] {"geo/" + asset + ".geo.json", "textures/entity/" + asset + ".png", "animations/" + asset + ".animation.json"}) {
+                helper.assertTrue(LivingTropicalFishEntity.class.getResource("/assets/usless_mobs/" + file) != null, "missing " + file);
+            }
+        }
+        fish.setLook(new TropicalFish.Variant(TropicalFish.Pattern.KOB, DyeColor.LIME, DyeColor.PURPLE));
+        helper.assertTrue(fish.umrSpecies() == null && "living_tropical_fish".equals(fish.umrShapeAsset()), "other looks stay tinted");
+        helper.assertTrue("clownfish".equals(LivingTropicalFishEntity.speciesFor(
+                new TropicalFish.Variant(TropicalFish.Pattern.KOB, DyeColor.ORANGE, DyeColor.WHITE))), "clownfish look");
+        helper.succeed();
+    }
+
     /** The bucket gives back a Riff-Fisch with its look. */
     @GameTest(template = "umr_combat_empty")
     public static void bucketKeepsTheReefFishAndItsLook(GameTestHelper helper) {

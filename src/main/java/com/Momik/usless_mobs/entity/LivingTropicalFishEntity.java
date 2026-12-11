@@ -3,6 +3,9 @@ package com.Momik.usless_mobs.entity;
 import com.Momik.usless_mobs.event.CoreAdvancements;
 import com.Momik.usless_mobs.registry.ModItems;
 import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -302,9 +305,38 @@ public class LivingTropicalFishEntity extends TropicalFish implements UmrBlockbe
         return "living_tropical_fish";
     }
 
-    /** Model, animation file and textures of this fish's shape. */
+    /**
+     * The 22 named vanilla looks ({@link TropicalFish#COMMON_VARIANTS}, same order) each have their own species
+     * model with its true colours (tools/blockbench/mobs/reef_<species>.py); they make up most natural spawns.
+     */
+    public static final List<String> SPECIES = List.of(
+            "anemone", "black_tang", "blue_tang", "butterflyfish", "cichlid", "clownfish", "cotton_candy_betta",
+            "dottyback", "emperor_red_snapper", "goatfish", "moorish_idol", "ornate_butterflyfish", "parrotfish",
+            "queen_angelfish", "red_cichlid", "red_lipped_blenny", "red_snapper", "threadfin", "tomato_clownfish",
+            "triggerfish", "yellowtail_parrotfish", "yellow_tang");
+    private static final Map<Integer, String> SPECIES_BY_LOOK = new HashMap<>();
+
+    static {
+        for (int i = 0; i < COMMON_VARIANTS.size() && i < SPECIES.size(); i++) {
+            SPECIES_BY_LOOK.put(COMMON_VARIANTS.get(i).getPackedId(), SPECIES.get(i));
+        }
+    }
+
+    /** The species of a named vanilla look (e.g. "clownfish"), or null for every other pattern / colour mix. */
+    @Nullable
+    public static String speciesFor(Variant look) {
+        return SPECIES_BY_LOOK.get(look.getPackedId());
+    }
+
+    @Nullable
+    public String umrSpecies() {
+        return speciesFor(new Variant(this.getVariant(), this.getBaseColor(), this.getPatternColor()));
+    }
+
+    /** Model, animation file and textures: the species model for a named look, else the tinted model of its shape. */
     public String umrShapeAsset() {
-        return assetFor(this.getVariant());
+        String species = this.umrSpecies();
+        return species != null ? "reef_" + species : assetFor(this.getVariant());
     }
 
     /** QA: {@code look-<pattern>-<base colour>-<pattern colour>}, e.g. {@code look-stripey-orange-white}, changes the look. */

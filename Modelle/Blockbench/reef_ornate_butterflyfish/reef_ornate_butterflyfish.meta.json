@@ -1,0 +1,29 @@
+{
+  "name": "Ornate Butterflyfish",
+  "name_de": "Prachtfalterfisch",
+  "faction": "Living",
+  "summary": "Weisse Scheibe mit schrägen orangen Streifen, orangem Gesicht, schwarzem Augenbalken und dunkel gesäumten Flossen.",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
+  "sounds": [],
+  "id": "reef_ornate_butterflyfish",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}

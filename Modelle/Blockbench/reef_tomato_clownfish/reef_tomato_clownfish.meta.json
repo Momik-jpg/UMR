@@ -1,0 +1,29 @@
+{
+  "name": "Tomato Clownfish",
+  "name_de": "Tomaten-Clownfisch",
+  "faction": "Living",
+  "summary": "Tomatenrot mit dunklem Sattel und einem weissen, schwarz gesäumten Band hinter dem Auge.",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
+  "sounds": [],
+  "id": "reef_tomato_clownfish",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}
