@@ -72,15 +72,7 @@ def fin_shape(bone: str, p, n):
 
 
 def mouth(x: float, y: float, z: float, n) -> str | None:
-    """The mouth only on the sides of the snout (x = +-1, z -7.5..-6): a lighter lip row over a jaw seam in a
-    darker shade of the body colour. Never black, and the front of the snout stays plain skin (a dark mark
-    there reads as a moustache)."""
-    if n[0] == 0 or z > -6.0 or abs(x) > 1.2:
-        return None
-    if 3.0 <= y < 3.5:
-        return "lip"
-    if 2.5 <= y < 3.0:
-        return "seam"
+    """No painted mouth: the snout's shape shows it (painted lines read as stripes under water)."""
     return None
 
 

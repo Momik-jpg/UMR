@@ -10,10 +10,8 @@ so every vanilla fish keeps its colours and its pattern after the Core replaceme
 * ``<id>_face.png``       the eyes, never tinted: a real fish eye (6 x 6 texels: rounded skin corners, a thin
                           golden ring, a big black pupil, one glint).
 
-The mouth is part of the tinted body (Momik 2026-12-11: no black mouth strokes, look like a fish): on the
-sides of the snout only, a light lip row over a jaw seam in a darker shade of the fish's own colour, never
-black; the snout front stays plain (a mark there read as a moustache). Same style as cod and salmon (PR 52).
-A pattern over the snout covers the mouth too, with the same shading.
+No mouth is painted (Momik 2026-12-11, same as cod and salmon in PR 52): black strokes, and even a darker
+jaw seam, read as stripes in the underwater light. Only the snout's shape shows the mouth.
 
 The patterns keep the vanilla names and their idea (kob = two-tone front, sunstreak = flank stripe, ...),
 painted from where a texel sits on the model so they run over the cube edges.
@@ -114,12 +112,6 @@ def shade(shape: Shape, bone: str, p, n) -> int | None:
         return (226 if ray else 242) - (14 if t > 0.5 else 0)
     if bone.startswith("eye"):
         return 220 if n[1] <= 0 else 205
-    if bone == "head":
-        part = shape.mouth(x, y, z, n)
-        if part == "lip":
-            return 255  # the upper lip catches the light
-        if part == "seam":
-            return 150  # the jaw line: a darker shade of the body colour, never black
     u, v = shape.uv(p)
     if n[1] > 0:
         return 214 if abs(x) < 0.6 else 202
