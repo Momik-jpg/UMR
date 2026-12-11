@@ -120,7 +120,9 @@ public final class LivingMobReworkHandler {
                 markOcelotTarget(serverLevel, owner, monster);
             }
 
-            if (hurtEntity instanceof GlowSquid glowSquid && source instanceof LivingEntity attacker) {
+            if (hurtEntity instanceof com.Momik.usless_mobs.entity.LivingGlowSquidEntity) {
+                // flashes on its own (LivingGlowSquidEntity#flash): bystanders and its friend are spared
+            } else if (hurtEntity instanceof GlowSquid glowSquid && source instanceof LivingEntity attacker) {
                 glowSquidFlash(glowSquid, attacker, serverLevel);
             } else if (hurtEntity instanceof Squid squid && !(hurtEntity instanceof OctopusEntity) && source instanceof LivingEntity attacker) {
                 squidInkBurst(squid, attacker, serverLevel);
@@ -466,10 +468,6 @@ public final class LivingMobReworkHandler {
                 living -> living.isAlive() && living != squid)) {
             living.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 45, 0));
             living.addEffect(new MobEffectInstance(MobEffects.GLOWING, 90, 0));
-        }
-        if (squid instanceof com.Momik.usless_mobs.entity.LivingGlowSquidEntity && attacker.isAlive()) {
-            // the Living Glow Squid's flash also burns its attacker: it fights back instead of only blinding
-            attacker.hurt(squid.damageSources().mobAttack(squid), 2.0F);
         }
         pushAway(squid, attacker, 0.65D);
         Vec3 flee = squid.position().subtract(attacker.position()).normalize().scale(0.52D);
