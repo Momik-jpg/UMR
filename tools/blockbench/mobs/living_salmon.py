@@ -8,8 +8,8 @@ fin of all salmonids between dorsal fin and tail, a deeply forked tail.
 Build (faces -Z, left = +X): like living_cod every segment is a core with a narrower back ridge and
 belly keel; a skull narrower than the body (streamlined), snout, hinged lower jaw with the kype
 hook, gill covers, bulging eyes; body, body_back and the peduncle bend the body, the tail fin is a
-forked plane. Texture at 1 texel per model pixel (eyes 4, snout/jaw front 2), light from above,
-dark seams, deliberate X-spots and bars, exact eye pixels. Rendered at 0.68 (about 1.3 blocks long,
+forked plane. Texture at 1 texel per model pixel (eyes and snout/jaw front 2), light from above,
+dark seams, deliberate X-spots and bars, plain friendly Minecraft eyes. Rendered at 0.68 (about 1.3 blocks long,
 hitbox 0.7 x 0.4). Swims with a strong tail beat, leaps out of the water (clip "leap"), flops on land.
 """
 from __future__ import annotations
@@ -27,9 +27,9 @@ BRONZE = ["#9c8a56", "#857446", "#6a5c38"]
 BELLY = ["#f4ece6", "#e4d6ce", "#cdbcb2"]
 SPOT, BAR = "#141a10", "#7a2a28"
 FIN = ["#7a5a44", "#62463a", "#4a342c", "#33231e"]
-EYE_GOLD, EYE_RING, PUPIL, GLINT = "#c9a24a", "#5a4a28", "#0b0907", "#fbf6ec"
+PUPIL, GLINT = "#0b0907", "#fbf6ec"
 MOUTH, GUM, KYPE = "#2a1a14", "#a85a50", "#c9b8a6"
-TOOTH = "#f2ece0"
+EYE_RIM = "#ece0c8"
 
 
 def bones() -> list[Bone]:
@@ -55,8 +55,7 @@ def bones() -> list[Bone]:
 
 
 def _face_density() -> dict:
-    return _fish.eye_density({"head:north": 4, "jaw:north": 4, "head:east": 4, "head:west": 4,
-                              "jaw:east": 4, "jaw:west": 4})
+    return _fish.eye_density({"head:north": 2, "jaw:north": 2, "head:east": 2, "head:west": 2})
 
 
 def _post_geo(geo: dict) -> None:
@@ -158,8 +157,8 @@ def _eye(p, n):
     if n[0] == 0:
         return _r(BACK, 1) if n[1] > 0 else _r(BRONZE, 2)
     u, v = (z + 8.5) / 2, (6.5 - y) / 2
-    return hexc(_fish.eye_pixel(u, v, skin=BACK[0] if v < 0.5 else BRONZE[0], lid=BACK[3], ring=EYE_RING,
-                                iris=(EYE_RING, EYE_GOLD, "#e6c878"), pupil=PUPIL, glint=GLINT))
+    return hexc(_fish.eye_pixel(u, v, skin=BACK[0] if v < 0.5 else BRONZE[0], rim=EYE_RIM,
+                                pupil=PUPIL, glint=GLINT))
 
 
 def _head(bone, p, n):
@@ -177,8 +176,6 @@ def _head(bone, p, n):
             return hexc(GUM) if z > -11 else hexc(KYPE)
         if n[2] < 0:
             return hexc(KYPE)
-        if z >= -11 and y > 3.25:  # lower teeth along the jaw rim, offset against the upper row
-            return hexc(TOOTH) if _i(z * 4) % 3 == 1 and z < -9 else hexc(MOUTH)
         return hexc(KYPE) if y < 3 or z < -11 else _r(BELLY, 2)
     if n[1] > 0:
         return _r(BACK, 1 if abs(x) < 0.6 else 2)
@@ -186,21 +183,17 @@ def _head(bone, p, n):
         return _r(BELLY, 1)
     if n[2] < 0:
         if z < -10.9:
-            if y < 3.75:
-                return hexc(MOUTH) if abs(x) < 0.75 else _r(BRONZE, 3)
-            if y < 4.25:
-                return _r(BRONZE, 0)  # upper lip
+            if y < 4.0:
+                return hexc(MOUTH) if abs(x) < 0.75 else _r(BRONZE, 1)
             return _r(BRONZE, 1) if y < 5.0 else _r(BACK, 1)
         return _r(BRONZE, 2)
     if n[2] > 0:
         return _r(BACK, 3)
-    # the long predator gape runs back to under the eye, small hooked teeth hang from the upper jaw
-    if z < -8.75 and 3.5 <= y < 3.75:
-        return hexc(TOOTH) if _i(z * 4) % 3 == 0 and z < -9.25 else hexc(MOUTH)
-    if z < -8.5 and 3.75 <= y < 4.0:
-        return _r(BRONZE, 3)  # thin dark upper jaw edge
-    if -8.75 <= z < -8.25 and 3.5 <= y < 4.25:
-        return _r(BRONZE, 3)  # corner of the mouth
+    # a plain, friendly mouth line along the snout whose corner turns up a little
+    if z < -9.5 and 3.5 <= y < 4.0:
+        return hexc(MOUTH)
+    if -9.5 <= z < -9 and 4.0 <= y < 4.5:
+        return hexc(MOUTH)
     if y > 5.0:  # olive crown, bronze cheek, pale throat
         return _r(BACK, 0)
     if y > 2.5:

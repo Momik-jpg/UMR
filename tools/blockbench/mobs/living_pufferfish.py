@@ -1,15 +1,15 @@
 """Living Pufferfish (Stachel-Kugelfisch, V2 after the UMR quality rules of living_axolotl/octopus).
 
 Natural reference (a yellow pufferfish in the vanilla colours): a stubby, round-fronted body with
-big bulging eyes high on the head, a small beak mouth with fused teeth, the dorsal and anal fin set
+big bulging eyes high on the head, a small round pouting mouth, the dorsal and anal fin set
 far back over a short tail stalk, fluttering pectoral fins behind the gill openings and small
 spines all over the skin that stand up when it blows itself up.
 
 Build (faces -Z, left = +X): body core with a narrower crown and belly and a rounded forehead plate
-(no box silhouette), beak with lips, bulging eyes, tail stalk and a fan tail plane; the spines are
+(no box silhouette), round mouth with lips, bulging eyes, tail stalk and a fan tail plane; the spines are
 six groups of short spikes that lie in the skin (scaled in) and stand up in "half" and "puff",
-where the body blows up 1.5x and 2.3x. Texture at 1 texel per model pixel (eyes 4, face 2): yellow
-with olive saddle bands and dots on the back, a white belly, teal fins with dark rays, exact eyes.
+where the body blows up 1.5x and 2.3x. Texture at 1 texel per model pixel (eyes and mouth 2): yellow
+with olive saddle bands and dots on the back, a white belly, teal fins with dark rays, plain friendly eyes.
 Rendered at 0.6; hitbox follows vanilla (0.35 -> 0.7).
 """
 from __future__ import annotations
@@ -25,9 +25,9 @@ BODY = ["#fbe27a", "#f2cc3e", "#e0b02a", "#c08e1c"]
 BELLY = ["#fcf8e8", "#efe6c8", "#d9cca4"]
 SADDLE, DOT = "#7a6420", "#5c4a16"
 FIN = ["#62b4c0", "#3f9aa8", "#2a6e7a", "#1c4c56"]
-EYE_RING, IRIS, PUPIL, GLINT = "#2a3a24", "#6fb07a", "#0b0a08", "#fbf8ee"
-BEAK, LIP, TOOTH = "#b07a3a", "#8a5a28", "#f4ead0"
-LIP_PALE, GAP, TOOTH_SEAM = "#d89a3a", "#2a1a10", "#c9bc98"
+EYE_RIM, PUPIL, GLINT = "#fdf6dc", "#15110c", "#fbf8ee"
+LIP = "#8a5a28"
+LIP_PALE, GAP = "#d89a3a", "#2a1a10"
 SPINE, SPINE_TIP = "#f4ecc8", "#b89a50"
 
 SPINE_REST = 0.35
@@ -57,7 +57,7 @@ def bones() -> list[Bone]:
 
 
 def _face_density() -> dict:
-    return _fish.eye_density({"mouth:north": 4, "body:north": 2})
+    return _fish.eye_density({"mouth:north": 2, "body:north": 2})
 
 
 def _post_geo(geo: dict) -> None:
@@ -118,27 +118,22 @@ def _eye(p, n):
     if n[0] == 0:
         return _r(BODY, 2) if n[1] >= 0 else _r(BELLY, 1)
     u, v = (z + 2.5) / 2, (6 - y) / 2
-    return hexc(_fish.eye_pixel(u, v, skin=BODY[1] if v < 0.5 else BODY[0], lid=BODY[3], ring=EYE_RING,
-                                iris=(EYE_RING, IRIS, "#a8d8a0"), pupil=PUPIL, glint=GLINT))
+    return hexc(_fish.eye_pixel(u, v, skin=BODY[1] if v < 0.5 else BODY[0], rim=EYE_RIM,
+                                pupil=PUPIL, glint=GLINT))
 
 
 def _mouth(p, n):
     x, y, z = p
     if n[2] >= 0:
         return _r(BODY, 1) if n[1] >= 0 else _r(BELLY, 1)
-    # 8 x 8 texels on the front: round pale lips, two white beak plates (fused teeth), a dark gap
-    u, v = (x + 1) / 2, (4 - y) / 2
-    d = math.hypot(u - 0.5, v - 0.5) * 2
-    if d > 1.0:
+    # 4 x 4 texels on the front: a small round "o" mouth, orange lips around a dark centre
+    iu, iv = min(3, _i((x + 1) * 2)), min(3, _i((4 - y) * 2))
+    edge_u, edge_v = iu in (0, 3), iv in (0, 3)
+    if edge_u and edge_v:
         return _r(BODY, 1)
-    if d > 0.62:  # thick pouting lips
-        return hexc(LIP_PALE) if v < 0.7 else hexc(LIP)
-    if 0.45 < v < 0.6:
-        return hexc(GAP)
-    # the four fused teeth that give puffers their name (Tetraodontidae): two plates above, two below
-    if abs(u - 0.5) < 0.07:
-        return hexc(TOOTH_SEAM)
-    return hexc(TOOTH)
+    if edge_u or edge_v:
+        return hexc(LIP_PALE) if iv < 3 else hexc(LIP)
+    return hexc(GAP)
 
 
 def _paint(bone, p, n):

@@ -9,8 +9,8 @@ Build (faces -Z, left = +X): every body segment is a core with a narrower back r
 keel, so the cross-section is rounded instead of a box; skull with a forehead step, snout, hinged
 lower jaw, gill covers that stand out from the skull, bulging eyes; the body bends in two segments
 (body, body_back) plus the peduncle and a tail fin plane. Fins are cut-out planes with rays.
-Texture at 1 texel per model pixel (eyes 4, snout/jaw front 2), painted by rules: light from above,
-darker seams and undersides, deliberate spots and lateral line, exact eye pixels.
+Texture at 1 texel per model pixel (eyes and snout/jaw front 2), painted by rules: light from above,
+darker seams and undersides, deliberate spots and lateral line, plain friendly Minecraft eyes.
 Rendered at 0.62 (about 1.1 blocks long, hitbox 0.7 x 0.45).
 """
 from __future__ import annotations
@@ -29,9 +29,9 @@ BELLY = ["#f2ecd6", "#e6dcc0", "#d6caa8"]
 SPOT, SPOT_DARK = "#5a4a28", "#443720"
 LINE, LINE_SHADE = "#f4eed8", "#d8cca6"
 FIN = ["#a48c5c", "#8c764a", "#6e5c38", "#4e4028"]
-EYE_GOLD, EYE_RING, PUPIL, GLINT = "#d8b04a", "#7a6430", "#0d0b07", "#fbf8ee"
+PUPIL, GLINT = "#0d0b07", "#fbf8ee"
 MOUTH, GUM, BARBEL = "#3a2a18", "#9c5a48", "#e6dcc0"
-LIP_C, LIP_SHADE = "#efe4c6", "#c9b48a"  # fleshy pale lips
+EYE_RIM = "#ece2c4"
 
 
 def bones() -> list[Bone]:
@@ -60,8 +60,7 @@ def bones() -> list[Bone]:
 
 
 def _face_density() -> dict:
-    return _fish.eye_density({"head:north": 4, "jaw:north": 4, "head:east": 2, "head:west": 2,
-                              "jaw:east": 2, "jaw:west": 2})
+    return _fish.eye_density({"head:north": 2, "jaw:north": 2, "head:east": 2, "head:west": 2})
 
 
 def _post_geo(geo: dict) -> None:
@@ -184,8 +183,8 @@ def _eye(p, n):
     if n[0] == 0:
         return _r(BACK, 2) if n[1] > 0 else _r(FLANK, 2)  # the skin around the bulge
     u, v = (z + 7.5) / 2, (6 - y) / 2
-    return hexc(_fish.eye_pixel(u, v, skin=BACK[1] if v < 0.5 else FLANK[1], lid=BACK[3], ring=EYE_RING,
-                                iris=(EYE_RING, EYE_GOLD, "#ecd27a"), pupil=PUPIL, glint=GLINT))
+    return hexc(_fish.eye_pixel(u, v, skin=BACK[1] if v < 0.5 else FLANK[1], rim=EYE_RIM,
+                                pupil=PUPIL, glint=GLINT))
 
 
 def _head(bone, p, n):
@@ -203,11 +202,9 @@ def _head(bone, p, n):
     if bone == "jaw":
         if n[1] > 0:
             return hexc(GUM)
-        if n[2] < 0:  # the lower jaw sits back under the overhanging snout: fleshy lower lip, chin
-            return hexc(LIP_C) if y > 2.5 else hexc(LIP_SHADE)
-        if n[1] < 0:
-            return _r(BELLY, 1)
-        return hexc(LIP_C) if y > 2.5 and z < -8 else _r(BELLY, 0) if y > 2.5 else _r(FLANK, 1)
+        if n[2] < 0:  # the lower jaw sits back under the overhanging snout
+            return _r(FLANK, 1) if y > 2.5 else _r(BELLY, 1)
+        return _r(BELLY, 1) if n[1] < 0 else _r(FLANK, 1) if y > 2.5 else _r(BELLY, 0)
     if bone == "barbel":
         return hexc(BARBEL) if n[1] >= 0 else _r(BELLY, 2)
     # skull, forehead step, snout, throat
@@ -217,22 +214,18 @@ def _head(bone, p, n):
     if n[1] < 0:
         return _r(BELLY, 1)
     if n[2] < 0:
-        if z < -9.9:  # snout tip, 4 texels per pixel: dark gape under the upper lip
-            if y < 3.25:
-                return hexc(MOUTH) if abs(x) < 1.25 else hexc(LIP_SHADE)
-            if y < 4.0:
-                return hexc(LIP_C) if abs(x) < 1.25 else hexc(LIP_SHADE)  # thick upper lip
-            return _r(FLANK, 1) if y < 5.25 else _r(BACK, 1)
+        if z < -9.9:  # snout tip: one plain mouth line, a little wider than the jaw
+            if y < 3.5:
+                return hexc(MOUTH) if abs(x) < 1.0 else _r(FLANK, 1)
+            return _r(FLANK, 0) if y < 5.0 else _r(BACK, 1)
         return _r(FLANK, 2)
     if n[2] > 0:
         return _r(FLANK, 3)
-    # the wide cod gape: thick pale upper lip over a dark line that runs back under the eye
-    if z < -7.75 and 3.0 <= y < 3.5:
+    # a plain, friendly mouth line along the snout whose corner turns up a little
+    if z < -8.5 and 3.0 <= y < 3.5:
         return hexc(MOUTH)
-    if z < -8.25 and 3.5 <= y < 4.0:
-        return hexc(LIP_C)
-    if -8.25 <= z < -7.75 and 3.5 <= y < 4.0:
-        return hexc(LIP_SHADE)  # the corner of the mouth
+    if -8.5 <= z < -8 and 3.5 <= y < 4.0:
+        return hexc(MOUTH)
     if y > 5.0:  # cheeks: olive crown, sand cheek, cream throat
         return _r(BACK, 0 if y < 6 else 1)
     if y > 2.5:
