@@ -1,0 +1,31 @@
+{
+  "parent": "usless_mobs:wilds/web_cave_spider",
+  "display": {
+    "icon": {
+      "item": "minecraft:cobweb"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.wilds.silk_weaver.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.wilds.silk_weaver.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "craft": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "usless_mobs:cobweb_from_web_gland"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "craft"
+    ]
+  ]
+}

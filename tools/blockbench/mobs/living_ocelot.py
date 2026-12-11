@@ -55,13 +55,15 @@ def _leg_pair(side: str, s: int) -> list[Bone]:
         Bone(f"leg_front_{side}", "root", (s * 1.2, 7.5, -4), cubes=[box(fl(fx, 2), 4.9, -5, 2, 5, 2)]),
         Bone(f"leg_front_{side}_lower", f"leg_front_{side}", (s * 1.2, 4.9, -4),
              cubes=[box(fl(fx, 2), 0.9, -5, 2, 4, 2),            # forearm
-                    box(fl(fx, 2), -0.1, -6, 2, 1, 3),           # paw, 1 px toes in front
+                    box(fl(fx - 0.15, 2.5), -0.1, -5.5, 2.5, 1.5, 2.5),   # paw: palm under the wrist
+                    box(fl(fx - 0.15, 2.5), -0.1, -6.5, 2.5, 1, 1),  # three toes, a step lower in front
                     box(fl(fx, 2), 4.4, -5, 2, 1, 2, inflate=-0.05)]),   # elbow plug: fills the bend
         # haunch: a 4 px deep thigh that stands 0.5 px out of the flank (the cat's hip muscle)
         Bone(f"leg_back_{side}", "root", (s * 1.1, 7, 7), cubes=[box(fl(0.5, 2), 3, 5, 2, 5, 4)]),
         Bone(f"leg_back_{side}_lower", f"leg_back_{side}", (s * 1.1, 3, 7.5),
              cubes=[box(fl(hx, 2), 1, 6.5, 2, 2, 2),             # shank
-                    box(fl(hx, 2), 0, 5.5, 2, 1, 3),             # paw
+                    box(fl(hx - 0.05, 2.5), 0, 6, 2.5, 1.5, 2.5),             # hind paw: heel pad
+                    box(fl(hx - 0.05, 2.5), 0, 5, 2.5, 1, 1),          # three toes, a step lower
                     box(fl(hx, 2), 2.5, 6.5, 2, 1, 2, inflate=-0.05)]),  # hock plug: fills the bend
     ]
 
@@ -113,11 +115,11 @@ def post_geo(geo: dict) -> None:
     """Vanilla texel density with per-face UVs (the build only builds per-face UVs above density 1,
     the surface painter needs them). Every face rect then gets a 1 px border (filled with its own
     edge colours in ``details``), so no neighbouring texel can bleed in as a thin line at an edge."""
-    hd = to_geo_hd(bones(), "geometry.living_ocelot", 1, bounds=(3, 2), sizes=(64, 128, 256))
+    hd = to_geo_hd(bones(), "geometry.living_ocelot", 2, bounds=(3, 2), sizes=(128, 256, 512))
     rects = [(f["uv_size"][0], f["uv_size"][1], f) for b in hd["minecraft:geometry"][0]["bones"]
              for c in b.get("cubes", []) for f in c["uv"].values()]
     rects.sort(key=lambda r: (-r[1], -r[0]))
-    for size in (64, 128, 256):
+    for size in (128, 256, 512):
         x = y = row = 0
         pos, ok = [], True
         for w, h, f in rects:
@@ -167,6 +169,7 @@ DARK = "#5e3618"                             # spine line, ear backs, tail tip
 CREAM, CREAM_LT, WHITE = "#f2d19a", "#f6e3aa", "#fff4dc"
 PINK = "#eaa58e"                             # inner ear
 PAD = "#7a4a26"
+TOE_GAP = "#e2bd85"                          # soft line between two toes (cream, a step darker)
 
 # rosettes as small pixel stamps: rows top -> bottom, columns front (-Z) -> back (+Z)
 ROS = {"o": [".DD.", "DWWD", ".DD."],      # oval ring
@@ -202,12 +205,48 @@ def _f(v: float) -> int:
     return math.floor(v + 1e-6)
 
 
+def _t(v: float) -> int:
+    """Texel index (density 2) of a model coordinate."""
+    return math.floor(v * 2 + 1e-6)
+
+
+# Rosettes (density 2): open, slightly elongated rings - a dark rim broken at one side around a
+# warm tawny centre - set in loose diagonal chains like a real ocelot coat; small solid spots fill
+# the lower flank towards the belly. (z, y, half length, half height, gap angle in degrees)
+ROSETTES_L = [(-5.3, 8.2, 1.15, 0.85, 200), (-2.9, 7.4, 1.3, 0.9, 20), (-0.2, 8.5, 1.35, 0.85, 160),
+              (2.4, 7.6, 1.3, 0.9, 330), (5.2, 8.5, 1.35, 0.9, 180), (7.6, 7.0, 1.1, 0.8, 40)]
+ROSETTES_R = [(z + 0.6, y + (0.3 if i % 2 else -0.2), a, b, (g + 90) % 360)
+              for i, (z, y, a, b, g) in enumerate(ROSETTES_L)]
+DOTS_L = [(-3.9, 5.0), (-1.4, 5.2), (3.9, 6.4), (6.6, 5.8)]
+DOTS_R = [(z + 0.7, y) for z, y in DOTS_L]
+
+
+def _rosette(z: float, y: float, ros, dots):
+    for zc, yc, rz, ry, gap in ros:
+        dz, dy = (z - zc) / rz, (y - yc) / ry
+        d = math.hypot(dz, dy)
+        if d < 0.5:
+            return WARM
+        if d < 1.0:
+            ang = math.degrees(math.atan2(dy, dz)) % 360
+            if min(abs(ang - gap), 360 - abs(ang - gap)) < 28:
+                return None                         # the open side of the ring
+            return RING
+    for zc, yc in dots:
+        if abs(z - zc) < 0.5 and abs(y - yc) < 0.3:
+            return RING
+    return None
+
+
 def _body(x, y, z, n):
     tx, ty, tz = _f(x), _f(y), _f(z)
-    if n[1] > 0.5:                                  # back: light coat, spine line
-        return hexc(DARK) if (tx, tz) in SPINE else hexc(LIGHT)
+    if n[1] > 0.5:                                  # back: light coat, two broken dark stripes
+        c = _t(abs(x))                              # 0 .. 3 from the centre line out
+        if c == 1 and (_t(z) + (3 if x > 0 else 0)) % 6 < 4:
+            return hexc(DARK)
+        return hexc(LIGHT)
     if n[1] < -0.5:                                 # cream belly, pale brisket (faces forward when sitting)
-        return hexc(WHITE) if z < -1 else hexc(CREAM)   # pale chest: it faces forward when sitting
+        return hexc(WHITE) if z < -1 else hexc(CREAM)
     if n[2] < -0.5:                                 # chest front: cream throat bib, coat edges
         if ty >= 10:
             return hexc(LIGHT)
@@ -219,18 +258,27 @@ def _body(x, y, z, n):
     if n[2] > 0.5:                                  # rump
         if ty <= 5:
             return hexc(CREAM)
+        if _t(y) in (15, 16) and _t(abs(x)) in (1, 2):
+            return hexc(RING)                       # a short dark bar either side of the tail root
         return hexc(COAT) if ty >= 8 else hexc(COAT_2)
-    if ty >= 10:                                    # withers sides
-        return hexc(LIGHT)
-    spot = (FLANK_L if x > 0 else FLANK_R).get((tz, ty))
+    if ty >= 10:                                    # withers sides: light, with the neck stripe
+        return hexc(DARK) if _t(y) == 20 and (_t(z) % 3) != 2 else hexc(LIGHT)
+    if -7 <= z < -4.5 and _t(y) == 18:              # two dark neck stripes running back over the shoulder
+        return hexc(RING)
+    if -7 <= z < -5.5 and _t(y) == 16:
+        return hexc(RING)
+    spot = _rosette(z, y, ROSETTES_L if x > 0 else ROSETTES_R, DOTS_L if x > 0 else DOTS_R)
     if spot:
         return hexc(spot)
-    bottom = 4 if z < -1 else (6 if z < 4 else 5)   # lowest row of chest / waist / rump
-    if ty == bottom:
+    bottom = 6 if z < -5 else 4 if z < -1 else (6 if z < 4 else 5)   # lowest row of chest / waist / rump
+    row = _t(y) - _t(bottom)                        # texel rows above the belly edge
+    if row == 0:
         return hexc(CREAM)                          # cream belly line
-    if ty == bottom + 1:
+    if row == 1:                                    # soft, hanging edge between coat and cream
+        return hexc(CREAM if _t(z) % 3 == 0 else COAT_2)
+    if row == 2:
         return hexc(COAT_2)
-    if ty == 9:
+    if y >= 9:
         return hexc(LIGHT)
     return hexc(COAT)
 
@@ -277,11 +325,37 @@ def _ear(x, y, z, n):
     return hexc(SHADE)
 
 
-# leg bands / rosette on the outer leg faces, (tz, ty)
-ARM_BANDS = {(-5, 7): RING, (-4, 7): RING, (-4, 3): RING}
-THIGH_ROS = {(6, 7): RING, (7, 7): RING, (5, 6): RING, (6, 6): WARM, (7, 6): WARM, (8, 6): RING,
-             (6, 5): RING}
-SHANK_BANDS = {(7, 2): RING}
+# leg spots (density 2) on the outer faces, (z, y, radius z, radius y); the thigh carries a rosette
+ARM_SPOTS = [(-4.0, 8.2, 0.55, 0.35), (-4.4, 6.2, 0.45, 0.3), (-3.7, 3.7, 0.45, 0.3), (-4.4, 2.3, 0.4, 0.25)]
+THIGH_ROS = [(7.0, 6.3, 1.0, 0.85, 120)]
+THIGH_DOTS = [(5.9, 4.2), (8.0, 4.3), (8.3, 7.8)]
+SHANK_SPOTS = [(7.6, 2.2, 0.45, 0.3)]
+
+
+def _spots(z, y, spots):
+    return any(abs(z - zc) < rz and abs(y - yc) < ry for zc, yc, rz, ry in spots)
+
+
+def _paw(front, x, y, z, n):
+    """Paw at density 2: a palm and a row of three toes a step lower in front. Toe gaps run over
+    the top and the front of the toes, the toe tips are lighter, dark beans and a heel pad below."""
+    toe = z < (-5.5 if front else 6.0)
+    c = _t(abs(x) - 0.05)                           # 0 .. 4 across the paw, outer edge = 4
+    if n[1] < -0.5:                                 # sole
+        if toe:
+            return hexc(PAD if c in (0, 2, 4) else CREAM)
+        return hexc(PAD if 1 <= c <= 3 else CREAM)
+    if toe:
+        if c in (1, 3) and (n[1] > 0.5 or n[2] < -0.5):
+            return hexc(TOE_GAP)                    # the soft gap between two toes
+        if n[2] < -0.5:
+            return hexc(CREAM_LT if _t(y) >= (0 if front else 1) else CREAM)
+        return hexc(CREAM_LT) if n[1] > 0.5 else hexc(CREAM)
+    if n[1] > 0.5:                                  # top of the palm behind the toes
+        return hexc(CREAM)
+    if n[2] < -0.5:
+        return hexc(CREAM_LT)
+    return hexc(CREAM if abs(n[0]) > 0.5 else COAT_2)
 
 
 def _leg(bone, x, y, z, n):
@@ -289,23 +363,31 @@ def _leg(bone, x, y, z, n):
     outer = (n[0] > 0.5) if left else (n[0] < -0.5)
     inner = (n[0] < -0.5) if left else (n[0] > 0.5)
     front = bone.startswith("leg_front")
-    paw = y < (0.9 if front else 1.0) + 1e-3
-    tz, ty = _f(z), _f(y)
+    lower = bone.endswith("_lower")
+    if lower and y < (1.4 if front else 1.5) - 1e-3:
+        return _paw(front, x, y, z, n)
     if n[1] < -0.5:
-        return hexc(PAD)                            # paw pads
-    if paw:
-        if n[1] > 0.5:                              # toes: lighter front row
-            return hexc(CREAM_LT) if z < (-5 if front else 6.5) else hexc(CREAM)
-        return hexc(CREAM_LT) if n[2] < -0.5 else hexc(CREAM)
+        return hexc(COAT_2)                         # underside of a leg part (hidden at rest)
+    if lower and _t(y) == _t(1.4 if front else 1.5) and not n[1] > 0.5:
+        # fur cuff: the last row of the leg hangs over the paw in short cream and coat tufts
+        return hexc(CREAM if (_t(z) + _t(abs(x))) % 2 else COAT_2)
     if outer:
-        bands = ARM_BANDS if front else (SHANK_BANDS if bone.endswith("_lower") else THIGH_ROS)
-        spot = bands.get((tz, ty))
-        if spot:
-            return hexc(spot)
+        if front:
+            if _spots(z, y, ARM_SPOTS):
+                return hexc(RING)
+        elif lower:
+            if _spots(z, y, SHANK_SPOTS):
+                return hexc(RING)
+        else:
+            spot = _rosette(z, y, THIGH_ROS, THIGH_DOTS)
+            if spot:
+                return hexc(spot)
     if inner:
         return hexc(CREAM)
     if n[2] > 0.5:
         return hexc(COAT_2)                         # back of the leg in shadow
+    if n[2] < -0.5 and front and y < 4:
+        return hexc(CREAM)                          # pale front of the fore leg above the paw
     if n[1] > 0.5:
         return hexc(LIGHT)
     return hexc(COAT)
@@ -314,15 +396,17 @@ def _leg(bone, x, y, z, n):
 def _tail(bone, x, y, z, n):
     k = 9 - y if bone == "tail" else 8 + (1 - y)    # length from the tail root: 0 .. 16
     under = n[2] < -0.5                             # the local -Z face is the underside at rest
-    kk = _f(k)
-    if kk >= 14:
+    kt = _t(k)                                      # texel rows along the tail
+    if kt >= 28:
         return hexc(DARK)                           # dark tip
-    if kk in (5, 8, 11):
-        return hexc(RING)                           # rings, closer towards the tip
+    if kt in (9, 10, 15, 16, 21, 25):
+        return hexc(CREAM if under else RING)       # rings, closer towards the tip, open below
     if under:
         return hexc(CREAM)
-    if kk == 2 and n[2] > 0.5:
-        return hexc(RING)                           # a short spine dash at the root
+    if kt in (3, 4, 5) and n[2] > 0.5:
+        return hexc(RING)                           # a dark dash along the root
+    if kt in (12, 18, 23) and n[2] > 0.5:
+        return hexc(RING)                           # spots between the rings on top
     return hexc(LIGHT) if n[2] > 0.5 else hexc(COAT)
 
 
@@ -775,7 +859,7 @@ SPEC = {
     "summary": "Ein scheuer, neugieriger Dschungel-Ozelot im Vanilla-Stil: gelbes Fell mit ruhigen dunklen Flecken, das grünäugige Vanilla-Ozelotgesicht, aufgestellte Katzenohren und ein langer Schwanz. Setzt sich hin und putzt sich, schleicht geduckt mit angelegten Ohren an, springt mit einem grossen Satz an und teilt schnelle Prankenhiebe aus.",
     "abilities": ["Anschleichen (geduckt)", "Sprint", "Sprungangriff (Pounce)", "Prankenhieb"],
     "sounds": [], "triggers": ["pounce"],
-    "bones": bones, "clips": clips, "scale": 0.8, "bounds": (3, 2), "density": 1, "post_geo": post_geo,
+    "bones": bones, "clips": clips, "scale": 0.8, "bounds": (3, 2), "density": 2, "post_geo": post_geo,
     "clips_absolute": True,
     "materials": [("*", surface_material(_paint))], "details": details,
 }

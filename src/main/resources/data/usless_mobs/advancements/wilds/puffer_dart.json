@@ -1,0 +1,28 @@
+{
+  "parent": "minecraft:adventure/shoot_arrow",
+  "display": {
+    "icon": {
+      "item": "usless_mobs:puffer_spine"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.wilds.puffer_dart.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.wilds.puffer_dart.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "trigger": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "trigger"
+    ]
+  ]
+}

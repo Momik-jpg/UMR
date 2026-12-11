@@ -110,14 +110,12 @@ public final class ReleaseAuditQa {
     }
 
     private static final List<Fight> CORE_FIGHTS = List.of(
-            new Fight("blauer_schleim", "player", "land", 3.0D, 240, false),
-            new Fight("ender_schleim", "player", "land", 3.0D, 240, false),
             new Fight("corrupted_silverfish", "player", "land"),
             new Fight("frost_stray", "player", "land"),
             new Fight("web_cave_spider", "player", "land"),
             new Fight("coral_drowned", "player", "land"),
             new Fight("rooted_husk", "player", "land"),
-            new Fight("living_bat", "player", "land", 1.5D, 200, false),
+            new Fight("living_bat", "player", "land", 1.5D, 200, true),
             new Fight("living_polar_bear", "player", "land"),
             new Fight("soul_endermite", "player", "land"),
             new Fight("living_ocelot", "minecraft:zombie", "land", 3.0D, 200, true),
@@ -130,6 +128,8 @@ public final class ReleaseAuditQa {
             new Fight("giant_glow_squid", "player", "water", 7.0D, 400, false));
 
     private static final List<Fight> REPATH_FIGHTS = List.of(
+            new Fight("blauer_schleim", "player", "land", 3.0D, 240, false),
+            new Fight("ender_schleim", "player", "land", 3.0D, 240, false),
             new Fight("king_schleim", "player", "land"),
             new Fight("celestial_slime", "player", "land"),
             new Fight("void_reaper", "player", "land"),

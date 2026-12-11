@@ -1,0 +1,29 @@
+{
+  "name": "Moorish Idol",
+  "name_de": "Halfterfisch",
+  "faction": "Living",
+  "summary": "Hohe Dreiecksscheibe mit langer Schnauze, schwarz-weiss-gelben Bändern und langem weissem Rückenflossenfaden.",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
+  "sounds": [],
+  "id": "reef_moorish_idol",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}

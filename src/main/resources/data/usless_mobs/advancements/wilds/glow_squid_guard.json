@@ -1,0 +1,28 @@
+{
+  "parent": "usless_mobs:wilds/glow_squid_bond",
+  "display": {
+    "icon": {
+      "item": "usless_mobs:glow_flare"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.wilds.glow_squid_guard.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.wilds.glow_squid_guard.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "granted": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "granted"
+    ]
+  ]
+}

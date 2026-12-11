@@ -1,0 +1,16 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": [
+    "minecraft:savanna_plateau",
+    "minecraft:windswept_savanna",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_forest"
+  ],
+  "spawners": {
+    "type": "usless_mobs:living_llama",
+    "weight": 3,
+    "minCount": 2,
+    "maxCount": 4
+  }
+}

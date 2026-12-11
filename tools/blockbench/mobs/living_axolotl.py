@@ -234,8 +234,15 @@ def _foot(bone: str, p, n):
         if dist < best:
             best = dist
             tip = math.hypot(ax - tx, z - tz) < 0.45
-    palm = math.hypot(ax - wx, z - wz) < 0.75
-    if not palm and best > 0.3:
+    palm = math.hypot(ax - wx, z - wz) < 0.8
+    # stubby salamander toes: a slim finger ending in a round, lighter toe pad
+    bulb = False
+    for a in angles:
+        r = math.radians(a)
+        tx, tz = wx + math.sin(r) * length, wz - math.cos(r) * length
+        bulb = bulb or math.hypot(ax - tx, z - tz) < 0.36
+    tip = tip or bulb
+    if not palm and not bulb and best > 0.24:
         return None
     if colour:
         return hexc(colour)
@@ -479,7 +486,8 @@ _FINE |= {f"paw_{l}_{s}:{f}" for l in ("front", "back") for s in ("left", "right
 
 
 def _face_density() -> dict:
-    return {f"{b.name}:{f}": (2 if f"{b.name}:{f}" in _FINE else 1) for b in bones() for f in _FACES}
+    return {f"{b.name}:{f}": ((4 if b.name.startswith("paw_") else 2) if f"{b.name}:{f}" in _FINE else 1)
+            for b in bones() for f in _FACES}
 
 
 SPEC = {

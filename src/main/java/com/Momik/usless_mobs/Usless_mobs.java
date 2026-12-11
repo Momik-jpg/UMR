@@ -67,17 +67,16 @@ public class Usless_mobs {
         event.enqueueWork(() -> {
             ModNetwork.register();
             ModBrewingRecipes.register();
+            // living tissue rots down like other flesh-and-plant matter (same chance as kelp or saplings)
+            net.minecraft.world.level.block.ComposterBlock.COMPOSTABLES.put(ModItems.LIVING_TISSUE.get(), 0.3F);
+            com.Momik.usless_mobs.registry.LivingBatBrewing.register();
             if (Config.oceanBiomeRegionWeight > 0) {
                 Regions.register(new UmrOceanRegion(
                         ResourceLocation.tryBuild(MODID, "ocean_region"),
                         Config.oceanBiomeRegionWeight));
             }
         });
-        LOGGER.info("Registered slime content: entity {}, blocks {}, {}, core {}",
-                ModEntities.BLAUER_SCHLEIM.getId(),
-                ModBlocks.BLAUER_SCHLEIMBLOCK.getId(),
-                ModBlocks.GOLDENER_SCHLEIMBLOCK.getId(),
-                ModItems.NETHERITE_SCHLEIMKERN.getId());
+        LOGGER.info("UMR edition: {}", UmrEdition.COMPLETE ? "Complete" : "Core");
     }
 
     @SubscribeEvent

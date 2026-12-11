@@ -44,6 +44,12 @@ public final class CreativeTabEvents {
 
     @SubscribeEvent
     public static void addContents(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+            add(event, ModItems.LIVING_COD_BUCKET);
+            add(event, ModItems.LIVING_SALMON_BUCKET);
+            add(event, ModItems.LIVING_PUFFERFISH_BUCKET);
+            add(event, ModItems.LIVING_TROPICAL_FISH_BUCKET);
+        }
         if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
             add(event, ModItems.BLAUER_SCHLEIMBALL);
             add(event, ModItems.GOLDENER_SCHLEIMBALL);
@@ -58,6 +64,10 @@ public final class CreativeTabEvents {
             add(event, ModItems.BAT_WING);
             add(event, ModItems.SHADOWTOOTH);
             add(event, ModItems.TENTACLE);
+            add(event, ModItems.COD_LIVER_OIL);
+            add(event, ModItems.SALMON_ROE);
+            add(event, ModItems.PUFFER_SPINE);
+            add(event, ModItems.EMBER_FISH);
             add(event, ModItems.GLOW_FLARE);
             add(event, ModItems.POTION_OF_LIFE);
             add(event, ModItems.CORAL_SCALE);
@@ -71,6 +81,7 @@ public final class CreativeTabEvents {
             add(event, ModItems.TRUE_LIVING_TEMPLATE);
             add(event, ModItems.BALANCE_CATALYST);
             add(event, ModItems.CORRUPTED_CHITIN);
+            add(event, ModItems.MITE_CHITIN);
             add(event, ModItems.SILVER_DUST);
             add(event, ModItems.INFESTED_STONE_FRAGMENT);
             add(event, ModItems.CORRUPTED_SHARD);
@@ -95,11 +106,13 @@ public final class CreativeTabEvents {
         }
 
         if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+            add(event, ModItems.PHASE_PEARL);
             add(event, ModItems.SCHLEIMKERN);
             add(event, ModItems.NETHERITE_SCHLEIMKERN);
             add(event, ModItems.SLIME_KOMPASS);
             add(event, ModItems.SITE_COMPASS);
             add(event, ModItems.GLOWBAIT_FISHING_ROD);
+            add(event, ModItems.LIVING_AXOLOTL_BUCKET);
             add(event, ModItems.AXOLOTL_GILLS);
             add(event, ModItems.BAT_WING);
             add(event, ModItems.SHADOWTOOTH);
@@ -165,7 +178,7 @@ public final class CreativeTabEvents {
 
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             add(event, ModItems.BLAUER_SCHLEIM_SPAWN_EGG);
-            add(event, ModItems.GOLDENER_SCHLEIM_SPAWN_EGG.get().getDefaultInstance());
+            add(event, ModItems.GOLDENER_SCHLEIM_SPAWN_EGG);
             add(event, ModItems.KING_SCHLEIM_SPAWN_EGG);
             add(event, ModItems.ENDER_SCHLEIM_SPAWN_EGG);
             add(event, ModItems.CELESTIAL_SLIME_SPAWN_EGG);
@@ -186,6 +199,13 @@ public final class CreativeTabEvents {
             add(event, ModItems.LIVING_OCELOT_SPAWN_EGG);
             add(event, ModItems.LIVING_BAT_SPAWN_EGG);
             add(event, ModItems.ROOTED_HUSK_SPAWN_EGG);
+            add(event, ModItems.LIVING_LLAMA_SPAWN_EGG);
+            add(event, ModItems.LIVING_PANDA_SPAWN_EGG);
+            add(event, ModItems.LIVING_STRIDER_SPAWN_EGG);
+            add(event, ModItems.LIVING_COD_SPAWN_EGG);
+            add(event, ModItems.LIVING_SALMON_SPAWN_EGG);
+            add(event, ModItems.LIVING_PUFFERFISH_SPAWN_EGG);
+            add(event, ModItems.LIVING_TROPICAL_FISH_SPAWN_EGG);
             add(event, ModItems.KING_SLIME_SPAWNER);
         }
     }

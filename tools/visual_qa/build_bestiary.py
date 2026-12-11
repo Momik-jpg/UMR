@@ -71,6 +71,7 @@ MOBS = {
     "living_bat": ("living_bat", "LivingBatEntity", "idle"),
     "living_ocelot": ("living_ocelot", "LivingOcelotEntity", "idle"),
     "living_polar_bear": ("living_polar_bear", "LivingPolarBearEntity", "idle"),
+    "living_strider": ("living_strider", "LivingStriderEntity", "idle"),
     "living_axolotl": ("living_axolotl", "LivingAxolotlEntity", "idle"),
     "rooted_husk": ("rooted_husk", "RootedHuskEntity", "idle"),
     "frost_stray": ("frost_stray", "FrostStrayEntity", "idle"),

@@ -2154,6 +2154,34 @@
       }
     ]
   },
+  "rooted_husk_roots": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.rooted_husk_roots",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/witch_boss/roots_1",
+        "pitch": 0.8
+      },
+      {
+        "name": "usless_mobs:entity/witch_boss/roots_2",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "rooted_husk_roots_snap": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.rooted_husk_roots_snap",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/witch_boss/roots_snap_1",
+        "pitch": 0.85
+      },
+      {
+        "name": "usless_mobs:entity/witch_boss/roots_snap_2",
+        "pitch": 0.85
+      }
+    ]
+  },
   "rooted_husk_swing": {
     "category": "hostile",
     "subtitle": "subtitles.usless_mobs.rooted_husk_swing",
@@ -2556,6 +2584,48 @@
       {
         "name": "usless_mobs:entity/giant_squid/flop_3",
         "pitch": 1.12
+      }
+    ]
+  },
+  "caravan_llama_collect": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.caravan_llama_collect",
+    "sounds": [
+      {
+        "name": "minecraft:entity/llama/swag",
+        "volume": 0.7,
+        "pitch": 1.25
+      },
+      {
+        "name": "minecraft:random/pop",
+        "volume": 0.5,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "caravan_llama_shear": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.caravan_llama_shear",
+    "sounds": [
+      {
+        "name": "minecraft:mob/sheep/shear",
+        "pitch": 0.85
+      }
+    ]
+  },
+  "caravan_llama_bell": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.caravan_llama_bell",
+    "sounds": [
+      {
+        "name": "minecraft:block/bell/bell_use01",
+        "volume": 0.5,
+        "pitch": 1.4
+      },
+      {
+        "name": "minecraft:block/bell/bell_use02",
+        "volume": 0.5,
+        "pitch": 1.4
       }
     ]
   }

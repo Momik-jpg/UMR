@@ -8,7 +8,7 @@ import com.Momik.usless_mobs.registry.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.animal.allay.Allay;
 import net.minecraft.world.entity.player.Player;
@@ -25,6 +25,8 @@ public class HelpingSoulHandler {
     private static final String HELPED_KEY = "UslessMobsHelpingSoulGiven";
     private static final String OWNER_KEY = "UslessMobsHelpingSoulOwner";
     private static final String SUPPORT_UNTIL_KEY = "UslessMobsHelpingSoulSupportUntil";
+    /** Set on an allay once it has given a Helping Soul, so re-bonding the same allay gives none. */
+    public static final String REWARDED_KEY = "UslessMobsHelpingSoulRewarded";
 
     private HelpingSoulHandler() {
     }
@@ -52,77 +54,132 @@ public class HelpingSoulHandler {
         if (!(event.getTarget() instanceof Allay allay)) {
             return;
         }
-
         Player player = event.getEntity();
         InteractionHand hand = event.getHand();
         ItemStack stack = player.getItemInHand(hand);
-        if (allay instanceof HelpingAllayEntity helpingAllay
-                && stack.is(com.Momik.usless_mobs.registry.ModItems.GLOW_FLARE.get())) {
-            extendAllaySupport(event, helpingAllay, player, stack);
+        boolean amethyst = stack.is(ModItems.HELPING_AMETHYST.get());
+        boolean flare = stack.is(ModItems.GLOW_FLARE.get());
+
+        if (allay instanceof HelpingAllayEntity helpingAllay) {
+            if (amethyst || flare) {
+                if (!player.level().isClientSide && player.level() instanceof ServerLevel serverLevel) {
+                    feedHelpingAllay(serverLevel, helpingAllay, player, stack, amethyst);
+                }
+                cancel(event);
+            } else if (stack.isEmpty() && player.isShiftKeyDown()
+                    && helpingAllay.ownerId().filter(player.getUUID()::equals).isPresent()) {
+                if (!player.level().isClientSide) {
+                    showRemaining(helpingAllay, player);
+                }
+                cancel(event);
+            }
             return;
         }
-        if (!stack.is(ModItems.HELPING_AMETHYST.get())
-                || allay instanceof HelpingAllayEntity
-                || allay.getPersistentData().getBoolean(HELPED_KEY)) {
+        if (!amethyst || allay.getPersistentData().getBoolean(HELPED_KEY)) {
             return;
         }
 
         if (!player.level().isClientSide && player.level() instanceof ServerLevel serverLevel) {
-            long supportUntil = player.level().getGameTime() + 20L * 60L * 8L;
-            HelpingAllayEntity helpingAllay = convertToHelpingAllay(
-                    serverLevel,
-                    allay,
-                    player.getUUID(),
-                    supportUntil);
+            long supportUntil = serverLevel.getGameTime() + HelpingAllayEntity.BOND_TICKS;
+            HelpingAllayEntity helpingAllay = convertToHelpingAllay(serverLevel, allay, player.getUUID(), supportUntil);
             if (helpingAllay == null) {
                 return;
             }
             if (!player.getAbilities().instabuild) {
                 stack.shrink(1);
             }
+            bonded(serverLevel, helpingAllay, player);
+        }
+        cancel(event);
+    }
+
+    /**
+     * A Helping Amethyst or a Glow Flare on a Helping Allay. A wild one (from Core's allay replacement), an expired one
+     * or the player's own takes it; one still singing for somebody else refuses.
+     */
+    public static boolean feedHelpingAllay(ServerLevel serverLevel, HelpingAllayEntity allay, Player player, ItemStack stack,
+            boolean amethyst) {
+        long now = serverLevel.getGameTime();
+        boolean mine = allay.ownerId().filter(player.getUUID()::equals).isPresent();
+        if (allay.isSupporting(now) && !mine) {
+            player.displayClientMessage(Component.translatable("entity.usless_mobs.helping_allay.taken")
+                    .withStyle(ChatFormatting.GRAY), true);
+            return false;
+        }
+        if (!amethyst && !allay.isSupporting(now) && allay.ownerId().isEmpty()) {
+            // a Glow Flare only keeps an existing song going; the first bond needs a Helping Amethyst
+            player.displayClientMessage(Component.translatable("entity.usless_mobs.helping_allay.needs_amethyst")
+                    .withStyle(ChatFormatting.GRAY), true);
+            return false;
+        }
+        if (allay.remainingSupport(now) >= HelpingAllayEntity.MAX_SUPPORT_TICKS - 20L) {
+            player.displayClientMessage(Component.translatable("entity.usless_mobs.helping_allay.full")
+                    .withStyle(ChatFormatting.GRAY), true);
+            return false;
+        }
+        if (!player.getAbilities().instabuild) {
+            stack.shrink(1);
+        }
+        boolean fresh = !allay.isSupporting(now);
+        allay.extendSupport(player.getUUID(), now, amethyst ? HelpingAllayEntity.BOND_TICKS : HelpingAllayEntity.FLARE_TICKS);
+        allay.setCustomName(Component.translatable("entity.usless_mobs.helping_allay"));
+        allay.setPersistenceRequired();
+        if (fresh && amethyst) {
+            bonded(serverLevel, allay, player);
+        } else {
+            serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.GLOW,
+                    allay.getX(), allay.getY(0.8D), allay.getZ(),
+                    18, 0.25D, 0.25D, 0.25D, 0.02D);
+            serverLevel.playSound(null, allay.blockPosition(), ModSounds.HELPING_ALLAY_BOND.get(), SoundSource.NEUTRAL, 0.8F, 1.35F);
+            player.displayClientMessage(Component.translatable("item.usless_mobs.helping_soul.extended")
+                    .withStyle(ChatFormatting.AQUA), true);
+        }
+        if (allay.remainingSupport(now) >= HelpingAllayEntity.MAX_SUPPORT_TICKS - 20L && player instanceof ServerPlayer serverPlayer) {
+            HelpingAllayAdvancements.grant(serverPlayer, HelpingAllayAdvancements.LONG_SONG);
+        }
+        return true;
+    }
+
+    /** A new bond: the allay gives a Helping Soul, but only the first time it bonds with anyone. */
+    private static void bonded(ServerLevel serverLevel, HelpingAllayEntity helpingAllay, Player player) {
+        if (!helpingAllay.getPersistentData().getBoolean(REWARDED_KEY)) {
+            helpingAllay.getPersistentData().putBoolean(REWARDED_KEY, true);
             ItemStack reward = new ItemStack(ModItems.HELPING_SOUL.get());
             if (!player.getInventory().add(reward)) {
                 player.drop(reward, false);
             }
-            serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.NOTE,
-                    helpingAllay.getX(), helpingAllay.getY(0.8D), helpingAllay.getZ(),
-                    12, 0.25D, 0.25D, 0.25D, 0.0D);
-            serverLevel.playSound(null, helpingAllay.blockPosition(), ModSounds.HELPING_ALLAY_BOND.get(), SoundSource.NEUTRAL, 0.9F, 1.25F);
             player.displayClientMessage(Component.translatable("item.usless_mobs.helping_soul.received")
                     .withStyle(ChatFormatting.AQUA), true);
-        }
-
-        event.setCancellationResult(InteractionResult.SUCCESS);
-        event.setCanceled(true);
-    }
-
-    private static void extendAllaySupport(
-            PlayerInteractEvent.EntityInteract event,
-            HelpingAllayEntity allay,
-            Player player,
-            ItemStack stack) {
-        if (!player.level().isClientSide) {
-            if (!player.getAbilities().instabuild) {
-                stack.shrink(1);
-            }
-            long now = player.level().getGameTime();
-            allay.extendSupport(player.getUUID(), now, 20L * 60L * 5L);
-            allay.setCustomName(Component.translatable("entity.usless_mobs.helping_allay"));
-            allay.setPersistenceRequired();
-            if (player.level() instanceof ServerLevel serverLevel) {
-                serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.GLOW,
-                        allay.getX(), allay.getY(0.8D), allay.getZ(),
-                        18, 0.25D, 0.25D, 0.25D, 0.02D);
-                serverLevel.playSound(null, allay.blockPosition(), ModSounds.HELPING_ALLAY_BOND.get(), SoundSource.NEUTRAL, 0.8F, 1.35F);
-            }
-            player.displayClientMessage(Component.translatable("item.usless_mobs.helping_soul.extended")
+            CoreAdvancements.grant(player, CoreAdvancements.HELPING_ALLAY);
+        } else {
+            player.displayClientMessage(Component.translatable("entity.usless_mobs.helping_allay.bonded")
                     .withStyle(ChatFormatting.AQUA), true);
         }
+        serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.NOTE,
+                helpingAllay.getX(), helpingAllay.getY(0.8D), helpingAllay.getZ(),
+                12, 0.25D, 0.25D, 0.25D, 0.0D);
+        serverLevel.playSound(null, helpingAllay.blockPosition(), ModSounds.HELPING_ALLAY_BOND.get(), SoundSource.NEUTRAL, 0.9F, 1.25F);
+    }
+
+    private static void showRemaining(HelpingAllayEntity allay, Player player) {
+        long ticks = allay.remainingSupport(player.level().getGameTime());
+        if (ticks <= 0L) {
+            player.displayClientMessage(Component.translatable("entity.usless_mobs.helping_allay.support_ended")
+                    .withStyle(ChatFormatting.GRAY), true);
+            return;
+        }
+        long seconds = ticks / 20L;
+        player.displayClientMessage(Component.translatable("entity.usless_mobs.helping_allay.remaining",
+                String.format(java.util.Locale.ROOT, "%d:%02d", seconds / 60L, seconds % 60L))
+                .withStyle(ChatFormatting.AQUA), true);
+    }
+
+    private static void cancel(PlayerInteractEvent.EntityInteract event) {
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
     }
 
-    private static HelpingAllayEntity convertToHelpingAllay(
+    public static HelpingAllayEntity convertToHelpingAllay(
             ServerLevel serverLevel,
             Allay allay,
             java.util.UUID owner,

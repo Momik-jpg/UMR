@@ -1,0 +1,28 @@
+{
+  "parent": "minecraft:nether/ride_strider",
+  "display": {
+    "icon": {
+      "item": "usless_mobs:ember_fish"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.wilds.lava_angler.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.wilds.lava_angler.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "trigger": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "trigger"
+    ]
+  ]
+}

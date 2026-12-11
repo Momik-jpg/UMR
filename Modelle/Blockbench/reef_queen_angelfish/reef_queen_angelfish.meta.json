@@ -1,0 +1,29 @@
+{
+  "name": "Queen Angelfish",
+  "name_de": "Königin-Kaiserfisch",
+  "faction": "Living",
+  "summary": "Blaugrüner Kaiserfisch mit gelb gesäumten Schuppen, gelbem Gesicht und Schwanz, blauen Flossensäumen, Krone und langen Flossenspitzen.",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
+  "sounds": [],
+  "id": "reef_queen_angelfish",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}

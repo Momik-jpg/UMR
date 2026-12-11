@@ -569,3 +569,24 @@ icon("pressurized_ink_sac", [
     "..ss..ss....ss..",
     "................",
 ], {"s": ("ink", "sphere")}, {"b": "8a5a12", "B": "dcb050", "k": "3a3448", "G": "80ffc0"})
+
+
+# ------------------------------------------------------------------ ember fish (lava fishing, Lava Strider)
+icon("ember_fish", [
+    "................",
+    "............KK..",
+    "..........KKccK.",
+    "........KKcccEK.",
+    ".......KccllcccK",
+    "......KcclllllK.",
+    ".....KccllYllK..",
+    "....KccllYllK...",
+    "...KcclllllK....",
+    "..KcccllllK.....",
+    ".KKccccKK.......",
+    "KccKKcK.........",
+    "KcK..KcK........",
+    "KK....KK........",
+    "................",
+    "................",
+], {"c": "crimson", "l": "lava"}, {"K": "1a0208", "E": "fff08a", "Y": "fff08a"})

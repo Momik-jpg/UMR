@@ -1,0 +1,29 @@
+{
+  "name": "Clownfish",
+  "name_de": "Clownfisch",
+  "faction": "Living",
+  "summary": "Orange mit drei weissen, schwarz gesäumten Bändern; runder Kopf, gekerbte Rückenflosse, runder Schwanz.",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
+  "sounds": [],
+  "id": "reef_clownfish",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "parent": "usless_mobs:wilds/frost_stray",
+  "display": {
+    "icon": {
+      "item": "usless_mobs:ice_arrow"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.wilds.shatter_volley.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.wilds.shatter_volley.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "shatter": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "shatter"
+    ]
+  ]
+}

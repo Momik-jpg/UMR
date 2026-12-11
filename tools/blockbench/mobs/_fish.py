@@ -1,0 +1,108 @@
+"""Shared rig pieces and motion for the UMR fish (living_cod, living_salmon, living_pufferfish).
+
+Fish face -Z like every UMR model. A fish swims with a travelling wave: the front body barely
+yaws, the rear body follows a quarter beat later and the tail fin another quarter later with the
+largest swing (carangiform swimming, as in cod and salmon). Pectoral fins paddle while hovering
+and fold against the flank when the fish swims fast. Out of water the fish lies on its side and
+flops (vanilla rule: fish on land jump about), dead fish float belly up.
+
+Clips: idle, walk (swimming), flop, attack, hurt, death; the pufferfish adds half and puff.
+"""
+from __future__ import annotations
+
+import math
+
+from umr_mob import clip, kf
+from mobs._marine_motion import env, loop_track, track
+
+
+def _w(ph: float, off: float = 0.0) -> float:
+    return math.sin(2 * math.pi * (ph + off))
+
+
+def swim(period: float, yaw: float, *, body: str = "body", rear: str | None = "body_back", tail: str = "tail",
+         fins: tuple[str, ...] = ("fin_pectoral_left", "fin_pectoral_right"), fin_beat: float = 25.0,
+         fin_fold: float = 0.0, extra: dict | None = None, bob: float = 0.0) -> dict:
+    """Travelling wave along the body. ``yaw`` = tail swing in degrees; ``fin_fold`` folds the
+    pectorals back (fast swimming), ``fin_beat`` is their paddle amplitude."""
+    out: dict = {
+        body: {"rotation": loop_track(period, lambda t: [0, yaw * 0.12 * _w(t / period), 0]),
+               "position": loop_track(period, lambda t: [0, bob * _w(t / period, 0.25), 0])},
+    }
+    if rear:
+        out[rear] = {"rotation": loop_track(period, lambda t: [0, yaw * 0.45 * _w(t / period, -0.2), 0])}
+    out[tail] = {"rotation": loop_track(period, lambda t: [0, yaw * _w(t / period, -0.42), 0])}
+    for name in fins:
+        s = 1 if "_left" in name else -1
+        out[name] = {"rotation": loop_track(period, lambda t, s=s: [0, -s * fin_fold, s * fin_beat * _w(t / period, 0.5 if s < 0 else 0)])}
+    if extra:
+        out.update(extra)
+    return out
+
+
+def flop(root: str = "root", tail: str = "tail", rear: str | None = "body_back", drop: float = 1.0,
+         period: float = 0.6, height: float = 3.0) -> dict:
+    """On land: lying on the left side, the fish arches and kicks itself up again and again."""
+    up = env([(0, 0), (period * 0.18, height, "out"), (period * 0.45, 0, "in"), (period, 0)], period)
+    out = {root: {"rotation": loop_track(period, lambda t: [0, 0, 90 + 8 * _w(t / period)]),
+                  "position": loop_track(period, lambda t: [0, -drop + up(t), 0])},
+           tail: {"rotation": loop_track(period, lambda t: [0, 38 * _w(t / period, 0.1), 0])}}
+    if rear:
+        out[rear] = {"rotation": loop_track(period, lambda t: [0, 22 * _w(t / period, 0.05), 0])}
+    return clip(period, out, loop=True)
+
+
+def hurt(body: str = "body", tail: str = "tail") -> dict:
+    """A jolt: the body kinks away, the tail snaps the other way."""
+    return clip(0.3, {
+        body: {"rotation": kf({0: [0, 0, 0], 0.06: [-6, 18, 0], 0.16: [3, -8, 0], 0.3: [0, 0, 0]})},
+        tail: {"rotation": kf({0: [0, 0, 0], 0.05: [0, -40, 0], 0.14: [0, 25, 0], 0.3: [0, 0, 0]})},
+    })
+
+
+def dart(body: str = "body", tail: str = "tail", rear: str | None = "body_back") -> dict:
+    """'attack': a quick sideways dart (the school scatters, the pufferfish snaps)."""
+    out = {body: {"rotation": kf({0: [0, 0, 0], 0.08: [0, -14, 0], 0.2: [0, 10, 0], 0.4: [0, 0, 0]}),
+                  "position": kf({0: [0, 0, 0], 0.1: [0, 0, -1.5], 0.4: [0, 0, 0]})},
+           tail: {"rotation": kf({0: [0, 0, 0], 0.08: [0, 45, 0], 0.18: [0, -40, 0], 0.28: [0, 20, 0], 0.4: [0, 0, 0]})}}
+    if rear:
+        out[rear] = {"rotation": kf({0: [0, 0, 0], 0.08: [0, 20, 0], 0.2: [0, -18, 0], 0.4: [0, 0, 0]})}
+    return clip(0.4, out)
+
+
+def death(root: str = "root", tail: str = "tail", lift: float = 2.0) -> dict:
+    """Twitches, then rolls belly up and drifts a little upwards (dead fish float)."""
+    roll = env([(0, 0), (0.15, -20, "out"), (0.8, 180, "io"), (1.2, 175, "io"), (1.5, 180, "io")])
+    rise = env([(0, 0), (0.3, 0), (1.5, lift, "io")])
+    return clip(1.5, {
+        root: {"rotation": track(1.5, lambda t: [0, 0, roll(t)]),
+               "position": track(1.5, lambda t: [0, rise(t), 0])},
+        tail: {"rotation": track(1.5, lambda t: [0, 30 * math.sin(t * 22) * max(0.0, 1 - t / 0.7), 0])},
+    }, loop="hold_on_last_frame")
+
+
+EYE_DENSITY = 3  # texels per model pixel on the eye cubes: a 6 x 6 fish eye on a 2 x 2 eye
+
+
+def eye_density(extra: dict | None = None) -> dict:
+    """Face densities for both eye cubes plus any extra faces."""
+    fd = {f"eye_{s}:{f}": EYE_DENSITY for s in ("left", "right") for f in ("west", "east", "north", "south", "up", "down")}
+    fd.update(extra or {})
+    return fd
+
+
+def eye_pixel(u: float, v: float, *, skin: str, ring: str, pupil: str = "#0c0a08", glint: str = "#e8e4d8") -> str:
+    """One texel of a plain fish eye, the shared UMR fish style (6 x 6 texels on the outer face).
+
+    u runs from the front edge (0) to the back edge (1), v from the top (0) to the bottom (1).
+    Skin-coloured corners round it off, a thin coloured ring (gold on most fish) frames a big
+    4 x 4 black pupil with one glint texel up front: a mob's fish eye, no white sclera, no iris."""
+    iu, iv = min(5, int(u * 6)), min(5, int(v * 6))
+    edge_u, edge_v = iu in (0, 5), iv in (0, 5)
+    if edge_u and edge_v:
+        return skin
+    if edge_u or edge_v:
+        return ring
+    if iu == 1 and iv == 1:
+        return glint
+    return pupil

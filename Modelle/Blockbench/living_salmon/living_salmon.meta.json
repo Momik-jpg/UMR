@@ -1,0 +1,25 @@
+{
+  "name": "Living Salmon",
+  "name_de": "Wanderlachs",
+  "faction": "Living",
+  "summary": "Atlantischer Lachs im Laichkleid: kleiner spitzer Kopf mit Hakenkiefer und Kiemendeckel-Fleck, gerundeter Körper aus Kern, Rückengrat und Bauchkiel, olivgrüner Rücken mit schwarzen X-Flecken, kupferrote Flanken mit Streifen, Fettflosse und tief gegabelte Schwanzflosse. Klettert Wasserfälle hoch, springt aus dem Wasser und legt Rogen.",
+  "abilities": [
+    "Klettert Wasserfälle hoch, schwimmt gegen die Strömung",
+    "Lachssprung aus dem Wasser",
+    "Lachsrogen: neue Lachse ausbrüten"
+  ],
+  "sounds": [],
+  "id": "living_salmon",
+  "scale": 0.68,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "hurt",
+    "idle",
+    "leap",
+    "walk"
+  ],
+  "triggers": []
+}

@@ -1,5 +1,5 @@
 {
-  "parent": "usless_mobs:wilds/root",
+  "parent": "minecraft:adventure/kill_a_mob",
   "display": {
     "icon": {
       "item": "usless_mobs:living_tissue"

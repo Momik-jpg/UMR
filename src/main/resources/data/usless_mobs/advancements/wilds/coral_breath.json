@@ -1,0 +1,31 @@
+{
+  "parent": "usless_mobs:wilds/coral_drowned",
+  "display": {
+    "icon": {
+      "item": "minecraft:tube_coral_fan"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.wilds.coral_breath.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.wilds.coral_breath.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "brew": {
+      "trigger": "minecraft:brewed_potion",
+      "conditions": {
+        "potion": "minecraft:water_breathing"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "brew"
+    ]
+  ]
+}

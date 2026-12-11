@@ -45,6 +45,8 @@ public final class BlockbenchMobQa {
     private static final boolean EXIT = Boolean.getBoolean("umr.qa.exit");
     private static final double DISTANCE = Double.parseDouble(System.getProperty("umr.qa.bbdistance", "2.0"));
     private static final double HEIGHT = Double.parseDouble(System.getProperty("umr.qa.bbheight", "0.9"));
+    /** Height above the stage the camera aims at (small mobs such as fish need it lower). */
+    private static final double AIM = Double.parseDouble(System.getProperty("umr.qa.bbaim", "0.3"));
 
     private static int ticks;
     private static int setupTick = -1;
@@ -80,10 +82,33 @@ public final class BlockbenchMobQa {
         return !FMLEnvironment.production && !MOB.isEmpty() && !BlockbenchItemQa.handles(MOB); // armor_stand/player: item QA
     }
 
+    /** -Dumr.qa.bbcreate=true: open a fresh flat QA world from the title screen (no source world needed, e.g. CI). */
+    private static final boolean CREATE_WORLD = Boolean.getBoolean("umr.qa.bbcreate");
+    private static boolean worldOpened;
+
+    private static void createFlatWorld(Minecraft minecraft) {
+        worldOpened = true;
+        String name = "umr-bbqa-" + MOB.replace(':', '_') + "-" + (System.currentTimeMillis() / 1000L);
+        net.minecraft.world.level.GameRules rules = new net.minecraft.world.level.GameRules();
+        rules.getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(false, null);
+        rules.getRule(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING).set(false, null);
+        net.minecraft.world.level.LevelSettings settings = new net.minecraft.world.level.LevelSettings(name, GameType.CREATIVE, false,
+                net.minecraft.world.Difficulty.PEACEFUL, true, rules, net.minecraft.world.level.WorldDataConfiguration.DEFAULT);
+        LOGGER.info("BBQA_CREATE world={}", name);
+        minecraft.createWorldOpenFlows().createFreshLevel(name, settings,
+                new net.minecraft.world.level.levelgen.WorldOptions(20261210L, false, false),
+                access -> access.registryOrThrow(net.minecraft.core.registries.Registries.WORLD_PRESET)
+                        .getHolderOrThrow(net.minecraft.world.level.levelgen.presets.WorldPresets.FLAT).value().createWorldDimensions());
+    }
+
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (!enabled() || event.phase != TickEvent.Phase.END) return;
         Minecraft minecraft = Minecraft.getInstance();
+        if (CREATE_WORLD && !worldOpened && minecraft.screen instanceof net.minecraft.client.gui.screens.TitleScreen && minecraft.level == null) {
+            createFlatWorld(minecraft);
+            return;
+        }
         MinecraftServer server = minecraft.getSingleplayerServer();
         if (minecraft.player == null || server == null) return;
         ticks++;
@@ -271,7 +296,7 @@ public final class BlockbenchMobQa {
         subject.setYHeadRot(subjectYaw);
         double a = Math.toRadians(degrees);
         Vec3 eye = stage.add(-DISTANCE * Math.sin(a), HEIGHT, -DISTANCE * Math.cos(a));
-        Vec3 look = stage.add(0, 0.3, 0).subtract(eye);
+        Vec3 look = stage.add(0, AIM, 0).subtract(eye);
         float yaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));
         float pitch = (float) Math.toDegrees(-Math.atan2(look.y, Math.hypot(look.x, look.z)));
         ServerPlayer player = server.getPlayerList().getPlayers().get(0);

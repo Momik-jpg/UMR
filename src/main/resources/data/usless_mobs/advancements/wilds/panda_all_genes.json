@@ -1,0 +1,28 @@
+{
+  "parent": "usless_mobs:wilds/panda_personality",
+  "display": {
+    "icon": {
+      "item": "minecraft:cake"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.wilds.panda_all_genes.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.wilds.panda_all_genes.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "trigger": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "trigger"
+    ]
+  ]
+}

@@ -10,6 +10,9 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.animal.axolotl.Axolotl;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ThrowableProjectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
@@ -66,12 +69,26 @@ public class WaterShotProjectile extends ThrowableProjectile {
         }
     }
 
+    /** An axolotl's bolt flies through players, tame pets and other axolotls: it only helps. */
+    public static boolean isSparedBy(Entity owner, Entity hit) {
+        if (!(owner instanceof Axolotl)) {
+            return false;
+        }
+        return hit instanceof Player || hit instanceof Axolotl
+                || (hit instanceof TamableAnimal pet && pet.isTame());
+    }
+
+    @Override
+    protected boolean canHitEntity(Entity hit) {
+        return super.canHitEntity(hit) && !isSparedBy(this.getOwner(), hit);
+    }
+
     @Override
     protected void onHitEntity(EntityHitResult result) {
         super.onHitEntity(result);
         Entity hit = result.getEntity();
         Entity owner = this.getOwner();
-        if (hit == owner) {
+        if (hit == owner || isSparedBy(owner, hit)) {
             return;
         }
         hit.hurt(this.damageSources().mobProjectile(this, owner instanceof LivingEntity living ? living : null), this.damage);

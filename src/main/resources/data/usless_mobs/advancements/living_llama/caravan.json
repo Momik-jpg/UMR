@@ -1,0 +1,31 @@
+{
+  "parent": "usless_mobs:living_llama/ride",
+  "display": {
+    "icon": {
+      "item": "minecraft:lead"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.living_llama.caravan.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.living_llama.caravan.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "trigger": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "trigger"
+    ]
+  ],
+  "rewards": {
+    "experience": 50
+  }
+}

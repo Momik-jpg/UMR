@@ -1,0 +1,28 @@
+{
+  "parent": "minecraft:husbandry/make_a_sign_glow",
+  "display": {
+    "icon": {
+      "item": "usless_mobs:glow_flare"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.wilds.feed_glow_squid.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.wilds.feed_glow_squid.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "trigger": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "trigger"
+    ]
+  ]
+}
