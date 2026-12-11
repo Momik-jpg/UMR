@@ -67,6 +67,7 @@ public class Usless_mobs {
         event.enqueueWork(() -> {
             ModNetwork.register();
             ModBrewingRecipes.register();
+            com.Momik.usless_mobs.registry.LivingBatBrewing.register();
             if (Config.oceanBiomeRegionWeight > 0) {
                 Regions.register(new UmrOceanRegion(
                         ResourceLocation.tryBuild(MODID, "ocean_region"),

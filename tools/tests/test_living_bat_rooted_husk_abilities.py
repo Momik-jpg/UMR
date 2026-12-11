@@ -9,10 +9,14 @@ def test_living_bat_owns_its_venom_echo_attack():
     entity = (JAVA / "entity/LivingBatEntity.java").read_text(encoding="utf-8")
     handler = (JAVA / "event/LivingMobReworkHandler.java").read_text(encoding="utf-8")
 
-    assert "private static final int ECHO_ATTACK_COOLDOWN_TICKS = 80;" in entity
+    # it replaces every bat in UMR Core: neutral (bites only an attacker), tameable, echo ping reveals monsters
+    assert "static final int BITE_COOLDOWN_TICKS = 40;" in entity
     assert "public void aiStep()" in entity
     assert "MobEffects.POISON" in entity
-    assert "MobEffects.BLINDNESS" in entity
+    assert "Difficulty.PEACEFUL" in entity
+    assert "MobEffects.GLOWING" in entity
+    assert "Items.GLOW_BERRIES" in entity
+    assert "getNearestPlayer" not in entity  # no unprovoked proximity bite any more
     assert "ModParticles.ECHO_RING.get()" in entity  # own echo rings instead of vanilla sculk souls
     assert "instanceof Bat bat" not in handler
     assert "tickBat(" not in handler
