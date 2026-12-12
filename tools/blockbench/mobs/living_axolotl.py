@@ -175,7 +175,7 @@ def _head(p, n):
     if n[2] < 0:  # front: snout face (x within 3.5) and the cranium corners
         if ax > 3.5:  # cranium corner: eye on top, mouth corner below
             if y > 5.0:
-                return hexc(EYE_HI if y > 5.5 and ax < 4.0 else EYE)  # a glint keeps the bead eye alive
+                return hexc(EYE)  # one glint on the side face only; a second one in front read as a googly eye
             if 3.5 < y < 4.0:
                 return hexc(LIP)
             return hexc(SKIN if y > 4.0 else MID)
