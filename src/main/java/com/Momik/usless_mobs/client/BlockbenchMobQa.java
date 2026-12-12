@@ -103,12 +103,14 @@ public final class BlockbenchMobQa {
 
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (!enabled() || event.phase != TickEvent.Phase.END) return;
+        if (FMLEnvironment.production || MOB.isEmpty() || event.phase != TickEvent.Phase.END) return;
         Minecraft minecraft = Minecraft.getInstance();
+        // the fresh flat world also serves the worn/held item QA (armor_stand/player)
         if (CREATE_WORLD && !worldOpened && minecraft.screen instanceof net.minecraft.client.gui.screens.TitleScreen && minecraft.level == null) {
             createFlatWorld(minecraft);
             return;
         }
+        if (!enabled()) return;
         MinecraftServer server = minecraft.getSingleplayerServer();
         if (minecraft.player == null || server == null) return;
         ticks++;
