@@ -59,6 +59,8 @@ GOLD_DEEP = "#7a3f0c"  # engraved lines and contact shadow inside gold trims
 # Void: obsidian plate (blue-black shadows, violet chips), amethyst trim, magenta void glow
 OBSIDIAN = ("#040309", "#0e0a1c", "#1a1230", "#2c1f4a", "#4a3878")
 AMETHYST = ("#2e1656", "#53309a", "#8456cc", "#b58cf0", "#ead8ff")
+# Void trims on the worn armour: one step darker than AMETHYST, so the bands read as inlaid edges, not stripes
+AMETHYST_DIM = ("#1c0d36", "#2e1656", "#53309a", "#7a4ec0", "#b58cf0")
 
 
 # ----------------------------------------------------------------------------------------- painting
@@ -1012,8 +1014,19 @@ def _old_bark(f: Face, x: int, y: int, ch: str) -> str | None:
     return None
 
 
+# Living limbs and back: calm bark plates, one moss band per piece (was two), moss trim one step darker than the
+# canopy so the leaves stay the brightest green and the body stops reading as camouflage stripes.
+GREEN_DIM = ("#142a12", "#1a3416", "#2c5a1c", "#3f8a2c", "#62b03a")
+LIVING_SLEEVE = ["1110", "2210", "3321", "3221", "3221", "3221", "2221", "2221", "2211", "2211", "dedc", "abba"]
+LIVING_GREAVE = ["2210", "3321", "3321", "3221", "2211", "1110", "3321", "3221", "3221", "2221", "2211", "1110"]
+LIVING_GREAVE_OUTER = ["2210", "3321", "3ts1", "3sr1", "2211", "1110", "3321", "3ts1", "3sr1", "2221", "2211", "1110"]
+LIVING_CHEST_BACK = ["cddddddb", "33322221", "33222221", "32222221", "22222211", "22222211", "22111110", "dddedddc",
+                     "abbccbba", "32222221", "22222211", "11111110"]
+LIVING_CHEST_SIDE = ["eddc", "3321", "3st1", "3rs1", "2221", "2211", "2110", "dddc", "abba", "3221", "2211", "1110"]
+
+
 def _living() -> dict[str, list[Cube]]:
-    lg = legend(OLDBARK, GREEN, gem=LIFE + (LIFE[3],), strap=(OLDBARK[1], GREEN[1], GREEN[2]),
+    lg = legend(OLDBARK, GREEN_DIM, gem=LIFE + (LIFE[3],), strap=(OLDBARK[1], GREEN[1], GREEN[2]),
                 extra=(GREEN[1], GREEN[2], GREEN[3], GREEN[4], "#d2f7a0"))
     leaf_lg = {**lg, "u": GREEN[0], "v": GREEN[1], "w": GREEN[2], "x": GREEN[3], "y": GREEN[4]}
     leaves = leaf_clump(leaf_lg)
@@ -1043,12 +1056,12 @@ def _living() -> dict[str, list[Cube]]:
         breastplate("living_breastplate", shell(lg, _old_bark, north=["eddcddcb", "cbc3bcba", "32222221", "322nn221",
                                                                       "32nqqn21", "322nm221", "22111110", "tststtsr",
                                                                       "rsrrsrrr", "32222221", "11111110", "32222211"],
-                                                south=CHEST_BACK, side=CHEST_SIDE, clear_up=True)),
+                                                south=LIVING_CHEST_BACK, side=LIVING_CHEST_SIDE, clear_up=True)),
         Cube("body", "living_moss_collar", (-3.5, -1.5, -3.5, 7, 2, 7), faces(trim(lg), up=ring_only(GREEN), down=clear)),
         Cube("body", "living_back_trunk", (-2.5, 2, 3, 5, 8, 2), wood),
         *[Cube("body", f"living_bracket{i}", (x, y, 4.8, w, 1, 3), fungus)
           for i, (x, y, w) in enumerate(((-2.8, 3.5, 3), (0, 6, 3), (-2.5, 9, 2)))],
-        *sleeves("living_sleeve", shell(lg, _old_bark, north=SLEEVE, south=SLEEVE, side=SLEEVE)),
+        *sleeves("living_sleeve", shell(lg, _old_bark, north=LIVING_SLEEVE, south=LIVING_SLEEVE, side=LIVING_SLEEVE)),
         *pair("right_arm", "living_stump", pauldron_box(), stump),
         # branches growing out of the shoulders, leaf clumps at their ends
         *branch("right_arm", "living_branch", (-4.5, -3.5, 0), 8, -26, stick, w=2)[0],
@@ -1060,8 +1073,8 @@ def _living() -> dict[str, list[Cube]]:
         belt("living_belt", shell(lg, None, north=["eddcdddc", "tststtsr", "rsrrsrrr", "abbabbba"],
                                   south=["eddcdddc", "tststtsr", "rsrrsrrr", "abbabbba"],
                                   side=["eddc", "tstr", "rsrr", "abba"], clear_up=True)),
-        *greaves("living_greave", shell(lg, _old_bark, north=GREAVE, south=GREAVE, side=GREAVE,
-                                        side_outer=GREAVE_OUTER, clear_up=True)),
+        *greaves("living_greave", shell(lg, _old_bark, north=LIVING_GREAVE, south=LIVING_GREAVE, side=LIVING_GREAVE,
+                                        side_outer=LIVING_GREAVE_OUTER, clear_up=True)),
         *pair("right_leg", "living_calf_root", (-0.5, 0, -0.5, 1, 6, 1), bar(OLDBARK), offset=(-3, 3, 0.8),
               rot=(0.0, 0.0, 0.12)),
         *pair("right_leg", "living_knee_mushroom", (-2.4, 3.6, -4.6, 3, 2, 3), cap),
@@ -1093,8 +1106,17 @@ def _void_chips(f: Face, x: int, y: int, ch: str) -> str | None:
     return None
 
 
+# Void limbs: one calm obsidian plate each, a single cuff band (sleeve) or a dark knee seam (greave) instead of
+# two bright bands, so the set reads as plates at a distance and the glow stays the only bright accent.
+VOID_SLEEVE = ["1110", "2210", "3321", "3221", "3221", "3221", "2221", "2221", "2211", "2211", "dedc", "abba"]
+VOID_CHEST_BACK = ["cddddddb", "33322221", "33222221", "32222221", "22222211", "22222211", "22111110", "dddedddc",
+                   "abbccbba", "32222221", "22222211", "11111110"]
+VOID_CHEST_SIDE = ["eddc", "3321", "3221", "3221", "2221", "2211", "2110", "dddc", "abba", "3221", "2211", "1110"]
+VOID_GREAVE = ["2210", "3321", "3321", "3221", "2211", "0000", "3321", "3221", "3221", "2221", "2211", "1110"]
+
+
 def _void() -> dict[str, list[Cube]]:
-    lg = legend(OBSIDIAN, AMETHYST, gem=MAGENTA, extra=(TEETH[0], TEETH[1], TEETH[2], MAGENTA[1], MAGENTA[2]))
+    lg = legend(OBSIDIAN, AMETHYST_DIM, gem=MAGENTA, extra=(TEETH[0], TEETH[1], TEETH[2], MAGENTA[1], MAGENTA[2]))
     obs = _void_chips
     helm_front = ["34333321",
                   "32222221",
@@ -1133,7 +1155,7 @@ def _void() -> dict[str, list[Cube]]:
     pauldron = faces(plate(lg, obs, trim_bottom=True), up=grid(["233332", "344333", "33m332", "3m2m32",
                                                                  "333m32", "333322", "222221"], lg, obs))
     chest = [
-        breastplate("void_breastplate", shell(lg, obs, north=chest_front, south=CHEST_BACK, side=CHEST_SIDE,
+        breastplate("void_breastplate", shell(lg, obs, north=chest_front, south=VOID_CHEST_BACK, side=VOID_CHEST_SIDE,
                                               clear_up=True)),
         Cube("body", "void_gorget", (-3, -1.5, -3.5, 6, 2, 7),
              faces(trim(lg, rivets=True), up=ring_only(AMETHYST), down=clear)),
@@ -1142,7 +1164,7 @@ def _void() -> dict[str, list[Cube]]:
                                                                    south=grid(["2mm2", "1nn1", "2mm2", "1kk1", "2mm2", "1kk1"], lg))),
         *[Cube("body", f"void_spine{i}", (-0.5, -3, 0, 1, 3, 1), spike, offset=(0, y, 7.6), rot=(-0.5, 0.0, 0.0))
           for i, y in enumerate((5.5, 8.5))],
-        *sleeves("void_sleeve", shell(lg, obs, north=SLEEVE, south=SLEEVE, side=SLEEVE)),
+        *sleeves("void_sleeve", shell(lg, obs, north=VOID_SLEEVE, south=VOID_SLEEVE, side=VOID_SLEEVE)),
         *pair("right_arm", "void_pauldron", pauldron_box(), pauldron, offset=(0, 0, 0), rot=PAULDRON_TILT),
         *[c for i, (ln, ang, x) in enumerate(((4, -22, -3.5), (3, -60, -5.5))) for c in
           branch("right_arm", f"void_pauldron_spike{i}", (x, -3.4 - 0.22 * x, 0), ln, ang, spike)[0]],
@@ -1158,7 +1180,7 @@ def _void() -> dict[str, list[Cube]]:
                                 south=["dddedddc", "3222m221", "22222211", "abbbbbba"],
                                 side=["eddc", "3221", "2211", "abba"], clear_up=True)),
         Cube("body", "void_belt_maw", (-2, 8.6, -3.4, 4, 3, 1), faces(trim(lg), north=grid(["wvwv", "mqqm", "vwvw"], lg))),
-        *greaves("void_greave", shell(lg, obs, north=GREAVE, south=GREAVE, side=GREAVE, clear_up=True)),
+        *greaves("void_greave", shell(lg, obs, north=VOID_GREAVE, south=VOID_GREAVE, side=VOID_GREAVE, clear_up=True)),
         *pair("right_leg", "void_knee_spike", (-0.5, -2, -0.5, 1, 2, 1), spike, offset=(-0.6, 4.6, -3.4),
               rot=(-0.6, 0.0, 0.0)),
     ]
@@ -1305,8 +1327,8 @@ def material_grain(img: Image.Image, keep: set) -> Image.Image:
 
 def material_ramps() -> list:
     """Ramp -> surface pattern of tools/item_art/material_kit.py. Glowing ramps stay as painted."""
-    return [(GOLD, "gold"), (WHITE, "ivory", 0.8), (ONYX, "stone"), (OBSIDIAN, "obsidian"), (AMETHYST, "crystal"),
-            (HOLY, "silver", 0.8), (OLDBARK, "bark"), (GREEN, "moss"), (FUNGUS, "ivory"), (HORN, "netherite"),
+    return [(GOLD, "gold"), (WHITE, "ivory", 0.8), (ONYX, "stone"), (OBSIDIAN, "obsidian"), (AMETHYST, "crystal"), (AMETHYST_DIM, "crystal"),
+            (HOLY, "silver", 0.8), (OLDBARK, "bark"), (GREEN, "moss"), (GREEN_DIM, "moss"), (FUNGUS, "ivory"), (HORN, "netherite"),
             (TEETH, "ivory"), (FIRE, None), (LIFE, None), (MAGENTA, None), (AGARIC, None)]
 
 
