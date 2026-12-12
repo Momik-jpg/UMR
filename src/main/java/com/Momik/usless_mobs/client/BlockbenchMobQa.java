@@ -255,6 +255,9 @@ public final class BlockbenchMobQa {
             if ("water".equals(STAGE)) stage = stage.add(0, 1.5, 0);
             if ("ocean".equals(STAGE)) stage = stage.add(0, 4.0, 0);
             if ("ceiling".equals(STAGE)) stage = stage.add(0, 2.0 - 0.65, 0); // hitbox top touches the roof
+            // the QA world is created on peaceful, which removes monsters at once: they need easy
+            // (the subject has no AI and the camera player is a spectator, so nothing attacks)
+            server.setDifficulty(net.minecraft.world.Difficulty.EASY, true);
             ResourceLocation id = MOB.contains(":") ? ResourceLocation.tryParse(MOB) : ResourceLocation.tryBuild(Usless_mobs.MODID, MOB);
             // getValue falls back to the default entry (a pig) for unknown ids, so check membership.
             if (id == null || !ForgeRegistries.ENTITY_TYPES.containsKey(id)) throw new IllegalStateException("unknown entity " + MOB);

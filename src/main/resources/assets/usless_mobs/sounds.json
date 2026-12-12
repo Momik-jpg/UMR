@@ -2628,5 +2628,362 @@
         "pitch": 1.4
       }
     ]
+  },
+  "living_llama_ambient": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_llama_ambient",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_llama/ambient_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_llama/ambient_2"
+      },
+      {
+        "name": "usless_mobs:entity/living_llama/ambient_3"
+      }
+    ]
+  },
+  "living_llama_hurt": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_llama_hurt",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_llama/hurt_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_llama/hurt_2"
+      }
+    ]
+  },
+  "living_llama_death": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_llama_death",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_llama/death_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_llama/death_2"
+      }
+    ]
+  },
+  "living_llama_spit": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_llama_spit",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_llama/spit_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_llama/spit_2"
+      }
+    ]
+  },
+  "living_panda_ambient": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_panda_ambient",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_panda/ambient_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_panda/ambient_2"
+      },
+      {
+        "name": "usless_mobs:entity/living_panda/ambient_3"
+      }
+    ]
+  },
+  "living_panda_hurt": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_panda_hurt",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_panda/hurt_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_panda/hurt_2"
+      }
+    ]
+  },
+  "living_panda_death": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_panda_death",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_panda/death_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_panda/death_2"
+      }
+    ]
+  },
+  "living_panda_eat": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_panda_eat",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_panda/eat_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_panda/eat_2"
+      }
+    ]
+  },
+  "living_panda_sneeze": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_panda_sneeze",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_panda/sneeze_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_panda/sneeze_2"
+      }
+    ]
+  },
+  "living_strider_ambient": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_strider_ambient",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_strider/ambient_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_strider/ambient_2"
+      },
+      {
+        "name": "usless_mobs:entity/living_strider/ambient_3"
+      }
+    ]
+  },
+  "living_strider_happy": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_strider_happy",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_strider/happy_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_strider/happy_2"
+      }
+    ]
+  },
+  "living_strider_hurt": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_strider_hurt",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_strider/hurt_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_strider/hurt_2"
+      }
+    ]
+  },
+  "living_strider_death": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_strider_death",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_strider/death_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_strider/death_2"
+      }
+    ]
+  },
+  "living_cod_flop": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_cod_flop",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_cod/flop_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_cod/flop_2"
+      },
+      {
+        "name": "usless_mobs:entity/living_cod/flop_3"
+      }
+    ]
+  },
+  "living_cod_hurt": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_cod_hurt",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_cod/hurt_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_cod/hurt_2"
+      }
+    ]
+  },
+  "living_cod_death": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_cod_death",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_cod/death_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_cod/death_2"
+      }
+    ]
+  },
+  "living_salmon_flop": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_salmon_flop",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_salmon/flop_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_salmon/flop_2"
+      },
+      {
+        "name": "usless_mobs:entity/living_salmon/flop_3"
+      }
+    ]
+  },
+  "living_salmon_hurt": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_salmon_hurt",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_salmon/hurt_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_salmon/hurt_2"
+      }
+    ]
+  },
+  "living_salmon_death": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_salmon_death",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_salmon/death_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_salmon/death_2"
+      }
+    ]
+  },
+  "living_tropical_fish_flop": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_tropical_fish_flop",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_tropical_fish/flop_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_tropical_fish/flop_2"
+      },
+      {
+        "name": "usless_mobs:entity/living_tropical_fish/flop_3"
+      }
+    ]
+  },
+  "living_tropical_fish_hurt": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_tropical_fish_hurt",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_tropical_fish/hurt_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_tropical_fish/hurt_2"
+      }
+    ]
+  },
+  "living_tropical_fish_death": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_tropical_fish_death",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_tropical_fish/death_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_tropical_fish/death_2"
+      }
+    ]
+  },
+  "living_pufferfish_flop": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_pufferfish_flop",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_pufferfish/flop_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_pufferfish/flop_2"
+      },
+      {
+        "name": "usless_mobs:entity/living_pufferfish/flop_3"
+      }
+    ]
+  },
+  "living_pufferfish_hurt": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_pufferfish_hurt",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_pufferfish/hurt_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_pufferfish/hurt_2"
+      }
+    ]
+  },
+  "living_pufferfish_death": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_pufferfish_death",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_pufferfish/death_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_pufferfish/death_2"
+      }
+    ]
+  },
+  "living_pufferfish_puff": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_pufferfish_puff",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_pufferfish/puff_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_pufferfish/puff_2"
+      }
+    ]
+  },
+  "living_pufferfish_deflate": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_pufferfish_deflate",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_pufferfish/deflate_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_pufferfish/deflate_2"
+      }
+    ]
+  },
+  "living_pufferfish_sting": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_pufferfish_sting",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_pufferfish/sting_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_pufferfish/sting_2"
+      }
+    ]
   }
 }

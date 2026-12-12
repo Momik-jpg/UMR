@@ -53,6 +53,22 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * Own Blockbench models (one per vanilla shape), vanilla voice and vanilla loot.
  */
 public class LivingTropicalFishEntity extends TropicalFish implements UmrBlockbenchMob {
+    // ---- own sounds (tools/sounds/generate_umr_sounds.py) instead of the vanilla ones
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return com.Momik.usless_mobs.registry.ModSounds.LIVING_TROPICAL_FISH_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.LIVING_TROPICAL_FISH_DEATH.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getFlopSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.LIVING_TROPICAL_FISH_FLOP.get();
+    }
+
     public static final int CLEANER_SCHOOL = 3;
     public static final double CLEANER_RANGE = 4.0D;
     public static final float DYE_CHANCE = 0.33F;

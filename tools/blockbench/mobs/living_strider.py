@@ -220,6 +220,12 @@ def clips() -> dict:
     idle = {"body": {"position": cycle(idle_p, 12, lambda ph: [0, 0.25 * wave(ph), 0]),
                      "rotation": cycle(idle_p, 12, lambda ph: [0.8 * wave(ph, 0.25), 0, 0.6 * wave(ph)])}}
     idle.update(_bristles(lambda i, s: cycle(idle_p, 12, lambda ph, i=i, s=s: [2 * wave(ph, 0.2 * i), 0, s * 5 * wave(ph, 0.15 * i + 0.1)])))
+    # the long legs carry the breathing: knees give a little as the body sinks, the weight drifts
+    # from one leg to the other with the roll, the feet stay planted (ankle counters the knee)
+    for side, s in (("left", 1), ("right", -1)):
+        idle[f"leg_{side}"] = {"rotation": cycle(idle_p, 12, lambda ph, s=s: [-1.5 * (1 - wave(ph, 0.25)), 0, 0.8 * s * wave(ph)])}
+        idle[f"leg_{side}_lower"] = {"rotation": cycle(idle_p, 12, lambda ph: [3 * (1 - wave(ph, 0.25)), 0, 0])}
+        idle[f"foot_{side}"] = {"rotation": cycle(idle_p, 12, lambda ph, s=s: [-1.5 * (1 - wave(ph, 0.25)), 0, -0.8 * s * wave(ph)])}
 
     # Walk (1.2 s): long strides, the knee folds while the foot swings forward, the body rolls over
     # the supporting leg and bobs at mid-stance; bristles flop a beat later.
@@ -253,9 +259,17 @@ def clips() -> dict:
     # Attack (not used by the AI, a defensive bump for completeness): rear back, shove with the brow.
     attack = {"body": {"rotation": kf({0: [0, 0, 0], 0.15: [-10, 0, 0], 0.3: [12, 0, 0], 0.5: [0, 0, 0]}),
                        "position": kf({0: [0, 0, 0], 0.15: [0, 0, 1.5], 0.3: [0, 0, -2], 0.5: [0, 0, 0]})}}
+    for side in ("left", "right"):  # knees bend to load the shove, then push the body forward
+        attack[f"leg_{side}"] = {"rotation": kf({0: [0, 0, 0], 0.15: [-8, 0, 0], 0.3: [10, 0, 0], 0.5: [0, 0, 0]})}
+        attack[f"leg_{side}_lower"] = {"rotation": kf({0: [0, 0, 0], 0.15: [16, 0, 0], 0.3: [2, 0, 0], 0.5: [0, 0, 0]})}
+        attack[f"foot_{side}"] = {"rotation": kf({0: [0, 0, 0], 0.15: [-8, 0, 0], 0.3: [-10, 0, 0], 0.5: [0, 0, 0]})}
+    attack.update(_bristles(lambda i, s: kf({0: [0, 0, 0], 0.15: [0, 0, s * (14 + 4 * i)], 0.3: [0, 0, -s * 10], 0.5: [0, 0, 0]})))
 
     hurt = {"body": {"rotation": kf({0: [0, 0, 0], 0.08: [-8, 6, -5], 0.18: [3, -4, 3], 0.3: [0, 0, 0]})}}
     hurt.update(_bristles(lambda i, s: kf({0: [0, 0, 0], 0.08: [0, 0, -s * 18], 0.18: [0, 0, s * 6], 0.3: [0, 0, 0]})))
+    for side, s in (("left", 1), ("right", -1)):  # the knees buckle under the hit and spring back
+        hurt[f"leg_{side}_lower"] = {"rotation": kf({0: [0, 0, 0], 0.08: [12, 0, 0], 0.18: [-3, 0, 0], 0.3: [0, 0, 0]})}
+        hurt[f"foot_{side}"] = {"rotation": kf({0: [0, 0, 0], 0.08: [-6, 0, 0], 0.3: [0, 0, 0]})}
 
     # Death (1.0 s): the knees give way, the body tips onto its side; the bristles go limp.
     death = {"root": {"rotation": kf({0: [0, 0, 0], 0.3: [0, 0, 8], 0.6: [0, 0, 88], 0.7: [0, 0, 84], 1.0: [0, 0, 86]}),

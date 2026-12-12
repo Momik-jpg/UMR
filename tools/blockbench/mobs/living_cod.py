@@ -165,7 +165,7 @@ def _fin(bone, p, n):
         far = abs(x) - 2
         if far > 3.6 - (z + 3) * 0.4:
             return None
-        ray = _i(z * 2) % 2 == 0
+        ray = _i(z) % 2 == 0  # one ray per pixel: half-pixel rays read as a grid (moire) in the client
         return _r(FIN, 3) if far > 2.8 - (z + 3) * 0.4 else _r(FIN, 1 if ray else 0)
     t = _fin_shape(bone, y, z)
     if t is None:
@@ -251,7 +251,7 @@ def clips() -> dict:
     attack = _fish.dart()
     attack["bones"]["jaw"] = {"rotation": kf({0: [0, 0, 0], 0.1: [28, 0, 0], 0.25: [0, 0, 0]})}
     return {"idle": clip(1.6, idle, loop=True), "walk": clip(0.6, walk, loop=True),
-            "flop": _fish.flop(drop=2.0), "attack": attack, "hurt": _fish.hurt(), "death": _fish.death()}
+            "flop": _fish.flop(drop=2.0), "attack": attack, "hurt": _fish.hurt(jaw="jaw"), "death": _fish.death(jaw="jaw")}
 
 
 SPEC = {

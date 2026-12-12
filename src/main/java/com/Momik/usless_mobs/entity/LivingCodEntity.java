@@ -26,6 +26,22 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * Lebertran (cod liver oil). Own Blockbench model, vanilla voice and vanilla cod loot.
  */
 public class LivingCodEntity extends Cod implements UmrBlockbenchMob {
+    // ---- own sounds (tools/sounds/generate_umr_sounds.py) instead of the vanilla ones
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return com.Momik.usless_mobs.registry.ModSounds.LIVING_COD_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.LIVING_COD_DEATH.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getFlopSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.LIVING_COD_FLOP.get();
+    }
+
     public static final double BAIT_RANGE = 12.0D;
     public static final double SCHOOL_RANGE = 6.0D;
     public static final int SCHOOL_SIZE = 3;

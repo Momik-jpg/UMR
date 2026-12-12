@@ -125,7 +125,7 @@ def _fin(bone, p, n):
         far = abs(x) - 2
         if far > 3.6 - (z + 4) * 0.45:
             return None
-        return _r(FIN, 3) if far > 2.8 - (z + 4) * 0.45 else _r(FIN, 1 if _i(z * 2) % 2 == 0 else 0)
+        return _r(FIN, 3) if far > 2.8 - (z + 4) * 0.45 else _r(FIN, 1 if _i(z) % 2 == 0 else 0)  # one ray per pixel (no moire)
     if bone == "fin_adipose":  # small, fleshy, round
         u = (z - 8) / 2
         if y - 6.5 > 2 * (1 - (u - 0.4) ** 2 * 3):
@@ -228,7 +228,7 @@ def clips() -> dict:
     attack["bones"]["jaw"] = {"rotation": kf({0: [0, 0, 0], 0.1: [25, 0, 0], 0.25: [0, 0, 0]})}
     return {"idle": clip(1.4, idle, loop=True), "walk": clip(0.5, walk, loop=True),
             "flop": _fish.flop(drop=2.0), "leap": clip(1.0, leap), "attack": attack,
-            "hurt": _fish.hurt(), "death": _fish.death()}
+            "hurt": _fish.hurt(jaw="jaw"), "death": _fish.death(jaw="jaw")}
 
 
 SPEC = {

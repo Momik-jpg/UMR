@@ -459,6 +459,25 @@ def clips() -> dict:
         foot = leg.replace("leg_", "foot_")
         walk[foot] = {"rotation": cycle(wp, 16, lambda ph, off=off: [-12 * max(0.0, wave(ph, off + 0.4)), 0, 0])}
 
+    # ---- run (0.5 s at rate 1.0): when ridden fast or fleeing the llama breaks from its pace into a
+    # bounding gallop - hind legs push off together a little apart, the forelegs reach out, the long
+    # body rocks nose-up / nose-down and the neck pumps against it to keep the head steady
+    rp = 0.5
+    run = {"body": {"rotation": cycle(rp, 20, lambda ph: [4.5 * wave(ph, 0.15), 0, 0.8 * wave(ph, 0.4)]),
+                    "position": cycle(rp, 20, lambda ph: [0, 0.9 * max(0.0, wave(ph, 0.05)) - 0.2, 0])},
+           "neck": {"rotation": cycle(rp, 20, lambda ph: [10 + 6 * wave(ph, 0.65), 0, 0])},
+           "head": {"rotation": cycle(rp, 20, lambda ph: [-9 - 5 * wave(ph, 0.65), 0, 0])},
+           "ear_left": {"rotation": cycle(rp, 10, lambda ph: [18, 0, 8 + 3 * wave(ph, 0.3)])},
+           "ear_right": {"rotation": cycle(rp, 10, lambda ph: [18, 0, -8 - 3 * wave(ph, 0.3)])},
+           "tail": {"rotation": cycle(rp, 10, lambda ph: [-30 + 8 * wave(ph, 0.5), 0, 0])}}
+    phases = {"leg_back_left": 0.0, "leg_back_right": 0.08, "leg_front_left": 0.5, "leg_front_right": 0.58}
+    for leg, off in phases.items():
+        front = "front" in leg
+        run[leg] = {"rotation": cycle(rp, 20, lambda ph, off=off, f=front: [(40 if f else 34) * wave(ph, off), 0, 0])}
+        run[f"{leg}_lower"] = {"rotation": cycle(rp, 20, lambda ph, off=off, f=front:
+                                                 [(1 if f else -1) * 48 * max(0.0, wave(ph, off + 0.25)), 0, 0])}
+        run[leg.replace("leg_", "foot_")] = {"rotation": cycle(rp, 20, lambda ph, off=off: [-18 * max(0.0, wave(ph, off + 0.4)), 0, 0])}
+
     # ---- attack = spit (0.7 s; triggered when the spit leaves, LivingLlamaEntity#performRangedAttack):
     # ears flatten, the neck draws back and the head tips up, then the neck snaps forward, lip open
     at = 0.7
@@ -473,7 +492,13 @@ def clips() -> dict:
     hurt = {"body": {"rotation": eased({0: [0, 0, 0], 0.07: [-2, 3, 1.5], 0.2: [1, -1.5, -0.5], 0.35: [0, 0, 0]})},
             "neck": {"rotation": eased({0: [0, 0, 0], 0.07: [-10, -10, 0], 0.2: [4, 4, 0], 0.35: [0, 0, 0]})},
             "ear_left": {"rotation": eased({0: [0, 0, 0], 0.07: [30, 0, 12], 0.35: [0, 0, 0]})},
-            "ear_right": {"rotation": eased({0: [0, 0, 0], 0.07: [30, 0, -12], 0.35: [0, 0, 0]})}}
+            "ear_right": {"rotation": eased({0: [0, 0, 0], 0.07: [30, 0, -12], 0.35: [0, 0, 0]})},
+            "head": {"rotation": eased({0: [0, 0, 0], 0.07: [-8, 0, 4], 0.2: [3, 0, -1], 0.35: [0, 0, 0]})},
+            "jaw": {"rotation": eased({0: [0, 0, 0], 0.07: [10, 0, 0], 0.22: [0, 0, 0], 0.35: [0, 0, 0]})},
+            "tail": {"rotation": eased({0: [0, 0, 0], 0.07: [-26, 8, 0], 0.22: [-6, -3, 0], 0.35: [0, 0, 0]})}}
+    for leg in LEGS:  # all four knees give a little as it flinches, then it stands firm again
+        front = "front" in leg
+        hurt[f"{leg}_lower"] = {"rotation": eased({0: [0, 0, 0], 0.07: [(1 if front else -1) * 10, 0, 0], 0.2: [0, 0, 0], 0.35: [0, 0, 0]})}
 
     # ---- death (1.0 s, hold): the forelegs fold first, the llama rolls onto its side, the neck sinks
     d = {0: 0, 0.25: -4, 0.5: 40, 0.72: 90, 0.82: 85, 0.92: 89, 1.0: 88}
@@ -490,7 +515,7 @@ def clips() -> dict:
     lift_root(_rig(), death, 1.0, skip=("decor_", "chest_"))
     death = {**clip(1.0, death), "loop": "hold_on_last_frame"}
 
-    return {"idle": clip(ip, idle, loop=True), "walk": clip(wp, walk, loop=True),
+    return {"idle": clip(ip, idle, loop=True), "walk": clip(wp, walk, loop=True), "run": clip(rp, run, loop=True),
             "attack": clip(at, spit), "hurt": clip(0.35, hurt), "death": death}
 
 

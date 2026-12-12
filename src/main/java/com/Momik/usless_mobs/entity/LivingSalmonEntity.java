@@ -24,6 +24,22 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * vanilla voice and vanilla salmon loot.
  */
 public class LivingSalmonEntity extends Salmon implements UmrBlockbenchMob {
+    // ---- own sounds (tools/sounds/generate_umr_sounds.py) instead of the vanilla ones
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return com.Momik.usless_mobs.registry.ModSounds.LIVING_SALMON_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.LIVING_SALMON_DEATH.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getFlopSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.LIVING_SALMON_FLOP.get();
+    }
+
     public static final float ROE_CHANCE = 0.35F;
     /** Per tick in a falling water column: more than gravity and the downward push of the water. */
     public static final double CLIMB_SPEED = 0.03D;

@@ -48,6 +48,27 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * Blockbench cuboid model with one texture per gene (tools/blockbench/mobs/living_panda.py).
  */
 public class LivingPandaEntity extends Panda implements UmrBlockbenchMob {
+    // ---- own sounds (tools/sounds/generate_umr_sounds.py) instead of the vanilla ones
+    @Override
+    protected net.minecraft.sounds.SoundEvent getAmbientSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.LIVING_PANDA_AMBIENT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return com.Momik.usless_mobs.registry.ModSounds.LIVING_PANDA_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.LIVING_PANDA_DEATH.get();
+    }
+
+    @Override
+    public void playSound(net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
+        super.playSound(UmrSoundSwap.swap(sound), volume, pitch);
+    }
+
     public static final String FRIEND_KEY = "UmrPandaFriend";
     private static final String NEXT_GIFT_KEY = "UmrPandaNextGift";
     private static final String NEXT_HEAL_KEY = "UmrPandaNextHeal";
@@ -242,7 +263,7 @@ public class LivingPandaEntity extends Panda implements UmrBlockbenchMob {
         cloud.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100, 1));
         this.level().addFreshEntity(cloud);
         friend.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100, 1));
-        this.level().playSound(null, this.blockPosition(), SoundEvents.PANDA_SNEEZE, SoundSource.NEUTRAL, 1.0F, 1.2F);
+        this.level().playSound(null, this.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_PANDA_SNEEZE.get(), SoundSource.NEUTRAL, 1.0F, 1.2F);
         CoreAdvancements.grant(friend, CoreAdvancements.PANDA_PERSONALITY);
     }
 

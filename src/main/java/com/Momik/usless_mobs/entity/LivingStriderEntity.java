@@ -62,6 +62,27 @@ import java.util.UUID;
  * Own GeckoLib model ({@code living_strider}), cold and saddled texture variants.
  */
 public class LivingStriderEntity extends Strider implements UmrBlockbenchMob {
+    // ---- own sounds (tools/sounds/generate_umr_sounds.py) instead of the vanilla ones
+    @Override
+    protected net.minecraft.sounds.SoundEvent getAmbientSound() {
+        return super.getAmbientSound() == null ? null : com.Momik.usless_mobs.registry.ModSounds.LIVING_STRIDER_AMBIENT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return com.Momik.usless_mobs.registry.ModSounds.LIVING_STRIDER_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.LIVING_STRIDER_DEATH.get();
+    }
+
+    @Override
+    public void playSound(net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
+        super.playSound(UmrSoundSwap.swap(sound), volume, pitch);
+    }
+
     public static final float RIDDEN_SPEED_BONUS = 1.25F;
     public static final double RESCUE_RADIUS = 6.0D;
     public static final int RIDER_RESCUE_TICKS = 200;

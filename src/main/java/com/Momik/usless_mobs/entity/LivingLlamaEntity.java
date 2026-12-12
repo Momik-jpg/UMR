@@ -56,6 +56,22 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * </ul>
  */
 public class LivingLlamaEntity extends Llama implements UmrBlockbenchMob, IForgeShearable {
+    // ---- own sounds (tools/sounds/generate_umr_sounds.py) instead of the vanilla ones
+    @Override
+    protected net.minecraft.sounds.SoundEvent getAmbientSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.LIVING_LLAMA_AMBIENT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return com.Momik.usless_mobs.registry.ModSounds.LIVING_LLAMA_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.LIVING_LLAMA_DEATH.get();
+    }
+
     public static final int CHEST_COLUMNS = 5;
     public static final int REGROW_TICKS = 6000;
     public static final float SAFE_FALL = 4.0F;
@@ -331,6 +347,9 @@ public class LivingLlamaEntity extends Llama implements UmrBlockbenchMob, IForge
     @Override
     public void performRangedAttack(LivingEntity target, float power) {
         super.performRangedAttack(target, power);
+        if (!this.isSilent()) { // a wet accent over the vanilla spit (Llama#spit is private)
+            this.playSound(com.Momik.usless_mobs.registry.ModSounds.LIVING_LLAMA_SPIT.get(), 0.7F, 0.9F + this.random.nextFloat() * 0.2F);
+        }
         this.triggerAnim(UmrBlockbenchMob.ACTION, "attack");
     }
 
@@ -409,6 +428,25 @@ public class LivingLlamaEntity extends Llama implements UmrBlockbenchMob, IForge
     @Override
     public String umrAssetId() {
         return "living_llama";
+    }
+
+    /** Ground speed (blocks/s) above which the llama gallops instead of pacing: ridden fast or fleeing. */
+    static final double RUN_SPEED = 2.4D;
+
+    @Override
+    public String umrLocomotionClip(boolean moving) {
+        if (!moving) {
+            return "idle";
+        }
+        return UmrGait.groundSpeed(this, 0.0F) > RUN_SPEED ? "run" : "walk";
+    }
+
+    @Override
+    public double umrLocomotionSpeed(String clip, float limbSwingAmount) {
+        if ("run".equals(clip)) { // the gallop speeds up with the real ground speed, not the saturated limb swing
+            return Math.max(0.8D, Math.min(1.5D, UmrGait.groundSpeed(this, 0.0F) / 4.0D));
+        }
+        return UmrBlockbenchMob.super.umrLocomotionSpeed(clip, limbSwingAmount);
     }
 
     @Override

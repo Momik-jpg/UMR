@@ -52,12 +52,28 @@ def flop(root: str = "root", tail: str = "tail", rear: str | None = "body_back",
     return clip(period, out, loop=True)
 
 
-def hurt(body: str = "body", tail: str = "tail") -> dict:
-    """A jolt: the body kinks away, the tail snaps the other way."""
-    return clip(0.3, {
-        body: {"rotation": kf({0: [0, 0, 0], 0.06: [-6, 18, 0], 0.16: [3, -8, 0], 0.3: [0, 0, 0]})},
-        tail: {"rotation": kf({0: [0, 0, 0], 0.05: [0, -40, 0], 0.14: [0, 25, 0], 0.3: [0, 0, 0]})},
-    })
+PECTORALS = ("fin_pectoral_left", "fin_pectoral_right")
+
+
+def hurt(body: str = "body", tail: str = "tail", rear: str | None = "body_back", peduncle: str | None = "peduncle",
+         fins: tuple[str, ...] = PECTORALS, gill: str | None = "gill_cover", jaw: str | None = None) -> dict:
+    """A jolt that runs down the fish: the body kinks away, the rear body and the tail snap the
+    other way a beat later (a whiplash, not one stiff bend), the pectorals flare out, the gill
+    cover lifts and the mouth gapes."""
+    out = {body: {"rotation": kf({0: [0, 0, 0], 0.06: [-6, 18, 0], 0.16: [3, -8, 0], 0.3: [0, 0, 0]})},
+           tail: {"rotation": kf({0: [0, 0, 0], 0.05: [0, -40, 0], 0.14: [0, 25, 0], 0.22: [0, -8, 0], 0.3: [0, 0, 0]})}}
+    if rear:
+        out[rear] = {"rotation": kf({0: [0, 0, 0], 0.06: [0, -16, 0], 0.15: [0, 12, 0], 0.3: [0, 0, 0]})}
+    if peduncle:
+        out[peduncle] = {"rotation": kf({0: [0, 0, 0], 0.07: [0, -14, 0], 0.17: [0, 14, 0], 0.3: [0, 0, 0]})}
+    for name in fins:
+        s = 1 if "_left" in name else -1
+        out[name] = {"rotation": kf({0: [0, 0, 0], 0.05: [0, s * 20, s * 30], 0.2: [0, s * 4, s * 6], 0.3: [0, 0, 0]})}
+    if gill:
+        out[gill] = {"scale": kf({0: [1, 1, 1], 0.06: [1.15, 1.05, 1], 0.2: [1.02, 1, 1], 0.3: [1, 1, 1]})}
+    if jaw:
+        out[jaw] = {"rotation": kf({0: [0, 0, 0], 0.05: [18, 0, 0], 0.2: [4, 0, 0], 0.3: [0, 0, 0]})}
+    return clip(0.3, out)
 
 
 def dart(body: str = "body", tail: str = "tail", rear: str | None = "body_back") -> dict:
@@ -70,15 +86,26 @@ def dart(body: str = "body", tail: str = "tail", rear: str | None = "body_back")
     return clip(0.4, out)
 
 
-def death(root: str = "root", tail: str = "tail", lift: float = 2.0) -> dict:
-    """Twitches, then rolls belly up and drifts a little upwards (dead fish float)."""
+def death(root: str = "root", tail: str = "tail", lift: float = 2.0, rear: str | None = "body_back",
+          fins: tuple[str, ...] = PECTORALS, jaw: str | None = None) -> dict:
+    """Twitches, then rolls belly up and drifts a little upwards (dead fish float). The whole rear
+    body thrashes with the tail and slows down, the pectorals stop paddling and stand out stiffly,
+    the mouth stays a little open."""
     roll = env([(0, 0), (0.15, -20, "out"), (0.8, 180, "io"), (1.2, 175, "io"), (1.5, 180, "io")])
     rise = env([(0, 0), (0.3, 0), (1.5, lift, "io")])
-    return clip(1.5, {
-        root: {"rotation": track(1.5, lambda t: [0, 0, roll(t)]),
-               "position": track(1.5, lambda t: [0, rise(t), 0])},
-        tail: {"rotation": track(1.5, lambda t: [0, 30 * math.sin(t * 22) * max(0.0, 1 - t / 0.7), 0])},
-    }, loop="hold_on_last_frame")
+    fade = lambda t: max(0.0, 1 - t / 0.7)  # noqa: E731
+    out = {root: {"rotation": track(1.5, lambda t: [0, 0, roll(t)]),
+                  "position": track(1.5, lambda t: [0, rise(t), 0])},
+           tail: {"rotation": track(1.5, lambda t: [0, 30 * math.sin(t * 22) * fade(t) + 6 * min(1.0, t / 0.8), 0])}}
+    if rear:
+        out[rear] = {"rotation": track(1.5, lambda t: [0, 14 * math.sin(t * 22 - 0.6) * fade(t) + 4 * min(1.0, t / 0.8), 0])}
+    for name in fins:
+        s = 1 if "_left" in name else -1
+        out[name] = {"rotation": track(1.5, lambda t, s=s: [0, s * 10 * min(1.0, t / 0.6), s * (22 * min(1.0, t / 0.6)
+                                                            + 10 * math.sin(t * 30) * fade(t))])}
+    if jaw:
+        out[jaw] = {"rotation": track(1.5, lambda t: [10 * min(1.0, t / 0.5), 0, 0])}
+    return clip(1.5, out, loop="hold_on_last_frame")
 
 
 EYE_DENSITY = 3  # texels per model pixel on the eye cubes: a 6 x 6 fish eye on a 2 x 2 eye

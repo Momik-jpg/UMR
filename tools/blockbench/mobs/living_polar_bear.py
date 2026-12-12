@@ -28,9 +28,9 @@ from mobs._fk_gait import Rig, Sampler, close_ends, eased, key_times, lift_clear
 from umr_mob import Bone, box, clip, cycle, kf, mirror, wave
 
 D = 2  # texels per model pixel
-# coat ramp, light -> dark: guard-hair light, white back, coat, cream flank, yellow stain, cool shadow, deep cool shadow
+# coat ramp, light -> dark: guard-hair light, white back, coat, cream flank, yellow stain, soft warm-grey shadow, deep shadow (was cool blue-grey: read as a blue seam in the client)
 HI, WHITE, COAT, CREAM, STAIN, SHADOW, DEEP = (
-    "#ffffff", "#f6f5ee", "#e9e5d6", "#ddd2b4", "#c9b98f", "#a9b2bd", "#86919f")
+    "#ffffff", "#f6f5ee", "#e9e5d6", "#ddd2b4", "#c9b98f", "#b3b0a6", "#918d84")
 RAMP = [HI, WHITE, COAT, CREAM, STAIN, SHADOW, DEEP]
 NOSE, NOSE_HI, NOSTRIL, LIP = "#2a2a2e", "#6a6d74", "#000000", "#242427"
 EYE, EYE_RIM, EAR_IN, CLAW, PAD, GUM = "#0a0a0b", "#4a4744", "#9d9891", "#34302b", "#1e1e21", "#4a2e30"

@@ -34,6 +34,27 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * player it drops one or two. Own Blockbench model, vanilla voice and vanilla pufferfish loot.
  */
 public class LivingPufferfishEntity extends Pufferfish implements UmrBlockbenchMob {
+    // ---- own sounds (tools/sounds/generate_umr_sounds.py) instead of the vanilla ones
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return com.Momik.usless_mobs.registry.ModSounds.LIVING_PUFFERFISH_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.LIVING_PUFFERFISH_DEATH.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getFlopSound() {
+        return com.Momik.usless_mobs.registry.ModSounds.LIVING_PUFFERFISH_FLOP.get();
+    }
+
+    @Override
+    public void playSound(net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
+        super.playSound(UmrSoundSwap.swap(sound), volume, pitch);
+    }
+
     public static final double THREAT_RANGE = 2.5D;
     public static final int ANGER_TICKS = 200;
     public static final int SHEAR_COOLDOWN = 6000;

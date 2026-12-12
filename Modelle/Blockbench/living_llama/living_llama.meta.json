@@ -24,6 +24,7 @@
     "death",
     "hurt",
     "idle",
+    "run",
     "walk"
   ],
   "triggers": []

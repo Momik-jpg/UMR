@@ -9,7 +9,6 @@ import net.minecraft.world.entity.Mob;
 import software.bernie.geckolib.core.object.Color;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /**
  * Shared renderer for Blockbench cuboid mobs: {@code geo/<id>.geo.json},
@@ -28,8 +27,8 @@ public class BlockbenchMobRenderer<T extends Mob & UmrBlockbenchMob> extends Geo
         this.addRenderLayer(new HeldItemLayer<>(this));
     }
 
-    /** GeckoLib's emissive glowmask layer with the mob's {@link UmrBlockbenchMob#umrGlowAlpha} (default 1). */
-    private static final class PulsingGlowLayer<T extends Mob & UmrBlockbenchMob> extends AutoGlowingGeoLayer<T> {
+    /** Additive glowmask layer (see {@link UmrEyesGlowLayer}) with the mob's {@link UmrBlockbenchMob#umrGlowAlpha} (default 1). */
+    private static final class PulsingGlowLayer<T extends Mob & UmrBlockbenchMob> extends UmrEyesGlowLayer<T> {
         PulsingGlowLayer(GeoEntityRenderer<T> renderer) {
             super(renderer);
         }
@@ -49,7 +48,7 @@ public class BlockbenchMobRenderer<T extends Mob & UmrBlockbenchMob> extends Geo
             RenderType emissive = getRenderType(animatable);
             getRenderer().reRender(bakedModel, poseStack, bufferSource, animatable, emissive,
                     bufferSource.getBuffer(emissive), partialTick, net.minecraft.client.renderer.LightTexture.FULL_SKY,
-                    net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, 1, 1, 1, alpha);
+                    net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, alpha, alpha, alpha, 1);
         }
     }
 
