@@ -938,6 +938,10 @@ def build(item, out_dir: Path, gui_sprite=False):
     (out_dir / "models/item").mkdir(parents=True, exist_ok=True)
     (out_dir / "textures/item").mkdir(parents=True, exist_ok=True)
     disp = K.tilted_display(grip_y, hand, points=K.element_points(elements))
+    # third person: the -45 tilt held the upright blade level (poking straight forward); -80 raises it to
+    # about vanilla's forward-up angle (checked in the client next to a diamond sword). First person keeps -45.
+    tp = K.tilted_display(grip_y, hand, tilt=-80.0, points=K.element_points(elements))
+    disp.update({v: tp[v] for v in ("thirdperson_righthand", "thirdperson_lefthand")})
     portal_elements = K.build_elements(portal_els, atlas) if portal_els else []
     path = out_dir / f"models/item/{item}.json"
     MK.apply(atlas.img, material_ramps(), seed=sum(map(ord, item)) % 97, micro=0.0)
