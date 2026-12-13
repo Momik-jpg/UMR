@@ -69,7 +69,7 @@ public final class WeaponHandAnimations {
     /** Wide reap from right to left at chest height. */
     private static final Key[] SCYTHE = {
             REST,
-            k(0.18F, 0.06F, 0.06F, 0.06F, 4F, 14F, -6F, Ease.OUT),         // raised, blade turned out
+            k(0.18F, 0.00F, 0.06F, 0.04F, -6F, 6F, -5F, Ease.OUT),         // raised and leaned back a little
             // the reap: the blade is pulled down across the middle of the view, the staff stays in the
             // lower right corner (pivot is the hand, so the hand moves right/down as the staff tips)
             k(0.50F, 0.20F, -0.12F, -0.04F, -10F, 0F, 28F, Ease.IN),
@@ -130,8 +130,9 @@ public final class WeaponHandAnimations {
         float power = Mth.clamp(used / 60F, 0F, 1F);
         float shake = (0.15F + 0.85F * power) * (power >= 1F ? 1.4F : 1F);
         float jx = Mth.sin(time * 2.3F) * 0.006F * shake, jy = Mth.cos(time * 3.1F) * 0.006F * shake;
-        pose(ps, side, new float[]{0.08F * draw + jx, 0.11F * draw + jy, 0.06F * draw,
-                -14F * draw + Mth.sin(time * 2.7F) * 1.5F * shake, 0F, -18F * draw});
+        // held ready: lifted a little and tipped in, so the blade hangs over the crosshair (it stays in view)
+        pose(ps, side, new float[]{-0.04F * draw + jx, 0.06F * draw + jy, 0.02F * draw,
+                -8F * draw + Mth.sin(time * 2.7F) * 1.5F * shake, 0F, 14F * draw});
     }
 
     private static void pose(PoseStack ps, int side, float[] p) {

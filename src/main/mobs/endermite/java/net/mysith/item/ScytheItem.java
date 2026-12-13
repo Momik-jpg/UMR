@@ -488,16 +488,18 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
         // Tier 3: a pulsing slash beside the player at chest height (not above the head: there it sat right in the
         // first-person view as a huge pixel blot). Sith: soul slash, paths: own colour.
         if (tier == 3 && ticksUsed % 4 == 0) {
+            // the full-power pulse is for onlookers: right beside the wearer it filled the first-person view
             double a = sl.getRandom().nextDouble() * Math.PI * 2.0;
             double sx = player.getX() + Math.cos(a) * 0.9, sz = player.getZ() + Math.sin(a) * 0.9;
             double sy = player.getY() + 0.7 + sl.getRandom().nextDouble() * 0.3;
-            if (fx == com.Momik.usless_mobs.item.weapon.WeaponFx.SITH) {
-                sl.sendParticles(net.mysith.registry.ModParticles.SOUL_SLASH.get(), sx, sy, sz, 1, 0.0, 0.0, 0.0, 0.0);
-            } else {
-                sl.sendParticles(new com.Momik.usless_mobs.item.weapon.WeaponFxOptions(
-                                net.mysith.registry.ModParticles.WEAPON_SLASH.get(), fx.light,
-                                sl.getRandom().nextFloat() * 360F, 0.35F, sl.getRandom().nextBoolean()),
-                        sx, sy, sz, 0, 0, 0, 0, 1);
+            net.minecraft.core.particles.ParticleOptions pulse = fx == com.Momik.usless_mobs.item.weapon.WeaponFx.SITH
+                    ? net.mysith.registry.ModParticles.SOUL_SLASH.get()
+                    : new com.Momik.usless_mobs.item.weapon.WeaponFxOptions(net.mysith.registry.ModParticles.WEAPON_SLASH.get(),
+                            fx.light, sl.getRandom().nextFloat() * 360F, 0.35F, sl.getRandom().nextBoolean());
+            for (net.minecraft.server.level.ServerPlayer viewer : sl.players()) {
+                if (viewer != player && viewer.distanceToSqr(player) < 48.0 * 48.0) {
+                    sl.sendParticles(viewer, pulse, false, sx, sy, sz, 1, 0.0, 0.0, 0.0, 0.0);
+                }
             }
         }
     }

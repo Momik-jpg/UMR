@@ -37,11 +37,11 @@ BUTT, HEAD = (5.5, 59.5), (35.0, 10.0)
 GRIP_T = 0.86
 # blade: back (spine) and cutting edge as cubic beziers that meet at the tip
 SPINE = ((33.0, 7.0), (50.0, 1.5), (63.0, 15.0), (58.5, 47.0))
-EDGE = ((36.5, 16.5), (48.5, 12.5), (56.5, 24.0), (58.5, 47.0))
+EDGE = ((35.5, 13.0), (49.0, 7.5), (59.5, 21.0), (58.5, 47.0))
 
-# first person: staff from the hand in the lower right corner up to the centre, blade arching over to the left
-# (seen from its back, y 160); third person and the rest of the display stay as tuned in game
-FIRST_PERSON = {"rotation": [0, 160, 0], "translation": [3, 4, 0], "scale": [0.36, 0.36, 0.36]}
+# first person (round 3): held upright like a reaper, staff rising from the hand on the right, the blade hooking
+# over to the left above the crosshair; third person and the rest of the display stay as tuned in game
+FIRST_PERSON = {"rotation": [-15, 118, 28], "translation": [2, 2, 2], "scale": [0.34, 0.34, 0.34]}
 
 # ramps: outline, dark, mid-dark, mid, light, highlight
 RAMPS = {
@@ -283,7 +283,7 @@ def build_kind(kind, assets):
                 atlas.glow.putpixel((x, y), c + (255,))
 
     # ---- blade: extruded per depth class
-    depth_px = {3: 1.5, 2: 1.0, 1: 0.5}
+    depth_px = {3: 1.0, 2: 0.6, 1: 0.3}
     for cls, d in depth_px.items():
         cells = {(x, y) for y in range(N) for x in range(N) if grid[y][x] and grid[y][x][2] == cls}
         for x0, y0, x1, y1 in greedy(cells):
@@ -329,24 +329,24 @@ def build_kind(kind, assets):
         B.bar(b, a, half_w, depth, {"south": front, "up": side, "down": side, "east": end, "west": end})
 
     # shaft: plain, a faint lighter line every 9 texels (wood grain / forged bands), no noise
-    part(0.02, 1.0, 1.5, 1.5, s["staff"], "shaft",
+    part(0.02, 1.0, 1.0, 1.0, s["staff"], "shaft",
          along=lambda i, j, t: t + (1 if i % 9 == 4 and t >= 3 else 0))
     for k, tr in enumerate((0.34, 0.6)):
-        part(tr, tr + 0.035, 2.1, 2.1, s["ring"], f"ring{k}", across=(1, 3, 4, 3, 1))
+        part(tr, tr + 0.03, 1.4, 1.4, s["ring"], f"ring{k}", across=(1, 3, 4, 3, 1))
     # grip wrap: diagonal bands
-    part(0.76, 0.95, 1.8, 1.8, s["wrap"], "wrap", across=(2, 3, 3, 2),
+    part(0.76, 0.95, 1.25, 1.25, s["wrap"], "wrap", across=(2, 3, 3, 2),
          along=lambda i, j, t: t + (1 if (i + j) % 4 < 2 else -1))
     # pommel: cap + short point
-    part(0.985, 1.04, 2.2, 2.2, s["ring"], "pommel", across=(1, 3, 4, 3, 1))
-    part(1.04, 1.08, 1.1, 1.1, s["ring"], "pommelpt", across=(2, 4, 2))
+    part(0.985, 1.03, 1.5, 1.5, s["ring"], "pommel", across=(1, 3, 4, 3, 1))
+    part(1.03, 1.06, 0.8, 0.8, s["ring"], "pommelpt", across=(2, 4, 2))
     # collar at the head: block in the head material with ring trim, gem on both faces
-    part(-0.075, 0.07, 3.0, 2.6, s["head"], "collar", across=(1, 2, 3, 4, 3, 3, 2))
-    part(0.07, 0.095, 2.4, 2.3, s["ring"], "collartrim", across=(1, 3, 4, 3, 1))
+    part(-0.06, 0.06, 2.0, 1.7, s["head"], "collar", across=(1, 2, 3, 4, 3, 3, 2))
+    part(0.06, 0.08, 1.6, 1.5, s["ring"], "collartrim", across=(1, 3, 4, 3, 1))
     gem = RGB[s["gem"]]
     gem_rect = atlas.face(3, 3, lambda i, j: (gem[[[3, 4, 3], [4, 5, 4], [2, 3, 2]][j][i]], "gem" in glow), "gem")
     side_gem = atlas.face(2, 3, lambda i, j: (gem[2 + (j == 1)], "gem" in glow), "gemside")
     a, b = at(-0.03), at(0.03)
-    B.bar(b, a, 1.5, 3.0, {"south": gem_rect, "up": side_gem, "down": side_gem, "east": side_gem,
+    B.bar(b, a, 1.5, 1.9, {"south": gem_rect, "up": side_gem, "down": side_gem, "east": side_gem,
                            "west": side_gem})
 
     # ---- write

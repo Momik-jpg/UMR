@@ -28,8 +28,8 @@ public class BalanceScytheItem extends ScytheItem {
         if (result) {
             target.addEffect(new MobEffectInstance(MobEffects.WITHER, 80, 0));
             target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 100, 0));
-            attacker.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 0));
-            attacker.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 120, 0));
+            attacker.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 0, false, false, true)); // no swirl particles in front of the camera
+            attacker.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 120, 0, false, false, true)); // no swirl particles in front of the camera
             if (attacker.level() instanceof ServerLevel serverLevel) {
                 serverLevel.sendParticles(new com.Momik.usless_mobs.item.weapon.WeaponFxOptions(net.mysith.registry.ModParticles.WEAPON_GLINT.get(), 0x8C80B0, 0F, 0.08F, false),
                         target.getX(), target.getY(0.8D), target.getZ(),

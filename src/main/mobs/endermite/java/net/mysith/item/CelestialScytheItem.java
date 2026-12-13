@@ -26,7 +26,7 @@ public class CelestialScytheItem extends ScytheItem {
         if (result) {
             target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 120, 0));
             target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 0));
-            attacker.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100, 0));
+            attacker.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100, 0, false, false, true)); // no swirl particles in front of the camera
             if (attacker.level() instanceof ServerLevel serverLevel) {
                 serverLevel.sendParticles(ParticleTypes.END_ROD,
                         target.getX(), target.getY(0.7D), target.getZ(),

@@ -336,6 +336,29 @@ def strap(lg: dict[str, str], vertical: bool = False) -> Painter:
     return paint
 
 
+def calm(rows: list[str]) -> list[str]:
+    """Flat plate panels (round 3, 13.12.2026): every vertical run of plate texels becomes one flat base tone with a
+    lit top row and a shadowed bottom row. The per-texel gradients (3321 / 2210 ...) turned into dark vertical
+    stripes at density 2 and read as noise at a distance. Trims, gems, straps and one-row seams stay as authored."""
+    h, w = len(rows), len(rows[0])
+    out = [list(r) for r in rows]
+    for x in range(w):
+        y = 0
+        while y < h:
+            if rows[y][x] not in "01234":
+                y += 1
+                continue
+            y1 = y
+            while y1 < h and rows[y1][x] in "01234":
+                y1 += 1
+            n = y1 - y
+            if n >= 2:
+                for yy in range(y, y1):
+                    out[yy][x] = "3" if yy == y else ("1" if yy == y1 - 1 and n >= 3 else "2")
+            y = y1
+    return ["".join(r) for r in out]
+
+
 # ------------------------------------------------------------------------- shared authored grids
 # Helmet shell side (8 x 8): lit crown rim, band at visor height with contact shadow, rivets, lower trim.
 HELM_SIDE = ["cddddddb",
@@ -1109,6 +1132,24 @@ VOID_CHEST_BACK = ["cddddddb", "33322221", "33222221", "32222221", "22222211", "
                    "abbccbba", "32222221", "22222211", "11111110"]
 VOID_CHEST_SIDE = ["eddc", "3321", "3221", "3221", "2221", "2211", "2110", "dddc", "abba", "3221", "2211", "1110"]
 VOID_GREAVE = ["2210", "3321", "3321", "3221", "2211", "0000", "3321", "3221", "3221", "2221", "2211", "1110"]
+# flat panels for every shared limb / back grid (see calm)
+HELM_SIDE = calm(HELM_SIDE)
+HELM_BACK = calm(HELM_BACK)
+CHEST_BACK = calm(CHEST_BACK)
+CHEST_SIDE = calm(CHEST_SIDE)
+SLEEVE = calm(SLEEVE)
+GREAVE = calm(GREAVE)
+GREAVE_OUTER = calm(GREAVE_OUTER)
+SABATON = calm(SABATON)
+LIVING_SLEEVE = calm(LIVING_SLEEVE)
+LIVING_GREAVE = calm(LIVING_GREAVE)
+LIVING_GREAVE_OUTER = calm(LIVING_GREAVE_OUTER)
+LIVING_CHEST_BACK = calm(LIVING_CHEST_BACK)
+LIVING_CHEST_SIDE = calm(LIVING_CHEST_SIDE)
+VOID_SLEEVE = calm(VOID_SLEEVE)
+VOID_CHEST_BACK = calm(VOID_CHEST_BACK)
+VOID_CHEST_SIDE = calm(VOID_CHEST_SIDE)
+VOID_GREAVE = calm(VOID_GREAVE)
 
 
 def _void() -> dict[str, list[Cube]]:

@@ -36,8 +36,8 @@ public class LivingScytheItem extends ScytheItem {
         }
         attacker.heal(heal);
 
-        attacker.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 80, 0));
-        attacker.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 180, 0));
+        attacker.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 80, 0, false, false, true)); // no swirl particles in front of the camera
+        attacker.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 180, 0, false, false, true)); // no swirl particles in front of the camera
         target.addEffect(new MobEffectInstance(MobEffects.POISON, 80, 0));
         target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 0));
 
