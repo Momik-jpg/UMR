@@ -39,9 +39,9 @@ GRIP_T = 0.86
 SPINE = ((33.0, 7.0), (50.0, 1.5), (63.0, 15.0), (58.5, 47.0))
 EDGE = ((35.5, 13.0), (49.0, 7.5), (59.5, 21.0), (58.5, 47.0))
 
-# first person (round 3): held upright like a reaper, staff rising from the hand on the right, the blade hooking
-# over to the left above the crosshair; third person and the rest of the display stay as tuned in game
-FIRST_PERSON = {"rotation": [-15, 118, 28], "translation": [2, 2, 2], "scale": [0.34, 0.34, 0.34]}
+# first person (round 4, like the original scythes): held upright, staff straight up from the hand, head and blade
+# seen from the side so each set is recognisable; third person and the rest of the display stay as tuned in game
+FIRST_PERSON = {"rotation": [0, 195, 28], "translation": [1, 4, 0], "scale": [0.5, 0.5, 0.5]}
 
 # ramps: outline, dark, mid-dark, mid, light, highlight
 RAMPS = {

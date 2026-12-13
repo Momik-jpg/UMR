@@ -336,6 +336,16 @@ def strap(lg: dict[str, str], vertical: bool = False) -> Painter:
     return paint
 
 
+def open_face(rows: list[str]) -> list[str]:
+    """Open visor (13.12.2026): the player's eyes, nose and mouth (skin rows 3-6, columns 1-6) show through the
+    helmet like through vanilla helmets, so players stay recognisable; brow, cheek guards and chin stay plate."""
+    out = [list(r) for r in rows]
+    for y in range(3, 7):
+        for x in range(1, 7):
+            out[y][x] = "_"
+    return ["".join(r) for r in out]
+
+
 def calm(rows: list[str]) -> list[str]:
     """Flat plate panels (round 3, 13.12.2026): every vertical run of plate texels becomes one flat base tone with a
     lit top row and a shadowed bottom row. The per-texel gradients (3321 / 2210 ...) turned into dark vertical
@@ -816,6 +826,7 @@ def _bal() -> dict[str, list[Cube]]:
     # Ivory half: matt warm plate with a soft rim light. Onyx half: deep and cool with one crisp highlight only.
     helm_front = ["cdddddcb", "34433221", "34333221", "33322211", "33222211", "32222110", "22111110", "abbbbbba"]
     helm_back = ["".join(reversed(r)) for r in helm_front]
+    helm_front = open_face(helm_front)
 
     def half(lg: dict[str, str], *, open_top: bool, front: list[str], back: list[str], side: list[str]) -> Painter:
         return shell(lg, None, north=front, south=back, side=side, up=helm_up(lg, ridge=False), clear_up=open_top)
@@ -922,6 +933,7 @@ def _cel() -> dict[str, list[Cube]]:
                   "32d33c21",
                   "322dc221",
                   "abccccba"]
+    helm_front = open_face(helm_front)
     chest_front = ["cddeeddb",
                    "34d33d21",
                    "343dc321",
@@ -1064,6 +1076,7 @@ def _living() -> dict[str, list[Cube]]:
                   "322c2221",
                   "3c2b2c21",
                   "abcbcbba"]
+    helm_front = open_face(helm_front)
     helmet = [
         helm("living_helm", shell(lg, _old_bark, north=helm_front, south=HELM_BACK, side=HELM_SIDE,
                                   up=helm_up(lg, tex=_old_bark))),
@@ -1163,6 +1176,7 @@ def _void() -> dict[str, list[Cube]]:
                   "3n2112n1",
                   "2w1w1w10",
                   "1m1111m0"]
+    helm_front = open_face(helm_front)
     chest_front = ["cddeeddb",
                    "3m2222m1",
                    "32m22m21",
