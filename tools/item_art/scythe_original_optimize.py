@@ -1,4 +1,6 @@
-"""Rebuild the blade+head of the original scythe geo from its painted sprite: 1 sprite texel = 1 model px,
+"""SUPERSEDED (round 10): the scythes now come from tools/item_art/build_reaper_scythes.py; main() refuses to run.
+
+Rebuild the blade+head of the original scythe geo from its painted sprite: 1 sprite texel = 1 model px,
 thickness tapers from the sprite edge (1 px edge, 2, 3 body, 4 at the head collar). Staff, rings and the
 wide detail parts stay; thin detail strips that would poke through the thinner blade are dropped."""
 import json, sys, numpy as np
@@ -125,6 +127,7 @@ ASSETS = "src/main/resources/assets/usless_mobs"
 
 
 def main():
+    raise SystemExit("superseded by tools/item_art/build_reaper_scythes.py")
     """Run from the repo root: rebuilds geo/<kind>_scythe.geo.json, the texture and glowmask from the baseline."""
     import os, subprocess, tempfile
     tmp = tempfile.mkdtemp()

@@ -6,7 +6,7 @@ this script only touches the hand transforms, every other display entry (gui, gr
 Run from the repo root: python tools/item_art/scythe_displays.py [--assets DIR]
 
 * First person (round 7, chosen by Momik): staff straight up out of the hand in the lower right, blade pointing
-  forward away from the player; the original hold, a bit smaller and lower so the whole blade stays on screen.
+  forward away from the player; held near the pommel (Momik, round 10), so the blade sits high with real reach.
 * Third person (reaper guard): staff upright in front of the right half of the body, both hands on the staff
   (arm angles in client/weapon/WeaponArmPoses SCYTHE), blade over the head turned back to the left, so the face stays free.
 """
@@ -16,8 +16,8 @@ from pathlib import Path
 
 ASSETS = Path(__file__).resolve().parents[2] / "src/main/resources/assets/usless_mobs"
 KINDS = ("sith", "voidbound", "balance", "celestial", "living")
-FIRST_PERSON = {"rotation": [0, 0, 0], "translation": [0.5, -1, 0], "scale": [0.2, 0.2, 0.2]}
-THIRD_PERSON = {"rotation": [39, -40, -9.5], "translation": [-2, -11, -5], "scale": [0.42, 0.42, 0.42]}
+FIRST_PERSON = {"rotation": [0, 0, 0], "translation": [1, 4, 0], "scale": [0.18, 0.18, 0.18]}
+THIRD_PERSON = {"rotation": [39, -40, -9.5], "translation": [-2, -4, -5], "scale": [0.42, 0.42, 0.42]}
 
 
 def mirrored(d):
