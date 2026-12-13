@@ -39,10 +39,9 @@ GRIP_T = 0.86
 SPINE = ((33.0, 7.0), (50.0, 1.5), (63.0, 15.0), (58.5, 47.0))
 EDGE = ((35.5, 13.0), (49.0, 7.5), (59.5, 21.0), (58.5, 47.0))
 
-# first person (round 6, researched: Tinkers' Construct / Simply Swords / vanilla hoe): the staff comes out of the
-# lower right corner where the hand is and points up to the upper left, the blade hooks forward and down LEFT of the
-# crosshair, seen at three quarters so the crescent reads. A staff standing in the middle of the view looked unheld.
-FIRST_PERSON = {"rotation": [25, 145, -15], "translation": [-2, 5, 0], "scale": [0.56, 0.56, 0.56]}
+# first person (round 7, a slanted staff was rejected): staff nearly straight up out of the hand in the lower right,
+# blade pointing forward away from the player like a hoe, so only its narrow side shows
+FIRST_PERSON = {"rotation": [45, 90, -25], "translation": [-1, 3, 0], "scale": [0.45, 0.45, 0.45]}
 # third person (round 5, reaper guard): staff upright in front of the right half of the body, low hand on the
 # snath at the belly, high hand above it (arm angles in WeaponArmPoses SCYTHE), blade over the head leaning
 # forward-left so it reads from the front, the side and from behind (default F5 view)
