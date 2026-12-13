@@ -69,12 +69,14 @@ public final class WeaponHandAnimations {
     /** Wide reap from right to left at chest height. */
     private static final Key[] SCYTHE = {
             REST,
-            // rest: staff from the hand in the lower right corner up to the upper left, blade hooking forward
-            // and down left of the crosshair (like a hoe). Wind-up: head raised and leaned right/back.
-            k(0.24F, 0.07F, 0.04F, 0.03F, 6F, -5F, -10F, Ease.OUT),
-            k(0.42F, 0.08F, 0.05F, 0.03F, 7F, -6F, -12F, Ease.IN),
+            // rest: staff straight up out of the hand in the lower right, blade pointing forward away from the player.
+            // Wind-up: lifted, pushed out a little and leaned to the right (tipping the blade back would bring it
+            // into the camera).
+            k(0.24F, 0.02F, 0.08F, -0.04F, 0F, -8F, -10F, Ease.OUT),
+            k(0.40F, 0.02F, 0.09F, -0.05F, -2F, -9F, -12F, Ease.IN),
             // the reap: the blade sweeps down and across to the lower left and stays in view
-            k(0.64F, -0.10F, -0.06F, -0.04F, -8F, 10F, 18F, Ease.OUT),
+            k(0.56F, -0.04F, -0.02F, -0.04F, -20F, 6F, 16F, Ease.LINEAR),
+            k(0.68F, -0.16F, -0.10F, -0.06F, -48F, 14F, 38F, Ease.OUT),
             k(1.00F, 0, 0, 0, 0, 0, 0, Ease.IN_OUT)};
 
     private static Key[] keys(WeaponKind kind) {
@@ -131,9 +133,9 @@ public final class WeaponHandAnimations {
         float power = Mth.clamp(used / 60F, 0F, 1F);
         float shake = (0.15F + 0.85F * power) * (power >= 1F ? 1.4F : 1F);
         float jx = Mth.sin(time * 2.3F) * 0.006F * shake, jy = Mth.cos(time * 3.1F) * 0.006F * shake;
-        // held ready: drawn back like the wind-up (head up and to the right), blade tip next to the crosshair
-        pose(ps, side, new float[]{0.05F * draw + jx, 0.05F * draw + jy, 0.02F * draw,
-                6F * draw + Mth.sin(time * 2.7F) * 1.5F * shake, -4F * draw, -8F * draw});
+        // held ready: lifted high and pushed out, the blade leaning slightly to the right, trembling with power
+        pose(ps, side, new float[]{jx, 0.09F * draw + jy, -0.05F * draw,
+                2F * draw + Mth.sin(time * 2.7F) * 1.5F * shake, -4F * draw, -6F * draw + Mth.cos(time * 2.1F) * 1.2F * shake});
     }
 
     private static void pose(PoseStack ps, int side, float[] p) {

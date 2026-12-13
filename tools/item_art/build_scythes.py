@@ -1,4 +1,7 @@
-"""Write the five reaper scythes (Sith, Voidbound, Balance, Celestial, Living): atlas, glowmask, GeckoLib geo and
+"""SUPERSEDED (13.12.2026): Momik preferred his original Blockbench scythes, which are back in the assets; the hold
+lives in tools/item_art/scythe_displays.py. Running this script overwrites the originals, so it needs --overwrite-original.
+
+Write the five reaper scythes (Sith, Voidbound, Balance, Celestial, Living): atlas, glowmask, GeckoLib geo and
 item model.
 
 Run from the repo root: python tools/item_art/build_scythes.py [--assets DIR]
@@ -388,7 +391,10 @@ def build_kind(kind, assets):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--assets", type=Path, default=ASSETS)
+    ap.add_argument("--overwrite-original", action="store_true")
     a = ap.parse_args()
+    if not a.overwrite_original:
+        raise SystemExit("build_scythes.py would replace the original scythes; pass --overwrite-original if you mean it")
     for sub in ("textures/item", "geo"):
         (a.assets / sub).mkdir(parents=True, exist_ok=True)
     for kind in KINDS:

@@ -102,6 +102,13 @@ public final class WeaponArmPoses {
                 c = cut(t, 0.2F, 0.58F);
                 float back = c < 0 ? -c : 0F;      // raised high over the right shoulder
                 float reap = c > 0 ? c : 0F;       // swept down and across to the left
+                if (entity.isUsingItem()) {
+                    // charging: drawn up over the right shoulder like the wind-up, trembling harder with power
+                    float used = entity.getTicksUsingItem();
+                    float power = Mth.clamp(used / 60F, 0F, 1F);
+                    float tremble = Mth.sin((entity.tickCount + used) * 2.3F) * 0.04F * (0.3F + power);
+                    back = Math.max(back, smooth(used / 10F) * 0.85F + tremble);
+                }
                 // reaper guard: staff upright in front of the right half of the body, low hand on the
                 // snath at the belly, high hand above it; blade over the head, leaning forward-left.
                 // Raising the arms tips the head of the staff back, lowering them tips it forward.
