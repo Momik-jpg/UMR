@@ -190,18 +190,13 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
 
         if (!(entity instanceof Player player) || !(level instanceof ServerLevel serverLevel)) return;
 
-        // Idle-Hand-Partikel: dunkelrote Dust-Funken (nur in Brusthöhe und unten, nicht im Sichtfeld)
-        if (level.getRandom().nextFloat() < 0.25F) {
-            net.minecraft.core.particles.DustParticleOptions idleDust =
-                    new net.minecraft.core.particles.DustParticleOptions(
-                            new org.joml.Vector3f(0.6F, 0.0F, 0.05F), 0.8F);
+        // idle: now and then a small soft glint in the scythe's colour (chest height and below, out of view)
+        com.Momik.usless_mobs.item.weapon.WeaponFx fx = weaponFx();
+        if (level.getRandom().nextFloat() < 0.12F) {
             double dx = (level.getRandom().nextDouble() - 0.5) * 0.4;
             double dz = (level.getRandom().nextDouble() - 0.5) * 0.4;
-            // Y range: 0.6 bis 1.3 (Brusthöhe abwärts, nicht im Sichtfeld)
             double dy = 0.6 + level.getRandom().nextDouble() * 0.7;
-            serverLevel.sendParticles(idleDust,
-                    entity.getX() + dx, entity.getY() + dy, entity.getZ() + dz,
-                    1, 0.0, 0.01, 0.0, 0.0);
+            glint(serverLevel, fx.dark, entity.getX() + dx, entity.getY() + dy, entity.getZ() + dz, 0.01, 0.07F);
         }
 
         // Soul-Aura skaliert mit Soul-Stacks (Crimson rote Dust-Partikel)
@@ -214,11 +209,8 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
             stack.getOrCreateTag().putInt(DISPLAY_STACKS_TAG, stacks);
         }
 
-        if (stacks > 0) {
-            net.minecraft.core.particles.DustParticleOptions crimsonDust =
-                    new net.minecraft.core.particles.DustParticleOptions(
-                            new org.joml.Vector3f(0.85F, 0.05F, 0.1F), 1.2F);
-            for (int i = 0; i < stacks; i++) {
+        if (stacks > 0 && level.getRandom().nextFloat() < 0.5F) {
+            for (int i = 0; i < Math.min(stacks, 3); i++) {
                 double angle = level.getRandom().nextDouble() * Math.PI * 2.0;
                 // Grösserer Radius (1.4-2.0) damit's nicht in der 1st-Person-Sicht ist
                 double radius = 1.4 + level.getRandom().nextDouble() * 0.6;
@@ -226,15 +218,15 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
                 double pz = entity.getZ() + Math.sin(angle) * radius;
                 // Y range: 0 bis 1.3 (Brusthöhe abwärts)
                 double py = entity.getY() + level.getRandom().nextDouble() * 1.3;
-                serverLevel.sendParticles(crimsonDust, px, py, pz, 1, 0.0, 0.02, 0.0, 0.01);
+                glint(serverLevel, fx.light, px, py, pz, 0.02, 0.08F);
             }
         }
 
         // Curse Mode visualisieren: rote Funken wenn HP < 30%
-        if (player.getHealth() / player.getMaxHealth() < 0.3F && level.getRandom().nextFloat() < 0.4F) {
+        if (player.getHealth() / player.getMaxHealth() < 0.3F && level.getRandom().nextFloat() < 0.2F) {
             serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.DAMAGE_INDICATOR,
                     entity.getX(), entity.getY() + 1.0, entity.getZ(),
-                    2, 0.4, 0.4, 0.4, 0.05);
+                    1, 0.4, 0.4, 0.4, 0.05);
         }
 
         // Bei MAX-Stacks (voll geladen): pulsierender Ring + Soul-Slash-Partikel um Spieler.
@@ -242,17 +234,14 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
         if (stacks >= MAX_STACKS_FOR_DISPLAY) {
             long t = level.getGameTime();
             double pulse = 0.5 + 0.5 * Math.sin(t * 0.18);
-            int ringPoints = 12;
+            int ringPoints = 8;
             double ringRadius = 1.1 + pulse * 0.4;
             for (int i = 0; i < ringPoints; i++) {
                 double angle = (i / (double) ringPoints) * Math.PI * 2.0 + t * 0.04;
                 double px = entity.getX() + Math.cos(angle) * ringRadius;
                 double pz = entity.getZ() + Math.sin(angle) * ringRadius;
                 double py = entity.getY() + 0.05;
-                net.minecraft.core.particles.DustParticleOptions chargedDust =
-                        new net.minecraft.core.particles.DustParticleOptions(
-                                new org.joml.Vector3f(1.0F, 0.15F, 0.2F), 1.0F + (float) pulse * 0.6F);
-                serverLevel.sendParticles(chargedDust, px, py, pz, 1, 0.0, 0.0, 0.0, 0.0);
+                if (((t / 2) + i) % 2 == 0) glint(serverLevel, fx.light, px, py, pz, 0.0, 0.07F + (float) pulse * 0.04F);
             }
             // Soul-Slash-Partikel oben am Kopf zur Verstärkung des Glints
             if (level.getRandom().nextFloat() < 0.35F) {
@@ -322,14 +311,15 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
         double originY = player.getY() + player.getEyeHeight() - 0.3;
         double originZ = player.getZ() + right.z * 0.4;
 
-        // 20 Partikel entlang Schwung-Linie (folgt Blick-Richtung)
-        for (int step = 1; step <= 20; step++) {
-            double t = step / 20.0;
+        // 14 Partikel entlang Schwung-Linie (folgt Blick-Richtung)
+        // starts 1.4 blocks out: slashes right at the camera covered the first-person view with big red hooks
+        double startT = Math.min(0.9, 1.4 / Math.max(1.4, range));
+        for (int step = 0; step < 14; step++) {
+            double t = startT + (1.0 - startT) * step / 13.0;
             double px = originX + look.x * t * range;
             double py = originY + look.y * t * range;
             double pz = originZ + look.z * t * range;
-            serverLevel.sendParticles(ModParticles.SOUL_SLASH.get(),
-                    px, py, pz, 1, 0.0, 0.0, 0.0, 0.0);
+            slash(serverLevel, weaponFx(), px, py, pz, 0.4F);
         }
 
         // Damage-Beam entlang der Blick-Richtung
@@ -397,43 +387,27 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
 
     private void spawnSlashArc(LivingEntity attacker, LivingEntity target) {
         if (!(attacker.level() instanceof ServerLevel serverLevel)) return;
-
-        // Zentrum: zwischen Spieler und Target
-        double cx = (attacker.getX() + target.getX()) / 2;
-        double cy = (attacker.getY() + target.getY()) / 2 + 0.8;
-        double cz = (attacker.getZ() + target.getZ()) / 2;
-
-        // Richtung: vom Spieler zum Target
+        // One cut on the target and a short arc beside it, in the scythe's own colours. The old arc sat halfway
+        // between player and target (about one block from the camera) and filled the first-person view.
+        com.Momik.usless_mobs.item.weapon.WeaponFx fx = weaponFx();
         double dx = target.getX() - attacker.getX();
         double dz = target.getZ() - attacker.getZ();
-        double horizontalDist = Math.max(0.5, Math.sqrt(dx * dx + dz * dz));
-        double dirX = dx / horizontalDist;
-        double dirZ = dz / horizontalDist;
+        double len = Math.max(0.5, Math.sqrt(dx * dx + dz * dz));
+        double perpX = -dz / len, perpZ = dx / len;
+        double ty = target.getY() + target.getBbHeight() * 0.6;
+        slash(serverLevel, fx, target.getX(), ty, target.getZ(), 0.55F);
+        for (int i = -1; i <= 1; i += 2) {
+            slash(serverLevel, fx, target.getX() + perpX * 0.55 * i, ty - 0.15, target.getZ() + perpZ * 0.55 * i, 0.32F);
+        }
+    }
 
-        // Senkrecht zur Richtung (Slash schwingt seitlich)
-        double perpX = -dirZ;
-        double perpZ = dirX;
-
-        // 1 grosser zentraler Slash auf dem Target
-        serverLevel.sendParticles(ModParticles.SOUL_SLASH.get(),
-                target.getX(), target.getY() + 1.0, target.getZ(),
-                1, 0.0, 0.0, 0.0, 0.0);
-
-        // 6 Partikel in Bogen entlang Slash-Bahn
-        int count = 6;
-        double arcWidth = 1.4;
-        for (int i = 0; i < count; i++) {
-            double t = (i / (double) (count - 1)) * 2.0 - 1.0;
-            double offsetH = t * arcWidth;
-            double offsetV = (1.0 - t * t) * 0.4;
-
-            double px = cx + perpX * offsetH;
-            double py = cy + offsetV;
-            double pz = cz + perpZ * offsetH;
-
-            serverLevel.sendParticles(ModParticles.SOUL_SLASH.get(),
-                    px, py, pz,
-                    1, 0.0, 0.0, 0.0, 0.0);
+    private static void slash(ServerLevel level, com.Momik.usless_mobs.item.weapon.WeaponFx fx, double x, double y, double z, float size) {
+        if (fx == com.Momik.usless_mobs.item.weapon.WeaponFx.SITH) {
+            level.sendParticles(net.mysith.registry.ModParticles.SOUL_SLASH.get(), x, y, z, 1, 0.0, 0.0, 0.0, 0.0);
+        } else {
+            level.sendParticles(new com.Momik.usless_mobs.item.weapon.WeaponFxOptions(
+                    net.mysith.registry.ModParticles.WEAPON_SLASH.get(), fx.light,
+                    level.getRandom().nextFloat() * 360F, size, level.getRandom().nextBoolean()), x, y, z, 0, 0, 0, 0, 1);
         }
     }
 
@@ -497,37 +471,33 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
                     SoundEvents.SOUL_ESCAPE, SoundSource.PLAYERS, 1.2F, 0.4F);
         }
 
-        // Lade-Partikel: dichte und Radius wachsen mit Tier.
-        int particlesPerTick = tier == 3 ? 8 : tier == 2 ? 4 : 2;
+        // charge glints: density and radius grow with the tier (soft additive glints, not dust squares)
+        int particlesPerTick = tier == 3 ? 3 : tier == 2 ? 2 : 1;
         double ringRadius = tier == 3 ? 1.2 : tier == 2 ? 0.9 : 0.6;
         // charge dust in the scythe's own colours (sith crimson, void violet, celestial sky, ...): dark -> light by tier
         com.Momik.usless_mobs.item.weapon.WeaponFx fx = weaponFx();
         int rgb = tier == 3 ? fx.light : tier == 2 ? mixRgb(fx.light, fx.dark) : fx.dark;
-        net.minecraft.core.particles.DustParticleOptions chargeDust =
-                new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(
-                        ((rgb >> 16) & 0xFF) / 255F, ((rgb >> 8) & 0xFF) / 255F, (rgb & 0xFF) / 255F),
-                        0.8F + tier * 0.2F);
         for (int i = 0; i < particlesPerTick; i++) {
             double angle = (ticksUsed * 0.4 + i * (Math.PI * 2.0 / particlesPerTick)) % (Math.PI * 2.0);
             double px = player.getX() + Math.cos(angle) * ringRadius;
             double pz = player.getZ() + Math.sin(angle) * ringRadius;
             double py = player.getY() + 0.1 + sl.getRandom().nextDouble() * 1.2;
-            sl.sendParticles(chargeDust, px, py, pz, 1, 0.0, 0.02, 0.0, 0.0);
+            glint(sl, rgb, px, py, pz, 0.03, 0.06F + tier * 0.02F);
         }
 
-        // Tier 3: pulsierende Slash-Partikel oben, signalisiert "voll geladen" (Sith: Soul-Slash, Pfade: eigene Farbe).
+        // Tier 3: a pulsing slash beside the player at chest height (not above the head: there it sat right in the
+        // first-person view as a huge pixel blot). Sith: soul slash, paths: own colour.
         if (tier == 3 && ticksUsed % 4 == 0) {
+            double a = sl.getRandom().nextDouble() * Math.PI * 2.0;
+            double sx = player.getX() + Math.cos(a) * 0.9, sz = player.getZ() + Math.sin(a) * 0.9;
+            double sy = player.getY() + 0.7 + sl.getRandom().nextDouble() * 0.3;
             if (fx == com.Momik.usless_mobs.item.weapon.WeaponFx.SITH) {
-                sl.sendParticles(net.mysith.registry.ModParticles.SOUL_SLASH.get(),
-                        player.getX(), player.getY() + player.getEyeHeight() + 0.3, player.getZ(),
-                        1, 0.3, 0.0, 0.3, 0.0);
+                sl.sendParticles(net.mysith.registry.ModParticles.SOUL_SLASH.get(), sx, sy, sz, 1, 0.0, 0.0, 0.0, 0.0);
             } else {
                 sl.sendParticles(new com.Momik.usless_mobs.item.weapon.WeaponFxOptions(
                                 net.mysith.registry.ModParticles.WEAPON_SLASH.get(), fx.light,
                                 sl.getRandom().nextFloat() * 360F, 0.35F, sl.getRandom().nextBoolean()),
-                        player.getX() + (sl.getRandom().nextDouble() - 0.5D) * 0.6D,
-                        player.getY() + player.getEyeHeight() + 0.3, player.getZ() + (sl.getRandom().nextDouble() - 0.5D) * 0.6D,
-                        0, 0, 0, 0, 1);
+                        sx, sy, sz, 0, 0, 0, 0, 1);
             }
         }
     }
@@ -717,6 +687,12 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
     @Override
     public AnimatableInstanceCache getAnimatableInstanceCache() {
         return cache;
+    }
+
+    /** One soft glint (additive, path colour) rising slowly; sent to every client in range. */
+    private static void glint(ServerLevel level, int rgb, double x, double y, double z, double vy, float size) {
+        level.sendParticles(new com.Momik.usless_mobs.item.weapon.WeaponFxOptions(
+                net.mysith.registry.ModParticles.WEAPON_GLINT.get(), rgb, 0F, size, false), x, y, z, 0, 0.0, vy, 0.0, 1.0);
     }
 
     private static int mixRgb(int a, int b) {

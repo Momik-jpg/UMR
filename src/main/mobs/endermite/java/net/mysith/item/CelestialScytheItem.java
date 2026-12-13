@@ -30,13 +30,13 @@ public class CelestialScytheItem extends ScytheItem {
             if (attacker.level() instanceof ServerLevel serverLevel) {
                 serverLevel.sendParticles(ParticleTypes.END_ROD,
                         target.getX(), target.getY(0.7D), target.getZ(),
-                        22, 0.35D, 0.45D, 0.35D, 0.05D);
+                        9, 0.35D, 0.45D, 0.35D, 0.05D);
                 serverLevel.sendParticles(ParticleTypes.ELECTRIC_SPARK,
                         target.getX(), target.getY(0.9D), target.getZ(),
-                        12, 0.38D, 0.35D, 0.38D, 0.04D);
+                        5, 0.38D, 0.35D, 0.38D, 0.04D);
                 serverLevel.sendParticles(ParticleTypes.GLOW,
                         target.getX(), target.getY(1.05D), target.getZ(),
-                        8, 0.28D, 0.24D, 0.28D, 0.02D);
+                        3, 0.28D, 0.24D, 0.28D, 0.02D);
                 serverLevel.playSound(null, attacker.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.7F, 1.35F);
                 serverLevel.playSound(null, target.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.35F, 1.55F);
             }

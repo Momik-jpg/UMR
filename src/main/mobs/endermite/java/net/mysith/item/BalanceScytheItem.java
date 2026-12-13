@@ -31,18 +31,18 @@ public class BalanceScytheItem extends ScytheItem {
             attacker.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 0));
             attacker.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 120, 0));
             if (attacker.level() instanceof ServerLevel serverLevel) {
-                serverLevel.sendParticles(ParticleTypes.SCULK_SOUL,
+                serverLevel.sendParticles(new com.Momik.usless_mobs.item.weapon.WeaponFxOptions(net.mysith.registry.ModParticles.WEAPON_GLINT.get(), 0x8C80B0, 0F, 0.08F, false),
                         target.getX(), target.getY(0.8D), target.getZ(),
-                        18, 0.45D, 0.45D, 0.45D, 0.05D);
+                        4, 0.45D, 0.45D, 0.45D, 0.05D);
                 serverLevel.sendParticles(ParticleTypes.END_ROD,
                         target.getX(), target.getY(0.8D), target.getZ(),
-                        12, 0.45D, 0.45D, 0.45D, 0.04D);
+                        5, 0.45D, 0.45D, 0.45D, 0.04D);
                 serverLevel.sendParticles(ParticleTypes.COMPOSTER,
                         target.getX(), target.getY(0.75D), target.getZ(),
-                        12, 0.42D, 0.32D, 0.42D, 0.035D);
-                serverLevel.sendParticles(new DustParticleOptions(new Vector3f(0.95F, 0.72F, 0.22F), 1.1F),
+                        5, 0.42D, 0.32D, 0.42D, 0.035D);
+                serverLevel.sendParticles(new com.Momik.usless_mobs.item.weapon.WeaponFxOptions(net.mysith.registry.ModParticles.WEAPON_GLINT.get(), 0xFFE08A, 0F, 0.09F, false),
                         target.getX(), target.getY(1.05D), target.getZ(),
-                        16, 0.36D, 0.24D, 0.36D, 0.01D);
+                        6, 0.36D, 0.24D, 0.36D, 0.01D);
                 serverLevel.playSound(null, attacker.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.6F, 0.75F);
                 serverLevel.playSound(null, target.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.45F, 1.1F);
             }

@@ -1003,12 +1003,10 @@ FUNGUS = ("#6a4426", "#9a6c3c", "#c89a5c")
 
 
 def _old_bark(f: Face, x: int, y: int, ch: str) -> str | None:
-    """Old-wood grain: vertical grooves stepping every four rows, a moss fleck now and then, never noise."""
+    """Old-wood grain: vertical grooves stepping every four rows, never noise."""
     groove = (x + (y // 4) + (1 if f.name in ("west", "south") else 0)) % 3 == 0
     if ch == "2" and groove:
         return OLDBARK[1] if (x * 5 + y) % 9 else OLDBARK[0]
-    if ch == "2" and (x * 7 + y * 3) % 23 == 0:
-        return GREEN[2]
     if ch == "3" and groove:
         return OLDBARK[2]
     return None
@@ -1099,10 +1097,8 @@ TEETH = ("#7c7290", "#cfc8dc", "#f4f0fa")
 
 
 def _void_chips(f: Face, x: int, y: int, ch: str) -> str | None:
-    """Obsidian: a few sharp violet chips on a fixed rhythm (bright texel only), never salt noise."""
-    seed = {"north": 0, "south": 5, "west": 9, "east": 3, "up": 7, "down": 2}[f.name]
-    if ch == "2" and (x * 7 + y * 5 + seed) % 19 == 0:
-        return OBSIDIAN[4]
+    """Obsidian plate: no chips (calm plates; the amethyst trim is the contrast edge)."""
+    # plates stay calm (13.12.2026): the chips and the obsidian shard pattern read as noise at a distance
     return None
 
 
@@ -1141,8 +1137,10 @@ def _void() -> dict[str, list[Cube]]:
     horn = tipped(HORN, MAGENTA, 2)
     hornb = bar(HORN)
     spike = tipped(OBSIDIAN, MAGENTA, 1)
-    membrane = pix(lambda n, x, y, w, h: (MAGENTA[1] if (x == w // 2 and y % 3 == 1) or (y == h - 1 and x % 2 == 0)
-                                          else HORN[2] if x == 0 else HORN[1]) if n in ("north", "south") else HORN[0])
+    # calm membrane (13.12.2026): one flat skin tone, a dark leading edge and a single continuous vein instead of
+    # the dotted grid that flickered like a checkerboard at a distance
+    membrane = pix(lambda n, x, y, w, h: (MAGENTA[1] if x == w // 2 and 0 < y < h - 1
+                                          else HORN[2] if x == 0 or y == h - 1 else HORN[1]) if n in ("north", "south") else HORN[0])
     helmet = [helm("void_helm", shell(lg, obs, north=helm_front, south=HELM_BACK, side=HELM_SIDE,
                                       up=helm_up(lg, tex=obs)))]
     c, e1 = branch("head", "void_horn_root", (-4, -5.5, -0.5), 6, -70, hornb, w=2, d=2)
@@ -1327,8 +1325,8 @@ def material_grain(img: Image.Image, keep: set) -> Image.Image:
 
 def material_ramps() -> list:
     """Ramp -> surface pattern of tools/item_art/material_kit.py. Glowing ramps stay as painted."""
-    return [(GOLD, "gold"), (WHITE, "ivory", 0.8), (ONYX, "stone"), (OBSIDIAN, "obsidian"), (AMETHYST, "crystal"), (AMETHYST_DIM, "crystal"),
-            (HOLY, "silver", 0.8), (OLDBARK, "bark"), (GREEN, "moss"), (GREEN_DIM, "moss"), (FUNGUS, "ivory"), (HORN, "netherite"),
+    return [(GOLD, "gold"), (WHITE, "ivory", 0.8), (ONYX, "polished"), (OBSIDIAN, "polished"), (AMETHYST, "crystal"), (AMETHYST_DIM, "polished"),
+            (HOLY, "silver", 0.8), (OLDBARK, "polished"), (GREEN, "moss"), (GREEN_DIM, "polished"), (FUNGUS, "ivory"), (HORN, "polished"),
             (TEETH, "ivory"), (FIRE, None), (LIFE, None), (MAGENTA, None), (AGARIC, None)]
 
 

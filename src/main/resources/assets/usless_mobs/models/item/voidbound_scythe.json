@@ -43,35 +43,35 @@
   "firstperson_righthand": {
    "rotation": [
     0,
-    -20,
-    30
+    160,
+    0
    ],
    "translation": [
-    -9,
     3,
+    4,
     0
    ],
    "scale": [
-    0.28,
-    0.28,
-    0.28
+    0.36,
+    0.36,
+    0.36
    ]
   },
   "firstperson_lefthand": {
    "rotation": [
     0,
-    20,
-    -30
+    -160,
+    0
    ],
    "translation": [
-    -9,
     3,
+    4,
     0
    ],
    "scale": [
-    0.28,
-    0.28,
-    0.28
+    0.36,
+    0.36,
+    0.36
    ]
   },
   "ground": {
