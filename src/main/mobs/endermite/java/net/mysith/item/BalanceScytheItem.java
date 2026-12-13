@@ -55,4 +55,9 @@ public class BalanceScytheItem extends ScytheItem {
         tooltip.add(Component.translatable("item.usless_mobs.balance_scythe.tooltip1").withStyle(ChatFormatting.GOLD, ChatFormatting.ITALIC));
         tooltip.add(Component.translatable("item.usless_mobs.balance_scythe.tooltip2").withStyle(ChatFormatting.GRAY));
     }
+
+    @Override
+    public com.Momik.usless_mobs.item.weapon.WeaponFx weaponFx() {
+        return com.Momik.usless_mobs.item.weapon.WeaponFx.BALANCE;
+    }
 }

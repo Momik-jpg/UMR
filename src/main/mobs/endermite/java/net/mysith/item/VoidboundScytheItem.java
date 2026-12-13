@@ -49,4 +49,9 @@ public class VoidboundScytheItem extends ScytheItem {
         tooltip.add(Component.translatable("item.usless_mobs.voidbound_scythe.tooltip2").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.usless_mobs.voidbound_scythe.tooltip3").withStyle(ChatFormatting.DARK_RED));
     }
+
+    @Override
+    public com.Momik.usless_mobs.item.weapon.WeaponFx weaponFx() {
+        return com.Momik.usless_mobs.item.weapon.WeaponFx.VOID;
+    }
 }

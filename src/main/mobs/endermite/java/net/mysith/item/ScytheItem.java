@@ -45,7 +45,7 @@ import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
-public class ScytheItem extends SwordItem implements GeoItem {
+public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_mobs.item.weapon.UmrWeapon {
 
     /** Cached Soul-Stacks of the holding player, written by inventoryTick so isFoil() (client) can read it. */
     public static final String DISPLAY_STACKS_TAG = "MysithDisplayStacks";
@@ -500,11 +500,12 @@ public class ScytheItem extends SwordItem implements GeoItem {
         // Lade-Partikel: dichte und Radius wachsen mit Tier.
         int particlesPerTick = tier == 3 ? 8 : tier == 2 ? 4 : 2;
         double ringRadius = tier == 3 ? 1.2 : tier == 2 ? 0.9 : 0.6;
+        // charge dust in the scythe's own colours (sith crimson, void violet, celestial sky, ...): dark -> light by tier
+        com.Momik.usless_mobs.item.weapon.WeaponFx fx = weaponFx();
+        int rgb = tier == 3 ? fx.light : tier == 2 ? mixRgb(fx.light, fx.dark) : fx.dark;
         net.minecraft.core.particles.DustParticleOptions chargeDust =
-                new net.minecraft.core.particles.DustParticleOptions(
-                        tier == 3 ? new org.joml.Vector3f(1.0F, 0.15F, 0.2F)
-                                  : tier == 2 ? new org.joml.Vector3f(0.85F, 0.05F, 0.1F)
-                                              : new org.joml.Vector3f(0.6F, 0.0F, 0.05F),
+                new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(
+                        ((rgb >> 16) & 0xFF) / 255F, ((rgb >> 8) & 0xFF) / 255F, (rgb & 0xFF) / 255F),
                         0.8F + tier * 0.2F);
         for (int i = 0; i < particlesPerTick; i++) {
             double angle = (ticksUsed * 0.4 + i * (Math.PI * 2.0 / particlesPerTick)) % (Math.PI * 2.0);
@@ -514,11 +515,20 @@ public class ScytheItem extends SwordItem implements GeoItem {
             sl.sendParticles(chargeDust, px, py, pz, 1, 0.0, 0.02, 0.0, 0.0);
         }
 
-        // Tier 3: pulsierende Soul-Slash-Partikel oben, signalisiert "voll geladen".
+        // Tier 3: pulsierende Slash-Partikel oben, signalisiert "voll geladen" (Sith: Soul-Slash, Pfade: eigene Farbe).
         if (tier == 3 && ticksUsed % 4 == 0) {
-            sl.sendParticles(net.mysith.registry.ModParticles.SOUL_SLASH.get(),
-                    player.getX(), player.getY() + player.getEyeHeight() + 0.3, player.getZ(),
-                    1, 0.3, 0.0, 0.3, 0.0);
+            if (fx == com.Momik.usless_mobs.item.weapon.WeaponFx.SITH) {
+                sl.sendParticles(net.mysith.registry.ModParticles.SOUL_SLASH.get(),
+                        player.getX(), player.getY() + player.getEyeHeight() + 0.3, player.getZ(),
+                        1, 0.3, 0.0, 0.3, 0.0);
+            } else {
+                sl.sendParticles(new com.Momik.usless_mobs.item.weapon.WeaponFxOptions(
+                                net.mysith.registry.ModParticles.WEAPON_SLASH.get(), fx.light,
+                                sl.getRandom().nextFloat() * 360F, 0.35F, sl.getRandom().nextBoolean()),
+                        player.getX() + (sl.getRandom().nextDouble() - 0.5D) * 0.6D,
+                        player.getY() + player.getEyeHeight() + 0.3, player.getZ() + (sl.getRandom().nextDouble() - 0.5D) * 0.6D,
+                        0, 0, 0, 0, 1);
+            }
         }
     }
 
@@ -681,17 +691,19 @@ public class ScytheItem extends SwordItem implements GeoItem {
 
     @Override
     public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-        consumer.accept(new IClientItemExtensions() {
-            private ScytheRenderer renderer;
+        // GeckoLib renderer + the UMR weapon hand animation and two-handed arm pose
+        consumer.accept(com.Momik.usless_mobs.client.weapon.WeaponClientExtensions.of(this, ScytheRenderer::new));
+    }
 
-            @Override
-            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
-                if (this.renderer == null) {
-                    this.renderer = new ScytheRenderer();
-                }
-                return this.renderer;
-            }
-        });
+    @Override
+    public com.Momik.usless_mobs.item.weapon.WeaponKind weaponKind() {
+        return com.Momik.usless_mobs.item.weapon.WeaponKind.SCYTHE;
+    }
+
+    /** Sith scythe: crimson; the path scythes override this. */
+    @Override
+    public com.Momik.usless_mobs.item.weapon.WeaponFx weaponFx() {
+        return com.Momik.usless_mobs.item.weapon.WeaponFx.SITH;
     }
 
     @Override
@@ -705,5 +717,11 @@ public class ScytheItem extends SwordItem implements GeoItem {
     @Override
     public AnimatableInstanceCache getAnimatableInstanceCache() {
         return cache;
+    }
+
+    private static int mixRgb(int a, int b) {
+        return ((((a >> 16) & 0xFF) + ((b >> 16) & 0xFF)) / 2 << 16)
+                | ((((a >> 8) & 0xFF) + ((b >> 8) & 0xFF)) / 2 << 8)
+                | (((a & 0xFF) + (b & 0xFF)) / 2);
     }
 }

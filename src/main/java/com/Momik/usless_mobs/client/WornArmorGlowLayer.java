@@ -60,12 +60,15 @@ public final class WornArmorGlowLayer<T extends LivingEntity, M extends Humanoid
             // Same call HumanoidArmorLayer makes: the item copies the parent's pose into its worn model and
             // shows only the parts of this slot.
             Model model = ForgeHooksClient.getArmorModel(entity, stack, slot, getParentModel());
+            // slow breathing glow (additive: scaling the colour dims it); each wearer has its own phase
+            float pulse = 0.78F + 0.22F * net.minecraft.util.Mth.sin((ageInTicks + entity.getId() * 13) * 0.07F);
             model.renderToBuffer(poseStack, buffer.getBuffer(ArmorGlowRenderType.armorGlow(glow)), LightTexture.FULL_BRIGHT,
-                    OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+                    OverlayTexture.NO_OVERLAY, pulse, pulse, pulse, 1.0F);
         }
     }
 
-    private static ResourceLocation glowMask(LivingEntity entity, ItemStack stack, EquipmentSlot slot) {
+    /** Glow mask next to the armour texture of this stack, or null (also used by the first-person arm). */
+    public static ResourceLocation glowMask(LivingEntity entity, ItemStack stack, EquipmentSlot slot) {
         String texture = ForgeHooksClient.getArmorTexture(entity, stack, "", slot, null);
         if (texture == null || !texture.endsWith(".png")) {
             return null;

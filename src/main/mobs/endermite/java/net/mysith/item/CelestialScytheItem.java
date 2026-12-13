@@ -49,4 +49,9 @@ public class CelestialScytheItem extends ScytheItem {
         tooltip.add(Component.translatable("item.usless_mobs.celestial_scythe.tooltip1").withStyle(ChatFormatting.AQUA, ChatFormatting.ITALIC));
         tooltip.add(Component.translatable("item.usless_mobs.celestial_scythe.tooltip2").withStyle(ChatFormatting.GRAY));
     }
+
+    @Override
+    public com.Momik.usless_mobs.item.weapon.WeaponFx weaponFx() {
+        return com.Momik.usless_mobs.item.weapon.WeaponFx.CELESTIAL;
+    }
 }

@@ -19,7 +19,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public class TrueLivingAxeItem extends AxeItem {
+public class TrueLivingAxeItem extends AxeItem implements com.Momik.usless_mobs.item.weapon.UmrWeapon {
 
     public TrueLivingAxeItem(Tier tier, float attackDamage, float attackSpeed, Properties properties) {
         super(tier, attackDamage, attackSpeed, properties);
@@ -62,5 +62,20 @@ public class TrueLivingAxeItem extends AxeItem {
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("item.usless_mobs.true_living_axe.tooltip").withStyle(ChatFormatting.GREEN));
         tooltip.add(Component.translatable("item.usless_mobs.path_talisman.requirement").withStyle(ChatFormatting.DARK_GRAY));
+    }
+
+    @Override
+    public com.Momik.usless_mobs.item.weapon.WeaponKind weaponKind() {
+        return com.Momik.usless_mobs.item.weapon.WeaponKind.GREATAXE;
+    }
+
+    @Override
+    public com.Momik.usless_mobs.item.weapon.WeaponFx weaponFx() {
+        return com.Momik.usless_mobs.item.weapon.WeaponFx.LIVING;
+    }
+
+    @Override
+    public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
+        consumer.accept(com.Momik.usless_mobs.client.weapon.WeaponClientExtensions.of(this));
     }
 }
