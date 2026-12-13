@@ -13,7 +13,7 @@ Design (rebuild 13.12.2026, the stepped "claw" plates with spike combs read as n
   segment joints; rectangles are merged greedily (axis aligned cubes, no rotation, no gaps).
 * Calm surfaces: wide tone bands that follow the blade (dark spine with one light rim, mid body with a soft fuller
   line, bright edge line), 1 texel dark outline, a few highlight texels. Glowmask = edge line + gem (+ fuller).
-* Item models (models/item/*_scythe.json) keep their display; only the first-person entries are rewritten.
+* Item models (models/item/*_scythe.json) keep their display; only the first- and third-person entries are rewritten.
 * Voidbound: the fuller is a "portal" bone, drawn with the vanilla end portal shader by ScythePortalLayer.
 """
 import argparse
@@ -39,9 +39,13 @@ GRIP_T = 0.86
 SPINE = ((33.0, 7.0), (50.0, 1.5), (63.0, 15.0), (58.5, 47.0))
 EDGE = ((35.5, 13.0), (49.0, 7.5), (59.5, 21.0), (58.5, 47.0))
 
-# first person (round 4, like the original scythes): held upright, staff straight up from the hand, head and blade
-# seen from the side so each set is recognisable; third person and the rest of the display stay as tuned in game
-FIRST_PERSON = {"rotation": [0, 195, 28], "translation": [1, 4, 0], "scale": [0.5, 0.5, 0.5]}
+# first person (round 5, like the original scythes): staff upright near the middle of the right half, blade
+# curling out to the RIGHT and down (round 4 had it mirrored to the left), turned 30 deg so the edge shows
+FIRST_PERSON = {"rotation": [-10, -30, 25], "translation": [-4, 3, -1], "scale": [0.42, 0.42, 0.42]}
+# third person (round 5, reaper guard): staff upright in front of the right half of the body, low hand on the
+# snath at the belly, high hand above it (arm angles in WeaponArmPoses SCYTHE), blade over the head leaning
+# forward-left so it reads from the front, the side and from behind (default F5 view)
+THIRD_PERSON = {"rotation": [110, 80, -40], "translation": [-0.5, -2, -1.5], "scale": [1.1, 1.1, 1.1]}
 
 # ramps: outline, dark, mid-dark, mid, light, highlight
 RAMPS = {
@@ -373,6 +377,9 @@ def build_kind(kind, assets):
         model["display"]["firstperson_righthand"] = FIRST_PERSON
         r = FIRST_PERSON["rotation"]
         model["display"]["firstperson_lefthand"] = dict(FIRST_PERSON, rotation=[r[0], -r[1], -r[2]])
+        model["display"]["thirdperson_righthand"] = THIRD_PERSON
+        r = THIRD_PERSON["rotation"]
+        model["display"]["thirdperson_lefthand"] = dict(THIRD_PERSON, rotation=[r[0], -r[1], -r[2]])
         model_path.write_text(json.dumps(model, indent=1) + "\n", encoding="utf-8")
     cols = len({c[:3] for _, c in atlas.img.getcolors(1 << 16) if c[3]})
     return len(B.cubes) + len(B.portal), cols

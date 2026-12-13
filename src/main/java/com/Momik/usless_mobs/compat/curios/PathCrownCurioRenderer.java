@@ -12,7 +12,6 @@ import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -22,7 +21,8 @@ import top.theillusivec4.curios.api.client.ICurioRenderer;
 /**
  * Royal path crowns worn in the Curios crown slot: the same level block crown as the king krone
  * (KingCrownWornModel, band hugging the head top) in the path palette
- * (textures/models/armor/<item id>_worn.png). Scaled up a little over a helmet.
+ * (textures/models/armor/<item id>_worn.png). Scaled up a little over a helmet; over a path helm it is an
+ * open ring around the helm crest (CrownFit).
  */
 public class PathCrownCurioRenderer implements ICurioRenderer {
     private KingCrownWornModel model;
@@ -43,7 +43,14 @@ public class PathCrownCurioRenderer implements ICurioRenderer {
         ((HumanoidModel) parent).copyPropertiesTo((HumanoidModel) model);
         KingCrownWornModel.showCrown(model);
         LivingEntity entity = slotContext.entity();
-        float scale = entity.getItemBySlot(EquipmentSlot.HEAD).isEmpty() ? 1.0F : 1.2F;
+        CrownFit.Helm helm = CrownFit.of(entity);
+        boolean path = CrownFit.isPathHelm(helm);
+        float scale = helm == CrownFit.Helm.NONE ? 1.0F : path ? CrownFit.PATH_SCALE : CrownFit.OTHER_SCALE;
+        // over a path helm the crest stands inside an open ring (see CrownFit)
+        model.head.getChild("cap").visible = !path;
+        model.head.getChild("orb").visible = !path;
+        model.head.getChild("point_left").visible = helm != CrownFit.Helm.BALANCE;
+        model.head.getChild("point_right").visible = helm != CrownFit.Helm.BALANCE;
         model.head.xScale = scale;
         model.head.yScale = scale;
         model.head.zScale = scale;

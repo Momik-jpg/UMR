@@ -100,15 +100,17 @@ public final class WeaponArmPoses {
             }
             case SCYTHE -> {
                 c = cut(t, 0.2F, 0.58F);
-                float back = c < 0 ? -c : 0F;      // drawn out to the right
-                float reap = c > 0 ? c : 0F;       // swept across to the left
-                // low hand on the end of the snath, high hand forward on the grip
-                main.xRot = walk * 0.15F - 0.45F - back * 0.55F - reap * 0.7F;
-                main.yRot = s * (-0.15F + back * 0.75F - reap * 1.05F);
-                off.xRot = offWalk * 0.15F - 1.05F - back * 0.2F - reap * 0.25F;
-                off.yRot = s * (0.55F + back * 0.45F - reap * 0.95F);
-                off.zRot = 0F;
-                model.body.yRot = s * (back * 0.35F - reap * 0.6F);
+                float back = c < 0 ? -c : 0F;      // raised high over the right shoulder
+                float reap = c > 0 ? c : 0F;       // swept down and across to the left
+                // reaper guard: staff upright in front of the right half of the body, low hand on the
+                // snath at the belly, high hand above it; blade over the head, leaning forward-left.
+                // Raising the arms tips the head of the staff back, lowering them tips it forward.
+                main.xRot = walk * 0.15F - 0.9F - back * 1.1F + reap * 0.85F;
+                main.yRot = s * (-0.75F + back * 0.55F - reap * 0.3F);
+                off.xRot = offWalk * 0.15F - 1.3F - back * 0.9F + reap * 0.95F;
+                off.yRot = s * (1.0F + back * 0.2F - reap * 0.4F);
+                off.zRot = s * (-0.4F + reap * 0.2F);
+                model.body.yRot = s * (back * 0.4F - reap * 0.6F);
             }
         }
         // arms follow the body twist, as vanilla's setupAttackAnimation does

@@ -44,6 +44,8 @@ public class KingSlimeCrownCurioRenderer implements ICurioRenderer {
                 && !EditionRegister.is(helmet, com.Momik.usless_mobs.registry.ModItems.NETHERITE_KINGS_KRONE);
         // -0.385 sits directly on the head. With a helmet underneath, lift by ~2 px (-0.25).
         double yOffset = hasHelmetUnderCrown ? -0.25D : -0.385D;
+        // the living helm's leaf canopy (up to 17 px) would swallow the crown: it sits on top of the canopy
+        if (CrownFit.of(entity) == CrownFit.Helm.LIVING) yOffset = 0.12D;
         matrixStack.translate(0.0D, yOffset, 0.0D);
 
         Minecraft.getInstance().getItemRenderer().renderStatic(
