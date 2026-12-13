@@ -69,11 +69,12 @@ public final class WeaponHandAnimations {
     /** Wide reap from right to left at chest height. */
     private static final Key[] SCYTHE = {
             REST,
-            k(0.18F, 0.00F, 0.06F, 0.04F, -6F, 6F, -5F, Ease.OUT),         // raised and leaned back a little
-            // the reap: the blade is pulled down across the middle of the view, the staff stays in the
-            // lower right corner (pivot is the hand, so the hand moves right/down as the staff tips)
-            k(0.50F, 0.20F, -0.12F, -0.04F, -10F, 0F, 28F, Ease.IN),
-            k(0.70F, 0.26F, -0.24F, -0.04F, -14F, 0F, 45F, Ease.OUT),
+            // rest: staff from the hand in the lower right corner up to the upper left, blade hooking forward
+            // and down left of the crosshair (like a hoe). Wind-up: head raised and leaned right/back.
+            k(0.24F, 0.07F, 0.04F, 0.03F, 6F, -5F, -10F, Ease.OUT),
+            k(0.42F, 0.08F, 0.05F, 0.03F, 7F, -6F, -12F, Ease.IN),
+            // the reap: the blade sweeps down and across to the lower left and stays in view
+            k(0.64F, -0.10F, -0.06F, -0.04F, -8F, 10F, 18F, Ease.OUT),
             k(1.00F, 0, 0, 0, 0, 0, 0, Ease.IN_OUT)};
 
     private static Key[] keys(WeaponKind kind) {
@@ -130,9 +131,9 @@ public final class WeaponHandAnimations {
         float power = Mth.clamp(used / 60F, 0F, 1F);
         float shake = (0.15F + 0.85F * power) * (power >= 1F ? 1.4F : 1F);
         float jx = Mth.sin(time * 2.3F) * 0.006F * shake, jy = Mth.cos(time * 3.1F) * 0.006F * shake;
-        // held ready: lifted a little and tipped in, so the blade hangs over the crosshair (it stays in view)
-        pose(ps, side, new float[]{-0.04F * draw + jx, 0.06F * draw + jy, 0.02F * draw,
-                -8F * draw + Mth.sin(time * 2.7F) * 1.5F * shake, 0F, 14F * draw});
+        // held ready: drawn back like the wind-up (head up and to the right), blade tip next to the crosshair
+        pose(ps, side, new float[]{0.05F * draw + jx, 0.05F * draw + jy, 0.02F * draw,
+                6F * draw + Mth.sin(time * 2.7F) * 1.5F * shake, -4F * draw, -8F * draw});
     }
 
     private static void pose(PoseStack ps, int side, float[] p) {
