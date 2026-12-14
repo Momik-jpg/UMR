@@ -165,26 +165,10 @@ def schleimkern():
     idx = np.where((Y < 18) & (de >= 1), idx - 1, idx)     # shadow under the guard
     for i in range(1, 8):
         cv.fill(m & (np.round(idx) == i), STEEL[i])
-    # slime vine inlay winding up the whole blade (set motif), leaflets every few texels
-    for y in range(17, 51):
-        x = 2 + int(np.round(1.4 * np.sin((y - 17) / 2.2)))
-        put(cv, x, y, LEAF[3] if y % 3 else LEAF[2])
-        if y % 5 == 1:
-            put(cv, x + 1, y + 1, LEAF[5])
-            put(cv, x + 2, y + 1, LEAF[4])
-    # personality: the blade is alive with slime. A gel coat clings to the cutting edge, runs down in drips and
-    # carries bubbles; the honed edge glints through it.
-    hh = np.sin(X * 12.9898 + Y * 78.233 + 4.1) * 43758.5453
-    hh = hh - np.floor(hh)
-    drip = np.zeros(X.shape, bool)
-    for dy, ln in ((24, 3.5), (31, 2.5), (37, 4.5), (44, 3.0), (49, 2.0)):
-        drip |= (Y > dy - ln) & (Y < dy + 1) & (de < 3.0 + 0.7 * (Y - (dy - ln)))
-    coat = m & (de >= 1.0) & ((de < 3.0) | drip) & (Y > 20) & (Y < 54)
-    cv.fill(coat, SLIME[3])
-    cv.fill(coat & (de < 1.8), SLIME[4])
-    cv.fill(coat & ~shift(coat, 1, 0), SLIME[2])
-    cv.fill(coat & (hh < 0.12), SLIME[6])
-    cv.fill(coat & (hh > 0.12) & (hh < 0.18), SLIME[5])
+    # set accent: the honed edge carries a thin line of slime (one clean colour instead of a blotchy gel coat
+    # with drips and bubbles, which read as dirt in game)
+    cv.fill(m & (de < 1.0) & (Y > 18) & (Y < 55), SLIME[4])
+    cv.fill(m & (de >= 1.0) & (de < 1.6) & (Y > 20) & (Y < 53), SLIME[2])
     blade = Part("blade", cv)
     els += [El(blade, (-3, 16, -0.35), (10, 57, 0.35), card=True, faces=("south", "north"), name="blade_card"),
             El(blade, (-3, 16, -1.0), (5, 47, 1.0), faces=("north", "south", "east", "up"), name="blade_body",
@@ -214,7 +198,7 @@ def schleimkern():
             El(langet, (-4, 16, -1.85), (5, 21, 1.85), card=True, faces=("south", "north"), name="langet_point")]
 
     # ---- leaf thorns on the spine: leaf card + stem, leaning back
-    for i, (by, ln, wd) in enumerate(((27, 15, 7), (42, 13, 6))):
+    for i, (by, ln, wd) in enumerate(((24, 10, 5), (34, 11, 5), (44, 9, 4))):   # a vine of smaller leaves
         cvl = Canvas(0, 0, wd, ln)
         c = wd / 2
         ml = cvl.poly([(c, 0), (wd, ln * 0.3), (wd - 0.5, ln * 0.62), (c + 0.5, ln), (0.5, ln * 0.7), (0, ln * 0.35)])
@@ -311,7 +295,7 @@ def true_void():
     els.append(El(Part("fuller_glow", cvf), (-1, 27, -2.35), (1, 55, 2.35), card=True, faces=("south", "north"),
                   glow=True, name="fuller_glow"))
     # ---- splinters: crystal shards (box base + pointed card), leaning back
-    for i, (by, ln, ang) in enumerate(((33, 10, 22.5), (42, 12, 22.5), (51, 10, 22.5))):
+    for i, (by, ln, ang) in enumerate(((36, 12, 22.5), (48, 12, 22.5))):
         _, base_el, th = seg(f"splinter{i}", lit_solid, (-4, by), ang, ln - 5, 4, 1.2, MAGENTA, base=0.4,
                              contrast=0.55, lo=1, hi=4, ridge=0.3)
         els.append(base_el)
@@ -590,13 +574,14 @@ def netherite_motif(cv):
 def balance_motif(cv):
     """Yin and yang in one blade: ivory and onyx halves meeting on a gold S-seam, each half carrying a dot of the
     opposite colour (the eyes of the taijitu), bright honed edges on both."""
-    hammered(IVORY, seed=3.0)(cv)
     X, Y = cv.X, cv.Y
-    seam = 0.9 * np.sin((Y - 18) / 4.5)
-    idx = ramp_index(cv, IVORY)
-    dark = cv.a & (X > seam + 0.5) & (idx >= 0) & (idx <= 5)
-    for i in range(len(IVORY)):
-        cv.rgb[dark & (idx == i)] = ONYX[min(4, max(1, round(i * 4 / 7)))]
+    seam = np.zeros_like(X)   # straight seam: two clean halves read at game distance (the S-curve read as blotches)
+    # the right half turns onyx; tone by brightness (the forged grain left texels that are no exact ramp tone)
+    lum = cv.rgb @ np.array([0.2126, 0.7152, 0.0722])
+    dark = cv.a & (X > seam + 0.5) & (lum < 245)
+    tone = np.clip(np.round((lum - 120) / 125 * 4), 1, 4).astype(int)
+    for i in range(1, 5):
+        cv.rgb[dark & (tone == i)] = ONYX[i]
     zone = cv.a & (Y > 19) & (Y < 57) & (np.abs(X) < 2)
     cv.rgb[zone & (np.abs(X - seam) < 0.5)] = GOLD[4]
     cv.rgb[zone & (np.abs(X - seam - 0.6) < 0.5) & ~(np.abs(X - seam) < 0.5)] = GOLD[2]
@@ -616,16 +601,17 @@ def netherite_core():
     # sawback: one painted card along the spine, hooked teeth leaning towards the tip, bronze-tipped
     cvs = Canvas(-10, 21, -5, 51)
     pts = [(-5, 21)]
-    for y in range(22, 50, 5):
-        pts += [(-6, y), (-10, y + 4), (-6, y + 2.5)]
+    for y in range(23, 50, 7):                    # four bold hooked teeth (thin dotted spikes read as stitches)
+        pts += [(-6, y), (-10, y + 6), (-6, y + 4)]
     pts += [(-5, 51)]
     ms = cvs.poly(pts + [(-5, 51)])
     lit_solid(cvs, ms, NETHERITE, base=0.5, contrast=0.4)
-    for y in range(22, 50, 5):
-        put(cvs, -10, y + 3, BRONZE[5])
-        put(cvs, -9, y + 3, BRONZE[3])
+    for y in range(23, 50, 7):
+        put(cvs, -10, y + 5, BRONZE[5])
+        put(cvs, -9, y + 5, BRONZE[4])
+        put(cvs, -9, y + 4, BRONZE[3])
     saw = Part("sawback", cvs)
-    els += [El(saw, (-10, 21, -0.6), (-5, 51, 0.6), card=True, faces=("south", "north"), name="sawback"),
+    els += [El(saw, (-10, 21, -0.8), (-5, 51, 0.8), card=True, faces=("south", "north"), name="sawback"),
             El(saw, (-10, 21, -0.25), (-5, 51, 0.25), card=True, faces=("south", "north"), name="sawback_mid")]
     claw_guard(els, BRONZE, SLIME, y=12)
     grip_post(els, 1, 12, NETHERITE[:6], thread=BRONZE)     # netherite bands with bronze wire (not leather)
@@ -801,7 +787,7 @@ def true_celestial():
             cv.fill(ray, WGOLD[5])
             cv.fill(ray & (along > 9), WGOLD[4])
     straight_blade(els, CRYSTAL, -7, 7, 25, 60, 69, core=SKY, motif=facets, body_z=1.3, ridge_z=2.0)
-    shards(els, SKY, ((34, 9, 22.5), (44, 11, 22.5), (54, 9, 22.5)), x=-6, w=4, name="crystal", lo=2, hi=6)
+    shards(els, SKY, ((38, 12, 22.5), (50, 10, 22.5)), x=-6, w=4, name="crystal", lo=2, hi=6)
     block(els, "guard_core", -5, 16, 5, 22, 2.6, WGOLD, base=0.6)
     block(els, "guard_collar", -3, 22, 3, 25, 2.0, WGOLD, base=0.7)
     block(els, "guard_base", -3, 14, 3, 16, 2.0, WGOLD, base=0.4)

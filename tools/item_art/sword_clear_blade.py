@@ -127,7 +127,7 @@ def clear_blade(model, tex):
         new = np.where(fl[..., None], new * 0.72, new)
         new = np.where((ridge & inner)[..., None], new * 1.06, new)
 
-    new = np.where(inner2[..., None], (new * 0.5 + _shade(base, 1.25) * 0.5), new)
+    new = np.where(inner2[..., None], np.clip(colmed * 1.12 + 10, 0, 255), new)   # bevel: a step lighter than its own column
     new = np.where(edge[..., None], np.broadcast_to(edge_col, rgb.shape), new)
 
     # keep drawn motifs (leaves, vines, inlays): clusters of >= 6 texels that differ strongly from the column
