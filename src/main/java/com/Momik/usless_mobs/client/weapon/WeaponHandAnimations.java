@@ -70,13 +70,13 @@ public final class WeaponHandAnimations {
     private static final Key[] SCYTHE = {
             REST,
             // rest: staff straight up out of the hand in the lower right, blade pointing forward away from the player.
-            // Wind-up: lifted, pushed out a little and leaned to the right (tipping the blade back would bring it
-            // into the camera).
-            k(0.24F, 0.02F, 0.08F, -0.04F, 0F, -8F, -10F, Ease.OUT),
-            k(0.40F, 0.02F, 0.09F, -0.05F, -2F, -9F, -12F, Ease.IN),
-            // the reap: the blade sweeps down and across to the lower left and stays in view
-            k(0.56F, -0.04F, -0.02F, -0.04F, -20F, 6F, 16F, Ease.LINEAR),
-            k(0.68F, -0.16F, -0.10F, -0.06F, -48F, 14F, 38F, Ease.OUT),
+            // Wind-up: raised and tilted hard to the right, so the blade hangs up in the right corner of the view
+            // (tipping the blade back would bring it into the camera).
+            k(0.26F, -0.02F, 0.10F, -0.02F, 2F, -10F, -20F, Ease.OUT),
+            k(0.40F, -0.02F, 0.11F, -0.03F, 3F, -12F, -23F, Ease.IN),
+            // the reap: one wide diagonal sweep across the view, from the upper right down to the lower left
+            k(0.54F, -0.12F, 0.02F, -0.02F, -4F, 0F, 24F, Ease.LINEAR),
+            k(0.68F, -0.26F, -0.08F, -0.02F, -6F, 0F, 60F, Ease.OUT),
             k(1.00F, 0, 0, 0, 0, 0, 0, Ease.IN_OUT)};
 
     private static Key[] keys(WeaponKind kind) {
