@@ -99,7 +99,10 @@ public class TruePathSwordItem extends SwordItem implements com.Momik.usless_mob
     }
 
     @Override
-    public boolean isFoil(ItemStack stack) { return true; }
+    public boolean isFoil(ItemStack stack) {
+        // Glint only when really enchanted: a forced glint smeared purple over the painted 3D model.
+        return super.isFoil(stack);
+    }
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {

@@ -59,7 +59,8 @@ public class SlimeCoreSwordItem extends SwordItem implements com.Momik.usless_mo
 
     @Override
     public boolean isFoil(ItemStack stack) {
-        return true;
+        // Glint only when really enchanted: a forced glint smeared purple over the painted 3D model.
+        return super.isFoil(stack);
     }
 
     @Override

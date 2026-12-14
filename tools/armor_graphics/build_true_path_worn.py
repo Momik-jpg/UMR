@@ -1029,7 +1029,7 @@ def _cel() -> dict[str, list[Cube]]:
 # An ancient tree spirit: grey old-wood bark with deep grooves and moss, a leaf canopy on the head, branches
 # with leaf clumps growing out of the shoulders, fly agarics, bracket fungi and roots gripping the ground.
 # The living crystal heart and the eyes in the bark mask glow.
-OLDBARK = ("#17110f", "#2c221b", "#46382a", "#66523b", "#8a7353")
+OLDBARK = ("#1d1612", "#3a2d22", "#5a4733", "#7c6446", "#a08660")
 GREEN = ("#1a3416", "#2c5a1c", "#3f8a2c", "#62b03a", "#a6d85a")  # moss trim and canopy leaves share one ramp
 LIFE = ("#0c4f3c", "#169a63", "#4fdc95", "#c8ffe6")
 AGARIC = ("#6a1210", "#b8241c", "#e8503a")
@@ -1381,7 +1381,7 @@ def material_grain(img: Image.Image, keep: set) -> Image.Image:
 def material_ramps() -> list:
     """Ramp -> surface pattern of tools/item_art/material_kit.py. Glowing ramps stay as painted."""
     return [(GOLD, "gold"), (WHITE, "ivory", 0.8), (ONYX, "polished"), (OBSIDIAN, "polished"), (AMETHYST, "crystal"), (AMETHYST_DIM, "polished"),
-            (HOLY, "silver", 0.8), (OLDBARK, "polished"), (GREEN, "moss"), (GREEN_DIM, "polished"), (FUNGUS, "ivory"), (HORN, "polished"),
+            (HOLY, "polished", 0.8), (OLDBARK, "polished"), (GREEN, "moss"), (GREEN_DIM, "polished"), (FUNGUS, "ivory"), (HORN, "polished"),
             (TEETH, "ivory"), (FIRE, None), (LIFE, None), (MAGENTA, None), (AGARIC, None)]
 
 
