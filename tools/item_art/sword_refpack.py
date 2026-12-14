@@ -374,7 +374,7 @@ SKY = ramp("#0a1c3c", "#0e2a56", "#1f5296", "#2f78c0", "#4a9ad8", "#68b4ee", "#a
 
 
 def straight_blade(els, r, xl, xr, y0, ys, tip_y, tip_x=0, core=None, core_glow=True, center_line=None,
-                   edge_hi=7, name="blade", body_z=0.9, ridge_z=1.4, motif=None):
+                   edge_hi=7, name="blade", body_z=0.9, ridge_z=1.4, motif=None, bevel=True):
     """Double-edged straight blade: painted card silhouette + body plate + raised centre ridge (+ taper plate).
 
     Bands: lit bevel and honed edge on -x, darker bevel on +x, ridge highlight/shadow pair, length gradient and a
@@ -416,6 +416,24 @@ def straight_blade(els, r, xl, xr, y0, ys, tip_y, tip_x=0, core=None, core_glow=
         motif(cv)
     part = Part(name, cv)
     ci = int(np.floor(c))
+    if bevel:
+        bevel_plates(els, part, xl, xr, y0, top, c, name)
+    else:
+        flat_blade_els(els, part, r, xl, xr, y0, ys, top, tip_y, ci, body_z, ridge_z, name)
+    if core is not None:
+        cvf = Canvas(ci - 1, y0 + 2, ci + 1, ys - 2)
+        mf = cvf.poly([(ci - 1, y0 + 2), (ci + 1, y0 + 2), (ci + 1, ys - 2), (ci - 1, ys - 2)])
+        cvf.fill(mf, core[3])
+        cvf.fill(mf & (cvf.X < c), core[5])
+        cvf.fill(mf & ((cvf.Y < y0 + 4) | (cvf.Y > ys - 4)), core[2])
+        cz = bevel_crease(xl, xr, c) + 0.35 if bevel else ridge_z + 0.05   # core inlay proud of the crease
+        els.append(El(Part(f"{name}_core", cvf), (ci - 1, y0 + 2, -cz), (ci + 1, ys - 2, cz),
+                      card=True, faces=("south", "north"), glow=core_glow, name=f"{name}_core"))
+    return cv
+
+
+def flat_blade_els(els, part, r, xl, xr, y0, ys, top, tip_y, ci, body_z, ridge_z, name):
+    """Old flat build: painted card + body plate + raised ridge (kept for comparison, bevel=False)."""
     els += [El(part, (xl, y0, -0.35), (xr, top, 0.35), card=True, faces=("south", "north"), name=f"{name}_card"),
             El(part, (xl, y0, -body_z), (xr, ys, body_z), faces=("north", "south", "east", "west", "up"),
                name=f"{name}_body", side_tone={"west": r[6], "east": r[4], "up": r[5]}),
@@ -430,15 +448,32 @@ def straight_blade(els, r, xl, xr, y0, ys, tip_y, tip_x=0, core=None, core_glow=
     els.append(El(part, (ci - 1, int(ys + (tip_y - ys) * 0.45), -0.55), (ci + 1, int(ys + (tip_y - ys) * 0.8), 0.55),
                   faces=("north", "south", "east", "west", "up"), name=f"{name}_point",
                   side_tone={"west": r[6], "east": r[4], "up": r[6]}))
-    if core is not None:
-        cvf = Canvas(ci - 1, y0 + 2, ci + 1, ys - 2)
-        mf = cvf.poly([(ci - 1, y0 + 2), (ci + 1, y0 + 2), (ci + 1, ys - 2), (ci - 1, ys - 2)])
-        cvf.fill(mf, core[3])
-        cvf.fill(mf & (cvf.X < c), core[5])
-        cvf.fill(mf & ((cvf.Y < y0 + 4) | (cvf.Y > ys - 4)), core[2])
-        els.append(El(Part(f"{name}_core", cvf), (ci - 1, y0 + 2, -ridge_z - 0.05), (ci + 1, ys - 2, ridge_z + 0.05),
-                      card=True, faces=("south", "north"), glow=core_glow, name=f"{name}_core"))
-    return cv
+
+
+BEVEL = 22.5   # degrees: each blade half is a plate tilted towards the edge (Minecraft allows +-22.5 / 45)
+
+
+def bevel_crease(xl, xr, c):
+    """Height of the centre crease (texels) so both tilted halves reach the centre plane at their edge."""
+    c = float(np.floor(c + 0.5))
+    return max(c - xl, xr - c) * np.sin(np.radians(BEVEL)) + 0.15
+
+
+def bevel_plates(els, part, xl, xr, y0, top, c, name):
+    """Real 3D blade: four tilted plates (front/back x left/right) meeting in a centre crease and running out to a
+    thin edge. The game lights the tilted faces differently, so the blade shows a lit and a shaded bevel and a
+    diamond cross-section from the side instead of a flat slab."""
+    c = float(np.floor(c + 0.5))               # split on a texel column
+    t = bevel_crease(xl, xr, c)
+    for side, (a0, a1) in (("l", (xl, c)), ("r", (c, xr))):
+        sgn = -1 if side == "l" else 1          # outer edge direction in x
+        for face, zc in (("south", t), ("north", -t)):
+            # Minecraft turns element y rotations the other way round than a right-handed turn (checked in the
+            # client: the first build opened into an X); with this sign the outer edges close on the centre plane
+            ang = -BEVEL * sgn * (1 if face == "south" else -1)
+            z0, z1 = (zc - 0.3, zc) if face == "south" else (zc, zc + 0.3)
+            els.append(El(part, (a0, y0, z0), (a1, top, z1), faces=(face,), rot=("y", ang, (c, y0, zc)),
+                          name=f"{name}_bevel_{side}_{face}"))
 
 
 def grip_post(els, y0, y1, r, thread=None, w=2):
