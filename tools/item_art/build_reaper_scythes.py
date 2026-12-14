@@ -517,6 +517,46 @@ def paint_staff(kind, tex, glowtex):
             tex[gv + vv, gu + uu] = PAL[S["pommel"]][4 if vv < 2 else 3] + (255,)
 
 
+def gem_shape(kind, dz, dy):
+    """Crystal outline and facet tones for the socket, different per set: (mask, tone index, inner mask)."""
+    top = len(PAL[SETS[kind]["gem"]]) - 1
+    ul = (dy - dz) * 0.35                                   # light from the upper left
+    if kind == "sith":                                      # tall jagged shard with a crack across it
+        m = (np.abs(dz) * 1.7 + np.abs(dy) * 0.62) <= 3.0
+        tone = np.where(dz < 0, 4.0, 2.0) + ul
+        crack = np.abs(dy - 0.55 * dz - 0.3) < 0.28
+        tone = np.where(crack, 1.0, tone)
+        tone = np.where((np.abs(dz + 0.35) < 0.3) & (dy > 0.6) & (dy < 2.6), top, tone)
+    elif kind == "voidbound":                               # slit like an eye (filled with end portal)
+        m = (np.abs(dz) / 1.9 + (dy / 3.2) ** 2) <= 1.0
+        tone = 3.0 + ul
+    elif kind == "balance":                                 # round stone split into a light and a dark half
+        m = np.hypot(dz, dy) <= 2.8
+        light = (dz + 0.9 * np.sin(dy * 1.1)) < 0
+        tone = np.where(light, 4.0, 1.0) + ul * 0.5
+        tone = np.where(np.hypot(dz + 0.2, dy - 1.2) < 0.55, 1.0, tone)
+        tone = np.where(np.hypot(dz - 0.2, dy + 1.2) < 0.55, 4.0, tone)
+    elif kind == "celestial":                               # four-point star
+        a = np.abs(dz) ** (2 / 3) + np.abs(dy) ** (2 / 3)
+        m = a <= 3.4 ** (2 / 3)
+        q = (dz > 0).astype(int) + 2 * (dy < 0).astype(int)
+        tone = np.array([5, 4, 4, 3], float)[q]
+        tone = np.where(a < 1.0, top, tone)
+    else:                                                   # living: three hexagonal shards growing out of the setting
+        def shard(cz, cy, w, h, lean):
+            x = (dz - cz) - lean * (dy - cy)
+            y = dy - cy
+            return (np.abs(x) <= w) & (np.abs(y) <= h - np.abs(x) * 0.9)
+        big, lft, rgt = shard(0.0, 0.4, 1.05, 2.8, 0.0), shard(-1.7, -1.0, 0.75, 1.7, 0.45), shard(1.7, -1.1, 0.75, 1.6, -0.45)
+        m = big | lft | rgt
+        tone = np.where(dz < np.where(big, 0.0, np.where(lft, -1.7, 1.7)), 4.5, 2.5) + ul * 0.5
+        tone = np.where(big & (np.abs(dz + 0.4) < 0.3) & (dy > 0.5), top, tone)
+    inner = m.copy()
+    for sh, ax in ((1, 0), (-1, 0), (1, 1), (-1, 1)):
+        inner &= np.roll(m, sh, ax)
+    return m, np.clip(tone, 0, top), inner
+
+
 def disc_sprite(kind):
     """Round socket, 20 x 20 texels: metal ring, dark setting, faceted crystal (glows on every set)."""
     S = SETS[kind]
@@ -524,7 +564,7 @@ def disc_sprite(kind):
     dz, dy = (u + 0.5) / R - DISC["r"], DISC["r"] - (v + 0.5) / R
     d = np.hypot(dz, dy)
     alpha = d <= DISC["r"]
-    crystal = (np.abs(dz) + np.abs(dy) * 0.78) <= 2.75
+    crystal, gtone, gin = gem_shape(kind, dz, dy)
     setting = alpha & ~crystal & (d <= 3.3)
     ring = alpha & ~crystal & ~setting
     met, gem = PAL[S["metal"]], PAL[S["gem"]]
@@ -537,22 +577,17 @@ def disc_sprite(kind):
     notch = ring & ((np.abs(dz) < 0.5) | (np.abs(dy) < 0.5)) & (d > 3.6) & (d < 4.4)
     rgb[notch] = PAL[S["gem"]][3]
     rgb[setting] = PAL[S["metal"]][0]
-    # crystal: four facets around a bright core, edge lines between them
-    q = (dz > 0).astype(int) + 2 * (dy < 0).astype(int)
-    tone = np.array([4, 3, 2, 1])[q] if len(gem) >= 6 else np.array([3, 2, 2, 1])[q]
-    gi = np.clip(tone + (np.abs(dz) + np.abs(dy) < 1.1) * 1, 0, len(gem) - 1)
+    # crystal: its own cut per set (see gem_shape), facets light from the upper left, dark edge line
+    gem = PAL[S["gem"]]
+    gi = np.clip(np.rint(gtone), 0, len(gem) - 1).astype(int)
     rgb[crystal] = np.array(gem, np.uint8)[gi][crystal]
-    edge = crystal & ((np.abs(dz) + np.abs(dy) * 0.78) > 2.2)
+    edge = crystal & ~gin
     rgb[edge] = gem[1]
-    core = crystal & (dz > -1.3) & (dz < -0.2) & (dy > 0.2) & (dy < 1.3)
-    rgb[core] = gem[-1]
-    spark = crystal & (np.abs(dz - 0.75) < 0.3) & (np.abs(dy + 0.75) < 0.3)
-    rgb[spark] = gem[-2]
     thick = np.where(ring, 4.0, 0.0)
     thick[rim] = 3.0
     thick[setting] = 3.0
-    thick[crystal] = 5.0
-    thick[crystal & ((np.abs(dz) + np.abs(dy) * 0.78) > 2.0)] = 4.5
+    thick[crystal] = 4.5
+    thick[gin] = 5.0
     glow = crystal | notch
     return dict(rgb=rgb, alpha=alpha, thick=thick, glow=glow, crystal=crystal)
 
