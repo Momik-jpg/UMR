@@ -35,16 +35,18 @@ EDGE = [(5.0, 44.0), (16.0, 55.0), (35.0, 52.0), (46.5, 30.0)]
 HOOK_TOP = [(-1.0, 52.0), (-7.0, 56.5), (-13.0, 57.0), (-18.5, 51.5)]
 HOOK_BOT = [(-2.0, 46.0), (-7.0, 50.5), (-12.0, 52.5), (-18.5, 51.5)]
 # staff (x, z centred on 0 / 0.5), socket block, pommel
-STAFF = dict(x=(-1.5, 1.5), z=(-1.0, 2.0), y=(-4.0, 43.0))
-SOCKET = dict(x=(-2.5, 2.5), z=(-3.0, 6.0), y=(42.0, 52.0))
-POMMEL = dict(x=(-2.0, 2.0), z=(-1.5, 2.5), y=(-7.0, -4.0))
-RINGS = [(9.0, 10.0), (40.0, 42.0)]           # y ranges of the rings (grip top, under the socket)
-GRIP = (-4.0, 9.0)                            # wrapped grip above the pommel
+STAFF = dict(x=(-1.5, 1.5), z=(-1.0, 2.0), y=(-36.0, 43.0))
+STAFF_SEGS = [(-36.0, 7.0), (7.0, 43.0)]      # two cubes: one texture strip holds at most 47 px of staff
+DISC = dict(zc=1.5, yc=47.0, r=5.0)           # round socket between staff and blade, crystal in the middle
+POMMEL = dict(x=(-2.0, 2.0), z=(-1.5, 2.5), y=(-39.0, -36.0))
+RINGS = [(-22.5, -21.5), (6.5, 7.5), (40.0, 42.0)]   # grip top, staff joint, under the socket
+GRIP = (-36.0, -22.0)                         # wrapped grip above the pommel: the hand holds here
+HAND_Y = -29.0                                # grip centre (animation pivot)
 
 # texture regions (texels)
 STAFF_UV = (140, 0)      # 6 x 94 strip (3 px x 47 px)
 SW = int((STAFF["x"][1] - STAFF["x"][0]) * R)   # staff strip width in texels
-SOCKET_UV = (148, 0)     # east/west 18 x 20, north/south 8 x 20 at +20, up/down 8 x 18 at +30
+SOCKET_UV = (148, 0)     # round socket sprite 20 x 20 (10 px disc)
 METAL_UV = (200, 0)      # 6 x 6 ring/pommel patch
 GEM_UV = (208, 0)        # 4 x 4 gem
 
@@ -70,6 +72,8 @@ PAL = {
     "crys": hexes("042a1a", "085034", "0f7a4c", "1ea66a", "3fd08c", "8cf0c0", "dcfff0"),
     "bark": hexes("1c1008", "33200f", "4c3218", "674526", "86603a", "a88058"),
     "leaf": hexes("10300c", "1c4c14", "2c6c1c", "44902a", "6cb840"),
+    "balgem": hexes("2a2040", "5a4a8a", "9a8ad0", "d0c8f4", "f4f0ff", "ffffff"),
+    "sungem": hexes("4a2a04", "a8640a", "e8a018", "ffd04a", "fff0a0", "ffffff"),
 }
 
 SETS = {
@@ -78,7 +82,7 @@ SETS = {
     "voidbound": dict(body="voidfill", spine="obsid", edge="vmag", staff="obsid", wrap="vmag", metal="obsid",
                       pommel="vmag", socket="obsid", gem="vmag"),
     "balance": dict(body="ivory", spine="onyx", edge="gold", staff="onyx", wrap="ivory", metal="gold",
-                    pommel="gold", socket="onyx", gem="gold"),
+                    pommel="gold", socket="onyx", gem="balgem"),
     "celestial": dict(body="holy", spine="gold", edge="sky", staff="ivory", wrap="sky", metal="gold",
                       pommel="gold", socket="holy", gem="sky"),
     "living": dict(body="crys", spine="crys", edge="crys", staff="bark", wrap="leaf", metal="bark",
@@ -217,29 +221,29 @@ def paint(kind, F):
         noise = r.random((BH // 2 + 1, BW // 2 + 1))
         noise = np.kron(noise, np.ones((2, 2)))[:BH, :BW]
         wet = (1.1 - n) * (0.4 + 0.9 * t) + 0.35 * noise
-        stain = blade & (wet > 0.88) & ~rim
+        stain = blade & (wet > 0.8) & ~rim
         rgb[stain] = shade("blood", 1.5 + 2.5 * noise)[stain]
         heavy = blade & (wet > 1.25)
         rgb[heavy] = shade("blood", 4)[heavy]
         runs = np.zeros_like(blade)
-        for _ in range(40):
+        for _ in range(80):
             cu = int(r.integers(int(BW * 0.45), BW - 4))
             col = np.nonzero(blade[:, cu])[0]
             if len(col) < 4:
                 continue
             top = col[0] + int(r.integers(0, max(1, len(col) // 3)))
-            ln = int(r.integers(4, 14))
+            ln = int(r.integers(6, 22))
             runs[top:top + ln, cu] = True
         runs &= blade
         rgb[runs] = shade("blood", 2)[runs]
         # drops hanging under the cutting edge (geometry): 1 texel wide, 2-6 long
         drops = np.zeros_like(blade)
-        for cu in range(int(BW * 0.35), BW - 3, 5):
+        for cu in range(int(BW * 0.3), BW - 3, 4):
             col = np.nonzero(F["main"][:, cu])[0]
-            if len(col) == 0 or r.random() < 0.45:
+            if len(col) == 0 or r.random() < 0.35:
                 continue
             bottom = col[-1]
-            ln = int(r.integers(2, 6))
+            ln = int(r.integers(2, 7))
             drops[bottom + 1:bottom + 1 + ln, cu] = True
             if ln > 3:
                 drops[bottom + ln - 1:bottom + ln + 1, cu] = True
@@ -251,7 +255,7 @@ def paint(kind, F):
         rgb[tipd] = shade("blood", 5)[tipd]
         glow &= ~stain
     elif kind == "voidbound":
-        inner = blade & (n > 0.16) & (n < 0.78) & (de > 1.0) & (ds > 0.8) & (t > 0.05) & (t < 0.95)
+        inner = blade & (de > 0.9) & (ds > 0.55)        # the whole blade is portal, only edge and spine line stay
         portal |= inner
         rgb[inner] = shade("voidfill", 1 + 2 * r.random(inner.shape))[inner]
         # magenta seam around the portal
@@ -323,19 +327,41 @@ def paint(kind, F):
         extra |= leaves
         rgb[leaves] = shade("leaf", 2 + 2 * lr.random(blade.shape))[leaves]
     elif kind == "celestial":
-        # engraved gold line along the spine band, star points with a cross of faint light
-        line = blade & (np.abs(n - 0.82) < 0.05) & (t > 0.06)
+        # dawn blade: white at the spine fading to sky blue at the edge, gold sun rays rising from the spine,
+        # a constellation of glowing stars joined by faint lines
+        body = blade & ~bev & ~rim
+        rgb[body] = shade("holy", 3.6 + 1.6 * n + 2 * light)[body]
+        dawn = body & (n < 0.45)
+        rgb[dawn] = shade("sky", 2.6 + 3.5 * n + 2 * light)[dawn]
+        line = blade & (np.abs(n - 0.8) < 0.05) & (t > 0.06)
         rgb[line] = shade("gold", 4)[line]
-        stars = np.zeros_like(blade)
+        rgb[rim] = shade("gold", 4)[rim]
+        rays = outward_teeth(F["sp"][60:330], 6.5, 2.6, 1.2, F, blade)
+        alpha |= rays
+        thick[rays] = 0.5
+        rgb[rays] = shade("gold", 3)[rays]
+        raytip = rays & (ds > 1.4)
+        rgb[raytip] = shade("gold", 5)[raytip]
+        glow |= raytip
         sr = rng(kind, "stars")
-        cand = np.argwhere(blade & (n > 0.25) & (n < 0.7))
-        for (sv, su) in cand[sr.choice(len(cand), 14, replace=False)]:
-            stars[sv, su] = True
+        cand = np.argwhere(body & (n > 0.3) & (n < 0.68) & (t > 0.12) & (t < 0.9))
+        pick = cand[sr.choice(len(cand), 7, replace=False)]
+        pick = pick[np.argsort(pick[:, 1])]
+        lines = np.zeros_like(blade)
+        for (v0, u0), (v1, u1) in zip(pick[:-1], pick[1:]):
+            k = max(abs(v1 - v0), abs(u1 - u0))
+            for j in range(k + 1):
+                lines[int(round(v0 + (v1 - v0) * j / k)), int(round(u0 + (u1 - u0) * j / k))] = True
+        lines &= body
+        rgb[lines] = shade("sky", 4)[lines]
+        glow |= lines
+        for (sv, su) in pick:
             for dv, du in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                 if blade[sv + dv, su + du]:
                     rgb[sv + dv, su + du] = PAL["sky"][4]
-        rgb[stars] = shade("sky", 5)[stars]
-        glow |= stars
+                    glow[sv + dv, su + du] = True
+            rgb[sv, su] = PAL["holy"][5]
+            glow[sv, su] = True
     elif kind == "balance":
         # onyx spine half and ivory edge half, split by a wave along the blade; gold line on the split
         split = 0.5 + 0.13 * np.sin(t * math.pi * 3)
@@ -356,9 +382,10 @@ def paint_staff(kind, tex, glowtex):
     S = SETS[kind]
     r = rng(kind, "staff")
     u0, v0 = STAFF_UV
-    h = int((STAFF["y"][1] - STAFF["y"][0]) * R)
+    seg0, seg1 = STAFF_SEGS[0]
+    h = int((seg1 - seg0) * R)
     for vv in range(h):
-        y = STAFF["y"][1] - (vv + 0.5) / R
+        y = seg1 - (vv + 0.5) / R
         for uu in range(SW):
             lit = uu in (1, 2)
             dark = uu == SW - 1
@@ -369,29 +396,12 @@ def paint_staff(kind, tex, glowtex):
                 grain = r.random() < 0.18
                 c = PAL[S["staff"]][2 + (1 if lit else 0) + (1 if grain else 0) - (1 if dark else 0)]
             tex[v0 + vv, u0 + uu] = c + (255,)
-    # socket block: plate with a gem socket in the middle of the broad faces
+    D = disc_sprite(kind)
     su, sv = SOCKET_UV
-    sock = PAL[S["socket"]]
-    for vv in range(20):
-        for uu in range(18):
-            edge = vv in (0, 19) or uu in (0, 17)
-            c = sock[2] if not edge else sock[4]
-            if vv in (5, 14) and 2 <= uu <= 15:
-                c = PAL[S["metal"]][3]
-            tex[sv + vv, su + uu] = c + (255,)
-    for vv in range(7, 13):
-        for uu in range(6, 12):
-            g = PAL[S["gem"]]
-            c = g[4] if (vv + uu) % 3 else g[5]
-            tex[sv + vv, su + uu] = c + (255,)
-            if kind != "balance":
-                glowtex[sv + vv, su + uu] = c + (255,)
-    for vv in range(20):
-        for uu in range(8):
-            tex[sv + vv, su + 20 + uu] = (sock[3] if uu in (0, 7) else sock[2]) + (255,)
-    for vv in range(18):
-        for uu in range(8):
-            tex[sv + vv, su + 30 + uu] = (sock[3] if (vv + uu) % 4 else sock[4]) + (255,)
+    tex[sv:sv + 20, su:su + 20, :3] = D["rgb"]
+    tex[sv:sv + 20, su:su + 20, 3] = np.where(D["alpha"], 255, 0)
+    glowtex[sv:sv + 20, su:su + 20, :3] = np.where(D["glow"][..., None], D["rgb"], 0)
+    glowtex[sv:sv + 20, su:su + 20, 3] = np.where(D["glow"], 255, 0)
     mu, mv = METAL_UV
     for vv in range(6):
         for uu in range(6):
@@ -400,6 +410,74 @@ def paint_staff(kind, tex, glowtex):
     for vv in range(4):
         for uu in range(4):
             tex[gv + vv, gu + uu] = PAL[S["pommel"]][4 if vv < 2 else 3] + (255,)
+
+
+def disc_sprite(kind):
+    """Round socket, 20 x 20 texels: metal ring, dark setting, faceted crystal (glows on every set)."""
+    S = SETS[kind]
+    v, u = np.mgrid[0:20, 0:20]
+    dz, dy = (u + 0.5) / R - DISC["r"], DISC["r"] - (v + 0.5) / R
+    d = np.hypot(dz, dy)
+    alpha = d <= DISC["r"]
+    crystal = (np.abs(dz) + np.abs(dy) * 0.78) <= 2.75
+    setting = alpha & ~crystal & (d <= 3.3)
+    ring = alpha & ~crystal & ~setting
+    met, gem = PAL[S["metal"]], PAL[S["gem"]]
+    rgb = np.zeros((20, 20, 3), np.uint8)
+    lit = 0.5 + 0.5 * (dy - dz) / DISC["r"]           # light from the upper left
+    mi = np.clip(np.rint(1 + lit * (len(met) - 2)), 0, len(met) - 1).astype(int)
+    rgb[ring] = np.array(met, np.uint8)[mi][ring]
+    rim = ring & (d > DISC["r"] - 0.55)
+    rgb[rim] = (rgb[rim].astype(int) * 0.6).astype(np.uint8)
+    notch = ring & ((np.abs(dz) < 0.5) | (np.abs(dy) < 0.5)) & (d > 3.6) & (d < 4.4)
+    rgb[notch] = PAL[S["gem"]][3]
+    rgb[setting] = PAL[S["metal"]][0]
+    # crystal: four facets around a bright core, edge lines between them
+    q = (dz > 0).astype(int) + 2 * (dy < 0).astype(int)
+    tone = np.array([4, 3, 2, 1])[q] if len(gem) >= 6 else np.array([3, 2, 2, 1])[q]
+    gi = np.clip(tone + (np.abs(dz) + np.abs(dy) < 1.1) * 1, 0, len(gem) - 1)
+    rgb[crystal] = np.array(gem, np.uint8)[gi][crystal]
+    edge = crystal & ((np.abs(dz) + np.abs(dy) * 0.78) > 2.2)
+    rgb[edge] = gem[1]
+    core = crystal & (dz > -1.3) & (dz < -0.2) & (dy > 0.2) & (dy < 1.3)
+    rgb[core] = gem[-1]
+    spark = crystal & (np.abs(dz - 0.75) < 0.3) & (np.abs(dy + 0.75) < 0.3)
+    rgb[spark] = gem[-2]
+    thick = np.where(ring, 4.0, 0.0)
+    thick[rim] = 3.0
+    thick[setting] = 3.0
+    thick[crystal] = 5.0
+    thick[crystal & ((np.abs(dz) + np.abs(dy) * 0.78) > 2.0)] = 4.5
+    glow = crystal | notch
+    return dict(rgb=rgb, alpha=alpha, thick=thick, glow=glow)
+
+
+def disc_cubes(kind):
+    D = disc_sprite(kind)
+    su, sv = SOCKET_UV
+    rgb, thick, alpha = D["rgb"], D["thick"], D["alpha"]
+    lum = rgb.astype(float) @ [0.3, 0.6, 0.1]
+    top, front = DISC["yc"] + DISC["r"], DISC["zc"] - DISC["r"]
+    cubes = []
+    for u in range(20):
+        v = 0
+        while v < 20:
+            if not alpha[v, u]:
+                v += 1
+                continue
+            t = thick[v, u]
+            v1 = v
+            while v1 + 1 < 20 and alpha[v1 + 1, u] and thick[v1 + 1, u] == t:
+                v1 += 1
+            rows = list(range(v, v1 + 1))
+            body = rows[sorted(range(len(rows)), key=lambda i: lum[rows[i], u])[(len(rows) * 2) // 3]]
+            strip = face(su + u, sv + v, 1, v1 - v + 1)
+            cubes.append({"origin": [-t / 2, top - (v1 + 1) / R, front + u / R], "size": [t, (v1 - v + 1) / R, 1 / R],
+                          "uv": {"east": strip, "west": strip, "north": face(su + u, sv + body, 1, 1),
+                                 "south": face(su + u, sv + body, 1, 1), "up": face(su + u, sv + v, 1, 1),
+                                 "down": face(su + u, sv + v1, 1, 1)}})
+            v = v1 + 1
+    return cubes
 
 
 # ------------------------------------------------------------------------------------------------ cubes
@@ -458,27 +536,23 @@ def build(kind, assets, out_geo=None, out_tex=None, out_glow=None):
     portal_cubes = blade_cubes(P, P["portal"]) if P["portal"].any() else []
 
     su, sv = STAFF_UV
-    hs = int((STAFF["y"][1] - STAFF["y"][0]) * R)
-    strip = face(su, sv, SW, hs)
-    cubes.append(box(STAFF["x"], STAFF["y"], STAFF["z"], north=strip, south=strip, east=strip, west=strip,
-                     up=face(su, sv, SW, SW), down=face(su, sv + hs - SW, SW, SW)))
+    for y0, y1 in STAFF_SEGS:
+        hs = int((y1 - y0) * R)
+        strip = face(su, sv, SW, hs)
+        cubes.append(box(STAFF["x"], (y0, y1), STAFF["z"], north=strip, south=strip, east=strip, west=strip,
+                         up=face(su, sv, SW, SW), down=face(su, sv + hs - SW, SW, SW)))
     mu, mv = METAL_UV
     metal = face(mu, mv, 6, 6)
     for y0, y1 in RINGS:
         cubes.append(box((-2.0, 2.0), (y0, y1), (-1.5, 2.5), metal))
     gu, gv = GEM_UV
     cubes.append(box(POMMEL["x"], POMMEL["y"], POMMEL["z"], face(gu, gv, 4, 4)))
-    cubes.append(box((-1.5, 1.5), (-8.0, -7.0), (-1.0, 2.0), face(gu, gv + 2, 4, 2)))
-    so_u, so_v = SOCKET_UV
-    cubes.append(box(SOCKET["x"], SOCKET["y"], SOCKET["z"], east=face(so_u, so_v, 18, 20), west=face(so_u, so_v, 18, 20),
-                     north=face(so_u + 20, so_v, 8, 20), south=face(so_u + 20, so_v, 8, 20),
-                     up=face(so_u + 30, so_v, 8, 18), down=face(so_u + 30, so_v, 8, 18)))
-    # collar lip around the top of the socket where the blade comes out
-    cubes.append(box((-3.0, 3.0), (51.0, 52.5), (-3.5, 6.5), metal))
+    cubes.append(box((-1.5, 1.5), (POMMEL["y"][0] - 1, POMMEL["y"][0]), (-1.0, 2.0), face(gu, gv + 2, 4, 2)))
+    cubes += disc_cubes(kind)
 
-    bones = [{"name": "scythe", "pivot": [0, -6, 0], "rotation": [0, 180, 0], "cubes": cubes}]
+    bones = [{"name": "scythe", "pivot": [0, HAND_Y, 0], "rotation": [0, 180, 0], "cubes": cubes}]
     if portal_cubes:
-        bones.append({"name": "portal", "parent": "scythe", "pivot": [0, -6, 0], "cubes": portal_cubes})
+        bones.append({"name": "portal", "parent": "scythe", "pivot": [0, HAND_Y, 0], "cubes": portal_cubes})
     geo = {"format_version": "1.12.0", "minecraft:geometry": [{
         "description": {"identifier": f"geometry.{kind}_scythe", "texture_width": TEX_W, "texture_height": TEX_H,
                         "visible_bounds_width": 8, "visible_bounds_height": 6, "visible_bounds_offset": [0, 2, 0]},
@@ -487,7 +561,7 @@ def build(kind, assets, out_geo=None, out_tex=None, out_glow=None):
     out_tex = out_tex or assets / "textures/item" / f"{kind}_scythe.png"
     Path(out_geo).write_text(json.dumps(geo, separators=(",", ":")), encoding="utf-8")
     Image.fromarray(tex).save(out_tex)
-    if kind != "balance":
+    if True:
         out_glow = out_glow or assets / "textures/item" / f"{kind}_scythe_glowmask.png"
         Image.fromarray(glow).save(out_glow)
     colours = len(np.unique(tex[tex[..., 3] > 0][:, :3], axis=0))

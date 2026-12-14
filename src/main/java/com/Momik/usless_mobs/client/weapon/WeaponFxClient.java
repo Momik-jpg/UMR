@@ -54,6 +54,7 @@ public final class WeaponFxClient {
                 }
                 boolean firstPerson = player == mc.player && mc.options.getCameraType() == CameraType.FIRST_PERSON;
                 if (!firstPerson && player.tickCount % 5 == 0) heldGlint(level, player, kind, fx);
+                if (isSithScythe(stack) && player.tickCount % 3 == 0) bloodDrip(level, player, firstPerson);
             }
             WeaponArmorFx.tick(mc, level, player);
         }
@@ -125,6 +126,41 @@ public final class WeaponFxClient {
         double y = player.getY() + h * (player.isCrouching() ? 0.85D : 1D);
         level.addParticle(new WeaponFxOptions(ModParticles.WEAPON_GLINT.get(), random.nextInt(3) == 0 ? fx.dark : fx.light, 0F,
                 0.05F + random.nextFloat() * 0.04F, false), x, y, z, 0, 0.012D, 0);
+    }
+
+    static boolean isSithScythe(ItemStack stack) {
+        net.minecraft.resources.ResourceLocation key = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(stack.getItem());
+        return key != null && "sith_scythe".equals(key.getPath());
+    }
+
+    /**
+     * Blood running off the Sith blade: a drop falls from somewhere under the blade's cutting edge. Third person:
+     * the blade stands above the head on the weapon side, leaning out; first person: the blade sits in the upper
+     * right of the view, so the drops fall through the right half of the screen, well in front of the camera.
+     */
+    static void bloodDrip(ClientLevel level, Player player, boolean firstPerson) {
+        RandomSource random = level.getRandom();
+        int side = player.getMainArm() == HumanoidArm.LEFT ? -1 : 1;
+        double u = random.nextDouble();
+        double x, y, z;
+        if (firstPerson) {
+            Vec3 look = player.getViewVector(1F);
+            Vec3 flat = new Vec3(look.x, 0, look.z);
+            if (flat.lengthSqr() < 1e-4) flat = Vec3.directionFromRotation(0, player.getYRot());
+            flat = flat.normalize();
+            Vec3 rightV = new Vec3(-flat.z, 0, flat.x);
+            Vec3 p = player.getEyePosition().add(look.scale(1.5D + u * 0.4D)).add(rightV.scale(side * (0.35D + u * 0.5D)))
+                    .add(0, 0.35D - u * 0.15D, 0);
+            x = p.x; y = p.y; z = p.z;
+        } else {
+            float yaw = Mth.DEG_TO_RAD * player.yBodyRot;
+            double cos = Mth.cos(yaw), sin = Mth.sin(yaw);
+            double sx = side * (0.35D + u * 0.55D), fz = 0.15D + u * 0.35D, h = 2.1D - u * 0.3D;
+            x = player.getX() + sx * cos - fz * sin;
+            z = player.getZ() + sx * sin + fz * cos;
+            y = player.getY() + h * (player.isCrouching() ? 0.85D : 1D);
+        }
+        level.addParticle(ModParticles.WEAPON_BLOOD.get(), x, y, z, 0, -0.02D, 0);
     }
 
     static int mix(int a, int b) {

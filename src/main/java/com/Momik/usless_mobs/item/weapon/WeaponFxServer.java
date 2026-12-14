@@ -36,5 +36,14 @@ public final class WeaponFxServer {
             level.sendParticles(new WeaponFxOptions(ModParticles.WEAPON_GLINT.get(), color, 0F, 0.11F + random.nextFloat() * 0.07F, false),
                     x + ox, y, z + oz, 0, Math.cos(a) * sp, (random.nextDouble() - 0.3D) * 0.12D, Math.sin(a) * sp, 1);
         }
+        // Sith scythe: blood sprays out of the wound and rains down
+        net.minecraft.resources.ResourceLocation key = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(attacker.getMainHandItem().getItem());
+        if (key != null && "sith_scythe".equals(key.getPath())) {
+            for (int i = 0; i < 18; i++) {
+                double a = random.nextDouble() * Math.PI * 2D, sp = 0.06D + random.nextDouble() * 0.16D;
+                level.sendParticles(ModParticles.WEAPON_BLOOD.get(), x + ox * 0.5D, y + random.nextGaussian() * 0.15D, z + oz * 0.5D,
+                        0, Math.cos(a) * sp, 0.12D + random.nextDouble() * 0.18D, Math.sin(a) * sp, 1);
+            }
+        }
     }
 }

@@ -2,7 +2,8 @@
 
 - weapon_slash_0..7 (64x64): a glowing crescent revealed quickly from its left end to its right end, bright core line,
   soft falloff, tapered ends, fading out in the last frames;
-- weapon_glint_0..3 (8x8): a plus-shaped twinkle (grow, peak, shrink).
+- weapon_glint_0..3 (8x8): a plus-shaped twinkle (grow, peak, shrink);
+- weapon_blood_0..1 (8x8): an opaque blood drop (long while falling, round splat); drawn in its own colours.
 
 Grey on purpose: the particle tints them with the weapon colour and draws them additively.
 Run: python tools/item_art/weapon_fx_sprites.py src/main/resources/assets/usless_mobs/textures/particle
@@ -55,4 +56,21 @@ for f, arm in enumerate([1, 2, 3, 1]):
         for dx, dy in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
             img[c + dy, c + dx] = (140, 140, 140, 150)
     Image.fromarray(img).save(out / f"weapon_glint_{f}.png")
+# blood drop: dark red, light glint upper left; frame 0 long drop, frame 1 round
+BLOOD = [(58, 2, 6), (96, 6, 10), (138, 12, 16), (176, 30, 28), (226, 92, 80)]
+drops = [
+    ["...#....", "...#....", "..###...", "..###...", ".#####..", ".#####..", "..###...", "........"],
+    ["........", "........", "..###...", ".#####..", ".#####..", ".#####..", "..###...", "........"],
+]
+for f, rows in enumerate(drops):
+    img = np.zeros((8, 8, 4), np.uint8)
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch == "#":
+                edge = x == 0 or row[x - 1] != "#" or x == 7 or row[x + 1] != "#"
+                c = BLOOD[1] if (edge and x > 2) or y >= 5 else BLOOD[2]
+                img[y, x] = c + (255,)
+    gy, gx = (3, 2) if f == 0 else (3, 2)
+    img[gy, gx] = BLOOD[4] + (255,)
+    Image.fromarray(img).save(out / f"weapon_blood_{f}.png")
 print("ok")
