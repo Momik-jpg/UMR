@@ -12,6 +12,8 @@ A mob opts in with ``SPEC["form_check"]``:
   neck:    bone that must taper (its widest cube behind its narrowest one)
   masses:  upper-leg bone -> trunk bone it must grow out of (a muscle cube standing 0.5-1 px out)
   paws:    bone prefix of the feet; their lowest point must touch the ground (y = 0)
+  joints:  upper-leg bone -> (lower bone, paw bone): the lower leg must reach >= 1 px into the upper
+           leg and into the paw, so a bent knee or ankle shows fur, not a cut between two boxes
 Always checked: mirror symmetry of *_left/*_right bones, no coplanar overlapping faces between opaque
 cubes (z-fighting), and contact shadow (texels under other geometry darker than open ones).
 """
@@ -93,6 +95,18 @@ def check_paws(bones, mats, prefix):
     return [("paws stand on the ground", bool(lows) and all(abs(v) < 0.06 for v in lows))]
 
 
+def check_joints(cubes, joints):
+    out = []
+    for up, (low, paw) in joints.items():
+        def span(name):
+            cs = cubes.get(name, [])
+            return min(c["origin"][1] for c in cs), max(c["origin"][1] + c["size"][1] for c in cs)
+        (u0, _), (l0, l1), (_, p1) = span(up), span(low), span(paw)
+        ok = l1 - u0 >= 1 and p1 - l0 >= 1
+        out.append((f"knee and ankle of '{up}' stay closed (overlap knee {l1 - u0:g}, ankle {p1 - l0:g} px, need >= 1)", ok))
+    return out
+
+
 def check_symmetry(bones):
     names = {b["name"]: b for b in bones}
     bad = []
@@ -159,6 +173,8 @@ def run(mob: str, geo_path: Path | None = None, texture: Path | None = None) -> 
         results += check_neck(cubes, rules["neck"])
     if "masses" in rules:
         results += check_masses(bones, mats, rules["masses"])
+    if "joints" in rules:
+        results += check_joints(cubes, rules["joints"])
     if "paws" in rules:
         results += check_paws(bones, mats, rules["paws"])
     results += check_shadow(geo, texture or folder / f"{spec.get('texture_name', mob)}.png")
