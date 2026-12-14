@@ -115,8 +115,8 @@ public final class ClientModEvents {
 
     // No named "end_portal" render type for item models: Forge requires the NEW_ENTITY vertex format for the
     // entity slot of a named render type and RenderType.endPortal() is POSITION only (client crashed at start,
-    // found by the Alpha 1 client QA). The void swords paint a starfield instead; the Voidbound scythe draws the
-    // real end portal shader in ScythePortalLayer (GeckoLib layer, no item-model render type involved).
+    // found by the Alpha 1 client QA). The void swords paint a starfield instead; the Voidbound scythe blade shows the
+    // vanilla end portal frame texture via ScytheFrameLayer (GeckoLib layer, no item-model render type involved).
 
     @SubscribeEvent
     public static void registerKeyMappings(RegisterKeyMappingsEvent event) {
