@@ -7,7 +7,7 @@ that sweeps forward and down plus a short back spike, all in the same place so h
 blade is a real blade now:
 * outline from smooth curves (spine and cutting edge meet in a sharp tip), voxelised at 0.5 px with a 2x texture,
   so the crescent is clean instead of a heap of 1 px blocks;
-* cross section like a blade: 2.5 px thick at the spine, 0.5 px at the cutting edge, bevel band along the edge;
+* cross section like a blade: 1.5 px thick at the spine, 0.5 px over most of the face towards the edge, bevel band along the edge;
 * per set: Sith blackened steel with serrated spine, blood stains, runs and drops hanging from the edge;
   Voidbound obsidian rim with the blade body in a "portal" bone (drawn with the end portal shader by
   ScythePortalLayer); Living a faceted crystal blade overgrown with raised roots and leaves; Celestial ivory and
@@ -35,14 +35,15 @@ EDGE = [(5.0, 44.0), (16.0, 55.0), (35.0, 52.0), (46.5, 30.0)]
 HOOK_TOP = [(-1.0, 52.0), (-7.0, 56.5), (-13.0, 57.0), (-18.5, 51.5)]
 HOOK_BOT = [(-2.0, 46.0), (-7.0, 50.5), (-12.0, 52.5), (-18.5, 51.5)]
 # staff (x, z centred on 0 / 0.5), socket block, pommel
-STAFF = dict(x=(-1.0, 1.0), z=(-0.5, 1.5), y=(-4.0, 43.0))
-SOCKET = dict(x=(-2.0, 2.0), z=(-3.0, 6.0), y=(42.0, 52.0))
-POMMEL = dict(x=(-1.5, 1.5), z=(-1.0, 2.0), y=(-7.0, -4.0))
+STAFF = dict(x=(-1.5, 1.5), z=(-1.0, 2.0), y=(-4.0, 43.0))
+SOCKET = dict(x=(-2.5, 2.5), z=(-3.0, 6.0), y=(42.0, 52.0))
+POMMEL = dict(x=(-2.0, 2.0), z=(-1.5, 2.5), y=(-7.0, -4.0))
 RINGS = [(9.0, 10.0), (40.0, 42.0)]           # y ranges of the rings (grip top, under the socket)
 GRIP = (-4.0, 9.0)                            # wrapped grip above the pommel
 
 # texture regions (texels)
-STAFF_UV = (140, 0)      # 4 x 94 strip (2 px x 47 px)
+STAFF_UV = (140, 0)      # 6 x 94 strip (3 px x 47 px)
+SW = int((STAFF["x"][1] - STAFF["x"][0]) * R)   # staff strip width in texels
 SOCKET_UV = (148, 0)     # east/west 18 x 20, north/south 8 x 20 at +20, up/down 8 x 18 at +30
 METAL_UV = (200, 0)      # 6 x 6 ring/pommel patch
 GEM_UV = (208, 0)        # 4 x 4 gem
@@ -188,9 +189,9 @@ def paint(kind, F):
     rgb = np.zeros((BH, BW, 3), np.uint8)
     glow = np.zeros((BH, BW), bool)
     alpha = blade.copy()
-    thick = np.where(blade, np.clip(np.round((0.5 + 2.0 * n ** 0.85) * 2) / 2, 0.5, 2.5), 0.0)
-    thick[F["main"] & (t < 0.06)] = 3.0              # where the blade enters the socket
-    thick[F["hook"] & (t < 0.08)] = 3.0
+    thick = np.where(blade, np.clip(np.round((0.5 + 1.0 * n ** 1.3) * 2) / 2, 0.5, 1.5), 0.0)
+    thick[F["main"] & (t < 0.06)] = 2.0              # where the blade enters the socket
+    thick[F["hook"] & (t < 0.08)] = 2.0
     portal = np.zeros_like(blade)
     extra = np.zeros_like(blade)                     # raised parts (roots, teeth)
 
@@ -208,7 +209,7 @@ def paint(kind, F):
         # serrated spine and back spike, teeth in blackened steel with red-stained tips
         teeth = outward_teeth(F["sp"][70:300], 5.0, 1.6, 1.5, F, blade) | outward_teeth(F["ht"][120:340], 4.5, 1.3, 1.4, F, blade)
         alpha |= teeth
-        thick[teeth] = 1.0
+        thick[teeth] = 0.5
         rgb[teeth] = shade("bsteel", 3)[teeth]
         tipish = teeth & (ds > 1.0)
         rgb[tipish] = shade("blood", 3)[tipish]
@@ -257,7 +258,7 @@ def paint(kind, F):
         seam = blade & ~inner & (np.roll(inner, 1, 0) | np.roll(inner, -1, 0) | np.roll(inner, 1, 1) | np.roll(inner, -1, 1))
         rgb[seam] = shade("vmag", 3)[seam]
         glow |= seam
-        thick[inner] = np.minimum(thick[inner], 1.5)
+        thick[inner] = np.minimum(thick[inner], 1.0)
     elif kind == "living":
         # crystal facets: jittered cells, each with its own plane tone, light upper-left borders
         pts = []
@@ -358,13 +359,15 @@ def paint_staff(kind, tex, glowtex):
     h = int((STAFF["y"][1] - STAFF["y"][0]) * R)
     for vv in range(h):
         y = STAFF["y"][1] - (vv + 0.5) / R
-        for uu in range(4):
+        for uu in range(SW):
+            lit = uu in (1, 2)
+            dark = uu == SW - 1
             if GRIP[0] <= y <= GRIP[1]:
                 band = int((vv + uu) // 3) % 2
-                c = PAL[S["wrap"]][1 + band + (1 if uu == 1 else 0)]
+                c = PAL[S["wrap"]][max(0, min(3, 1 + band + (1 if lit else 0) - (1 if dark else 0)))]
             else:
                 grain = r.random() < 0.18
-                c = PAL[S["staff"]][2 + (1 if uu == 1 else 0) + (1 if grain else 0) - (1 if uu == 3 else 0)]
+                c = PAL[S["staff"]][2 + (1 if lit else 0) + (1 if grain else 0) - (1 if dark else 0)]
             tex[v0 + vv, u0 + uu] = c + (255,)
     # socket block: plate with a gem socket in the middle of the broad faces
     su, sv = SOCKET_UV
@@ -451,27 +454,27 @@ def build(kind, assets, out_geo=None, out_tex=None, out_glow=None):
     normal = P["alpha"] & ~P["portal"]
     cubes = blade_cubes(P, normal & ~P["extra"])
     if P["extra"].any():
-        cubes += blade_cubes(P, P["extra"], extra_th=1.0)
+        cubes += blade_cubes(P, P["extra"], extra_th=0.5)
     portal_cubes = blade_cubes(P, P["portal"]) if P["portal"].any() else []
 
     su, sv = STAFF_UV
     hs = int((STAFF["y"][1] - STAFF["y"][0]) * R)
-    strip = face(su, sv, 4, hs)
+    strip = face(su, sv, SW, hs)
     cubes.append(box(STAFF["x"], STAFF["y"], STAFF["z"], north=strip, south=strip, east=strip, west=strip,
-                     up=face(su, sv, 4, 4), down=face(su, sv + hs - 4, 4, 4)))
+                     up=face(su, sv, SW, SW), down=face(su, sv + hs - SW, SW, SW)))
     mu, mv = METAL_UV
     metal = face(mu, mv, 6, 6)
     for y0, y1 in RINGS:
-        cubes.append(box((-1.5, 1.5), (y0, y1), (-1.0, 2.0), metal))
+        cubes.append(box((-2.0, 2.0), (y0, y1), (-1.5, 2.5), metal))
     gu, gv = GEM_UV
     cubes.append(box(POMMEL["x"], POMMEL["y"], POMMEL["z"], face(gu, gv, 4, 4)))
-    cubes.append(box((-1.0, 1.0), (-8.0, -7.0), (-0.5, 1.5), face(gu, gv + 2, 4, 2)))
+    cubes.append(box((-1.5, 1.5), (-8.0, -7.0), (-1.0, 2.0), face(gu, gv + 2, 4, 2)))
     so_u, so_v = SOCKET_UV
     cubes.append(box(SOCKET["x"], SOCKET["y"], SOCKET["z"], east=face(so_u, so_v, 18, 20), west=face(so_u, so_v, 18, 20),
                      north=face(so_u + 20, so_v, 8, 20), south=face(so_u + 20, so_v, 8, 20),
                      up=face(so_u + 30, so_v, 8, 18), down=face(so_u + 30, so_v, 8, 18)))
     # collar lip around the top of the socket where the blade comes out
-    cubes.append(box((-2.5, 2.5), (51.0, 52.5), (-3.5, 6.5), metal))
+    cubes.append(box((-3.0, 3.0), (51.0, 52.5), (-3.5, 6.5), metal))
 
     bones = [{"name": "scythe", "pivot": [0, -6, 0], "rotation": [0, 180, 0], "cubes": cubes}]
     if portal_cubes:
