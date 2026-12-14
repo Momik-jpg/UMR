@@ -9,7 +9,7 @@ blade is a real blade now:
   so the crescent is clean instead of a heap of 1 px blocks;
 * cross section like a blade: 1.5 px thick at the spine, 0.5 px over most of the face towards the edge, bevel band along the edge;
 * per set: Sith blackened steel with serrated spine, blood stains, runs and drops hanging from the edge;
-  Voidbound: the blade body and the centre of the socket are a "portal" bone (drawn with the animated nether portal sprite by
+  Voidbound: the blade body is a "portal" bone (animated nether portal sprite), the socket eye an "endportal" bone (end portal shader), both drawn by
   ScythePortalLayer), magenta edge; Living a faceted crystal blade overgrown with raised roots and leaves; Celestial ivory and
   gold with a pale blue edge and star points; Balance onyx spine and ivory edge split by a wave, gold edge.
 * round socket with a glowing crystal; long 3 x 3 px staff with a wrapped grip above the pommel (held there).
@@ -527,7 +527,7 @@ def gem_shape(kind, dz, dy):
         crack = np.abs(dy - 0.55 * dz - 0.3) < 0.28
         tone = np.where(crack, 1.0, tone)
         tone = np.where((np.abs(dz + 0.35) < 0.3) & (dy > 0.6) & (dy < 2.6), top, tone)
-    elif kind == "voidbound":                               # slit like an eye (filled with nether portal)
+    elif kind == "voidbound":                               # slit like an eye (filled with end portal)
         m = (np.abs(dz) / 1.9 + (dy / 3.2) ** 2) <= 1.0
         tone = 3.0 + ul
     elif kind == "balance":                                 # round stone split into a light and a dark half
@@ -681,6 +681,7 @@ def build(kind, assets, out_geo=None, out_tex=None, out_glow=None):
     if P["extra"].any():
         cubes += blade_cubes(P, P["extra"], extra_th=0.5)
     portal_cubes = blade_cubes(P, P["portal"], tile=16) if P["portal"].any() else []
+    end_cubes = []
 
     su, sv = STAFF_UV
     for y0, y1 in STAFF_SEGS:
@@ -700,15 +701,17 @@ def build(kind, assets, out_geo=None, out_tex=None, out_glow=None):
     for w, hgt in ((1.0, 1.0), (0.5, 1.5)):
         cubes.append(box((-w, w), (y0 - hgt, y0), (0.5 - w, 0.5 + w), face(gu, gv + 2, 4, 2)))
         y0 -= hgt
-    if kind == "voidbound":                       # no crystal: the socket's centre is nether portal too
+    if kind == "voidbound":                       # no crystal: the socket's eye is end portal
         cubes += disc_cubes(kind, skip_crystal=True)
-        portal_cubes += disc_cubes(kind, only_crystal=True, tile=16)
+        end_cubes = disc_cubes(kind, only_crystal=True)   # the eye stays end portal
     else:
         cubes += disc_cubes(kind)
 
     bones = [{"name": "scythe", "pivot": [0, HAND_Y, 0], "rotation": [0, 180, 0], "cubes": cubes}]
     if portal_cubes:
         bones.append({"name": "portal", "parent": "scythe", "pivot": [0, HAND_Y, 0], "cubes": portal_cubes})
+    if end_cubes:
+        bones.append({"name": "endportal", "parent": "scythe", "pivot": [0, HAND_Y, 0], "cubes": end_cubes})
     geo = {"format_version": "1.12.0", "minecraft:geometry": [{
         "description": {"identifier": f"geometry.{kind}_scythe", "texture_width": TEX_W, "texture_height": TEX_H,
                         "visible_bounds_width": 8, "visible_bounds_height": 6, "visible_bounds_offset": [0, 2, 0]},
@@ -721,7 +724,7 @@ def build(kind, assets, out_geo=None, out_tex=None, out_glow=None):
         out_glow = out_glow or assets / "textures/item" / f"{kind}_scythe_glowmask.png"
         Image.fromarray(glow).save(out_glow)
     colours = len(np.unique(tex[tex[..., 3] > 0][:, :3], axis=0))
-    return len(cubes) + len(portal_cubes), colours
+    return len(cubes) + len(portal_cubes) + len(end_cubes), colours
 
 
 def main():

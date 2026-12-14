@@ -14,8 +14,8 @@ import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 
 /**
- * Draws the scythe's "portal" bone (only the Voidbound scythe has one: its blade body and the eye in its socket,
- * written by tools/item_art/build_reaper_scythes.py) with the vanilla nether portal sprite from the block atlas, so
+ * Voidbound scythe only (bones written by tools/item_art/build_reaper_scythes.py): the eye in the socket (bone
+ * "endportal") is drawn with the vanilla end portal shader; the blade body (bone "portal") with the nether portal sprite from the block atlas, so
  * the blade swirls exactly like a nether portal (the atlas animates the sprite). The generator cuts the portal cubes
  * so that no face crosses a 16-texel tile of the item texture; every face is mapped onto its own tile of the sprite.
  * The obsidian spine, the magenta edge, the staff and the socket ring stay normal textured geometry around it.
@@ -32,20 +32,34 @@ public class ScythePortalLayer extends GeoRenderLayer<ScytheItem> {
     public void render(PoseStack poseStack, ScytheItem animatable, BakedGeoModel bakedModel, RenderType renderType,
                        MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick, int packedLight,
                        int packedOverlay) {
-        if (bakedModel.getBone("portal").isEmpty() || !(getRenderer() instanceof ScytheRenderer renderer)) {
+        if (!(getRenderer() instanceof ScytheRenderer renderer)) {
             return;
         }
-        TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS)
-                .apply(NETHER_PORTAL);
-        RenderType portal = RenderType.entityTranslucentCull(TextureAtlas.LOCATION_BLOCKS);
-        VertexConsumer tiled = new TileRemap(bufferSource.getBuffer(portal), sprite,
-                (float) bakedModel.properties().textureWidth(), (float) bakedModel.properties().textureHeight());
-        renderer.portalPass = true;
+        if (bakedModel.getBone("portal").isPresent()) {
+            TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS)
+                    .apply(NETHER_PORTAL);
+            RenderType nether = RenderType.entityTranslucentCull(TextureAtlas.LOCATION_BLOCKS);
+            VertexConsumer tiled = new TileRemap(bufferSource.getBuffer(nether), sprite,
+                    (float) bakedModel.properties().textureWidth(), (float) bakedModel.properties().textureHeight());
+            pass(renderer, "portal", bakedModel, poseStack, bufferSource, animatable, nether, tiled, partialTick,
+                    FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        }
+        if (bakedModel.getBone("endportal").isPresent()) {
+            RenderType end = RenderType.endPortal();
+            pass(renderer, "endportal", bakedModel, poseStack, bufferSource, animatable, end,
+                    bufferSource.getBuffer(end), partialTick, packedLight, packedOverlay);
+        }
+    }
+
+    private void pass(ScytheRenderer renderer, String bone, BakedGeoModel bakedModel, PoseStack poseStack,
+                      MultiBufferSource bufferSource, ScytheItem animatable, RenderType type, VertexConsumer buffer,
+                      float partialTick, int light, int overlay) {
+        renderer.portalPass = bone;
         try {
-            getRenderer().reRender(bakedModel, poseStack, bufferSource, animatable, portal, tiled, partialTick,
-                    FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+            getRenderer().reRender(bakedModel, poseStack, bufferSource, animatable, type, buffer, partialTick,
+                    light, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
         } finally {
-            renderer.portalPass = false;
+            renderer.portalPass = null;
         }
     }
 
