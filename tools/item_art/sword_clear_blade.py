@@ -115,6 +115,22 @@ def clear_blade(model, tex):
         m = inner[:, x] if inner[:, x].any() else face[:, x]
         colmed[:, x] = np.median(rgb[m, x], axis=0)
     new = colmed * grad[..., None]
+    # bevelled blades (sword_refpack bevel_plates): light runs down the centre crease and falls off to the edge,
+    # a bright 1-texel crease line on the lit half and a soft shadow line on the other
+    crease = None
+    for e in els:
+        if "_bevel_l_south" in e["name"]:
+            crease = _rect(e["faces"]["south"]["uv"], k)[2]
+            half = max(1, crease - _rect(e["faces"]["south"]["uv"], k)[0])
+    if crease is not None:
+        dist = np.abs(np.arange(w)[None, :] - crease + 0.5) / half
+        new = new * np.clip(1.14 - 0.2 * dist, 0.9, 1.14)[..., None]
+        cl = np.zeros_like(face)
+        cl[:, max(crease - 1, 0)] = True
+        new = np.where((cl & inner)[..., None], np.clip(colmed * 1.3 + 14, 0, 255), new)
+        cs = np.zeros_like(face)
+        cs[:, min(crease, w - 1)] = True
+        new = np.where((cs & inner)[..., None], colmed * 0.86, new)
     new = np.where(band[..., None], new * 1.16 + 6, new)
 
     # fuller: dark line beside the ridge

@@ -272,27 +272,18 @@ def true_void():
     for x, y in stars:
         put(cv, x, y, MAGENTA[6])
     blade = Part("blade", cv)
-    els += [El(blade, (-5, 25, -0.4), (5, 62, 0.4), card=True, faces=("south", "north"), name="blade_card"),
-            El(blade, (-5, 25, -1.2), (5, 55, 1.2), faces=("north", "south", "east", "west", "up"),
-               name="blade_body", side_tone={"west": OBSIDIAN[4], "east": MAGENTA[3], "up": OBSIDIAN[4]}),
-            El(blade, (-5, 55, -0.8), (5, 57, 0.8), faces=("north", "south", "east", "west", "up"),
-               name="blade_shoulder", side_tone={"west": OBSIDIAN[4], "east": MAGENTA[3], "up": MAGENTA[3]}),
-            El(blade, (-2, 25, -2.3), (2, 57, 2.3), faces=("north", "south", "east", "west", "up"), name="blade_ridge",
-               side_tone={"west": OBSIDIAN[4], "east": OBSIDIAN[3], "up": OBSIDIAN[4]}),
-            El(blade, (-4, 55, -0.9), (4, 58, 0.9), faces=("north", "south", "east", "west", "up"), name="blade_taper",
-               side_tone={"west": OBSIDIAN[4], "east": MAGENTA[2], "up": OBSIDIAN[4]}),
-            El(blade, (-2, 58, -0.6), (2, 60, 0.6), faces=("north", "south", "east", "west", "up"), name="blade_point",
-               side_tone={"west": OBSIDIAN[4], "east": MAGENTA[2], "up": MAGENTA[3]})]
-    portal_plate(els, "portal_body_l", -4, 26, -2, 54, 1.25)
-    portal_plate(els, "portal_body_r", 2, 26, 3, 54, 1.25)
-    portal_plate(els, "portal_ridge_l", -2, 26, -1, 56, 2.35)
-    portal_plate(els, "portal_ridge_r", 1, 26, 2, 56, 2.35)
+    bevel_plates(els, blade, -5, 5, 25, 62, 0, "blade")      # real 3D blade: bevelled halves, centre crease
+    t = bevel_crease(-5, 5, 0)
+    # the void shows through: starfield panels lie on the bevels (same tilt, a hair above the steel)
+    for nm, x0, x1 in (("portal_body_l", -4, -2), ("portal_ridge_l", -2, -1), ("portal_ridge_r", 1, 2),
+                       ("portal_body_r", 2, 3)):
+        bevel_panel(els, nm, x0, x1, 26, 55, 0, t)
     cvf = Canvas(-1, 27, 1, 55)
     mf = cvf.poly([(-1, 27), (1, 27), (1, 55), (-1, 55)])
     cvf.fill(mf, MAGENTA[3])
     cvf.fill(mf & (cvf.X < 0), MAGENTA[5])
     cvf.fill(mf & ((cvf.Y < 29) | (cvf.Y > 53)), MAGENTA[2])
-    els.append(El(Part("fuller_glow", cvf), (-1, 27, -2.35), (1, 55, 2.35), card=True, faces=("south", "north"),
+    els.append(El(Part("fuller_glow", cvf), (-1, 27, -t - 0.35), (1, 55, t + 0.35), card=True, faces=("south", "north"),
                   glow=True, name="fuller_glow"))
     # ---- splinters: crystal shards (box base + pointed card), leaning back
     for i, (by, ln, ang) in enumerate(((36, 12, 22.5), (48, 12, 22.5))):
@@ -474,6 +465,22 @@ def bevel_plates(els, part, xl, xr, y0, top, c, name):
             z0, z1 = (zc - 0.3, zc) if face == "south" else (zc, zc + 0.3)
             els.append(El(part, (a0, y0, z0), (a1, top, z1), faces=(face,), rot=("y", ang, (c, y0, zc)),
                           name=f"{name}_bevel_{side}_{face}"))
+
+
+def bevel_panel(els, name, x0, x1, y0, y1, c, t, lift=0.08):
+    """Starfield panel lying on one bevel plate (both faces), tilted like the plate and lifted a hair above it."""
+    cv = Canvas(int(np.floor(x0)), int(np.floor(y0)), int(np.ceil(x1)), int(np.ceil(y1)))
+    mask = cv.poly([(cv.x0, cv.y0), (cv.x1, cv.y0), (cv.x1, cv.y1), (cv.x0, cv.y1)])
+    cv.fill(mask, OBSIDIAN[0])
+    starfield(cv, mask, seed=len(name) * 1.7, dark=OBSIDIAN[0])
+    part = Part(name, cv)
+    c = float(np.floor(c + 0.5))
+    sgn = -1 if x1 <= c else 1
+    for face, zc in (("south", t), ("north", -t)):
+        ang = -BEVEL * sgn * (1 if face == "south" else -1)
+        z = zc + lift if face == "south" else zc - lift
+        els.append(El(part, (x0, y0, z - 0.01), (x1, y1, z + 0.01), faces=(face,), rot=("y", ang, (c, y0, zc)),
+                      name=f"{name}_{face}"))
 
 
 def grip_post(els, y0, y1, r, thread=None, w=2):
