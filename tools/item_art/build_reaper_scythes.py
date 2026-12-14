@@ -209,7 +209,18 @@ def paint(kind, F):
     rgb[edge_hi] = shade(S["edge"], len(PAL[S["edge"]]) - 1.5)[edge_hi]
     glow |= edge_hi
 
+    if kind in ("sith", "balance", "celestial"):
+        # fuller: a shallow groove along the blade (dark line, light line under it) makes it read as forged steel
+        fl = blade & (t > 0.07) & (t < 0.72) & ~rim & ~bev
+        groove = fl & (np.abs(n - 0.6) < 0.035)
+        under = fl & (np.abs(n - 0.53) < 0.03)
+        base = rgb.astype(int)
+        rgb[groove] = (base[groove] * 0.62).astype(np.uint8)
+        rgb[under] = np.minimum(255, base[under] * 1.18 + 10).astype(np.uint8)
     if kind == "sith":
+        # forged wave pattern (damascus) in the dark steel, faint
+        wave = blade & ~bev & ~rim & (np.sin(n * 34 + np.sin(t * 9) * 2.2) > 0.82)
+        rgb[wave] = (rgb[wave].astype(int) * 0.82).astype(np.uint8)
         # serrated spine and back spike, teeth in blackened steel with red-stained tips
         teeth = outward_teeth(F["sp"][70:300], 5.0, 1.6, 1.5, F, blade) | outward_teeth(F["ht"][120:340], 4.5, 1.3, 1.4, F, blade)
         alpha |= teeth
@@ -226,21 +237,27 @@ def paint(kind, F):
         heavy = blade & (wet > 1.25)
         rgb[heavy] = shade("blood", 4)[heavy]
         runs = np.zeros_like(blade)
-        for _ in range(80):
+        for _ in range(5):
             cu = int(r.integers(int(BW * 0.45), BW - 4))
             col = np.nonzero(blade[:, cu])[0]
             if len(col) < 4:
                 continue
             top = col[0] + int(r.integers(0, max(1, len(col) // 3)))
-            ln = int(r.integers(6, 22))
+            ln = int(r.integers(4, 12))
             runs[top:top + ln, cu] = True
         runs &= blade
         rgb[runs] = shade("blood", 2)[runs]
+        # smears along the blade, as if wiped after a cut
+        sm = rng(kind, "smears")
+        for _ in range(9):
+            n0, t0, ln = 0.2 + 0.4 * sm.random(), 0.25 + 0.5 * sm.random(), 0.12 + 0.18 * sm.random()
+            smear = blade & (np.abs(n - n0 - 0.04 * np.sin(t * 20)) < 0.035) & (t > t0) & (t < t0 + ln) & ~bev
+            rgb[smear] = shade("blood", 1 + 2 * sm.random())[smear]
         # drops hanging under the cutting edge (geometry): 1 texel wide, 2-6 long
         drops = np.zeros_like(blade)
-        for cu in range(int(BW * 0.3), BW - 3, 4):
+        for cu in range(int(BW * 0.3), BW - 3, 11):
             col = np.nonzero(F["main"][:, cu])[0]
-            if len(col) == 0 or r.random() < 0.35:
+            if len(col) == 0 or r.random() < 0.4:
                 continue
             bottom = col[-1]
             ln = int(r.integers(2, 7))
@@ -378,6 +395,42 @@ def paint(kind, F):
     return dict(rgb=rgb, alpha=alpha, glow=glow & alpha, thick=thick, portal=portal & alpha, extra=extra & alpha)
 
 
+def staff_pattern(kind, vv, uu, y, c):
+    """Per-set pattern on the staff above the grip: (colour, glows). The four faces share one strip, so a
+    diagonal on the strip winds around the staff like a spiral."""
+    diag = (vv + uu * 2) % 22
+    if kind == "sith":                                   # iron bands with rivets every 9 px
+        b = (vv // 2) % 18
+        if b == 0:
+            return PAL["bsteel"][4 if uu in (1, 2) else 3], False
+        if b == 1 and uu in (2, 3):
+            return PAL["bsteel"][6], False
+        if b in (5, 6, 7) and uu == 1 and (vv // 2) % 36 < 18:
+            return PAL["blood"][2], False                  # dried blood run on the shaft
+    elif kind == "voidbound":                            # winding magenta vein, glows
+        if diag in (0, 1):
+            return PAL["vmag"][3 if diag == 0 else 2], True
+    elif kind == "living":                               # vine spiral with leaves, moss specks
+        if diag in (0, 1):
+            return PAL["leaf"][3 if diag == 0 else 2], False
+        if diag == 2 and (vv // 3) % 3 == 0:
+            return PAL["leaf"][4], False
+        if (vv * 7 + uu * 13) % 29 == 0:
+            return PAL["leaf"][1], False
+    elif kind == "celestial":                            # gold spiral inlay, a star now and then
+        if diag == 0:
+            return PAL["gold"][4], True
+        if diag == 11 and (vv // 11) % 2 == 0 and uu in (2, 3):
+            return PAL["holy"][5], True
+    elif kind == "balance":                              # gold rings with ivory diamonds between
+        b = vv % 24
+        if b in (0, 1):
+            return PAL["gold"][4 if b == 0 else 3], False
+        if 10 <= b <= 13 and abs(uu - 2.5) <= (1.5 - abs(b - 11.5)):
+            return PAL["ivory"][4], False
+    return c, False
+
+
 def paint_staff(kind, tex, glowtex):
     S = SETS[kind]
     r = rng(kind, "staff")
@@ -395,6 +448,10 @@ def paint_staff(kind, tex, glowtex):
             else:
                 grain = r.random() < 0.18
                 c = PAL[S["staff"]][2 + (1 if lit else 0) + (1 if grain else 0) - (1 if dark else 0)]
+            if not (GRIP[0] <= y <= GRIP[1]):
+                c, g = staff_pattern(kind, vv, uu, y, c)
+                if g:
+                    glowtex[v0 + vv, u0 + uu] = c + (255,)
             tex[v0 + vv, u0 + uu] = c + (255,)
     D = disc_sprite(kind)
     su, sv = SOCKET_UV
@@ -552,6 +609,11 @@ def build(kind, assets, out_geo=None, out_tex=None, out_glow=None):
     gu, gv = GEM_UV
     cubes.append(box(POMMEL["x"], POMMEL["y"], POMMEL["z"], face(gu, gv, 4, 4)))
     cubes.append(box((-1.5, 1.5), (POMMEL["y"][0] - 1, POMMEL["y"][0]), (-1.0, 2.0), face(gu, gv + 2, 4, 2)))
+    # tapered pommel spike under the cap: the staff ends in a point instead of a flat box
+    y0 = POMMEL["y"][0] - 1
+    for w, hgt in ((1.0, 1.0), (0.5, 1.5)):
+        cubes.append(box((-w, w), (y0 - hgt, y0), (0.5 - w, 0.5 + w), face(gu, gv + 2, 4, 2)))
+        y0 -= hgt
     if kind == "voidbound":                       # no crystal: the socket's centre is end portal too
         cubes += disc_cubes(kind, skip_crystal=True)
         portal_cubes += disc_cubes(kind, only_crystal=True)
