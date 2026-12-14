@@ -26,10 +26,17 @@ public class ScytheRenderer extends GeoItemRenderer<ScytheItem> {
     /** True while ScythePortalLayer re-renders the model: only the "portal" bone draws then, and only then. */
     boolean portalPass = false;
 
+    /** Glow pass filter for the blinking eye (Sith): 0 = every bone, 1 = all but "eye", 2 = only "eye". */
+    int eyePass = 0;
+
     @Override
     public void renderCubesOfBone(PoseStack poseStack, GeoBone bone, VertexConsumer buffer, int packedLight,
                                   int packedOverlay, float red, float green, float blue, float alpha) {
         if (portalPass != "portal".equals(bone.getName())) {
+            return;
+        }
+        boolean eye = "eye".equals(bone.getName());
+        if ((eyePass == 1 && eye) || (eyePass == 2 && !eye)) {
             return;
         }
         super.renderCubesOfBone(poseStack, bone, buffer, packedLight, packedOverlay, red, green, blue, alpha);

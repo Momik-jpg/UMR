@@ -29,14 +29,23 @@ KINDS = ("sith", "voidbound", "balance", "celestial", "living")
 TEX_W, TEX_H = 256, 128
 
 # blade sprite box in geo px (z forward along the blade plane, y up); R texels per px
-ZMIN, ZMAX, YMIN, YMAX, R = -20.0, 48.0, 26.0, 66.0, 2
+ZMIN, ZMAX, YMIN, YMAX, R = -20.0, 72.0, 12.0, 75.0, 2
 BW, BH = int((ZMAX - ZMIN) * R), int((YMAX - YMIN) * R)
 # blade widest at the heel (10.5 px) and tapering steadily to a long, slightly drooping point; the edge is the
 # spine offset by w = 10.5 * (1 - t) ** 0.95, fitted back to a cubic
-SPINE = [(0.0, 51.5), (13.0, 66.0), (41.0, 64.5), (46.0, 27.0)]
-EDGE = [(5.0, 43.5), (17.9, 63.5), (45.4, 48.9), (46.0, 27.0)]
-HOOK_TOP = [(-1.0, 52.0), (-6.0, 56.0), (-11.5, 56.5), (-16.5, 50.5)]
-HOOK_BOT = [(-2.0, 47.0), (-6.5, 51.0), (-11.0, 52.5), (-16.5, 50.5)]
+# BLADE_LEN stretches the whole outline about the heel (0, 51.5): 1.55 = the long reaper blade Momik asked for
+# (2026-12-14), the old 1.0 blade looked short in the normal first-person hold
+BLADE_LEN = 1.55
+
+
+def _grow(pts, k):
+    return [(z * k, 51.5 + (y - 51.5) * k) for z, y in pts]
+
+
+SPINE = _grow([(0.0, 51.5), (13.0, 66.0), (41.0, 64.5), (46.0, 27.0)], BLADE_LEN)
+EDGE = _grow([(5.0, 43.5), (17.9, 63.5), (45.4, 48.9), (46.0, 27.0)], BLADE_LEN)
+HOOK_TOP = _grow([(-1.0, 52.0), (-6.0, 56.0), (-11.5, 56.5), (-16.5, 50.5)], 1.15)
+HOOK_BOT = _grow([(-2.0, 47.0), (-6.5, 51.0), (-11.0, 52.5), (-16.5, 50.5)], 1.15)
 # staff (x, z centred on 0 / 0.5), socket block, pommel
 STAFF = dict(x=(-1.5, 1.5), z=(-1.0, 2.0), y=(-36.0, 43.0))
 STAFF_SEGS = [(-36.0, 7.0), (7.0, 43.0)]      # two cubes: one texture strip holds at most 47 px of staff
@@ -46,12 +55,14 @@ RINGS = [(-22.5, -21.5), (6.5, 7.5), (40.0, 42.0)]   # grip top, staff joint, un
 GRIP = (-36.0, -22.0)                         # wrapped grip above the pommel: the hand holds here
 HAND_Y = -16.0                                # held just above the wrapped grip: grip and pommel stick out below the fist (animation pivot)
 
+BLINK = ("sith",)        # sets whose socket crystal is an eye that blinks (own "eye" bone)
+
 # texture regions (texels)
-STAFF_UV = (140, 0)      # 6 x 94 strip (3 px x 47 px)
+STAFF_UV = (186, 0)      # 6 x 94 strip (3 px x 47 px), right of the 184 x 126 blade sprite
 SW = int((STAFF["x"][1] - STAFF["x"][0]) * R)   # staff strip width in texels
-SOCKET_UV = (148, 0)     # round socket sprite 20 x 20 (10 px disc)
-METAL_UV = (200, 0)      # 6 x 6 ring/pommel patch
-GEM_UV = (208, 0)        # 4 x 4 gem
+SOCKET_UV = (194, 0)     # round socket sprite 20 x 20 (10 px disc)
+METAL_UV = (216, 0)      # 6 x 6 ring/pommel patch
+GEM_UV = (224, 0)        # 4 x 4 gem
 
 
 def hexes(*cs):
@@ -531,12 +542,17 @@ def gem_shape(kind, dz, dy):
     """Crystal outline and facet tones for the socket, different per set: (mask, tone index, inner mask)."""
     top = len(PAL[SETS[kind]["gem"]]) - 1
     ul = (dy - dz) * 0.35                                   # light from the upper left
-    if kind == "sith":                                      # tall jagged shard with a crack across it
-        m = (np.abs(dz) * 1.7 + np.abs(dy) * 0.62) <= 3.0
-        tone = np.where(dz < 0, 4.0, 2.0) + ul
-        crack = np.abs(dy - 0.55 * dz - 0.3) < 0.28
-        tone = np.where(crack, 1.0, tone)
-        tone = np.where((np.abs(dz + 0.35) < 0.3) & (dy > 0.6) & (dy < 2.6), top, tone)
+    if kind == "sith":                                      # a red eye: almond lids, ringed iris, slit pupil, veins
+        lid = 2.05 * np.clip(1 - (dz / 3.3) ** 2, 0, 1) ** 0.75
+        m = np.abs(dy) <= lid
+        rr = np.hypot(dz, dy * 1.05)
+        tone = 1.6 + 0.6 * (np.abs(dy) / np.maximum(lid, 1e-3))  # dark red white of the eye, darker at the lids
+        vein = (np.abs(np.sin(np.arctan2(dy, dz) * 5.0 + rr * 1.3)) < 0.22) & (rr > 1.7)
+        tone = np.where(vein, 3.0, tone)
+        tone = np.where(rr <= 1.75, 4.0 + 0.6 * (1.75 - rr), tone)   # iris, brightest towards the pupil
+        tone = np.where((rr > 1.45) & (rr <= 1.75), 2.2, tone)        # dark iris ring
+        tone = np.where((np.abs(dz) <= 0.42 * np.clip(1 - (dy / 1.7) ** 2, 0, 1) + 0.05) & (np.abs(dy) < 1.6), 0.0, tone)
+        tone = np.where(np.hypot(dz + 0.75, dy - 0.7) < 0.42, top, tone)   # wet highlight, upper left
     elif kind == "voidbound":                               # slit like an eye, glowing magenta
         m = (np.abs(dz) / 1.9 + (dy / 3.2) ** 2) <= 1.0
         tone = 3.0 + ul
@@ -707,9 +723,11 @@ def build(kind, assets, out_geo=None, out_tex=None, out_glow=None):
     for w, hgt in ((1.0, 1.0), (0.5, 1.5)):
         cubes.append(box((-w, w), (y0 - hgt, y0), (0.5 - w, 0.5 + w), face(gu, gv + 2, 4, 2)))
         y0 -= hgt
-    cubes += disc_cubes(kind)                     # every set has a real, glowing crystal in the socket
+    cubes += disc_cubes(kind, skip_crystal=kind in BLINK)   # every set has a real, glowing crystal in the socket
 
     bones = [{"name": "scythe", "pivot": [0, HAND_Y, 0], "rotation": [0, 180, 0], "cubes": cubes}]
+    if kind in BLINK:       # the eye is its own bone: ScytheGlowLayer lets its glow blink
+        bones.append({"name": "eye", "parent": "scythe", "pivot": [0, HAND_Y, 0], "cubes": disc_cubes(kind, only_crystal=True)})
     if portal_cubes:
         bones.append({"name": "portal", "parent": "scythe", "pivot": [0, HAND_Y, 0], "cubes": portal_cubes})
     geo = {"format_version": "1.12.0", "minecraft:geometry": [{
