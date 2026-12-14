@@ -54,6 +54,11 @@ public class PathCrownCurioRenderer implements ICurioRenderer {
         model.head.getChild("orb").visible = !path;
         model.head.getChild("point_left").visible = helm != CrownFit.Helm.BALANCE;
         model.head.getChild("point_right").visible = helm != CrownFit.Helm.BALANCE;
+        // the crown sits on the brow of a bare head; over a helmet it rides 2 px higher so it stays off the visor
+        float lift = helm == CrownFit.Helm.NONE ? 0.0F : -2.0F;
+        for (String group : new String[]{"crown", "cap", "orb", "point_left", "point_right"}) {
+            model.head.getChild(group).y = lift;
+        }
         model.head.xScale = scale;
         model.head.yScale = scale;
         model.head.zScale = scale;

@@ -337,10 +337,11 @@ def strap(lg: dict[str, str], vertical: bool = False) -> Painter:
 
 
 def open_face(rows: list[str]) -> list[str]:
-    """Open visor (13.12.2026): the player's eyes, nose and mouth (skin rows 3-6, columns 1-6) show through the
-    helmet like through vanilla helmets, so players stay recognisable; brow, cheek guards and chin stay plate."""
+    """Open visor (13.12.2026): the player's eyes, nose and mouth show through the helmet like through vanilla
+    helmets, so players stay recognisable; brow and cheek guards stay plate. 14.12.2026 (Momik: "Helm verdeckt mein
+    Gesicht"): the chin row is open too (skin rows 3-7, columns 1-6), so mouth and chin of any skin stay visible."""
     out = [list(r) for r in rows]
-    for y in range(3, 7):
+    for y in range(3, 8):
         for x in range(1, 7):
             out[y][x] = "_"
     return ["".join(r) for r in out]

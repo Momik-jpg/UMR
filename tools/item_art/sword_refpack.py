@@ -941,6 +941,15 @@ def build(item, out_dir: Path, gui_sprite=False):
     # third person: the -45 tilt held the upright blade level (poking straight forward); -80 raises it to
     # about vanilla's forward-up angle (checked in the client next to a diamond sword). First person keeps -45.
     tp = K.tilted_display(grip_y, hand, tilt=-80.0, points=K.element_points(elements))
+    # The -80 tilt turns about the item centre, which carried the grip out of the fist (the hand held the
+    # guard and the handle hung below it). Shift the third-person translation so the grip lands exactly where the
+    # -45 (vanilla diagonal) layout puts it, i.e. in the fist.
+    grip = np.array([8.0, grip_y, 8.0]) - 8.0
+    for v in ("thirdperson_righthand", "thirdperson_lefthand"):
+        def at(d):
+            return np.array(d["translation"], float) + K.euler_xyz(d["rotation"]) @ (grip * d["scale"][0])
+        shift = at(disp[v]) - at(tp[v])
+        tp[v]["translation"] = [K.r4(t) for t in np.array(tp[v]["translation"], float) + shift]
     disp.update({v: tp[v] for v in ("thirdperson_righthand", "thirdperson_lefthand")})
     portal_elements = K.build_elements(portal_els, atlas) if portal_els else []
     path = out_dir / f"models/item/{item}.json"

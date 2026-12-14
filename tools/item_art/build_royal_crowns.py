@@ -3,9 +3,11 @@
 Before: the three royal crowns were the king krone's block band in another colour (same posts, points and cap),
 so a void, a celestial and a living crown only differed by tint. Now each path has its own outline:
 
-  void       obsidian band, jagged shards that lean outward, tallest in front, magenta glowing tips, floating shard
-  celestial  silver band with gold rims, a sunburst of gold rays (3-5-8-5-3 in front), sun disc with a sky gem
-  living     bark band with moss, two antlers with tines at the sides, leaf points and a glowing life crystal
+  void       obsidian band and points, glowing magenta tips and eye gem
+  celestial  white band with gold rims and gold points, a small sun with a sky gem in front
+  living     bark band, leaf points, a twig at each side and a glowing life crystal in front
+(First try 2026-12-14 with big antlers, a sunburst and leaning shards read as "komisch": a crown must stay a
+closed ring of even points; path identity comes from material, tips and the front piece.)
 
 One source of truth: the box list below produces
   * src/main/java/.../client/RoyalCrownWornModel.java   (worn model, 64 x 64 box UV, density-2 texture)
@@ -52,6 +54,7 @@ MAT = {
     "skygem": dict(ramp=ramp("1a5a90", "3a9ad8", "7ad0ff", "bfefff", "ffffff"), pat="facet", glow=True),
     "sunglow": dict(ramp=ramp("b07810", "f0c040", "ffe890", "fff6c8", "ffffff"), pat="flat", glow=True),
     "bark": dict(ramp=ramp("1e120a", "3a2414", "5a3a20", "7a5430", "9a7044"), pat="grain"),
+    "greenvel": dict(ramp=ramp("0c2410", "143a1a", "1e5226", "2c6c34", "3e8a46"), pat="cloth"),
     "moss": dict(ramp=ramp("12280a", "234a14", "34681e", "4e8a2c", "70ac40"), pat="clump"),
     "leaf": dict(ramp=ramp("0e3010", "1e5a1c", "34862a", "54ae3c", "86d058"), pat="vein"),
     "lifegem": dict(ramp=ramp("064a24", "0e8a40", "17dd62", "7cf6a8", "dbffeb"), pat="facet", glow=True),
@@ -105,8 +108,15 @@ def tone(m, t):
 # Box(name, group, (x, y, z) min corner in head space (y down, front -z, +x = wearer's left), (w, h, d),
 #     material, glow_top: model units of the box top that glow, rot: (axis, degrees, pivot) or None,
 #     band: paint the band look (rims) on the side faces)
+SIT = 2.0  # the band at -9..-6 sat on top of the head (crown floated, looked too tall): now -7..-4 on the brow
+
+
 class Box:
-    def __init__(self, name, group, pos, size, mat, glow_top=0.0, rot=None, rim=None, cap_mat=None):
+    def __init__(self, name, group, pos, size, mat, glow_top=0.0, rot=None, rim=None, cap_mat=None, shifted=False):
+        if not shifted:   # designs are written band at y -9..-6; worn it sits lower, on the brow (see SIT)
+            pos = (pos[0], pos[1] + SIT, pos[2])
+            if rot:
+                rot = (rot[0], rot[1], (rot[2][0], rot[2][1] + SIT, rot[2][2]))
         self.name, self.group, self.pos, self.size, self.mat = name, group, pos, size, mat
         self.glow_top, self.rot, self.rim, self.cap_mat = glow_top, rot, rim, cap_mat
         self.uv = None
@@ -131,7 +141,7 @@ def mirror(boxes):
             rot = (ax, -deg if ax in ("z", "y") else deg, (-px, py, pz))
         g = {"point_left": "point_right"}.get(b.group, b.group)
         out.append(Box(b.name.replace("_l", "_r"), g, (-x - w, y, z), (w, h, d), b.mat, b.glow_top, rot, b.rim,
-                       b.cap_mat))
+                       b.cap_mat, shifted=True))
     return boxes + out
 
 
@@ -139,68 +149,56 @@ def lean(x0, y_bottom, deg_axis, deg):
     return (deg_axis, deg, (x0, y_bottom, None))
 
 
+def ring_points(mat, heights_front, heights_side, glow=1.0, tip_mat=None):
+    """Evenly spaced crown points all around the band (closed crown outline): front/back x -4, -1..1, 3 (centre
+    2 wide), sides at z -2 and 1. Heights per position; the centre front is the tallest."""
+    hf_out, hf_mid = heights_front
+    B = [Box("pt_front", "crown", (-1, -9 - hf_mid, -5), (2, hf_mid, 1), mat, glow_top=glow),
+         Box("pt_back", "crown", (-1, -9 - hf_mid + 1, 4), (2, hf_mid - 1, 1), mat, glow_top=glow)]
+    side = [Box("pt_front_l", "crown", (3, -9 - hf_out, -5), (1, hf_out, 1), mat, glow_top=glow),
+            Box("pt_back_l", "crown", (3, -9 - hf_out, 4), (1, hf_out, 1), mat, glow_top=glow),
+            Box("pt_side_front_l", "point_left", (4, -9 - heights_side, -3), (1, heights_side, 1), mat, glow_top=glow),
+            Box("pt_side_back_l", "point_left", (4, -9 - heights_side, 2), (1, heights_side, 1), mat, glow_top=glow)]
+    return B + mirror(side)
+
+
 def design_void():
+    # obsidian crown, points like broken shards (uneven heights), glowing magenta tips, eye gem in front
     B = band("obsidian", rim="voidglow")
-    # front: tall centre shard, flanking shards lean outward
-    B += [Box("shard_front", "crown", (-1, -16, -5), (2, 7, 1), "obsidian", glow_top=1.5),
-          Box("gem_front", "crown", (-1, -8.5, -5.5), (2, 2, 0.5), "voidglow", glow_top=2)]
-    side = [Box("shard_front_l", "crown", (2, -13, -5), (1, 4, 1), "obsidian", glow_top=1,
-                rot=("z", 22.5, (2.5, -9, -4.5))),
-            Box("shard_corner_l", "crown", (4, -14, -5), (1, 5, 1), "obsidian", glow_top=1,
-                rot=("z", 22.5, (4.5, -9, -4.5))),
-            Box("shard_back_corner_l", "crown", (4, -12, 4), (1, 3, 1), "obsidian", glow_top=1,
-                rot=("z", 22.5, (4.5, -9, 4.5))),
-            Box("shard_back_l", "crown", (2, -11, 4), (1, 2, 1), "obsidian", glow_top=1),
-            Box("point_l", "point_left", (4, -15, -1), (1, 6, 2), "obsidian", glow_top=1.5),
-            Box("point_l_spur", "point_left", (4, -12, 1), (1, 3, 1), "obsidian", glow_top=1)]
-    B += mirror(side)
-    B += [Box("shard_back", "crown", (-1, -14, 4), (2, 5, 1), "obsidian", glow_top=1.5),
+    B += ring_points("obsidian", (3, 5), 3, glow=1.0)
+    B += [Box("gem_front", "crown", (-1, -8.5, -5.5), (2, 2, 0.5), "voidglow", glow_top=2),
+          Box("shard_inner_l", "crown", (1, -12, -4), (1, 2, 1), "obsidian", glow_top=1),
+          Box("shard_inner_r", "crown", (-2, -11, -4), (1, 1, 1), "obsidian", glow_top=1),
           Box("cap", "cap", (-4, -9.5, -4), (8, 1, 8), "voidvel"),
-          Box("orb", "orb", (-1, -14, -1), (2, 3, 2), "voidglow", glow_top=3)]
+          Box("orb", "orb", (-1, -12, -1), (2, 2, 2), "voidglow", glow_top=2)]
     return B
 
 
 def design_celestial():
+    # white-gold crown: gold points, the front one a small sun with a sky gem
     B = band("silver", rim="gold")
-    # sunburst: heights 3-5-8-5-3 in front, 2-4-6-4-2 at the back
-    B += [Box("ray_front", "crown", (-1, -17, -5), (2, 8, 1), "gold", glow_top=1.5),
-          Box("sun_disc", "crown", (-2, -14, -6), (4, 4, 1), "gold"),
-          Box("sun_gem", "crown", (-1, -13, -6.5), (2, 2, 0.5), "skygem", glow_top=2),
-          Box("ray_back", "crown", (-1, -15, 4), (2, 6, 1), "gold", glow_top=1)]
-    side = [Box("ray_front_l", "crown", (2, -14, -5), (1, 5, 1), "gold", glow_top=1),
-            Box("ray_front_corner_l", "crown", (4, -12, -5), (1, 3, 1), "gold", glow_top=1,
-                rot=("z", 22.5, (4.5, -9, -4.5))),
-            Box("ray_back_l", "crown", (2, -13, 4), (1, 4, 1), "gold", glow_top=1),
-            Box("ray_back_corner_l", "crown", (4, -11, 4), (1, 2, 1), "gold", glow_top=1,
-                rot=("z", 22.5, (4.5, -9, 4.5))),
-            Box("ray_side_front_l", "crown", (4, -12, -3), (1, 3, 1), "gold", glow_top=1),
-            Box("ray_side_back_l", "crown", (4, -12, 2), (1, 3, 1), "gold", glow_top=1),
-            Box("point_l", "point_left", (4, -15, -1), (1, 6, 2), "gold", glow_top=1.5),
-            Box("gem_side_l", "point_left", (4.5, -11, -0.5), (1, 1, 1), "skygem", glow_top=1)]
-    B += mirror(side)
-    B += [Box("cap", "cap", (-4, -9.5, -4), (8, 1, 8), "skyvel"),
+    B += ring_points("gold", (3, 4), 3, glow=1.0)
+    B += [Box("sun_disc", "crown", (-1.5, -13.5, -5.5), (3, 3, 0.5), "gold"),
+          Box("sun_gem", "crown", (-0.5, -12.5, -6), (1, 1, 0.5), "skygem", glow_top=1),
+          Box("gem_band_l", "crown", (2, -8, -5.5), (1, 1, 0.5), "skygem", glow_top=1),
+          Box("gem_band_r", "crown", (-3, -8, -5.5), (1, 1, 0.5), "skygem", glow_top=1),
+          Box("cap", "cap", (-4, -9.5, -4), (8, 1, 8), "skyvel"),
           Box("orb", "orb", (-1, -12, -1), (2, 2, 2), "sunglow", glow_top=2)]
     return B
 
 
 def design_living():
-    B = band("bark", rim=None)   # a moss rim on top made the band read as a grass block
-    B += [Box("life_crystal", "crown", (-1, -14, -5.5), (2, 5, 1), "lifegem", glow_top=5),
-          Box("crystal_root", "crown", (-2, -10, -5.5), (4, 1, 1), "bark"),
-          Box("twig_back", "crown", (-1, -13, 4), (2, 4, 1), "bark"),
-          Box("leaf_back", "crown", (-2, -15, 4), (4, 2, 1), "leaf")]
-    side = [Box("leaf_front_l", "crown", (2, -12, -5), (2, 3, 1), "leaf",
-                rot=("z", 22.5, (3, -9, -4.5))),
-            Box("moss_l", "crown", (3, -9.5, -5.5), (2, 1, 2), "moss"),
-            Box("twig_back_l", "crown", (2, -11, 4), (1, 2, 1), "bark"),
-            # antler: beam, forward tine, upper back tine, leaf tuft at the tip
-            Box("antler_l", "point_left", (4, -16, 0), (1, 7, 1), "bark"),
-            Box("antler_tine_l", "point_left", (4, -13, -2), (1, 1, 2), "bark"),
-            Box("antler_tine2_l", "point_left", (4, -15, 1), (1, 1, 2), "bark"),
-            Box("antler_leaf_l", "point_left", (4, -18, -1), (1, 2, 3), "leaf")]
-    B += mirror(side)
-    B += [Box("cap", "cap", (-4, -9.5, -4), (8, 1, 8), "moss"),
-          Box("orb", "orb", (-1, -12, -1), (2, 2, 2), "leaf")]
+    # wooden crown: bark points with glowing green buds (leaf points on a brown band read as a flower pot),
+    # a twig at each side, a glowing life crystal in front
+    B = band("bark", rim="gold")
+    B += ring_points("bark", (3, 4), 3, glow=1.0)
+    B += [Box("life_crystal", "crown", (-1, -13, -5.5), (2, 3, 1), "lifegem", glow_top=3),
+          Box("twig_l", "point_left", (4, -13, -0.5), (1, 4, 1), "bark"),
+          Box("twig_leaf_l", "point_left", (4, -14, -1.5), (1, 1, 2), "leaf"),
+          Box("twig_r", "point_right", (-5, -13, -0.5), (1, 4, 1), "bark"),
+          Box("twig_leaf_r", "point_right", (-5, -14, -1.5), (1, 1, 2), "leaf"),
+          Box("cap", "cap", (-4, -9.5, -4), (8, 1, 8), "greenvel"),
+          Box("orb", "orb", (-1, -11, -1), (2, 1, 2), "leaf")]
     return B
 
 
