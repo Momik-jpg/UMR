@@ -350,15 +350,15 @@ def paint(kind, F):
         rgb[rbot] = shade("bark", 0.6)[rbot]
         glow &= ~roots
         # moss: soft clumps hugging the roots and covering the blade root near the socket
-        mn = rng(kind, "moss").random((BH // 3 + 1, BW // 3 + 1))
-        mn = np.kron(mn, np.ones((3, 3)))[:BH, :BW]
+        mn = rng(kind, "moss").random((BH // 4 + 2, BW // 4 + 2))
+        mn = ndimage.zoom(mn, 4, order=1)[:BH, :BW]          # soft clumps, not square blocks
         near = roots.copy()
-        for _ in range(3):
+        for _ in range(1):
             near = near | np.roll(near, 1, 0) | np.roll(near, -1, 0) | np.roll(near, 1, 1) | np.roll(near, -1, 1)
-        moss = blade & ~bev & ((near & (mn > 0.45)) | ((t < 0.22) & (mn > 0.25 + 1.6 * t)))
+        moss = blade & ~bev & ((near & (mn > 0.5)) | ((t < 0.16) & (mn > 0.3 + 1.8 * t)))
         moss &= ~rtop
         extra |= moss
-        rgb[moss] = shade("moss", 1.5 + 3.2 * mn + 1.5 * light)[moss]
+        rgb[moss] = shade("moss", 2.0 + 2.4 * mn + 1.5 * light)[moss]
         mtop = moss & ~np.roll(moss, 1, 0) & ~roots
         rgb[mtop] = shade("moss", 5)[mtop]
         # hanging root tips and moss strands under the edge (geometry)
@@ -435,6 +435,16 @@ def paint(kind, F):
         line = blade & (np.abs(n - split) < 0.045)
         rgb[line] = shade("gold", 4)[line]
         rgb[rim] = shade("gold", 4)[rim]
+        # polished onyx: one soft highlight streak running along the dark half
+        streak = dark & (np.abs(n - (split + (1 - split) * 0.45)) < 0.03) & (t > 0.08) & (t < 0.85)
+        rgb[streak] = shade("onyx", 4.6)[streak]
+        # ivory half: light-to-shadow gradient across the face, and small gold inlaid diamonds along its middle
+        ivory = blade & (n < split - 0.045) & ~bev & ~rim
+        rgb[ivory] = shade("ivory", 2.6 + 2.2 * n / np.maximum(split, 1e-3) + 2 * light)[ivory]
+        mid = split * 0.55
+        L = np.round(t * 60).astype(int)
+        dia = ivory & (np.abs(n - mid) * 9 + np.abs(t * 60 - (L // 6) * 6 - 3) * 0.5 < 0.6) & (L % 6 > 1) & (t > 0.1) & (t < 0.85)
+        rgb[dia] = shade("gold", 4)[dia]
         glow[:] = False
     # 1 texel dark outline where the blade meets nothing (reads at a distance, like vanilla items)
     out = alpha & ~(np.roll(alpha, 1, 0) & np.roll(alpha, -1, 0) & np.roll(alpha, 1, 1) & np.roll(alpha, -1, 1))
