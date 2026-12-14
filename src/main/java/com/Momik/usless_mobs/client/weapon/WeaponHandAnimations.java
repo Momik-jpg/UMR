@@ -74,10 +74,11 @@ public final class WeaponHandAnimations {
             k(0.24F, -0.06F, 0.14F, 0.0F, 6F, -12F, -30F, Ease.OUT),
             k(0.36F, -0.05F, 0.16F, 0.0F, 8F, -14F, -34F, Ease.IN),
             // the reap: the hand travels across and down the view while the scythe turns, so the blade really
-            // cuts in one big arc from the upper right to the lower left (it never passes back through rest)
-            k(0.48F, -0.22F, 0.08F, -0.10F, -8F, 6F, 18F, Ease.LINEAR),
-            k(0.60F, -0.50F, -0.12F, -0.12F, -18F, 16F, 58F, Ease.OUT),
-            k(0.74F, -0.54F, -0.16F, -0.10F, -20F, 18F, 62F, Ease.OUT),
+            // cuts in one big arc from the upper right to the lower left and forward into the target, pushed out
+            // away from the player (it never passes back through rest)
+            k(0.48F, -0.20F, 0.06F, -0.26F, -20F, 6F, 18F, Ease.LINEAR),
+            k(0.60F, -0.46F, -0.12F, -0.40F, -34F, 14F, 54F, Ease.OUT),
+            k(0.74F, -0.50F, -0.16F, -0.42F, -36F, 16F, 58F, Ease.OUT),
             k(1.00F, 0, 0, 0, 0, 0, 0, Ease.IN_OUT)};
 
     private static Key[] keys(WeaponKind kind) {
