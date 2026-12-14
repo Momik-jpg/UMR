@@ -15,7 +15,8 @@ Only elements whose name starts with "blade_" are touched (glowing cores "blade_
 grips and decorations keep their texels). The generator no longer reproduces the committed textures, so this works
 on the PNGs in src/ directly. Run it ONCE on a texture (it is not idempotent: a second run adds the sheen again).
 
-Run:  python tools/item_art/sword_clear_blade.py [--root .] [--out-dir DIR] [items...]
+sword_refpack.build() applies this pass to every generated sword, so normally just rebuild with the generator.
+Standalone run:  python tools/item_art/sword_clear_blade.py [--root .] [--out-dir DIR] [items...]
 """
 from __future__ import annotations
 

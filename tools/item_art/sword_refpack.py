@@ -982,7 +982,20 @@ def build(item, out_dir: Path, gui_sprite=False):
         else:
             model = composite
         path.write_text(json.dumps(model, indent=1) + "\n", encoding="utf-8")
+    clear_blade_pass(path, out_dir / f"textures/item/{item}_3d.png")
     return len(elements), size
+
+
+def clear_blade_pass(model_path: Path, png_path: Path):
+    """Calm, readable blade faces (sword_clear_blade.py): per-column colour, bright edge, one sheen band."""
+    import json
+    from PIL import Image
+    import sword_clear_blade as CB
+    model = json.loads(model_path.read_text(encoding="utf-8"))
+    if "elements" not in model.get("base", {}):
+        return
+    tex = np.asarray(Image.open(png_path).convert("RGBA")).copy()
+    Image.fromarray(CB.clear_blade(model, tex)).save(png_path)
 
 
 def main(argv):
