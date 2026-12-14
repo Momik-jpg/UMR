@@ -7379,14 +7379,14 @@
    },
    "firstperson_righthand": {
     "rotation": [
-     20.0,
+     -20.0,
      -90.0,
      0.0
     ],
     "translation": [
      1.13,
      3.7751,
-     1.3393
+     -2.1823
     ],
     "scale": [
      0.782,

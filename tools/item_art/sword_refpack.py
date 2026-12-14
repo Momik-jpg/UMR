@@ -951,6 +951,14 @@ def build(item, out_dir: Path, gui_sprite=False):
         shift = at(disp[v]) - at(tp[v])
         tp[v]["translation"] = [K.r4(t) for t in np.array(tp[v]["translation"], float) + shift]
     disp.update({v: tp[v] for v in ("thirdperson_righthand", "thirdperson_lefthand")})
+    # first person (right hand): with our FP hold the -45 layout leant the tip OUT to the right screen edge while
+    # the vanilla diamond sword leans in towards the crosshair. X -20 instead of +20 mirrors the lean (checked in
+    # the client next to vanilla); the translation keeps the grip where it was.
+    v = disp["firstperson_righthand"]
+    fp_old = np.array(v["translation"], float) + K.euler_xyz(v["rotation"]) @ (grip * v["scale"][0])
+    v["rotation"] = [-20.0, -90.0, 0.0]
+    fp_new = np.array(v["translation"], float) + K.euler_xyz(v["rotation"]) @ (grip * v["scale"][0])
+    v["translation"] = [K.r4(t) for t in np.array(v["translation"], float) + fp_old - fp_new]
     portal_elements = K.build_elements(portal_els, atlas) if portal_els else []
     path = out_dir / f"models/item/{item}.json"
     MK.apply(atlas.img, material_ramps(), seed=sum(map(ord, item)) % 97, micro=0.0)
