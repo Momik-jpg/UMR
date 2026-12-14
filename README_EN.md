@@ -5,7 +5,7 @@
 [![Build](https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod/actions/workflows/build.yml/badge.svg)](https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod/actions/workflows/build.yml)
 [![Minecraft 1.20.1](https://img.shields.io/badge/Minecraft-1.20.1-62b47a)](https://www.minecraft.net/)
 [![Forge 47.4.16](https://img.shields.io/badge/Forge-47.4.16-e04e14)](https://files.minecraftforge.net/)
-[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
+[![License: CC BY-NC-ND 4.0](https://img.shields.io/badge/License-CC%20BY--NC--ND%204.0-lightgrey.svg)](LICENSE)
 
 UMR is a Minecraft Forge mod for 1.20.1 that turns overlooked vanilla mobs into distinct encounters with new AI, boss fights, progression, equipment and highly detailed custom models.
 
@@ -122,4 +122,4 @@ The development workflow, commit conventions and requirements for visual changes
 
 ## License
 
-UMR is licensed under the [GNU General Public License v3.0](LICENSE) (GPL-3.0-only).
+UMR is licensed under [Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International](LICENSE) (CC BY-NC-ND 4.0). You may copy, share and use the mod with credit to its authors. Selling it or other commercial use is not allowed, and neither is distributing modified versions. Versions published before this change remain under GPL-3.0-only. Libraries such as GeckoLib keep their own licenses.

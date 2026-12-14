@@ -6,7 +6,7 @@
   "author": {
     "name": "Andrin Maag"
   },
-  "license": "GPL-3.0-only",
+  "license": "CC-BY-NC-ND-4.0",
   "keywords": ["minecraft", "umr", "blockbench", "blender", "geckolib", "quality-assurance"],
   "extensions": {
     "com.openai": {
