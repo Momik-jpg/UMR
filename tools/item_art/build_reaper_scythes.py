@@ -34,29 +34,6 @@ SPINE = [(0.0, 51.0), (12.0, 65.5), (39.0, 63.5), (46.5, 30.0)]
 EDGE = [(5.0, 44.0), (16.0, 55.0), (35.0, 52.0), (46.5, 30.0)]
 HOOK_TOP = [(-1.0, 52.0), (-7.0, 56.5), (-13.0, 57.0), (-18.5, 51.5)]
 HOOK_BOT = [(-2.0, 46.0), (-7.0, 50.5), (-12.0, 52.5), (-18.5, 51.5)]
-# every set has its own blade outline (spine, edge, back-hook top, back-hook bottom; z forward, y up)
-SHAPES = {
-    # long, low-swept reaping blade and a big hooked back spike
-    "sith": ([(0.0, 51.0), (14.0, 66.0), (42.0, 64.0), (47.5, 27.0)], [(5.0, 44.0), (20.0, 53.0), (38.0, 50.0), (47.5, 27.0)],
-             [(-1.0, 52.0), (-8.0, 58.5), (-16.0, 58.5), (-19.5, 47.0)], [(-2.0, 46.0), (-8.0, 52.0), (-14.0, 53.0), (-19.5, 47.0)]),
-    # wide crescent moon, short stub behind
-    "voidbound": ([(0.0, 52.0), (8.0, 66.0), (36.0, 66.0), (46.0, 33.0)], [(5.0, 43.0), (12.0, 49.0), (30.0, 46.0), (46.0, 33.0)],
-                  [(-1.0, 52.0), (-5.0, 55.5), (-9.0, 55.5), (-12.0, 51.0)], [(-2.0, 47.0), (-5.0, 50.0), (-9.0, 51.0), (-12.0, 51.0)]),
-    # two mirrored crescents, front and back the same size
-    "balance": ([(0.0, 51.0), (8.0, 63.0), (17.0, 63.0), (19.5, 39.0)], [(4.0, 45.0), (9.0, 53.0), (14.0, 53.0), (19.5, 39.0)],
-                [(-1.0, 51.0), (-8.0, 63.0), (-17.0, 63.0), (-19.5, 39.0)], [(-2.0, 45.0), (-9.0, 53.0), (-14.0, 53.0), (-19.5, 39.0)]),
-    # slim high arc with the tip held up, a small ray behind
-    "celestial": ([(0.0, 52.0), (10.0, 65.5), (36.0, 66.0), (47.5, 45.0)], [(4.0, 47.0), (14.0, 58.0), (34.0, 59.0), (47.5, 45.0)],
-                  [(-1.0, 51.0), (-4.0, 54.0), (-7.0, 55.5), (-9.5, 55.0)], [(-2.0, 48.0), (-4.0, 50.5), (-7.0, 52.5), (-9.5, 55.0)]),
-    # broad leaf-shaped blade and a thorn curling upward behind
-    "living": ([(0.0, 51.0), (10.0, 64.5), (34.0, 63.0), (44.0, 35.0)], [(5.0, 44.0), (13.0, 48.0), (28.0, 43.0), (44.0, 35.0)],
-               [(-1.0, 52.0), (-6.0, 57.0), (-10.0, 61.0), (-11.0, 65.5)], [(-2.0, 47.0), (-8.0, 53.0), (-11.5, 59.0), (-11.0, 65.5)]),
-}
-
-
-def use_shape(kind):
-    global SPINE, EDGE, HOOK_TOP, HOOK_BOT
-    SPINE, EDGE, HOOK_TOP, HOOK_BOT = SHAPES[kind]
 # staff (x, z centred on 0 / 0.5), socket block, pommel
 STAFF = dict(x=(-1.5, 1.5), z=(-1.0, 2.0), y=(-36.0, 43.0))
 STAFF_SEGS = [(-36.0, 7.0), (7.0, 43.0)]      # two cubes: one texture strip holds at most 47 px of staff
@@ -641,7 +618,6 @@ def blade_cubes(P, cell_mask, extra_th=0.0):
 
 
 def build(kind, assets, out_geo=None, out_tex=None, out_glow=None):
-    use_shape(kind)
     F = blade_fields()
     P = paint(kind, F)
     tex = np.zeros((TEX_H, TEX_W, 4), np.uint8)
