@@ -73,6 +73,8 @@ PAL = {
     "bark": hexes("1c1008", "33200f", "4c3218", "674526", "86603a", "a88058"),
     "leaf": hexes("10300c", "1c4c14", "2c6c1c", "44902a", "6cb840"),
     "balgem": hexes("2a2040", "5a4a8a", "9a8ad0", "d0c8f4", "f4f0ff", "ffffff"),
+    "moss": hexes("16280c", "24400f", "355a16", "4a761e", "66952a", "8cb840"),
+    "night": hexes("05061a", "0b0e30", "131a4c", "1e2a6e", "2e4294", "4a64bc", "7c96e4"),
     "sungem": hexes("4a2a04", "a8640a", "e8a018", "ffd04a", "fff0a0", "ffffff"),
 }
 
@@ -83,8 +85,8 @@ SETS = {
                       pommel="vmag", socket="obsid", gem="vmag"),
     "balance": dict(body="ivory", spine="onyx", edge="gold", staff="onyx", wrap="ivory", metal="gold",
                     pommel="gold", socket="onyx", gem="balgem"),
-    "celestial": dict(body="holy", spine="gold", edge="sky", staff="ivory", wrap="sky", metal="gold",
-                      pommel="gold", socket="holy", gem="sky"),
+    "celestial": dict(body="night", spine="gold", edge="sky", staff="holy", wrap="night", metal="gold",
+                      pommel="gold", socket="holy", gem="sungem"),
     "living": dict(body="crys", spine="crys", edge="crys", staff="bark", wrap="leaf", metal="bark",
                    pommel="crys", socket="bark", gem="crys"),
 }
@@ -209,7 +211,7 @@ def paint(kind, F):
     rgb[edge_hi] = shade(S["edge"], len(PAL[S["edge"]]) - 1.5)[edge_hi]
     glow |= edge_hi
 
-    if kind in ("sith", "balance", "celestial"):
+    if kind in ("sith", "balance"):
         # fuller: a shallow groove along the blade (dark line, light line under it) makes it read as forged steel
         fl = blade & (t > 0.07) & (t < 0.72) & ~rim & ~bev
         groove = fl & (np.abs(n - 0.6) < 0.035)
@@ -303,8 +305,9 @@ def paint(kind, F):
         glow |= body & lit & (r.random(blade.shape) < 0.5)
         # roots: three strands from the socket along the blade, wiggling, tapering; leaves on them
         roots = np.zeros_like(blade)
-        for k, (off, amp, ph) in enumerate([(0.30, 0.10, 0.0), (0.62, 0.08, 1.7), (0.85, 0.07, 3.1)]):
-            tt = np.linspace(0.0, 0.62 - 0.08 * k, 260)
+        strands = [(0.22, 0.10, 0.0), (0.45, 0.09, 1.1), (0.64, 0.08, 1.7), (0.82, 0.07, 3.1), (0.35, 0.06, 4.4)]
+        for k, (off, amp, ph) in enumerate(strands):
+            tt = np.linspace(0.0, 0.78 - 0.09 * k, 260)
             sp_i = bez(SPINE, 260)
             ed_i = bez(EDGE, 260)
             idx = (tt * 259).astype(int)
@@ -314,7 +317,7 @@ def paint(kind, F):
             for j in range(len(tt)):
                 w = 1.0 - 0.75 * tt[j] / tt[-1]
                 cu, cv = (pz[j] - ZMIN) * R, (YMAX - py[j]) * R
-                rr = max(0.6, w * 1.6)
+                rr = max(0.9, w * (2.6 if k < 4 else 1.6))
                 m = (u - cu) ** 2 + (v - cv) ** 2 <= rr * rr
                 roots |= m
         for k in range(2):                            # roots also climb the back spike
@@ -326,14 +329,43 @@ def paint(kind, F):
             py = hb_i[idx, 1] * (1 - nn) + ht_i[idx, 1] * nn
             for j in range(len(tt)):
                 cu, cv = (pz[j] - ZMIN) * R, (YMAX - py[j]) * R
-                rr = max(0.6, 1.4 * (1 - tt[j]))
+                rr = max(0.8, 2.2 * (1 - tt[j]))
                 roots |= (u - cu) ** 2 + (v - cv) ** 2 <= rr * rr
         roots &= blade
         extra |= roots
-        rgb[roots] = shade("bark", 2.5 + 2 * (1 - v / BH) + r.random(blade.shape))[roots]
+        rgb[roots] = shade("bark", 2.2 + 1.6 * (1 - v / BH) + 0.8 * r.random(blade.shape))[roots]
         rtop = roots & ~np.roll(roots, 1, 0)
         rgb[rtop] = shade("bark", 5)[rtop]
+        rbot = roots & ~np.roll(roots, -1, 0)
+        rgb[rbot] = shade("bark", 0.6)[rbot]
         glow &= ~roots
+        # moss: soft clumps hugging the roots and covering the blade root near the socket
+        mn = rng(kind, "moss").random((BH // 3 + 1, BW // 3 + 1))
+        mn = np.kron(mn, np.ones((3, 3)))[:BH, :BW]
+        near = roots.copy()
+        for _ in range(3):
+            near = near | np.roll(near, 1, 0) | np.roll(near, -1, 0) | np.roll(near, 1, 1) | np.roll(near, -1, 1)
+        moss = blade & ~bev & ((near & (mn > 0.45)) | ((t < 0.22) & (mn > 0.25 + 1.6 * t)))
+        moss &= ~rtop
+        extra |= moss
+        rgb[moss] = shade("moss", 1.5 + 3.2 * mn + 1.5 * light)[moss]
+        mtop = moss & ~np.roll(moss, 1, 0) & ~roots
+        rgb[mtop] = shade("moss", 5)[mtop]
+        # hanging root tips and moss strands under the edge (geometry)
+        hang = np.zeros_like(blade)
+        hr = rng(kind, "hang")
+        for cu in range(int(BW * 0.12), int(BW * 0.8), 6):
+            col = np.nonzero(F["main"][:, cu])[0]
+            if len(col) == 0 or hr.random() < 0.35:
+                continue
+            ln = int(hr.integers(2, 7))
+            hang[col[-1] + 1:col[-1] + 1 + ln, cu] = True
+        hang &= ~blade
+        alpha |= hang
+        thick[hang] = 0.5
+        rgb[hang] = shade("moss", 2 + 2 * hr.random(blade.shape))[hang]
+        htip = hang & ~np.roll(hang, -1, 0)
+        rgb[htip] = shade("bark", 2)[htip]
         leaves = np.zeros_like(blade)
         lr = rng(kind, "leaves")
         rv, ru = np.nonzero(roots)
@@ -346,10 +378,16 @@ def paint(kind, F):
     elif kind == "celestial":
         # dawn blade: white at the spine fading to sky blue at the edge, gold sun rays rising from the spine,
         # a constellation of glowing stars joined by faint lines
+        # night sky: deep blue at the spine, brightening to a dawn glow at the edge, full of stars
         body = blade & ~bev & ~rim
-        rgb[body] = shade("holy", 3.6 + 1.6 * n + 2 * light)[body]
-        dawn = body & (n < 0.45)
-        rgb[dawn] = shade("sky", 2.6 + 3.5 * n + 2 * light)[dawn]
+        rgb[body] = shade("night", 1.2 + 3.6 * (1 - n) ** 1.5 + 1.5 * light)[body]
+        dawn = body & (n < 0.2)
+        rgb[dawn] = shade("sky", 2.0 + 2 * (0.2 - n) / 0.2 + light)[dawn]
+        glow |= dawn & (n < 0.1)
+        st = rng(kind, "starfield")
+        field = body & (n > 0.22) & (st.random(blade.shape) < 0.035)
+        rgb[field] = np.array(PAL["holy"], np.uint8)[st.integers(3, 6, blade.shape)][field]
+        glow |= field & (st.random(blade.shape) < 0.6)
         line = blade & (np.abs(n - 0.8) < 0.05) & (t > 0.06)
         rgb[line] = shade("gold", 4)[line]
         rgb[rim] = shade("gold", 4)[rim]
