@@ -9,8 +9,8 @@ blade is a real blade now:
   so the crescent is clean instead of a heap of 1 px blocks;
 * cross section like a blade: 1.5 px thick at the spine, 0.5 px over most of the face towards the edge, bevel band along the edge;
 * per set: Sith blackened steel with serrated spine, blood stains, runs and drops hanging from the edge;
-  Voidbound: the blade body is a "frame" bone whose UVs tile the vanilla end portal frame texture (drawn with
-  minecraft:textures/block/end_portal_frame_top.png by ScytheFrameLayer, nothing copied), green eye-coloured edge; Living a faceted crystal blade overgrown with raised roots and leaves; Celestial ivory and
+  Voidbound: the blade body and the centre of the socket are a "portal" bone (drawn with the end portal shader by
+  ScythePortalLayer), magenta edge; Living a faceted crystal blade overgrown with raised roots and leaves; Celestial ivory and
   gold with a pale blue edge and star points; Balance onyx spine and ivory edge split by a wave, gold edge.
 * round socket with a glowing crystal; long 3 x 3 px staff with a wrapped grip above the pommel (held there).
 """
@@ -73,14 +73,13 @@ PAL = {
     "bark": hexes("1c1008", "33200f", "4c3218", "674526", "86603a", "a88058"),
     "leaf": hexes("10300c", "1c4c14", "2c6c1c", "44902a", "6cb840"),
     "balgem": hexes("2a2040", "5a4a8a", "9a8ad0", "d0c8f4", "f4f0ff", "ffffff"),
-    "eyeg": hexes("0c2a26", "1a4a40", "2a6a58", "3f8c70", "6ab890", "a8e0b8"),
     "sungem": hexes("4a2a04", "a8640a", "e8a018", "ffd04a", "fff0a0", "ffffff"),
 }
 
 SETS = {
     "sith": dict(body="bsteel", spine="bsteel", edge="crimson", staff="bsteel", wrap="cloth", metal="bsteel",
                  pommel="bone", socket="bsteel", gem="crimson"),
-    "voidbound": dict(body="voidfill", spine="eyeg", edge="eyeg", staff="obsid", wrap="vmag", metal="obsid",
+    "voidbound": dict(body="voidfill", spine="obsid", edge="vmag", staff="obsid", wrap="vmag", metal="obsid",
                       pommel="vmag", socket="obsid", gem="vmag"),
     "balance": dict(body="ivory", spine="onyx", edge="gold", staff="onyx", wrap="ivory", metal="gold",
                     pommel="gold", socket="onyx", gem="balgem"),
@@ -256,12 +255,12 @@ def paint(kind, F):
         rgb[tipd] = shade("blood", 5)[tipd]
         glow &= ~stain
     elif kind == "voidbound":
-        inner = blade & (de > 0.9) & (ds > 0.55)        # the blade body shows the end portal frame texture
+        inner = blade & (de > 0.9) & (ds > 0.55)        # the blade body is end portal
         portal |= inner
-        rgb[inner] = shade("voidfill", 1 + 2 * r.random(inner.shape))[inner]   # unused: the frame layer draws it
-        # eye-green seam around it
+        rgb[inner] = shade("voidfill", 1 + 2 * r.random(inner.shape))[inner]   # unused: the portal layer draws it
+        # magenta seam around it
         seam = blade & ~inner & (np.roll(inner, 1, 0) | np.roll(inner, -1, 0) | np.roll(inner, 1, 1) | np.roll(inner, -1, 1))
-        rgb[seam] = shade("eyeg", 3)[seam]
+        rgb[seam] = shade("vmag", 3)[seam]
         glow |= seam
         thick[inner] = np.minimum(thick[inner], 1.0)
     elif kind == "living":
@@ -450,13 +449,17 @@ def disc_sprite(kind):
     thick[crystal] = 5.0
     thick[crystal & ((np.abs(dz) + np.abs(dy) * 0.78) > 2.0)] = 4.5
     glow = crystal | notch
-    return dict(rgb=rgb, alpha=alpha, thick=thick, glow=glow)
+    return dict(rgb=rgb, alpha=alpha, thick=thick, glow=glow, crystal=crystal)
 
 
-def disc_cubes(kind):
+def disc_cubes(kind, skip_crystal=False, only_crystal=False):
     D = disc_sprite(kind)
     su, sv = SOCKET_UV
-    rgb, thick, alpha = D["rgb"], D["thick"], D["alpha"]
+    rgb, thick, alpha = D["rgb"], D["thick"], D["alpha"].copy()
+    if skip_crystal:
+        alpha &= ~D["crystal"]
+    if only_crystal:
+        alpha &= D["crystal"]
     lum = rgb.astype(float) @ [0.3, 0.6, 0.1]
     top, front = DISC["yc"] + DISC["r"], DISC["zc"] - DISC["r"]
     cubes = []
@@ -519,33 +522,6 @@ def blade_cubes(P, cell_mask, extra_th=0.0):
     return cubes
 
 
-def frame_cubes(P, mask):
-    """Blade cells drawn with the 16 x 16 end portal frame texture: one sprite texel = one texel of that texture,
-    tiled every 16 texels. UVs are written in this geo's 256 x 128 units so that, normalised, they land on the
-    16 x 16 texture (one of its texels = 16 x 8 units here); runs are split at tile borders."""
-    thick = np.minimum(P["thick"], 1.0)
-    tw, th = TEX_W // 16, TEX_H // 16
-    cubes = []
-    for u in range(BW):
-        v = 0
-        while v < BH:
-            if not mask[v, u]:
-                v += 1
-                continue
-            t = thick[v, u]
-            v1 = v
-            while v1 + 1 < BH and mask[v1 + 1, u] and thick[v1 + 1, u] == t and (v1 + 1) % 16 != 0:
-                v1 += 1
-            tu, tv = u % 16, v % 16
-            strip = face(tu * tw, tv * th, tw, (v1 - v + 1) * th)
-            one = face(tu * tw, tv * th, tw, th)
-            cubes.append({"origin": [-t / 2, YMAX - (v1 + 1) / R, ZMIN + u / R], "size": [t, (v1 - v + 1) / R, 1 / R],
-                          "uv": {"east": strip, "west": strip, "north": one, "south": one, "up": one,
-                                 "down": face(tu * tw, (v1 % 16) * th, tw, th)}})
-            v = v1 + 1
-    return cubes
-
-
 def build(kind, assets, out_geo=None, out_tex=None, out_glow=None):
     F = blade_fields()
     P = paint(kind, F)
@@ -561,7 +537,7 @@ def build(kind, assets, out_geo=None, out_tex=None, out_glow=None):
     cubes = blade_cubes(P, normal & ~P["extra"])
     if P["extra"].any():
         cubes += blade_cubes(P, P["extra"], extra_th=0.5)
-    portal_cubes = frame_cubes(P, P["portal"]) if P["portal"].any() else []
+    portal_cubes = blade_cubes(P, P["portal"]) if P["portal"].any() else []
 
     su, sv = STAFF_UV
     for y0, y1 in STAFF_SEGS:
@@ -576,11 +552,15 @@ def build(kind, assets, out_geo=None, out_tex=None, out_glow=None):
     gu, gv = GEM_UV
     cubes.append(box(POMMEL["x"], POMMEL["y"], POMMEL["z"], face(gu, gv, 4, 4)))
     cubes.append(box((-1.5, 1.5), (POMMEL["y"][0] - 1, POMMEL["y"][0]), (-1.0, 2.0), face(gu, gv + 2, 4, 2)))
-    cubes += disc_cubes(kind)
+    if kind == "voidbound":                       # no crystal: the socket's centre is end portal too
+        cubes += disc_cubes(kind, skip_crystal=True)
+        portal_cubes += disc_cubes(kind, only_crystal=True)
+    else:
+        cubes += disc_cubes(kind)
 
     bones = [{"name": "scythe", "pivot": [0, HAND_Y, 0], "rotation": [0, 180, 0], "cubes": cubes}]
     if portal_cubes:
-        bones.append({"name": "frame", "parent": "scythe", "pivot": [0, HAND_Y, 0], "cubes": portal_cubes})
+        bones.append({"name": "portal", "parent": "scythe", "pivot": [0, HAND_Y, 0], "cubes": portal_cubes})
     geo = {"format_version": "1.12.0", "minecraft:geometry": [{
         "description": {"identifier": f"geometry.{kind}_scythe", "texture_width": TEX_W, "texture_height": TEX_H,
                         "visible_bounds_width": 8, "visible_bounds_height": 6, "visible_bounds_offset": [0, 2, 0]},

@@ -19,19 +19,17 @@ public class ScytheRenderer extends GeoItemRenderer<ScytheItem> {
         // Emissiver Glow für sith/voidbound/celestial/living (eigener Layer überspringt
         // balance -> kein Glowmask-Load dafür, kein Crash).
         addRenderLayer(new ScytheGlowLayer(this));
-        // Voidbound: the "frame" bone (blade body) is drawn with the vanilla end portal frame texture.
-        addRenderLayer(new ScytheFrameLayer(this));
+        // Voidbound: the "portal" bone (blade body and staff panels) is drawn with the vanilla end portal shader.
+        addRenderLayer(new ScythePortalLayer(this));
     }
 
-    static final String FRAME_BONE = "frame";
-
-    /** True while ScytheFrameLayer re-renders the model: only the "frame" bone draws then, and only then. */
-    boolean framePass = false;
+    /** True while ScythePortalLayer re-renders the model: only the "portal" bone draws then, and only then. */
+    boolean portalPass = false;
 
     @Override
     public void renderCubesOfBone(PoseStack poseStack, GeoBone bone, VertexConsumer buffer, int packedLight,
                                   int packedOverlay, float red, float green, float blue, float alpha) {
-        if (framePass != FRAME_BONE.equals(bone.getName())) {
+        if (portalPass != "portal".equals(bone.getName())) {
             return;
         }
         super.renderCubesOfBone(poseStack, bone, buffer, packedLight, packedOverlay, red, green, blue, alpha);
