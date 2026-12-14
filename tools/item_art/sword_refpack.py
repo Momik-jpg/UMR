@@ -951,6 +951,13 @@ def build(item, out_dir: Path, gui_sprite=False):
         shift = at(disp[v]) - at(tp[v])
         tp[v]["translation"] = [K.r4(t) for t in np.array(tp[v]["translation"], float) + shift]
     disp.update({v: tp[v] for v in ("thirdperson_righthand", "thirdperson_lefthand")})
+    # third person, owner's call (2026-12-14): blade at 90 degrees to the hand (with display X = Z = 0 the item's up
+    # axis is perpendicular to the forearm, like a vanilla tool grip) and turned 180 degrees about its own axis
+    # (Y 90 instead of the vanilla -90). The fist sits at the display origin, so the grip is moved there.
+    for v, ry in (("thirdperson_righthand", 90.0), ("thirdperson_lefthand", -90.0)):
+        sc = disp[v]["scale"][0]
+        disp[v]["rotation"] = [0.0, ry, 0.0]
+        disp[v]["translation"] = [0.0, K.r4((8.0 - grip_y) * sc), 0.0]
     # first person (right hand): with our FP hold the -45 layout leant the tip OUT to the right screen edge while
     # the vanilla diamond sword leans in towards the crosshair. X -20 instead of +20 mirrors the lean (checked in
     # the client next to vanilla); the translation keeps the grip where it was.
