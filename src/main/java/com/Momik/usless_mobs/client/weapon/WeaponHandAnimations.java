@@ -70,13 +70,14 @@ public final class WeaponHandAnimations {
     private static final Key[] SCYTHE = {
             REST,
             // rest: staff straight up out of the hand in the lower right, blade pointing forward away from the player.
-            // Wind-up: raised and tilted hard to the right, so the blade hangs up in the right corner of the view
-            // (tipping the blade back would bring it into the camera).
-            k(0.26F, -0.02F, 0.10F, -0.02F, 2F, -10F, -20F, Ease.OUT),
-            k(0.40F, -0.02F, 0.11F, -0.03F, 3F, -12F, -23F, Ease.IN),
-            // the reap: one wide diagonal sweep across the view, from the upper right down to the lower left
-            k(0.54F, -0.12F, 0.02F, -0.02F, -4F, 0F, 24F, Ease.LINEAR),
-            k(0.68F, -0.26F, -0.08F, -0.02F, -6F, 0F, 60F, Ease.OUT),
+            // Wind-up: the whole scythe is drawn up into the upper right, blade high and leaning right.
+            k(0.24F, -0.06F, 0.14F, 0.0F, 6F, -12F, -30F, Ease.OUT),
+            k(0.36F, -0.05F, 0.16F, 0.0F, 8F, -14F, -34F, Ease.IN),
+            // the reap: the hand travels across and down the view while the scythe turns, so the blade really
+            // cuts in one big arc from the upper right to the lower left (it never passes back through rest)
+            k(0.48F, -0.22F, 0.08F, -0.10F, -8F, 6F, 18F, Ease.LINEAR),
+            k(0.60F, -0.50F, -0.12F, -0.12F, -18F, 16F, 58F, Ease.OUT),
+            k(0.74F, -0.54F, -0.16F, -0.10F, -20F, 18F, 62F, Ease.OUT),
             k(1.00F, 0, 0, 0, 0, 0, 0, Ease.IN_OUT)};
 
     private static Key[] keys(WeaponKind kind) {
