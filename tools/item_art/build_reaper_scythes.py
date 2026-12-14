@@ -21,6 +21,7 @@ import zlib
 from pathlib import Path
 
 import numpy as np
+from scipy import ndimage
 from PIL import Image, ImageDraw
 
 ASSETS = Path(__file__).resolve().parents[2] / "src/main/resources/assets/usless_mobs"
@@ -30,10 +31,12 @@ TEX_W, TEX_H = 256, 128
 # blade sprite box in geo px (z forward along the blade plane, y up); R texels per px
 ZMIN, ZMAX, YMIN, YMAX, R = -20.0, 48.0, 26.0, 66.0, 2
 BW, BH = int((ZMAX - ZMIN) * R), int((YMAX - YMIN) * R)
-SPINE = [(0.0, 51.0), (12.0, 65.5), (39.0, 63.5), (46.5, 30.0)]
-EDGE = [(5.0, 44.0), (16.0, 55.0), (35.0, 52.0), (46.5, 30.0)]
-HOOK_TOP = [(-1.0, 52.0), (-7.0, 56.5), (-13.0, 57.0), (-18.5, 51.5)]
-HOOK_BOT = [(-2.0, 46.0), (-7.0, 50.5), (-12.0, 52.5), (-18.5, 51.5)]
+# blade widest at the heel (10.5 px) and tapering steadily to a long, slightly drooping point; the edge is the
+# spine offset by w = 10.5 * (1 - t) ** 0.95, fitted back to a cubic
+SPINE = [(0.0, 51.5), (13.0, 66.0), (41.0, 64.5), (46.0, 27.0)]
+EDGE = [(5.0, 43.5), (17.9, 63.5), (45.4, 48.9), (46.0, 27.0)]
+HOOK_TOP = [(-1.0, 52.0), (-6.0, 56.0), (-11.5, 56.5), (-16.5, 50.5)]
+HOOK_BOT = [(-2.0, 47.0), (-6.5, 51.0), (-11.0, 52.5), (-16.5, 50.5)]
 # staff (x, z centred on 0 / 0.5), socket block, pommel
 STAFF = dict(x=(-1.5, 1.5), z=(-1.0, 2.0), y=(-36.0, 43.0))
 STAFF_SEGS = [(-36.0, 7.0), (7.0, 43.0)]      # two cubes: one texture strip holds at most 47 px of staff
@@ -136,6 +139,13 @@ def blade_fields():
     sp, ed, ht, hb = bez(SPINE), bez(EDGE), bez(HOOK_TOP), bez(HOOK_BOT)
     main = poly_mask(list(map(tuple, sp)) + list(map(tuple, ed[::-1])))
     hook = poly_mask(list(map(tuple, ht)) + list(map(tuple, hb[::-1]))) & ~main
+    # the long tip gets thinner than a texel: drop cells that hang on by a corner (they read as loose dots)
+    for _ in range(3):
+        nb = sum(np.roll(main, d, a) for d in (1, -1) for a in (0, 1))
+        main &= nb >= 2
+    lab, cnt = ndimage.label(main)
+    if cnt > 1:
+        main = lab == (np.argmax(np.bincount(lab.ravel())[1:]) + 1)
     ds_m, ts_m = nearest(sp, z, y)
     de_m, _ = nearest(ed, z, y)
     ds_h, ts_h = nearest(ht, z, y)
