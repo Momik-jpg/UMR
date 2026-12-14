@@ -9,7 +9,7 @@ blade is a real blade now:
   so the crescent is clean instead of a heap of 1 px blocks;
 * cross section like a blade: 1.5 px thick at the spine, 0.5 px over most of the face towards the edge, bevel band along the edge;
 * per set: Sith blackened steel with serrated spine, blood stains, runs and drops hanging from the edge;
-  Voidbound: the blade body and the centre of the socket are a "portal" bone (drawn with the end portal shader by
+  Voidbound: the blade body and the centre of the socket are a "portal" bone (drawn with the animated nether portal sprite by
   ScythePortalLayer), magenta edge; Living a faceted crystal blade overgrown with raised roots and leaves; Celestial ivory and
   gold with a pale blue edge and star points; Balance onyx spine and ivory edge split by a wave, gold edge.
 * round socket with a glowing crystal; long 3 x 3 px staff with a wrapped grip above the pommel (held there).
@@ -284,7 +284,7 @@ def paint(kind, F):
         rgb[tipd] = shade("blood", 5)[tipd]
         glow &= ~stain
     elif kind == "voidbound":
-        inner = blade & (de > 0.9) & (ds > 0.55)        # the blade body is end portal
+        inner = blade & (de > 0.9) & (ds > 0.55)        # the blade body is nether portal
         portal |= inner
         rgb[inner] = shade("voidfill", 1 + 2 * r.random(inner.shape))[inner]   # unused: the portal layer draws it
         # magenta seam around it
@@ -527,7 +527,7 @@ def gem_shape(kind, dz, dy):
         crack = np.abs(dy - 0.55 * dz - 0.3) < 0.28
         tone = np.where(crack, 1.0, tone)
         tone = np.where((np.abs(dz + 0.35) < 0.3) & (dy > 0.6) & (dy < 2.6), top, tone)
-    elif kind == "voidbound":                               # slit like an eye (filled with end portal)
+    elif kind == "voidbound":                               # slit like an eye (filled with nether portal)
         m = (np.abs(dz) / 1.9 + (dy / 3.2) ** 2) <= 1.0
         tone = 3.0 + ul
     elif kind == "balance":                                 # round stone split into a light and a dark half
@@ -592,7 +592,7 @@ def disc_sprite(kind):
     return dict(rgb=rgb, alpha=alpha, thick=thick, glow=glow, crystal=crystal)
 
 
-def disc_cubes(kind, skip_crystal=False, only_crystal=False):
+def disc_cubes(kind, skip_crystal=False, only_crystal=False, tile=0):
     D = disc_sprite(kind)
     su, sv = SOCKET_UV
     rgb, thick, alpha = D["rgb"], D["thick"], D["alpha"].copy()
@@ -611,7 +611,7 @@ def disc_cubes(kind, skip_crystal=False, only_crystal=False):
                 continue
             t = thick[v, u]
             v1 = v
-            while v1 + 1 < 20 and alpha[v1 + 1, u] and thick[v1 + 1, u] == t:
+            while v1 + 1 < 20 and alpha[v1 + 1, u] and thick[v1 + 1, u] == t and not (tile and (sv + v1 + 1) % tile == 0):
                 v1 += 1
             rows = list(range(v, v1 + 1))
             body = rows[sorted(range(len(rows)), key=lambda i: lum[rows[i], u])[(len(rows) * 2) // 3]]
@@ -636,7 +636,9 @@ def box(x, y, z, uv_all=None, **faces):
     return c
 
 
-def blade_cubes(P, cell_mask, extra_th=0.0):
+def blade_cubes(P, cell_mask, extra_th=0.0, tile=0):
+    """Column runs of equal thickness. tile=16: a run never crosses a 16-texel row boundary, so the portal layer
+    can map every face onto one tile of the animated nether portal sprite."""
     rgb, thick = P["rgb"], P["thick"]
     lum = rgb.astype(float) @ [0.3, 0.6, 0.1]
     cubes = []
@@ -648,7 +650,8 @@ def blade_cubes(P, cell_mask, extra_th=0.0):
                 continue
             t = thick[v, u] + extra_th
             v1 = v
-            while v1 + 1 < BH and cell_mask[v1 + 1, u] and thick[v1 + 1, u] + extra_th == t:
+            while (v1 + 1 < BH and cell_mask[v1 + 1, u] and thick[v1 + 1, u] + extra_th == t
+                   and not (tile and (v1 + 1) % tile == 0)):
                 v1 += 1
             rows = list(range(v, v1 + 1))
             body = rows[sorted(range(len(rows)), key=lambda i: lum[rows[i], u])[(len(rows) * 2) // 3]]
@@ -677,7 +680,7 @@ def build(kind, assets, out_geo=None, out_tex=None, out_glow=None):
     cubes = blade_cubes(P, normal & ~P["extra"])
     if P["extra"].any():
         cubes += blade_cubes(P, P["extra"], extra_th=0.5)
-    portal_cubes = blade_cubes(P, P["portal"]) if P["portal"].any() else []
+    portal_cubes = blade_cubes(P, P["portal"], tile=16) if P["portal"].any() else []
 
     su, sv = STAFF_UV
     for y0, y1 in STAFF_SEGS:
@@ -697,9 +700,9 @@ def build(kind, assets, out_geo=None, out_tex=None, out_glow=None):
     for w, hgt in ((1.0, 1.0), (0.5, 1.5)):
         cubes.append(box((-w, w), (y0 - hgt, y0), (0.5 - w, 0.5 + w), face(gu, gv + 2, 4, 2)))
         y0 -= hgt
-    if kind == "voidbound":                       # no crystal: the socket's centre is end portal too
+    if kind == "voidbound":                       # no crystal: the socket's centre is nether portal too
         cubes += disc_cubes(kind, skip_crystal=True)
-        portal_cubes += disc_cubes(kind, only_crystal=True)
+        portal_cubes += disc_cubes(kind, only_crystal=True, tile=16)
     else:
         cubes += disc_cubes(kind)
 

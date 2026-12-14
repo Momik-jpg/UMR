@@ -19,7 +19,7 @@ public class ScytheRenderer extends GeoItemRenderer<ScytheItem> {
         // Emissiver Glow für sith/voidbound/celestial/living (eigener Layer überspringt
         // balance -> kein Glowmask-Load dafür, kein Crash).
         addRenderLayer(new ScytheGlowLayer(this));
-        // Voidbound: the "portal" bone (blade body and staff panels) is drawn with the vanilla end portal shader.
+        // Voidbound: the "portal" bone (blade body, socket eye) is drawn with the animated nether portal sprite.
         addRenderLayer(new ScythePortalLayer(this));
     }
 
