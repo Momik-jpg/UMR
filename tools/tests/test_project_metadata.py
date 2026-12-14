@@ -20,11 +20,11 @@ def test_public_metadata_is_consistent_and_registry_id_stays_compatible():
     assert values["mod_id"] == "usless_mobs"
     assert values["mod_name"] == "Useless Mobs Reworked"
     assert values["mod_version"] == "1.0.0"
-    assert values["mod_license"] == "GPL-3.0-only"
+    assert values["mod_license"] == "CC-BY-NC-ND-4.0"
     assert values["mod_authors"] == "Andrin Maag, Aleksandar Nikolic"
-    assert (ROOT / "LICENSE").read_text(encoding="utf-8").startswith(
-        "                    GNU GENERAL PUBLIC LICENSE"
-    )
+    license_text = (ROOT / "LICENSE").read_text(encoding="utf-8")
+    assert "SPDX-License-Identifier: CC-BY-NC-ND-4.0" in license_text
+    assert "Attribution-NonCommercial-NoDerivatives 4.0 International Public License" in license_text
 
 
 def test_dependency_versions_are_centralized():
