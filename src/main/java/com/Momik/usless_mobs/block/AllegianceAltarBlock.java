@@ -118,6 +118,20 @@ public class AllegianceAltarBlock extends Block {
         return InteractionResult.CONSUME;
     }
 
+    /** Ambient particles around the floating crystal so a placed altar reads as active. */
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, net.minecraft.util.RandomSource random) {
+        if (random.nextInt(3) != 0) return;
+        double x = pos.getX() + 0.5D + (random.nextDouble() - 0.5D) * 0.5D;
+        double y = pos.getY() + 0.95D + random.nextDouble() * 0.3D;
+        double z = pos.getZ() + 0.5D + (random.nextDouble() - 0.5D) * 0.5D;
+        switch (path) {
+            case VOID -> level.addParticle(ParticleTypes.PORTAL, x, y, z, (random.nextDouble() - 0.5D) * 0.4D, -0.15D, (random.nextDouble() - 0.5D) * 0.4D);
+            case CELESTIAL -> level.addParticle(ParticleTypes.END_ROD, x, y, z, 0.0D, 0.015D, 0.0D);
+            default -> level.addParticle(ParticleTypes.COMPOSTER, x, y, z, 0.0D, 0.0D, 0.0D);
+        }
+    }
+
     private Item trueTemplateItem() {
         if (path == AllegiancePath.VOID) {
             return com.Momik.usless_mobs.registry.ModItems.TRUE_VOID_TEMPLATE.get();

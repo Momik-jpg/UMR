@@ -1,7 +1,8 @@
 {
   "variants": {
-    "": {
-      "model": "usless_mobs:block/king_slime_trophy"
-    }
+    "facing=north": { "model": "usless_mobs:block/king_slime_trophy" },
+    "facing=east": { "model": "usless_mobs:block/king_slime_trophy", "y": 90 },
+    "facing=south": { "model": "usless_mobs:block/king_slime_trophy", "y": 180 },
+    "facing=west": { "model": "usless_mobs:block/king_slime_trophy", "y": 270 }
   }
 }

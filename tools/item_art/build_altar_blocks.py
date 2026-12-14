@@ -61,18 +61,27 @@ class Tex:
                     self.set(x0 + dx, y0 + dy, pal[ch])
 
     def speckle(self, x0, y0, x1, y1, base, tones, rate, rng, cluster=True):
-        """Mojang-like clusters: random 1-3 px patches of other tones on a base tone."""
+        """Stone-like clusters instead of single noisy pixels: the region is split into small
+        tileable Voronoi cells (about 3x3 px); a share of `rate` * 1.6 of the cells takes one of
+        `tones`, the rest keeps `base`. Only pixels that still show `base` change, so lines and
+        glyphs drawn before stay intact."""
+        w, h = x1 - x0 + 1, y1 - y0 + 1
+        n = max(2, int(w * h / 9))
+        pts = [(rng.uniform(0, w), rng.uniform(0, h)) for _ in range(n)]
+        pick = [rng.choice(tones) if rng.random() < min(0.75, rate * 1.6) else base for _ in range(n)]
         for y in range(y0, y1 + 1):
             for x in range(x0, x1 + 1):
                 if self.p[y][x] != base:
                     continue
-                if rng.random() < rate:
-                    c = rng.choice(tones)
-                    self.set(x, y, c)
-                    if cluster and rng.random() < 0.45:
-                        nx, ny = x + rng.choice((1, 0)), y + rng.choice((0, 1))
-                        if x0 <= nx <= x1 and y0 <= ny <= y1 and self.p[ny][nx] == base:
-                            self.set(nx, ny, c)
+                px, py = x - x0 + 0.5, y - y0 + 0.5
+                best, bi = 1e9, 0
+                for i, (cx, cy) in enumerate(pts):
+                    dx = abs(px - cx); dx = min(dx, w - dx)
+                    dy = abs(py - cy); dy = min(dy, h - dy)
+                    d = dx * dx + dy * dy * 1.15
+                    if d < best:
+                        best, bi = d, i
+                self.set(x, y, pick[bi])
 
     def image(self):
         im = Image.new("RGBA", (self.w, self.h))
