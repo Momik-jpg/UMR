@@ -41,7 +41,7 @@ DISC = dict(zc=1.5, yc=47.0, r=5.0)           # round socket between staff and b
 POMMEL = dict(x=(-2.0, 2.0), z=(-1.5, 2.5), y=(-39.0, -36.0))
 RINGS = [(-22.5, -21.5), (6.5, 7.5), (40.0, 42.0)]   # grip top, staff joint, under the socket
 GRIP = (-36.0, -22.0)                         # wrapped grip above the pommel: the hand holds here
-HAND_Y = -29.0                                # grip centre (animation pivot)
+HAND_Y = -16.0                                # held just above the wrapped grip: grip and pommel stick out below the fist (animation pivot)
 
 # texture regions (texels)
 STAFF_UV = (140, 0)      # 6 x 94 strip (3 px x 47 px)

@@ -17,7 +17,7 @@ from pathlib import Path
 ASSETS = Path(__file__).resolve().parents[2] / "src/main/resources/assets/usless_mobs"
 KINDS = ("sith", "voidbound", "balance", "celestial", "living")
 FIRST_PERSON = {"rotation": [0, 0, 0], "translation": [1, 4, 0], "scale": [0.18, 0.18, 0.18]}
-THIRD_PERSON = {"rotation": [0, -40, 0], "translation": [0, 10.44, 0], "scale": [0.36, 0.36, 0.36]}
+THIRD_PERSON = {"rotation": [0, -40, 0], "translation": [0, 5.76, 0], "scale": [0.36, 0.36, 0.36]}
 
 
 def mirrored(d):
