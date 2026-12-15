@@ -464,19 +464,42 @@ def bevel_plates(els, part, xl, xr, y0, top, c, name):
     diamond cross-section from the side instead of a flat slab."""
     c = float(np.floor(c + 0.5))               # split on a texel column
     t = bevel_crease(xl, xr, c)
-    for side, (a0, a1) in (("l", (xl, c)), ("r", (c, xr))):
-        sgn = -1 if side == "l" else 1          # outer edge direction in x
-        for face, zc in (("south", t), ("north", -t)):
-            # checked in the client (2026-12-15, item seen edge-on in first person): with this sign the outer edges
-            # close on the centre plane; the opposite sign opened the halves into an X
-            ang = BEVEL * sgn * (1 if face == "south" else -1)
-            z0, z1 = (zc - 0.3, zc) if face == "south" else (zc, zc + 0.3)
-            els.append(El(part, (a0, y0, z0), (a1, top, z1), faces=(face,), rot=("y", ang, (c, y0, zc)),
-                          name=f"{name}_bevel_{side}_{face}"))
     tip = tip45(part, xl, xr, y0, top)
-    bevel_fill(els, part, xl, xr, y0, top, c, t, name)
-    bevel_close(els, part, xl, xr, y0, top, c, t, name)
-    tip_plates(els, part, tip, c, t, name)
+    ys = min(tip["w"][1], tip["e"][1])
+    sn = np.sin(np.radians(BEVEL))
+    cv = part.canvas
+    row_t = {}
+    for y in range(ys + 1, int(np.ceil(top)) + 1):
+        sp = _row_span(cv, y, xl, xr)
+        if sp:
+            # the point thins with its width (Momik 2026-12-15: "spitz und scharf"): each row of the point is only
+            # as thick as its own half-width needs, so the blade also runs to a point seen from the edge
+            row_t[y] = min(t, max(c - sp[0], sp[1] - c) * sn + 0.15)
+
+    def t_of(y):
+        y = int(np.floor(y))
+        return t if y <= ys else row_t.get(y, 0.15)
+
+    def plates(ya, yb, tt, L, R, tag):
+        for side, (a0, a1) in (("l", (L, c)), ("r", (c, R))):
+            if a1 - a0 <= 0:
+                continue
+            sgn = -1 if side == "l" else 1          # outer edge direction in x
+            for face, zc in (("south", tt), ("north", -tt)):
+                # checked in the client (2026-12-15, item seen edge-on in first person): with this sign the outer
+                # edges close on the centre plane; the opposite sign opened the halves into an X
+                ang = BEVEL * sgn * (1 if face == "south" else -1)
+                z0, z1 = (zc - 0.3, zc) if face == "south" else (zc, zc + 0.3)
+                els.append(El(part, (a0, ya, z0), (a1, yb, z1), faces=(face,), rot=("y", ang, (c, ya, zc)),
+                              name=f"{name}_bevel{tag}_{side}_{face}"))
+
+    plates(y0, min(top, ys + 1), t, xl, xr, "")
+    for y, tt in sorted(row_t.items()):
+        sp = _row_span(cv, y, xl, xr)
+        plates(y, y + 1, tt, max(xl, sp[0]), min(xr, sp[1]), f"_tip{y}")
+    bevel_fill(els, part, xl, xr, y0, top, c, t_of, name)
+    bevel_close(els, part, xl, xr, y0, top, c, t_of, name)
+    tip_plates(els, part, tip, c, t_of, name)
 
 
 def _row_span(cv, y, xl, xr):
@@ -531,8 +554,8 @@ def tip_plates(els, part, tip, c, t, name):
     per row so each piece is only as thick as the bevel plates at its outer end (nothing pokes out)."""
     cv = part.canvas
     sn = np.sin(np.radians(BEVEL))
-    hz = lambda x: max(0.06, t - abs(c - x) * sn)
-    s2, thick, SUB = float(np.sqrt(2)), 0.6, 3
+    hz = lambda x, y: max(0.06, t(y) - abs(c - x) * sn)
+    s2, thick, SUB = float(np.sqrt(2)), 0.6, 2
     ytop = min(tip["w"][1], tip["e"][1]) + 1
     while 0 <= cv.y1 - ytop - 1 < cv.h and cv.a[cv.y1 - ytop - 1].any():
         ytop += 1                                # first empty row above the point: no plate reaches past it
@@ -552,8 +575,8 @@ def tip_plates(els, part, tip, c, t, name):
             # three pieces per row, each as thick as the bevel at its outer end: seen edge-on (first person)
             # the roof rises in small steps instead of a saw of one tooth per row
             for j in range(SUB):
-                h = hz(x + d * j / SUB)
                 ya, yb = y + s2 * j / SUB, y + s2 * (j + 1) / SUB + 0.03
+                h = hz(x + d * (j + 1) / SUB, y + (j + 1) / SUB - 0.01)   # thickness at the piece's upper end
                 if d == 1:
                     frm, to, ang, faces = (x, ya, -h), (x + thick, yb, h), -45, ("west", "north", "south")
                 else:
@@ -589,9 +612,10 @@ def bevel_fill(els, part, xl, xr, y0, top, c, t, name):
         if yb <= ya:
             continue
         aL, aR = max(0.0, c - L) * cs, max(0.0, R - c) * cs
+        tt = min(t(y) for y in range(int(ya), int(np.ceil(yb))))
         for j, f in enumerate((1.0, 0.66, 0.33)):
             l, rr = c - aL * f, c + aR * f
-            b = t - max(aL, aR) * f * k - 0.05
+            b = tt - max(aL, aR) * f * k - 0.05
             if b < 0.12 or rr - l < 1.0:
                 continue
             lo, hi = int(np.ceil(l - 0.05)), int(np.floor(rr + 0.05))   # inward: never poke out of the plates
@@ -620,7 +644,7 @@ def bevel_close(els, part, xl, xr, y0, top, c, t, name):
         rows.append((y, (int(xs.min()), int(xs.max() + 1)) if len(xs) else None))
     ci = int(c)
     wx = lambda x: c - (c - x) * cs if x <= c else c + (x - c) * cs      # texture column -> tilted plate x
-    hz = lambda x: max(0.06, t - abs(c - x) * sn)                          # plate height at that x
+    hz = lambda x, y: max(0.06, t(y) - abs(c - x) * sn)                    # plate height at that x and row
     boxes = {}                                                             # (k, side) -> list of [ya, yb]
     for i, (y, span) in enumerate(rows):
         if span is None:
@@ -638,10 +662,10 @@ def bevel_close(els, part, xl, xr, y0, top, c, t, name):
                 runs.append([y, y + 1])
     for (k, side), runs in sorted(boxes.items()):
         outer = k if side == "w" else k + 1
-        h = hz(outer)
         x0, x1 = sorted((wx(k), wx(k + 1)))
         faces = ("up", "down", "west" if side == "w" else "east")
         for j, (ya, yb) in enumerate(runs):
+            h = min(hz(outer, y) for y in range(ya, yb))
             # geometry sits at the tilted x, the texture stays on canvas column k (off shifts the lookup back)
             els.append(El(part, (x0, ya, -h), (x1, yb, h), faces=faces, off=(x0 - k, 0),
                           name=f"{name}_close_{side}{k}_{j}"))
