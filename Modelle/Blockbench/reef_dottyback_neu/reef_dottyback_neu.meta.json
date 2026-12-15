@@ -1,13 +1,9 @@
 {
-  "name": "Dottyback",
+  "name": "reef_dottyback (A)",
   "name_de": "Zwergbarsch A (naturgetreu)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Zwergbarsch neu gebaut, Fassung A (naturgetreu).",
-  "abilities": [
-    "Riff-Lotse",
-    "Putzerfisch",
-    "Bunte Schuppen"
-  ],
+  "summary": "Vergleichsmodell: Zwergbarsch von null, Fassung A (naturgetreu).",
+  "abilities": [],
   "sounds": [],
   "id": "reef_dottyback_neu",
   "scale": 0.45,

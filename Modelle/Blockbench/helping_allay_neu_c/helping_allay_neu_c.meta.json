@@ -7,7 +7,7 @@
   "sounds": [],
   "id": "helping_allay_neu_c",
   "scale": 1.0,
-  "glow": true,
+  "glow": false,
   "clips": [
     "attack",
     "bond",

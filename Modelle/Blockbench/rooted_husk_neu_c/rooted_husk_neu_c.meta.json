@@ -1,8 +1,8 @@
 {
   "name": "rooted_husk (C)",
-  "name_de": "Wurzel-Wüstenzombie C (Charakter)",
+  "name_de": "Wurzel-Husk C (Charakter)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Wurzel-Wüstenzombie von null, Fassung C (Charakter).",
+  "summary": "Vergleichsmodell: Wurzel-Husk von null, Fassung C (Charakter).",
   "abilities": [],
   "sounds": [],
   "id": "rooted_husk_neu_c",

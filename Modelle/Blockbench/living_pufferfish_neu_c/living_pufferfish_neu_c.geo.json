@@ -419,7 +419,7 @@
           "name": "fin_dorsal",
           "pivot": [
             0,
-            6,
+            6.0,
             2.5
           ],
           "parent": "body",
@@ -465,7 +465,7 @@
           "name": "fin_anal",
           "pivot": [
             0,
-            1,
+            1.0,
             2.5
           ],
           "parent": "body",
@@ -1352,7 +1352,7 @@
           "name": "eye_left",
           "pivot": [
             2.5,
-            5,
+            5.0,
             -1.5
           ],
           "parent": "body",
@@ -1438,7 +1438,7 @@
           "name": "fin_pectoral_left",
           "pivot": [
             3,
-            3,
+            3.0,
             0.5
           ],
           "parent": "body",
@@ -1721,7 +1721,7 @@
           "name": "eye_right",
           "pivot": [
             -2.5,
-            5,
+            5.0,
             -1.5
           ],
           "parent": "body",
@@ -1807,7 +1807,7 @@
           "name": "fin_pectoral_right",
           "pivot": [
             -3,
-            3,
+            3.0,
             0.5
           ],
           "parent": "body",

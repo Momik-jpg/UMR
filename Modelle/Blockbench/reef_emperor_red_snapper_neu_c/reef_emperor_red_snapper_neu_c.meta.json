@@ -1,13 +1,9 @@
 {
-  "name": "Emperor Red Snapper",
+  "name": "reef_emperor_red_snapper (C)",
   "name_de": "Kaiserschnapper C (Charakter)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Kaiserschnapper neu gebaut, Fassung C (Charakter).",
-  "abilities": [
-    "Riff-Lotse",
-    "Putzerfisch",
-    "Bunte Schuppen"
-  ],
+  "summary": "Vergleichsmodell: Kaiserschnapper von null, Fassung C (Charakter).",
+  "abilities": [],
   "sounds": [],
   "id": "reef_emperor_red_snapper_neu_c",
   "scale": 0.45,

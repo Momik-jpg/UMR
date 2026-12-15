@@ -1,13 +1,9 @@
 {
-  "name": "Goatfish",
+  "name": "reef_goatfish (A)",
   "name_de": "Meerbarbe A (naturgetreu)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Meerbarbe neu gebaut, Fassung A (naturgetreu).",
-  "abilities": [
-    "Riff-Lotse",
-    "Putzerfisch",
-    "Bunte Schuppen"
-  ],
+  "summary": "Vergleichsmodell: Meerbarbe von null, Fassung A (naturgetreu).",
+  "abilities": [],
   "sounds": [],
   "id": "reef_goatfish_neu",
   "scale": 0.45,

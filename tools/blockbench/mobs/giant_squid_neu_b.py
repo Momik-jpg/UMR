@@ -1,9 +1,4 @@
-"""Riesenkalmar von null, Fassung B (siehe proc_neu.py)."""
-from mobs import proc_neu as P
-from mobs.generic_neu import make_spec as _old
+"""Riesenkalmar, Fassung B: jetziges Modell als Basis, neu proportioniert und eingefärbt (siehe generic_neu.py)."""
+from mobs.generic_neu import make_spec
 
-_o = _old("giant_squid", "b", "Riesenkalmar")
-SPEC = dict(_o, bones=lambda: P.bones_for("giant_squid", "b"),
-            materials=[("*", __import__("surface").surface_material(lambda b, p, n: __import__("mobs._hand", fromlist=["_fix"])._fix(P.paint_for("giant_squid")("b", b, p, n))))],
-            contact_shadow={"radius": 3.0} if "b" != "b" else None,
-            summary="Vergleichsmodell: Riesenkalmar von null, Fassung B.")
+SPEC = make_spec("giant_squid", "b", "Riesenkalmar")

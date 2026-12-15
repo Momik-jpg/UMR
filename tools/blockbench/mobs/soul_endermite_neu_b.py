@@ -1,5 +1,4 @@
-"""Seelen-Endermite von null, Fassung B."""
-from mobs._hand import spec
-from mobs.soul_endermite_neu import bones, paint
+"""Seelen-Endermite, Fassung B: jetziges Modell als Basis, neu proportioniert und eingefärbt (siehe generic_neu.py)."""
+from mobs.generic_neu import make_spec
 
-SPEC = spec("soul_endermite", "b", "Seelen-Endermite", bones, paint, min_contrast=(35, "dunkler Panzer mit Leuchtfugen"))
+SPEC = make_spec("soul_endermite", "b", "Seelen-Endermite")

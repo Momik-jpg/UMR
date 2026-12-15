@@ -1,8 +1,8 @@
 {
   "name": "web_cave_spider (C)",
-  "name_de": "Netz-Höhlenspinne C (Charakter)",
+  "name_de": "Netzhöhlenspinne C (Charakter)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Netz-Höhlenspinne von null, Fassung C (Charakter).",
+  "summary": "Vergleichsmodell: Netzhöhlenspinne von null, Fassung C (Charakter).",
   "abilities": [],
   "sounds": [],
   "id": "web_cave_spider_neu_c",

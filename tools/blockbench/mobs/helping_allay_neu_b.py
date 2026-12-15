@@ -1,5 +1,4 @@
-"""Helfer-Allay von null, Fassung B."""
-from mobs._hand import spec
-from mobs.helping_allay_neu import bones, paint
+"""Helfer-Allay, Fassung B: jetziges Modell als Basis, neu proportioniert und eingefärbt (siehe generic_neu.py)."""
+from mobs.generic_neu import make_spec
 
-SPEC = spec("helping_allay", "b", "Helfer-Allay", bones, paint, min_contrast=(35, "heller Geist"))
+SPEC = make_spec("helping_allay", "b", "Helfer-Allay")

@@ -1,13 +1,9 @@
 {
-  "name": "Black Tang",
+  "name": "reef_black_tang (B)",
   "name_de": "Schwarzer Segelflossendoktor B (Minecraft-Stil)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Schwarzer Segelflossendoktor neu gebaut, Fassung B (Minecraft-Stil).",
-  "abilities": [
-    "Riff-Lotse",
-    "Putzerfisch",
-    "Bunte Schuppen"
-  ],
+  "summary": "Vergleichsmodell: Schwarzer Segelflossendoktor von null, Fassung B (Minecraft-Stil).",
+  "abilities": [],
   "sounds": [],
   "id": "reef_black_tang_neu_b",
   "scale": 0.45,

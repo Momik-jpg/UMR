@@ -1,13 +1,9 @@
 {
-  "name": "Threadfin",
+  "name": "reef_threadfin (A)",
   "name_de": "Fähnchen-Falterfisch A (naturgetreu)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Fähnchen-Falterfisch neu gebaut, Fassung A (naturgetreu).",
-  "abilities": [
-    "Riff-Lotse",
-    "Putzerfisch",
-    "Bunte Schuppen"
-  ],
+  "summary": "Vergleichsmodell: Fähnchen-Falterfisch von null, Fassung A (naturgetreu).",
+  "abilities": [],
   "sounds": [],
   "id": "reef_threadfin_neu",
   "scale": 0.45,

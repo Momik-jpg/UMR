@@ -1,13 +1,9 @@
 {
-  "name": "Tomato Clownfish",
+  "name": "reef_tomato_clownfish (B)",
   "name_de": "Tomaten-Clownfisch B (Minecraft-Stil)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Tomaten-Clownfisch neu gebaut, Fassung B (Minecraft-Stil).",
-  "abilities": [
-    "Riff-Lotse",
-    "Putzerfisch",
-    "Bunte Schuppen"
-  ],
+  "summary": "Vergleichsmodell: Tomaten-Clownfisch von null, Fassung B (Minecraft-Stil).",
+  "abilities": [],
   "sounds": [],
   "id": "reef_tomato_clownfish_neu_b",
   "scale": 0.45,

@@ -1,13 +1,9 @@
 {
-  "name": "Cotton Candy Betta",
+  "name": "reef_cotton_candy_betta (B)",
   "name_de": "Zuckerwatte-Kampffisch B (Minecraft-Stil)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Zuckerwatte-Kampffisch neu gebaut, Fassung B (Minecraft-Stil).",
-  "abilities": [
-    "Riff-Lotse",
-    "Putzerfisch",
-    "Bunte Schuppen"
-  ],
+  "summary": "Vergleichsmodell: Zuckerwatte-Kampffisch von null, Fassung B (Minecraft-Stil).",
+  "abilities": [],
   "sounds": [],
   "id": "reef_cotton_candy_betta_neu_b",
   "scale": 0.45,

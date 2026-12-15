@@ -1,4 +1,4 @@
-"""Void Reaper von null, Fassung B (siehe generic_neu.py)."""
+"""Void Reaper, Fassung B: jetziges Modell als Basis, neu proportioniert und eingefärbt (siehe generic_neu.py)."""
 from mobs.generic_neu import make_spec
 
 SPEC = make_spec("void_reaper", "b", "Void Reaper")

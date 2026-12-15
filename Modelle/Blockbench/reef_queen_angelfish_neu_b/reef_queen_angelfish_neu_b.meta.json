@@ -1,13 +1,9 @@
 {
-  "name": "Queen Angelfish",
+  "name": "reef_queen_angelfish (B)",
   "name_de": "Königin-Kaiserfisch B (Minecraft-Stil)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Königin-Kaiserfisch neu gebaut, Fassung B (Minecraft-Stil).",
-  "abilities": [
-    "Riff-Lotse",
-    "Putzerfisch",
-    "Bunte Schuppen"
-  ],
+  "summary": "Vergleichsmodell: Königin-Kaiserfisch von null, Fassung B (Minecraft-Stil).",
+  "abilities": [],
   "sounds": [],
   "id": "reef_queen_angelfish_neu_b",
   "scale": 0.45,

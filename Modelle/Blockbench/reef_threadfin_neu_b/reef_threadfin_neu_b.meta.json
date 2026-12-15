@@ -1,13 +1,9 @@
 {
-  "name": "Threadfin",
+  "name": "reef_threadfin (B)",
   "name_de": "Fähnchen-Falterfisch B (Minecraft-Stil)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Fähnchen-Falterfisch neu gebaut, Fassung B (Minecraft-Stil).",
-  "abilities": [
-    "Riff-Lotse",
-    "Putzerfisch",
-    "Bunte Schuppen"
-  ],
+  "summary": "Vergleichsmodell: Fähnchen-Falterfisch von null, Fassung B (Minecraft-Stil).",
+  "abilities": [],
   "sounds": [],
   "id": "reef_threadfin_neu_b",
   "scale": 0.45,

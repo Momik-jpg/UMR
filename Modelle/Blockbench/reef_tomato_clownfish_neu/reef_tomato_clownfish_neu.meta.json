@@ -1,13 +1,9 @@
 {
-  "name": "Tomato Clownfish",
+  "name": "reef_tomato_clownfish (A)",
   "name_de": "Tomaten-Clownfisch A (naturgetreu)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Tomaten-Clownfisch neu gebaut, Fassung A (naturgetreu).",
-  "abilities": [
-    "Riff-Lotse",
-    "Putzerfisch",
-    "Bunte Schuppen"
-  ],
+  "summary": "Vergleichsmodell: Tomaten-Clownfisch von null, Fassung A (naturgetreu).",
+  "abilities": [],
   "sounds": [],
   "id": "reef_tomato_clownfish_neu",
   "scale": 0.45,

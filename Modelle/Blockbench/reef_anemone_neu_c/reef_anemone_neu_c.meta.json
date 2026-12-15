@@ -1,13 +1,9 @@
 {
-  "name": "Anemone",
+  "name": "reef_anemone (C)",
   "name_de": "Anemonenfisch C (Charakter)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Anemonenfisch neu gebaut, Fassung C (Charakter).",
-  "abilities": [
-    "Riff-Lotse",
-    "Putzerfisch",
-    "Bunte Schuppen"
-  ],
+  "summary": "Vergleichsmodell: Anemonenfisch von null, Fassung C (Charakter).",
+  "abilities": [],
   "sounds": [],
   "id": "reef_anemone_neu_c",
   "scale": 0.45,

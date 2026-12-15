@@ -1,13 +1,9 @@
 {
-  "name": "Cichlid",
+  "name": "reef_cichlid (B)",
   "name_de": "Buntbarsch B (Minecraft-Stil)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Buntbarsch neu gebaut, Fassung B (Minecraft-Stil).",
-  "abilities": [
-    "Riff-Lotse",
-    "Putzerfisch",
-    "Bunte Schuppen"
-  ],
+  "summary": "Vergleichsmodell: Buntbarsch von null, Fassung B (Minecraft-Stil).",
+  "abilities": [],
   "sounds": [],
   "id": "reef_cichlid_neu_b",
   "scale": 0.45,

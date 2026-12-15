@@ -144,63 +144,93 @@ class Src:
         return self.px[xx, yy][3] > 128
 
 
+LIMB = ("leg", "paw", "foot", "haunch", "thigh", "arm", "tibia", "shin", "hand")
+# style -> (head scale, limb scale (width, length, width))
+PROPORTIONS = {"a": (1.0, (1.0, 1.12, 1.0)), "b": (1.2, (1.25, 0.9, 1.25)), "c": (1.35, (1.2, 0.8, 1.2))}
+
+
+def _families(geo):
+    """Head family and limb chains: bone -> (family root pivot, kind)."""
+    bones_ = geo["bones"]
+    kids = {}
+    for bb in bones_:
+        kids.setdefault(bb.get("parent"), []).append(bb["name"])
+    byname = {bb["name"]: bb for bb in bones_}
+    fam = {}
+
+    def take(root, kind):
+        piv = tuple(byname[root].get("pivot", [0, 0, 0]))
+        todo = [root]
+        while todo:
+            n = todo.pop()
+            if n in fam:
+                continue
+            fam[n] = (piv, kind)
+            todo += kids.get(n, [])
+    hb = next((bb for bb in bones_ if bb["name"] in ("head", "real_head", "skull") and bb.get("cubes")), None)
+    if hb:
+        take(hb["name"], "head")
+    for bb in bones_:
+        nm = bb["name"]
+        par = bb.get("parent")
+        if nm not in fam and any(k in nm for k in LIMB) and not (par and any(k in par for k in LIMB)):
+            take(nm, "limb")
+    return fam
+
+
 def bones(mob: str, style: str = "a"):
+    """The current model, re-proportioned per style: every cube and texel of now stays (details are
+    kept), but A has a smaller head and longer legs (natural), B snaps to whole pixels with a slightly
+    bigger head (Minecraft), C has a big head and short, sturdy legs (character)."""
     src = Src(mob)
     out, origin = [], {}
-    names = {b["name"]: b for b in src.geo["bones"]}
-    hb = next((b for b in src.geo["bones"] if b["name"] in ("head", "real_head", "skull") and b.get("cubes")), None)
-    fam = set()
-    if hb:
-        fam.add(hb["name"])
-        changed = True
-        while changed:
-            changed = False
-            for b in src.geo["bones"]:
-                if b.get("parent") in fam and b["name"] not in fam:
-                    fam.add(b["name"])
-                    changed = True
-        while names.get(hb.get("parent"), {}).get("name") in ("head",) and False:
-            pass
-    hpiv = tuple(hb.get("pivot", [0, 0, 0])) if hb else (0, 0, 0)
+    fam = _families(src.geo)
+    hs, ls = PROPORTIONS[style]
+
+    def tf(name, q):
+        if name not in fam:
+            return tuple(q)
+        r, kind = fam[name]
+        k = (hs, hs, hs) if kind == "head" else ls
+        return tuple(r[j] + (q[j] - r[j]) * k[j] for j in range(3))
+
+    def kof(name):
+        if name not in fam:
+            return (1, 1, 1)
+        return (hs, hs, hs) if fam[name][1] == "head" else ls
+    # ground: the lowest point of the limbs before and after
+    lo_old = lo_new = None
     for b in src.geo["bones"]:
-        piv = tuple(b.get("pivot", [0, 0, 0]))
+        if b["name"] in fam and fam[b["name"]][1] == "limb":
+            for c in b.get("cubes", []):
+                y0 = c["origin"][1]
+                y1 = tf(b["name"], c["origin"])[1]
+                lo_old = y0 if lo_old is None else min(lo_old, y0)
+                lo_new = y1 if lo_new is None else min(lo_new, y1)
+    dy = (lo_old - lo_new) if lo_old is not None else 0.0
+    sn = (lambda v: round(v)) if style == "b" else _sn
+    for b in src.geo["bones"]:
+        nm = b["name"]
+        piv = list(tf(nm, b.get("pivot", [0, 0, 0])))
+        piv[1] += dy
         rot = tuple(b.get("rotation", [0, 0, 0]))
+        k = kof(nm)
         cubes = []
         for i, c in enumerate(b.get("cubes", [])):
             (ox, oy, oz), (sx, sy, sz) = c["origin"], c["size"]
-            inf = c.get("inflate", 0)
-            plane = min(sx, sy, sz) < 0.01
-            if style == "b":
-                o = [round(ox), round(oy), round(oz)]
-                s = [0 if v < 0.01 else max(1, round(v)) for v in (sx, sy, sz)]
-                cubes.append(box(*o, *s))
-                origin[(b["name"], len(cubes) - 1)] = i
-                continue
-            k = 1.2 if style == "c" and b["name"] in fam else 1.0   # C: bigger head, same body
-            cp = hpiv if k != 1.0 else piv
-            s = [0 if v < 0.01 else max(1, _sn(v * k)) for v in (sx, sy, sz)]
-            o = [_sn(cp[j] + ((ox, oy, oz)[j] + (sx, sy, sz)[j] / 2 - cp[j]) * k - s[j] / 2) for j in range(3)]
-            if plane and k != 1.0:                         # keep eye/fin planes in front of the grown cube
+            size = (sx, sy, sz)
+            cen = tf(nm, [ox + sx / 2, oy + sy / 2, oz + sz / 2])
+            s = [0 if v < 0.01 else max(1, sn(v * k[j])) for j, v in enumerate(size)]
+            o = [sn(cen[j] - s[j] / 2 + (dy if j == 1 else 0)) for j in range(3)]
+            if min(size) < 0.01 and k != (1, 1, 1):          # eye/fin planes stay in front of the grown cube
                 ax = [j for j in range(3) if s[j] == 0][0]
-                c0 = (ox, oy, oz)[ax] - cp[ax]
-                o[ax] = round(o[ax] + (0.06 if c0 >= 0 else -0.06), 3)
-            cubes.append(box(*o, *s))
-            origin[(b["name"], len(cubes) - 1)] = i
-            if style == "a" and not plane and min(s) >= 2 and max(s) >= 3:
-                ax = max(range(3), key=lambda j: s[j])
-                o2, s2 = list(o), list(s)
-                for j in range(3):
-                    if j != ax:
-                        o2[j] += 0.5
-                        s2[j] -= 1
-                s2[ax] = 1
-                far = (o[ax] + s[ax] / 2) - piv[ax]
-                o2[ax] = o[ax] + s[ax] if far >= 0 else o[ax] - 1
-                cubes.append(box(*o2, *s2))
-                origin[(b["name"], len(cubes) - 1)] = i
-                _TAPER.add((mob, style, b["name"], len(cubes) - 1))
-        out.append(Bone(_bn(b["name"]), _bn(b.get("parent")), piv, rotation=rot, cubes=cubes))
-    _ORIGIN[(mob, style)] = origin
+                o[ax] = round(cen[ax] + (dy if ax == 1 else 0), 3)
+            inf = c.get("inflate", 0)
+            cubes.append(box(*o, *s, inflate=inf) if inf else box(*o, *s))
+            origin[(_bn(nm), len(cubes) - 1)] = i
+        out.append(Bone(_bn(nm), _bn(b.get("parent")), tuple(piv), rotation=rot, cubes=cubes))
+    _ORIGIN[(mob, style)] = {(k2[0].replace("_n1", "_-1") if mob in EXTERNAL else k2[0], k2[1]): v
+                             for k2, v in origin.items()}
     return fix_zfight(out)
 
 
@@ -410,6 +440,8 @@ class Painter:
             l = l * (1.10 if rim > 0 else 0.86 if rim < 0 else 1.0) + (0.02 if rim > 0 else 0)
             if edge:
                 l *= 0.85
+            sat *= 0.9                                     # natural: a touch calmer,
+            h = (h + (-0.008 if l > 0.5 else 0.012)) % 1   # warm lights, cool shadows
         elif self.s == "b":
             l = round(l * 12) / 12
             sat = round(sat * 8) / 8
@@ -420,6 +452,42 @@ class Painter:
                 l *= 1.06
         out = colorsys.hls_to_rgb(h, max(0, min(0.97, l)), max(0, min(1, sat)))
         return _hex(tuple(c * 255 for c in out))
+
+
+def _cap_colours(mob, p):
+    """Colours and contrast like now. At most as many colours as now (min 16, max 40 when now has
+    <= 40): soft tints from shading and contact shadow otherwise add dozens of near-equal colours
+    that read as mud. Texels the palette would change a lot (eyes, small marks) keep their colour.
+    Then the luminance spread p5-p95 is stretched back to at least min(130, now)."""
+    import numpy as np
+    from PIL import Image
+    lumw = np.array([0.2126, 0.7152, 0.0722])
+    old = np.asarray(Src(mob).im.convert("RGBA")).astype(float)
+    oop = old[..., 3] > 128
+    n_old = len(np.unique(old[..., :3][oop], axis=0))
+    ol = (old[..., :3][oop] * lumw).sum(-1)
+    target = min(130.0, float(np.percentile(ol, 95) - np.percentile(ol, 5)))
+    cap = max(16, min(n_old, 40)) if n_old <= 40 else n_old
+    im = np.asarray(p.img.convert("RGBA")).astype(float)
+    op = im[..., 3] > 128
+    rgb = im[..., :3]
+    if len(np.unique(rgb[op], axis=0)) > cap:
+        q = np.asarray(p.img.convert("RGB").quantize(colors=cap, method=Image.Quantize.MEDIANCUT,
+                                                     dither=Image.Dither.NONE).convert("RGB")).astype(float)
+        far = np.abs(((q - rgb) * lumw).sum(-1)) > 28
+        rgb = np.where(far[..., None], rgb, q)
+    lum = (rgb * lumw).sum(-1)
+    p5, p95 = np.percentile(lum[op], [5, 95])
+    if p95 - p5 < target - 2:
+        k = min(1.8, target / max(1.0, p95 - p5))
+        med = np.median(lum[op])
+        nl = np.clip(med + (lum - med) * k, 4, 250)
+        f = (nl / np.maximum(lum, 1))[..., None]
+        new = rgb * f
+        over = np.clip(new.max(-1, keepdims=True) - 255, 0, None)
+        rgb = np.where(op[..., None], np.clip(new + over * 0.5, 0, 255), rgb)
+    out = np.concatenate([rgb, im[..., 3:]], -1).round().astype(np.uint8)
+    p.img.paste(Image.fromarray(out, "RGBA"))
 
 
 def make_spec(mob: str, style: str, name_de: str, eyes: bool = True, contrast: float = 35) -> dict:
@@ -435,7 +503,8 @@ def make_spec(mob: str, style: str, name_de: str, eyes: bool = True, contrast: f
         "sounds": [], "bones": lambda: bones(mob, style), "clips": old["clips"], "scale": old.get("scale", 1.0),
         "bounds": old.get("bounds", (2, 2)), "density": D, "animation_prefix": EXTERNAL[mob][3] if mob in EXTERNAL else mob,
         "materials": [("*", surface_material(Painter(mob, style, eyes).paint))],
-        "contact_shadow": {"radius": 2} if style != "b" else None,
+        "contact_shadow": {"radius": 2},
+        "details": lambda p, geo: _cap_colours(mob, p),
         "min_contrast": (contrast, "colour families come from the old cubes; some mobs are dark or pale on purpose"),
     }
     for k in ("triggers", "clips_absolute"):

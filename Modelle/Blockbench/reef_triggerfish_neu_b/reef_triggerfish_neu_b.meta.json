@@ -1,13 +1,9 @@
 {
-  "name": "Triggerfish",
+  "name": "reef_triggerfish (B)",
   "name_de": "Picasso-Drückerfisch B (Minecraft-Stil)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Picasso-Drückerfisch neu gebaut, Fassung B (Minecraft-Stil).",
-  "abilities": [
-    "Riff-Lotse",
-    "Putzerfisch",
-    "Bunte Schuppen"
-  ],
+  "summary": "Vergleichsmodell: Picasso-Drückerfisch von null, Fassung B (Minecraft-Stil).",
+  "abilities": [],
   "sounds": [],
   "id": "reef_triggerfish_neu_b",
   "scale": 0.45,

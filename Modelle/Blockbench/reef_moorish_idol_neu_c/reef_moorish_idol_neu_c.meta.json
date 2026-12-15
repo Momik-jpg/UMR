@@ -1,13 +1,9 @@
 {
-  "name": "Moorish Idol",
+  "name": "reef_moorish_idol (C)",
   "name_de": "Halfterfisch C (Charakter)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Halfterfisch neu gebaut, Fassung C (Charakter).",
-  "abilities": [
-    "Riff-Lotse",
-    "Putzerfisch",
-    "Bunte Schuppen"
-  ],
+  "summary": "Vergleichsmodell: Halfterfisch von null, Fassung C (Charakter).",
+  "abilities": [],
   "sounds": [],
   "id": "reef_moorish_idol_neu_c",
   "scale": 0.45,

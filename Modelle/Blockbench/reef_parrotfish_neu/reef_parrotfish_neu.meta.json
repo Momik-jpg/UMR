@@ -1,13 +1,9 @@
 {
-  "name": "Parrotfish",
+  "name": "reef_parrotfish (A)",
   "name_de": "Papageifisch A (naturgetreu)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Papageifisch neu gebaut, Fassung A (naturgetreu).",
-  "abilities": [
-    "Riff-Lotse",
-    "Putzerfisch",
-    "Bunte Schuppen"
-  ],
+  "summary": "Vergleichsmodell: Papageifisch von null, Fassung A (naturgetreu).",
+  "abilities": [],
   "sounds": [],
   "id": "reef_parrotfish_neu",
   "scale": 0.45,

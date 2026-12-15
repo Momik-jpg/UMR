@@ -1,4 +1,4 @@
-"""rooted_husk von null, Fassung C (siehe humanoid_neu.py)."""
-from mobs.humanoid_neu import make_spec
+"""Wurzel-Husk, Fassung C: jetziges Modell als Basis, neu proportioniert und eingefärbt (siehe generic_neu.py)."""
+from mobs.generic_neu import make_spec
 
-SPEC = make_spec("rooted_husk", "c")
+SPEC = make_spec("rooted_husk", "c", "Wurzel-Husk")

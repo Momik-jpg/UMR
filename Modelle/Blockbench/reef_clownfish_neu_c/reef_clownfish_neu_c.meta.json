@@ -1,13 +1,9 @@
 {
-  "name": "Clownfish",
+  "name": "reef_clownfish (C)",
   "name_de": "Clownfisch C (Charakter)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Clownfisch neu gebaut, Fassung C (Charakter).",
-  "abilities": [
-    "Riff-Lotse",
-    "Putzerfisch",
-    "Bunte Schuppen"
-  ],
+  "summary": "Vergleichsmodell: Clownfisch von null, Fassung C (Charakter).",
+  "abilities": [],
   "sounds": [],
   "id": "reef_clownfish_neu_c",
   "scale": 0.45,

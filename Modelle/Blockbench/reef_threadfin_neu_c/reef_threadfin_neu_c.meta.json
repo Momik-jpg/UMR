@@ -1,13 +1,9 @@
 {
-  "name": "Threadfin",
+  "name": "reef_threadfin (C)",
   "name_de": "Fähnchen-Falterfisch C (Charakter)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Fähnchen-Falterfisch neu gebaut, Fassung C (Charakter).",
-  "abilities": [
-    "Riff-Lotse",
-    "Putzerfisch",
-    "Bunte Schuppen"
-  ],
+  "summary": "Vergleichsmodell: Fähnchen-Falterfisch von null, Fassung C (Charakter).",
+  "abilities": [],
   "sounds": [],
   "id": "reef_threadfin_neu_c",
   "scale": 0.45,

@@ -1,13 +1,9 @@
 {
-  "name": "Moorish Idol",
+  "name": "reef_moorish_idol (A)",
   "name_de": "Halfterfisch A (naturgetreu)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Halfterfisch neu gebaut, Fassung A (naturgetreu).",
-  "abilities": [
-    "Riff-Lotse",
-    "Putzerfisch",
-    "Bunte Schuppen"
-  ],
+  "summary": "Vergleichsmodell: Halfterfisch von null, Fassung A (naturgetreu).",
+  "abilities": [],
   "sounds": [],
   "id": "reef_moorish_idol_neu",
   "scale": 0.45,

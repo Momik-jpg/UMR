@@ -1,13 +1,9 @@
 {
-  "name": "Butterflyfish",
+  "name": "reef_butterflyfish (B)",
   "name_de": "Falterfisch B (Minecraft-Stil)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Falterfisch neu gebaut, Fassung B (Minecraft-Stil).",
-  "abilities": [
-    "Riff-Lotse",
-    "Putzerfisch",
-    "Bunte Schuppen"
-  ],
+  "summary": "Vergleichsmodell: Falterfisch von null, Fassung B (Minecraft-Stil).",
+  "abilities": [],
   "sounds": [],
   "id": "reef_butterflyfish_neu_b",
   "scale": 0.45,

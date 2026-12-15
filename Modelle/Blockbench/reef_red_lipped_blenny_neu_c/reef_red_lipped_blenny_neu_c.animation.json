@@ -1,7 +1,7 @@
 {
   "format_version": "1.8.0",
   "animations": {
-    "animation.living_tropical_fish.idle": {
+    "animation.reef_red_lipped_blenny.idle": {
       "animation_length": 1.0,
       "bones": {
         "body": {
@@ -737,7 +737,7 @@
       },
       "loop": true
     },
-    "animation.living_tropical_fish.walk": {
+    "animation.reef_red_lipped_blenny.walk": {
       "animation_length": 0.38,
       "bones": {
         "body": {
@@ -1088,7 +1088,7 @@
       },
       "loop": true
     },
-    "animation.living_tropical_fish.flop": {
+    "animation.reef_red_lipped_blenny.flop": {
       "animation_length": 0.6,
       "bones": {
         "root": {
@@ -1338,7 +1338,7 @@
       },
       "loop": true
     },
-    "animation.living_tropical_fish.attack": {
+    "animation.reef_red_lipped_blenny.attack": {
       "animation_length": 0.4,
       "bones": {
         "body": {
@@ -1437,7 +1437,7 @@
         }
       }
     },
-    "animation.living_tropical_fish.hurt": {
+    "animation.reef_red_lipped_blenny.hurt": {
       "animation_length": 0.3,
       "bones": {
         "body": {
@@ -1591,7 +1591,7 @@
         }
       }
     },
-    "animation.living_tropical_fish.death": {
+    "animation.reef_red_lipped_blenny.death": {
       "animation_length": 1.5,
       "bones": {
         "root": {
@@ -2119,7 +2119,7 @@
       },
       "loop": "hold_on_last_frame"
     },
-    "animation.living_tropical_fish.guide": {
+    "animation.reef_red_lipped_blenny.guide": {
       "animation_length": 1.0,
       "bones": {
         "body": {
@@ -2221,7 +2221,7 @@
         }
       }
     },
-    "animation.living_tropical_fish.nibble": {
+    "animation.reef_red_lipped_blenny.nibble": {
       "animation_length": 0.8,
       "bones": {
         "body": {

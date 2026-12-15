@@ -1,13 +1,9 @@
 {
-  "name": "Queen Angelfish",
+  "name": "reef_queen_angelfish (C)",
   "name_de": "Königin-Kaiserfisch C (Charakter)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Königin-Kaiserfisch neu gebaut, Fassung C (Charakter).",
-  "abilities": [
-    "Riff-Lotse",
-    "Putzerfisch",
-    "Bunte Schuppen"
-  ],
+  "summary": "Vergleichsmodell: Königin-Kaiserfisch von null, Fassung C (Charakter).",
+  "abilities": [],
   "sounds": [],
   "id": "reef_queen_angelfish_neu_c",
   "scale": 0.45,

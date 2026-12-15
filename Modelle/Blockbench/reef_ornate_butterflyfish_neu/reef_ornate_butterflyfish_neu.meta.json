@@ -1,13 +1,9 @@
 {
-  "name": "Ornate Butterflyfish",
+  "name": "reef_ornate_butterflyfish (A)",
   "name_de": "Prachtfalterfisch A (naturgetreu)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Prachtfalterfisch neu gebaut, Fassung A (naturgetreu).",
-  "abilities": [
-    "Riff-Lotse",
-    "Putzerfisch",
-    "Bunte Schuppen"
-  ],
+  "summary": "Vergleichsmodell: Prachtfalterfisch von null, Fassung A (naturgetreu).",
+  "abilities": [],
   "sounds": [],
   "id": "reef_ornate_butterflyfish_neu",
   "scale": 0.45,

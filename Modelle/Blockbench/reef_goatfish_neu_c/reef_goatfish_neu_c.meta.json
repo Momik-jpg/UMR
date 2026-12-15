@@ -1,13 +1,9 @@
 {
-  "name": "Goatfish",
+  "name": "reef_goatfish (C)",
   "name_de": "Meerbarbe C (Charakter)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Meerbarbe neu gebaut, Fassung C (Charakter).",
-  "abilities": [
-    "Riff-Lotse",
-    "Putzerfisch",
-    "Bunte Schuppen"
-  ],
+  "summary": "Vergleichsmodell: Meerbarbe von null, Fassung C (Charakter).",
+  "abilities": [],
   "sounds": [],
   "id": "reef_goatfish_neu_c",
   "scale": 0.45,

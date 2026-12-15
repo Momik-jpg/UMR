@@ -1,13 +1,9 @@
 {
-  "name": "Goatfish",
+  "name": "reef_goatfish (B)",
   "name_de": "Meerbarbe B (Minecraft-Stil)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Meerbarbe neu gebaut, Fassung B (Minecraft-Stil).",
-  "abilities": [
-    "Riff-Lotse",
-    "Putzerfisch",
-    "Bunte Schuppen"
-  ],
+  "summary": "Vergleichsmodell: Meerbarbe von null, Fassung B (Minecraft-Stil).",
+  "abilities": [],
   "sounds": [],
   "id": "reef_goatfish_neu_b",
   "scale": 0.45,

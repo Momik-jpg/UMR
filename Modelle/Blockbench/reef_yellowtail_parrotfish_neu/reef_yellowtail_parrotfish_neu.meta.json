@@ -1,13 +1,9 @@
 {
-  "name": "Yellowtail Parrotfish",
+  "name": "reef_yellowtail_parrotfish (A)",
   "name_de": "Gelbschwanz-Papageifisch A (naturgetreu)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Gelbschwanz-Papageifisch neu gebaut, Fassung A (naturgetreu).",
-  "abilities": [
-    "Riff-Lotse",
-    "Putzerfisch",
-    "Bunte Schuppen"
-  ],
+  "summary": "Vergleichsmodell: Gelbschwanz-Papageifisch von null, Fassung A (naturgetreu).",
+  "abilities": [],
   "sounds": [],
   "id": "reef_yellowtail_parrotfish_neu",
   "scale": 0.45,

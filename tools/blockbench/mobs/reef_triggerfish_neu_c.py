@@ -1,4 +1,4 @@
-"""Picasso-Drückerfisch neu gebaut, Fassung C (siehe reef_neu.py)."""
-from mobs.reef_neu import make_spec
+"""Picasso-Drückerfisch, Fassung C: jetziges Modell als Basis, neu proportioniert und eingefärbt (siehe generic_neu.py)."""
+from mobs.generic_neu import make_spec
 
-SPEC = make_spec("reef_triggerfish", "c")
+SPEC = make_spec("reef_triggerfish", "c", "Picasso-Drückerfisch")

@@ -1,13 +1,9 @@
 {
-  "name": "Clownfish",
+  "name": "reef_clownfish (B)",
   "name_de": "Clownfisch B (Minecraft-Stil)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Clownfisch neu gebaut, Fassung B (Minecraft-Stil).",
-  "abilities": [
-    "Riff-Lotse",
-    "Putzerfisch",
-    "Bunte Schuppen"
-  ],
+  "summary": "Vergleichsmodell: Clownfisch von null, Fassung B (Minecraft-Stil).",
+  "abilities": [],
   "sounds": [],
   "id": "reef_clownfish_neu_b",
   "scale": 0.45,

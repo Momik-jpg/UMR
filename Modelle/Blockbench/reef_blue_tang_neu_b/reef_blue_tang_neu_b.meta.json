@@ -1,13 +1,9 @@
 {
-  "name": "Blue Tang",
+  "name": "reef_blue_tang (B)",
   "name_de": "Paletten-Doktorfisch B (Minecraft-Stil)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Paletten-Doktorfisch neu gebaut, Fassung B (Minecraft-Stil).",
-  "abilities": [
-    "Riff-Lotse",
-    "Putzerfisch",
-    "Bunte Schuppen"
-  ],
+  "summary": "Vergleichsmodell: Paletten-Doktorfisch von null, Fassung B (Minecraft-Stil).",
+  "abilities": [],
   "sounds": [],
   "id": "reef_blue_tang_neu_b",
   "scale": 0.45,

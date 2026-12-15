@@ -1,13 +1,9 @@
 {
-  "name": "Dottyback",
+  "name": "reef_dottyback (B)",
   "name_de": "Zwergbarsch B (Minecraft-Stil)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Zwergbarsch neu gebaut, Fassung B (Minecraft-Stil).",
-  "abilities": [
-    "Riff-Lotse",
-    "Putzerfisch",
-    "Bunte Schuppen"
-  ],
+  "summary": "Vergleichsmodell: Zwergbarsch von null, Fassung B (Minecraft-Stil).",
+  "abilities": [],
   "sounds": [],
   "id": "reef_dottyback_neu_b",
   "scale": 0.45,
