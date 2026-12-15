@@ -222,7 +222,10 @@ class Painter:
         self.m, self.s, self.src, self.eyes = mob, style, Src(mob), eyes
         heads = [b for b in self.src.geo["bones"] if b["name"] in ("head", "skull") and b.get("cubes")]
         self.head = heads[0]["name"] if heads else None
+        self.faces = {b["name"] for b in self.src.geo["bones"]
+                      if b["name"] in ("head", "skull", "jaw", "face", "snout", "real_head")}
         self.face_has_marks = False
+        self._fm = {}
         if self.head:
             hb = heads[0]
             for i, c in enumerate(hb["cubes"]):
@@ -253,6 +256,22 @@ class Painter:
             return "up", (hi[0] - x) / (size[0] + e), (z - lo[2]) / (size[2] + e)
         return "down", (hi[0] - x) / (size[0] + e), (z - lo[2]) / (size[2] + e)
 
+    def face_median(self, key, f):
+        ck = (key, f)
+        if ck not in self._fm:
+            r = self.src.rects.get(key, {}).get(f)
+            ls = []
+            if r:
+                u, v, w, h = r
+                k = self.src.k
+                for yy in range(int(min(v, v + h) * k), int(max(v, v + h) * k)):
+                    for xx in range(int(min(u, u + w) * k), int(max(u, u + w) * k)):
+                        if 0 <= xx < self.src.W and 0 <= yy < self.src.H and self.src.px[xx, yy][3] > 128:
+                            ls.append(self._lum(self.src.px[xx, yy]))
+            ls.sort()
+            self._fm[ck] = ls[len(ls) // 2] if ls else 128
+        return self._fm[ck]
+
     @staticmethod
     def _lum(c):
         return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
@@ -266,6 +285,8 @@ class Painter:
             return None
         avg = self.src.col.get(key, (128, 128, 128))
         dl = abs(self._lum(old) - self._lum(avg))
+        if key[0] in self.faces:                           # faces: compare with the face's own median
+            dl = max(dl, 70 / 30 * abs(self._lum(old) - self.face_median(key, f)))
         h1 = colorsys.rgb_to_hls(*(c / 255 for c in old[:3]))
         h2 = colorsys.rgb_to_hls(*(c / 255 for c in avg))
         dh = min(abs(h1[0] - h2[0]), 1 - abs(h1[0] - h2[0]))
@@ -351,7 +372,12 @@ class Painter:
             own = self.src.sample(key, f, min(0.999, s), min(0.999, t))
             base = own[:3] if own else rgb                 # fins keep their own colour per texel
             return self.ramp(base, 2 if edge and self.s != "b" else 1 if self.s != "c" or t > 0.4 else 0)
-        feat = None if (self.m, self.s, ob, j) in _TAPER else self.feature(key, n, p, lo, hi, size)
+        taper = (self.m, self.s, ob, j) in _TAPER
+        if not taper:                                      # cut-outs in solid cubes (open hood fronts) stay open
+            f, fs, ft = self.face_st(n, p, lo, hi, size)
+            if not self.src.alpha(key, f, min(0.999, max(0, fs)), min(0.999, max(0, ft))):
+                return None
+        feat = None if taper else self.feature(key, n, p, lo, hi, size)
         if feat:
             return feat
         if self.eyes and not self.face_has_marks and bone == self.head and n[2] < 0 and z <= lo[2] + 1e-3:
