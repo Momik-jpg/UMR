@@ -32,7 +32,7 @@ D = 2
 
 # ---------------------------------------------------------------- palette (from scratch)
 # coat ramp light -> dark; the yellow stain and the cool underside are separate accents
-RAMP = ["#fbfaf4", "#f1ede0", "#e4dcc6", "#d6cbad", "#c6b896", "#aba493", "#8c8678"]
+RAMP = ["#fdfbf3", "#f3eedd", "#e5d9bb", "#d0c19e", "#b3a993", "#9196a2", "#727785"]  # warm cream lights, cool blue-grey shadows
 STAIN = "#c9b98c"
 NOSE, NOSE_HI, NOSTRIL, LIP = "#1c1c1f", "#55575d", "#050506", "#2e2c2d"
 EYE, GLINT, RIM = "#0c0c0d", "#cfd3d6", "#5d5852"
