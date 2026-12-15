@@ -30,30 +30,23 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class AllegianceAltarBlock extends Block {
-    /** Boxes follow the element boxes of models/block/<path>_altar.json (tools/item_art/build_altar_blocks.py). */
+    /** Boxes follow the element boxes of models/block/<path>_altar.json (tools/item_art/build_blocks_neu.py). */
     private static final VoxelShape VOID_SHAPE = Shapes.or(
-            box(0.0D, 0.0D, 0.0D, 16.0D, 2.0D, 16.0D),
-            box(2.0D, 2.0D, 2.0D, 14.0D, 10.0D, 14.0D),
-            box(1.0D, 10.0D, 1.0D, 15.0D, 12.0D, 15.0D),
-            box(1.0D, 12.0D, 1.0D, 3.0D, 14.0D, 3.0D),
-            box(13.0D, 12.0D, 1.0D, 15.0D, 14.0D, 3.0D),
-            box(1.0D, 12.0D, 13.0D, 3.0D, 14.0D, 15.0D),
-            box(13.0D, 12.0D, 13.0D, 15.0D, 14.0D, 15.0D),
-            box(6.0D, 12.5D, 6.0D, 10.0D, 16.0D, 10.0D));
+            box(1.5D, 0.0D, 1.5D, 14.5D, 2.5D, 14.5D),
+            box(5.0D, 2.5D, 5.0D, 11.0D, 5.5D, 11.0D),
+            box(3.0D, 5.5D, 3.0D, 13.0D, 7.0D, 13.0D),
+            box(1.0D, 7.0D, 1.0D, 15.0D, 11.0D, 15.0D),
+            box(6.5D, 11.0D, 6.5D, 9.5D, 16.0D, 9.5D));
     private static final VoxelShape CELESTIAL_SHAPE = Shapes.or(
-            box(0.0D, 0.0D, 0.0D, 16.0D, 2.0D, 16.0D),
-            box(2.0D, 2.0D, 2.0D, 14.0D, 4.0D, 14.0D),
-            box(4.0D, 4.0D, 4.0D, 12.0D, 10.0D, 12.0D),
-            box(2.0D, 10.0D, 2.0D, 14.0D, 13.0D, 14.0D),
-            box(6.0D, 13.0D, 6.0D, 10.0D, 16.0D, 10.0D));
+            box(0.5D, 0.0D, 0.5D, 15.5D, 2.2D, 15.5D),
+            box(3.0D, 2.2D, 3.0D, 13.0D, 3.5D, 13.0D),
+            box(5.0D, 3.5D, 5.0D, 11.0D, 10.0D, 11.0D),
+            box(3.5D, 10.0D, 3.5D, 12.5D, 12.5D, 12.5D),
+            box(6.5D, 12.5D, 6.5D, 9.5D, 15.6D, 9.5D));
     private static final VoxelShape LIVING_SHAPE = Shapes.or(
-            box(2.0D, 0.0D, 2.0D, 14.0D, 11.0D, 14.0D),
-            box(1.0D, 8.0D, 1.0D, 15.0D, 10.0D, 15.0D),
-            box(6.0D, 0.0D, 0.0D, 9.0D, 2.0D, 2.0D),
-            box(7.0D, 0.0D, 14.0D, 10.0D, 2.0D, 16.0D),
-            box(0.0D, 0.0D, 7.0D, 2.0D, 2.0D, 10.0D),
-            box(14.0D, 0.0D, 5.0D, 16.0D, 2.0D, 8.0D),
-            box(3.0D, 11.0D, 3.0D, 13.0D, 16.0D, 13.0D));
+            box(3.0D, 0.0D, 3.0D, 13.0D, 8.6D, 13.0D),
+            box(1.0D, 0.0D, 1.0D, 15.0D, 2.0D, 15.0D),   // roots; < 16 so the ground face below is not culled
+            box(6.5D, 8.6D, 6.5D, 9.5D, 14.5D, 9.5D));
 
     private final AllegiancePath path;
     private final VoxelShape shape;

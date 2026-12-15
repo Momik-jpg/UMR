@@ -1,0 +1,240 @@
+"""Key item icons drawn from scratch (2026-12, "von null"): faceted shapes instead of the shared crystal crown.
+
+Every icon is built from flat facets (polygons on the 16x16 grid). Each facet gets one tone of a 5-step
+ramp chosen by which way it faces (light from the top left, like vanilla items), then a 1-texel outline
+in the darkest ramp tone (not black) and a few highlight texels. No noise.
+
+The old icons all used the same four-spike crystal crown; here every crystal family gets its own silhouette:
+living = tall hex prism with a leaf, celestial = two-pointed star gem, void = diagonal shard pair,
+nature = crystal growing out of a moss clump, dark = obsidian blade shard, soul = teardrop flame crystal,
+frost = hexagonal ice gem with a glowing heart; slime balls = soft blob with a visible inner core.
+
+Writes still 16x16 PNGs; run tools/item_art/animate_icons.py afterwards (it re-animates the sparkle/pulse
+icons from frame 0).
+Usage: python tools/item_art/icons_neu.py [--out <dir>]
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[2]
+OUT = ROOT / "src/main/resources/assets/usless_mobs/textures/item"
+if "--out" in sys.argv:
+    OUT = Path(sys.argv[sys.argv.index("--out") + 1])
+
+
+def hx(c):
+    return tuple(int(c[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
+
+
+def inside(poly, x, y):
+    """Point in polygon (even-odd), pixel centre x+0.5, y+0.5."""
+    px, py, hit = x + 0.5, y + 0.5, False
+    for i in range(len(poly)):
+        (x1, y1), (x2, y2) = poly[i], poly[i - 1]
+        if (y1 > py) != (y2 > py) and px < x1 + (py - y1) * (x2 - x1) / (y2 - y1):
+            hit = not hit
+    return hit
+
+
+class Icon:
+    def __init__(self):
+        self.tone = [[None] * 16 for _ in range(16)]   # ramp index per texel
+        self.col = [[None] * 16 for _ in range(16)]    # final colour
+
+    def facet(self, poly, t):
+        for y in range(16):
+            for x in range(16):
+                if inside(poly, x, y):
+                    self.tone[y][x] = t
+
+    def disc(self, cx, cy, r, t, squash=1.0):
+        for y in range(16):
+            for x in range(16):
+                if ((x + 0.5 - cx) ** 2 + ((y + 0.5 - cy) / squash) ** 2) <= r * r:
+                    self.tone[y][x] = t
+
+    def px(self, pts, t):
+        for x, y in pts:
+            if 0 <= x < 16 and 0 <= y < 16:
+                self.tone[y][x] = t
+
+    def paint(self, ramp, outline=None, extra=None):
+        """ramp: 5 hex colours dark..light (+ optional 6th highlight). extra: {tone: hex} for accents."""
+        cols = [hx(c) for c in ramp]
+        extra = {k: hx(v) for k, v in (extra or {}).items()}
+        for y in range(16):
+            for x in range(16):
+                t = self.tone[y][x]
+                if t is not None:
+                    self.col[y][x] = extra[t] if t in extra else cols[t]
+        oc = hx(outline) if outline else cols[0]
+        line = []
+        for y in range(16):
+            for x in range(16):
+                if self.tone[y][x] is None and any(
+                        0 <= x + dx < 16 and 0 <= y + dy < 16 and self.tone[y + dy][x + dx] is not None
+                        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                    line.append((x, y))
+        for x, y in line:
+            self.col[y][x] = oc
+        return self
+
+    def image(self):
+        im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+        for y in range(16):
+            for x in range(16):
+                if self.col[y][x]:
+                    im.putpixel((x, y), self.col[y][x])
+        return im
+
+
+def slime_ball(ramp, outline):
+    i = Icon()
+    i.disc(8, 8.6, 6.2, 1, squash=0.92)          # soft blob, slightly flattened by weight
+    i.disc(7.4, 8.0, 5.2, 2, squash=0.92)
+    i.facet([(6, 7), (10, 7), (10, 11), (6, 11)], 3)   # inner core cube, like vanilla slime
+    i.facet([(6, 7), (10, 7), (10, 8), (6, 8)], 4)
+    i.facet([(9, 8), (10, 8), (10, 11), (9, 11)], 1)
+    i.px([(4, 5), (5, 4), (4, 6), (6, 4)], 4)            # gloss top left
+    i.px([(5, 5)], 5)
+    i.px([(11, 13), (12, 12), (10, 13)], 0)               # heavy bottom right
+    return i.paint(ramp, outline)
+
+
+def living_crystal():
+    i = Icon()
+    # tall hexagonal prism standing slightly to the right, pointed tip
+    i.facet([(7, 4), (9, 1), (9, 13), (7, 14)], 4)        # lit left face
+    i.facet([(9, 1), (11, 4), (11, 13), (9, 13)], 2)      # shaded right face
+    i.facet([(7, 4), (9, 1), (9, 4)], 5)                  # tip highlight
+    i.facet([(9, 13), (11, 13), (10, 14), (7, 14)], 1)
+    # small side crystal
+    i.facet([(11, 9), (13, 7), (14, 9), (14, 14), (11, 14)], 2)
+    i.facet([(13, 7), (14, 9), (14, 14), (13, 14)], 1)
+    # leaf curling from the base to the left
+    i.facet([(2, 9), (5, 8), (7, 11), (7, 14), (4, 13)], 6)
+    i.facet([(3, 10), (5, 9), (6, 12)], 7)
+    i.px([(5, 11), (6, 12)], 8)
+    return i.paint(["1f5a24", "2e7a2c", "4aa23a", "6ec44c", "98e070", "e8ffd0"], "174018",
+                   {6: "3f8a2a", 7: "5aa838", 8: "2a6020"})
+
+
+def celestial_crystal():
+    i = Icon()
+    # four-pointed star gem: vertical long, horizontal short, faceted in quarters
+    c = (8, 8)
+    i.facet([(8, 1), c, (5, 8)], 5)
+    i.facet([(8, 1), (11, 8), c], 3)
+    i.facet([(5, 8), c, (8, 15)], 2)
+    i.facet([c, (11, 8), (8, 15)], 1)
+    i.facet([(2, 8), (6, 6), c, (6, 10)], 4)
+    i.facet([(14, 8), (10, 6), c, (10, 10)], 2)
+    i.px([(7, 6), (7, 7), (8, 7)], 6)                     # bright heart
+    i.px([(3, 3), (13, 12)], 7)                            # gold twinkles
+    i.px([(12, 3)], 7)
+    return i.paint(["2a4c86", "4a7cc2", "78aee6", "a6d2f6", "cfe8fc", "ffffff", "ffffff"], "1c3364",
+                   {6: "ffffff", 7: "f8d24a"})
+
+
+def void_crystal():
+    i = Icon()
+    # big shard leaning to the top right
+    i.facet([(4, 13), (10, 2), (12, 4), (7, 14)], 3)
+    i.facet([(10, 2), (12, 4), (12, 2)], 5)
+    i.facet([(7, 14), (12, 4), (12, 7), (9, 14)], 1)
+    # smaller shard leaning left
+    i.facet([(2, 7), (4, 5), (7, 12), (5, 14)], 2)
+    i.facet([(2, 7), (4, 5), (3, 5)], 4)
+    # dark base and a portal fleck
+    i.facet([(3, 13), (11, 13), (10, 15), (4, 15)], 0)
+    i.px([(8, 8), (9, 7)], 6)
+    return i.paint(["231033", "4a1f72", "6e34a6", "9452cc", "c08ef0", "f2e0ff", "e8b8ff"], "160a22",
+                   {6: "e8b8ff"})
+
+
+def nature_crystal():
+    i = Icon()
+    i.disc(8, 12.5, 5.8, 6, squash=0.55)                  # moss clump
+    i.disc(7, 12, 4.2, 7, squash=0.5)
+    i.facet([(6, 11), (8, 2), (10, 11)], 3)               # emerald spike
+    i.facet([(6, 11), (8, 2), (8, 11)], 4)
+    i.facet([(8, 2), (8, 5), (7, 6)], 5)
+    i.facet([(3, 11), (4, 6), (6, 11)], 2)               # side spikes
+    i.facet([(10, 11), (12, 7), (13, 11)], 2)
+    i.facet([(12, 7), (13, 11), (12, 11)], 1)
+    i.px([(4, 14), (11, 13), (6, 14)], 8)
+    return i.paint(["0f4a2a", "1a6e3a", "28a050", "48c870", "8ae8a8", "e0fff0"], "0c3520",
+                   {6: "3c6a1e", 7: "5a8c2c", 8: "a08048"})
+
+
+def dark_crystal():
+    i = Icon()
+    # obsidian blade shard, diagonal like a sword in the inventory
+    i.facet([(2, 14), (12, 3), (14, 2), (13, 5), (4, 15)], 2)
+    i.facet([(2, 14), (12, 3), (14, 2), (3, 13)], 3)
+    i.facet([(12, 3), (14, 2), (13, 4)], 4)
+    i.px([(5, 11), (6, 10), (9, 7), (10, 6)], 5)          # purple vein
+    i.px([(7, 9)], 6)
+    return i.paint(["0e0a16", "1c1528", "2c2240", "463a62", "7a6aa0"], "08060c", {5: "7a3ab8", 6: "c27af0"})
+
+
+def soul_crystal():
+    i = Icon()
+    # teardrop crystal with a flame-like tip
+    i.disc(8, 10.5, 4.4, 2)
+    i.facet([(4, 10), (8, 1), (12, 10)], 2)
+    i.facet([(4, 10), (8, 1), (8, 10)], 3)
+    i.disc(6.8, 10.5, 2.6, 3)
+    i.facet([(8, 1), (8, 5), (7, 5)], 4)
+    i.px([(6, 9), (6, 10)], 5)
+    i.px([(10, 13), (9, 14)], 1)
+    i.px([(8, 11), (7, 12)], 6)
+    return i.paint(["4a0e14", "7a1620", "b02a30", "dc4a44", "f68a76", "ffd8c8"], "300810", {6: "ffd060"})
+
+
+def frost_core():
+    i = Icon()
+    # hexagonal ice gem, glowing heart
+    hexo = [(8, 1), (14, 4.5), (14, 11.5), (8, 15), (2, 11.5), (2, 4.5)]
+    i.facet(hexo, 2)
+    i.facet([(8, 1), (8, 8), (2, 4.5)], 4)
+    i.facet([(8, 1), (14, 4.5), (8, 8)], 3)
+    i.facet([(2, 4.5), (8, 8), (2, 11.5)], 3)
+    i.facet([(14, 11.5), (8, 8), (8, 15)], 1)
+    i.disc(8, 8, 2.3, 5)
+    i.px([(8, 8), (7, 7)], 6)
+    i.px([(4, 4)], 6)
+    return i.paint(["1e4a78", "3878b0", "64a6d8", "9accf0", "cfe8fa", "7ad8ff", "ffffff"], "143456",
+                   {5: "7ad8ff", 6: "ffffff"})
+
+
+ICONS = {
+    "blauer_schleimball": lambda: slime_ball(["2a55a6", "3570c0", "3f82d6", "74b4f2", "d2f0ff", "ffffff"], "17285c"),
+    "goldener_schleimball": lambda: slime_ball(["c2810e", "d8980f", "e9b115", "fdf55f", "fff7a8", "ffffff"], "8a5a06"),
+    "living_crystal": living_crystal,
+    "celestial_crystal": celestial_crystal,
+    "void_crystal": void_crystal,
+    "nature_crystal": nature_crystal,
+    # dark_crystal: the from-scratch blade shard read thinner than the current icon -> current kept
+    "soul_crystal": soul_crystal,
+    "frost_core": frost_core,
+}
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    for name, fn in ICONS.items():
+        target = OUT / f"{name}.png"
+        fn().image().save(target)
+        meta = Path(str(target) + ".mcmeta")
+        if meta.exists() and OUT == ROOT / "src/main/resources/assets/usless_mobs/textures/item":
+            meta.unlink()     # animate_icons.py writes the strip + mcmeta again from this still
+    print("icons (from scratch) written:", len(ICONS), OUT)
+
+
+if __name__ == "__main__":
+    main()

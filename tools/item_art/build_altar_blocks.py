@@ -520,6 +520,10 @@ def write_model(name, data):
 
 
 def main():
+    raise SystemExit("superseded: altars and the King Slime trophy are built by tools/item_art/build_blocks_neu.py")
+
+
+def _old_main():
     void_textures(); write_model("void_altar", void_model())
     celestial_textures(); write_model("celestial_altar", celestial_model())
     living_textures(); write_model("living_altar", living_model())

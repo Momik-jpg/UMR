@@ -1,83 +1,200 @@
 {
-  "credit": "Void altar: obsidian pedestal, horned slab, floating void crystal, pulsing runes",
+  "credit": "Void altar (from scratch): obsidian chalice, starry void bowl, leaning shards",
   "parent": "minecraft:block/block",
   "render_type": "minecraft:cutout",
   "textures": {
     "particle": "usless_mobs:block/void_altar_stone",
     "stone": "usless_mobs:block/void_altar_stone",
-    "side": "usless_mobs:block/void_altar_side",
-    "top": "usless_mobs:block/void_altar_top",
-    "focus": "usless_mobs:block/void_altar_focus",
-    "runes": "usless_mobs:block/void_altar_runes"
+    "trim": "usless_mobs:block/void_altar_trim",
+    "void": "usless_mobs:block/void_altar_surface",
+    "crystal": "usless_mobs:block/void_altar_crystal"
   },
   "elements": [
     {
-      "name": "plinth",
-      "from": [
-        0,
-        0,
-        0
-      ],
-      "to": [
-        16,
-        2,
-        16
-      ],
-      "faces": {
-        "down": {
-          "texture": "#stone",
-          "cullface": "down"
-        },
-        "up": {
-          "texture": "#stone"
-        },
-        "north": {
-          "texture": "#side",
-          "cullface": "north"
-        },
-        "south": {
-          "texture": "#side",
-          "cullface": "south"
-        },
-        "west": {
-          "texture": "#side",
-          "cullface": "west"
-        },
-        "east": {
-          "texture": "#side",
-          "cullface": "east"
-        }
-      }
-    },
-    {
-      "name": "body",
+      "name": "foot",
       "from": [
         2,
-        2,
+        0,
         2
       ],
       "to": [
         14,
-        10,
+        2,
         14
       ],
       "faces": {
         "north": {
-          "texture": "#side"
+          "texture": "#stone"
         },
         "south": {
-          "texture": "#side"
+          "texture": "#stone"
         },
         "west": {
-          "texture": "#side"
+          "texture": "#stone"
         },
         "east": {
-          "texture": "#side"
+          "texture": "#stone"
+        },
+        "up": {
+          "texture": "#stone"
+        },
+        "down": {
+          "texture": "#stone"
         }
       }
     },
     {
-      "name": "slab",
+      "name": "foot_trim",
+      "from": [
+        1.5,
+        1.5,
+        1.5
+      ],
+      "to": [
+        14.5,
+        2.5,
+        14.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#trim"
+        },
+        "south": {
+          "texture": "#trim"
+        },
+        "west": {
+          "texture": "#trim"
+        },
+        "east": {
+          "texture": "#trim"
+        },
+        "up": {
+          "texture": "#trim"
+        }
+      }
+    },
+    {
+      "name": "stem",
+      "from": [
+        5,
+        2.5,
+        5
+      ],
+      "to": [
+        11,
+        7,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#stone"
+        },
+        "south": {
+          "texture": "#stone"
+        },
+        "west": {
+          "texture": "#stone"
+        },
+        "east": {
+          "texture": "#stone"
+        }
+      }
+    },
+    {
+      "name": "bowl_base",
+      "from": [
+        3,
+        5.5,
+        3
+      ],
+      "to": [
+        13,
+        7,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#stone"
+        },
+        "south": {
+          "texture": "#stone"
+        },
+        "west": {
+          "texture": "#stone"
+        },
+        "east": {
+          "texture": "#stone"
+        },
+        "down": {
+          "texture": "#stone"
+        }
+      }
+    },
+    {
+      "name": "stem_ring",
+      "from": [
+        4.5,
+        4,
+        4.5
+      ],
+      "to": [
+        11.5,
+        5,
+        11.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#trim"
+        },
+        "south": {
+          "texture": "#trim"
+        },
+        "west": {
+          "texture": "#trim"
+        },
+        "east": {
+          "texture": "#trim"
+        },
+        "up": {
+          "texture": "#trim"
+        },
+        "down": {
+          "texture": "#trim"
+        }
+      }
+    },
+    {
+      "name": "bowl",
+      "from": [
+        1,
+        7,
+        1
+      ],
+      "to": [
+        15,
+        10,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#stone"
+        },
+        "south": {
+          "texture": "#stone"
+        },
+        "west": {
+          "texture": "#stone"
+        },
+        "east": {
+          "texture": "#stone"
+        },
+        "down": {
+          "texture": "#stone"
+        }
+      }
+    },
+    {
+      "name": "bowl_lip_n",
       "from": [
         1,
         10,
@@ -85,430 +202,140 @@
       ],
       "to": [
         15,
-        12,
-        15
-      ],
-      "faces": {
-        "down": {
-          "texture": "#stone"
-        },
-        "up": {
-          "texture": "#top"
-        },
-        "north": {
-          "texture": "#side"
-        },
-        "south": {
-          "texture": "#side"
-        },
-        "west": {
-          "texture": "#side"
-        },
-        "east": {
-          "texture": "#side"
-        }
-      }
-    },
-    {
-      "name": "horn_nw",
-      "from": [
-        1,
-        12,
-        1
-      ],
-      "to": [
-        3,
-        14,
-        3
-      ],
-      "faces": {
-        "up": {
-          "texture": "#stone"
-        },
-        "north": {
-          "texture": "#stone"
-        },
-        "south": {
-          "texture": "#stone"
-        },
-        "west": {
-          "texture": "#stone"
-        },
-        "east": {
-          "texture": "#stone"
-        }
-      }
-    },
-    {
-      "name": "horn_tip_nw",
-      "from": [
-        1.5,
-        14,
-        1.5
-      ],
-      "to": [
-        2.5,
-        15.5,
+        11,
         2.5
       ],
-      "forge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
-      },
       "faces": {
-        "up": {
-          "texture": "#focus"
-        },
         "north": {
-          "texture": "#focus"
+          "texture": "#trim"
         },
         "south": {
-          "texture": "#focus"
+          "texture": "#trim"
         },
         "west": {
-          "texture": "#focus"
+          "texture": "#trim"
         },
         "east": {
-          "texture": "#focus"
+          "texture": "#trim"
+        },
+        "up": {
+          "texture": "#trim"
+        },
+        "down": {
+          "texture": "#trim"
         }
       }
     },
     {
-      "name": "horn_ne",
-      "from": [
-        13,
-        12,
-        1
-      ],
-      "to": [
-        15,
-        14,
-        3
-      ],
-      "faces": {
-        "up": {
-          "texture": "#stone"
-        },
-        "north": {
-          "texture": "#stone"
-        },
-        "south": {
-          "texture": "#stone"
-        },
-        "west": {
-          "texture": "#stone"
-        },
-        "east": {
-          "texture": "#stone"
-        }
-      }
-    },
-    {
-      "name": "horn_tip_ne",
-      "from": [
-        13.5,
-        14,
-        1.5
-      ],
-      "to": [
-        14.5,
-        15.5,
-        2.5
-      ],
-      "forge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
-      },
-      "faces": {
-        "up": {
-          "texture": "#focus"
-        },
-        "north": {
-          "texture": "#focus"
-        },
-        "south": {
-          "texture": "#focus"
-        },
-        "west": {
-          "texture": "#focus"
-        },
-        "east": {
-          "texture": "#focus"
-        }
-      }
-    },
-    {
-      "name": "horn_sw",
+      "name": "bowl_lip_s",
       "from": [
         1,
-        12,
-        13
-      ],
-      "to": [
-        3,
-        14,
-        15
-      ],
-      "faces": {
-        "up": {
-          "texture": "#stone"
-        },
-        "north": {
-          "texture": "#stone"
-        },
-        "south": {
-          "texture": "#stone"
-        },
-        "west": {
-          "texture": "#stone"
-        },
-        "east": {
-          "texture": "#stone"
-        }
-      }
-    },
-    {
-      "name": "horn_tip_sw",
-      "from": [
-        1.5,
-        14,
-        13.5
-      ],
-      "to": [
-        2.5,
-        15.5,
-        14.5
-      ],
-      "forge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
-      },
-      "faces": {
-        "up": {
-          "texture": "#focus"
-        },
-        "north": {
-          "texture": "#focus"
-        },
-        "south": {
-          "texture": "#focus"
-        },
-        "west": {
-          "texture": "#focus"
-        },
-        "east": {
-          "texture": "#focus"
-        }
-      }
-    },
-    {
-      "name": "horn_se",
-      "from": [
-        13,
-        12,
-        13
-      ],
-      "to": [
-        15,
-        14,
-        15
-      ],
-      "faces": {
-        "up": {
-          "texture": "#stone"
-        },
-        "north": {
-          "texture": "#stone"
-        },
-        "south": {
-          "texture": "#stone"
-        },
-        "west": {
-          "texture": "#stone"
-        },
-        "east": {
-          "texture": "#stone"
-        }
-      }
-    },
-    {
-      "name": "horn_tip_se",
-      "from": [
-        13.5,
-        14,
-        13.5
-      ],
-      "to": [
-        14.5,
-        15.5,
-        14.5
-      ],
-      "forge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
-      },
-      "faces": {
-        "up": {
-          "texture": "#focus"
-        },
-        "north": {
-          "texture": "#focus"
-        },
-        "south": {
-          "texture": "#focus"
-        },
-        "west": {
-          "texture": "#focus"
-        },
-        "east": {
-          "texture": "#focus"
-        }
-      }
-    },
-    {
-      "name": "crystal_tip",
-      "from": [
-        7.25,
-        12.75,
-        7.25
-      ],
-      "to": [
-        8.75,
-        13.5,
-        8.75
-      ],
-      "rotation": {
-        "angle": 45,
-        "axis": "y",
-        "origin": [
-          8,
-          8,
-          8
-        ]
-      },
-      "forge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
-      },
-      "faces": {
-        "down": {
-          "texture": "#focus"
-        },
-        "north": {
-          "texture": "#focus"
-        },
-        "south": {
-          "texture": "#focus"
-        },
-        "west": {
-          "texture": "#focus"
-        },
-        "east": {
-          "texture": "#focus"
-        }
-      }
-    },
-    {
-      "name": "crystal",
-      "from": [
-        6.5,
-        13.5,
-        6.5
-      ],
-      "to": [
-        9.5,
-        15.25,
-        9.5
-      ],
-      "rotation": {
-        "angle": 45,
-        "axis": "y",
-        "origin": [
-          8,
-          8,
-          8
-        ]
-      },
-      "forge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
-      },
-      "faces": {
-        "north": {
-          "texture": "#focus"
-        },
-        "south": {
-          "texture": "#focus"
-        },
-        "west": {
-          "texture": "#focus"
-        },
-        "east": {
-          "texture": "#focus"
-        }
-      }
-    },
-    {
-      "name": "crystal_top",
-      "from": [
-        7.25,
-        15.25,
-        7.25
-      ],
-      "to": [
-        8.75,
-        16,
-        8.75
-      ],
-      "rotation": {
-        "angle": 45,
-        "axis": "y",
-        "origin": [
-          8,
-          8,
-          8
-        ]
-      },
-      "forge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
-      },
-      "faces": {
-        "up": {
-          "texture": "#focus"
-        },
-        "north": {
-          "texture": "#focus"
-        },
-        "south": {
-          "texture": "#focus"
-        },
-        "west": {
-          "texture": "#focus"
-        },
-        "east": {
-          "texture": "#focus"
-        }
-      }
-    },
-    {
-      "name": "runes",
-      "from": [
-        1.95,
-        2,
-        1.95
-      ],
-      "to": [
-        14.05,
         10,
-        14.05
+        13.5
+      ],
+      "to": [
+        15,
+        11,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#trim"
+        },
+        "south": {
+          "texture": "#trim"
+        },
+        "west": {
+          "texture": "#trim"
+        },
+        "east": {
+          "texture": "#trim"
+        },
+        "up": {
+          "texture": "#trim"
+        },
+        "down": {
+          "texture": "#trim"
+        }
+      }
+    },
+    {
+      "name": "bowl_lip_w",
+      "from": [
+        1,
+        10,
+        2.5
+      ],
+      "to": [
+        2.5,
+        11,
+        13.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#trim"
+        },
+        "south": {
+          "texture": "#trim"
+        },
+        "west": {
+          "texture": "#trim"
+        },
+        "east": {
+          "texture": "#trim"
+        },
+        "up": {
+          "texture": "#trim"
+        },
+        "down": {
+          "texture": "#trim"
+        }
+      }
+    },
+    {
+      "name": "bowl_lip_e",
+      "from": [
+        13.5,
+        10,
+        2.5
+      ],
+      "to": [
+        15,
+        11,
+        13.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#trim"
+        },
+        "south": {
+          "texture": "#trim"
+        },
+        "west": {
+          "texture": "#trim"
+        },
+        "east": {
+          "texture": "#trim"
+        },
+        "up": {
+          "texture": "#trim"
+        },
+        "down": {
+          "texture": "#trim"
+        }
+      }
+    },
+    {
+      "name": "void_surface",
+      "from": [
+        2.5,
+        9.6,
+        2.5
+      ],
+      "to": [
+        13.5,
+        9.6,
+        13.5
       ],
       "shade": false,
       "forge_data": {
@@ -517,41 +344,296 @@
         "ambient_occlusion": false
       },
       "faces": {
+        "up": {
+          "texture": "#void"
+        }
+      }
+    },
+    {
+      "name": "shard_0",
+      "from": [
+        2.6,
+        9,
+        7.2
+      ],
+      "to": [
+        4.2,
+        14.5,
+        8.8
+      ],
+      "rotation": {
+        "angle": 22.5,
+        "axis": "z",
+        "origin": [
+          3.4000000000000004,
+          9,
+          8.0
+        ]
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
         "north": {
-          "texture": "#runes",
-          "uv": [
-            2,
-            6,
-            14,
-            14
-          ]
+          "texture": "#crystal"
         },
         "south": {
-          "texture": "#runes",
-          "uv": [
-            2,
-            6,
-            14,
-            14
-          ]
+          "texture": "#crystal"
         },
         "west": {
-          "texture": "#runes",
-          "uv": [
-            2,
-            6,
-            14,
-            14
-          ]
+          "texture": "#crystal"
         },
         "east": {
-          "texture": "#runes",
-          "uv": [
-            2,
-            6,
-            14,
-            14
-          ]
+          "texture": "#crystal"
+        },
+        "up": {
+          "texture": "#crystal"
+        },
+        "down": {
+          "texture": "#crystal"
+        }
+      }
+    },
+    {
+      "name": "shard_1",
+      "from": [
+        11.4,
+        9,
+        7.2
+      ],
+      "to": [
+        13.0,
+        14.5,
+        8.8
+      ],
+      "rotation": {
+        "angle": -22.5,
+        "axis": "z",
+        "origin": [
+          12.200000000000001,
+          9,
+          8.0
+        ]
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "texture": "#crystal"
+        },
+        "south": {
+          "texture": "#crystal"
+        },
+        "west": {
+          "texture": "#crystal"
+        },
+        "east": {
+          "texture": "#crystal"
+        },
+        "up": {
+          "texture": "#crystal"
+        },
+        "down": {
+          "texture": "#crystal"
+        }
+      }
+    },
+    {
+      "name": "shard_2",
+      "from": [
+        7.2,
+        9,
+        2.6
+      ],
+      "to": [
+        8.8,
+        14.5,
+        4.2
+      ],
+      "rotation": {
+        "angle": -22.5,
+        "axis": "x",
+        "origin": [
+          8.0,
+          9,
+          3.4000000000000004
+        ]
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "texture": "#crystal"
+        },
+        "south": {
+          "texture": "#crystal"
+        },
+        "west": {
+          "texture": "#crystal"
+        },
+        "east": {
+          "texture": "#crystal"
+        },
+        "up": {
+          "texture": "#crystal"
+        },
+        "down": {
+          "texture": "#crystal"
+        }
+      }
+    },
+    {
+      "name": "shard_3",
+      "from": [
+        7.2,
+        9,
+        11.4
+      ],
+      "to": [
+        8.8,
+        14.5,
+        13.0
+      ],
+      "rotation": {
+        "angle": 22.5,
+        "axis": "x",
+        "origin": [
+          8.0,
+          9,
+          12.200000000000001
+        ]
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "texture": "#crystal"
+        },
+        "south": {
+          "texture": "#crystal"
+        },
+        "west": {
+          "texture": "#crystal"
+        },
+        "east": {
+          "texture": "#crystal"
+        },
+        "up": {
+          "texture": "#crystal"
+        },
+        "down": {
+          "texture": "#crystal"
+        }
+      }
+    },
+    {
+      "name": "focus",
+      "from": [
+        7,
+        11.5,
+        7
+      ],
+      "to": [
+        9,
+        15.5,
+        9
+      ],
+      "rotation": {
+        "angle": 45,
+        "axis": "y",
+        "origin": [
+          8,
+          13.5,
+          8
+        ]
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "texture": "#crystal"
+        },
+        "south": {
+          "texture": "#crystal"
+        },
+        "west": {
+          "texture": "#crystal"
+        },
+        "east": {
+          "texture": "#crystal"
+        },
+        "up": {
+          "texture": "#crystal"
+        },
+        "down": {
+          "texture": "#crystal"
+        }
+      }
+    },
+    {
+      "name": "focus_tip",
+      "from": [
+        7.5,
+        15.5,
+        7.5
+      ],
+      "to": [
+        8.5,
+        16,
+        8.5
+      ],
+      "rotation": {
+        "angle": 45,
+        "axis": "y",
+        "origin": [
+          8,
+          13.5,
+          8
+        ]
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "texture": "#crystal"
+        },
+        "south": {
+          "texture": "#crystal"
+        },
+        "west": {
+          "texture": "#crystal"
+        },
+        "east": {
+          "texture": "#crystal"
+        },
+        "up": {
+          "texture": "#crystal"
+        },
+        "down": {
+          "texture": "#crystal"
         }
       }
     }

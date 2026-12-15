@@ -27,20 +27,14 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 public class KingSlimeTrophyBlock extends BaseEntityBlock {
-    /** Side the portrait's front looks at; placed facing the player. */
+    /** Side the slime's face looks at; placed facing the player. */
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
-    private static final VoxelShape SHAPE_X = Shapes.or(
-            box(2.0D, 0.0D, 2.0D, 14.0D, 3.0D, 14.0D),
-            box(6.75D, 3.0D, 5.5D, 9.25D, 4.25D, 10.5D),
-            box(6.6D, 4.2D, 6.0D, 9.4D, 5.25D, 10.0D),
-            box(6.0D, 4.5D, 1.0D, 10.0D, 16.0D, 15.0D)
-    );
+    /** Figurine is square: pedestal, slime cube and crown (tools/item_art/build_blocks_neu.py). */
     private static final VoxelShape SHAPE = Shapes.or(
-            box(2.0D, 0.0D, 2.0D, 14.0D, 3.0D, 14.0D),
-            box(5.5D, 3.0D, 6.75D, 10.5D, 4.25D, 9.25D),
-            box(6.0D, 4.2D, 6.6D, 10.0D, 5.25D, 9.4D),
-            box(1.0D, 4.5D, 6.0D, 15.0D, 16.0D, 10.0D)
-    );
+            box(1.6D, 0.0D, 1.6D, 14.4D, 3.4D, 14.4D),
+            box(3.5D, 3.4D, 3.5D, 12.5D, 11.4D, 12.5D),
+            box(4.5D, 11.4D, 4.5D, 11.5D, 14.2D, 11.5D));
+    private static final VoxelShape SHAPE_X = SHAPE;
 
     public KingSlimeTrophyBlock(Properties properties) {
         super(properties);

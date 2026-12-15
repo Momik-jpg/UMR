@@ -89,43 +89,7 @@ def main():
             if 0.2126 * r + 0.7152 * gg + 0.0722 * b > 60:
                 g[y][x] = (r, gg, b, 255)
     save("void_fragment_block", b2.image(g))
-
-    # ---- altar / trophy materials ------------------------------------------------------------
-    gold = ["d29a18", "e2ae22", "f0c430", "f8d646", "fff09a"]
-    for name, seed in (("celestial_altar_gold", 7), ("king_slime_trophy_gold", 9)):
-        g = b2.calm_streaks(b2.calm(gold, seed=seed, cell=4.0), gold, seed=seed + 1, count=3, length=7)
-        save(name, b2.image(b2.bevel_frame(g, gold[3], gold[1])))   # vanilla gold_block rim
-
-    sky = b2.calm(["c8d2dc", "d4dde6", "dfe6ee", "e8eef4", "f4f7fa"], seed=3, cell=3.0)
-    save("celestial_altar_stone", b2.image(sky))
-    save("king_slime_trophy_pedestal", b2.image(
-        b2.calm(["d2cbbf", "ddd7cc", "e7e2d8", "efebe3", "f8f5ef"], seed=5, cell=3.0)))
-    save("king_slime_trophy_backing", b2.image(
-        b2.calm(["0f1730", "141e3c", "182446", "1d2b52", "263662"], seed=13, cell=3.0)))
-
-    obs = b2.calm(vo, seed=11, cell=2.6)
-    save("void_altar_stone", b2.image(obs))
-
-    bark_ramp = ["4a3018", "5a3c1e", "684626", "785430", "8c663c"]
-    bk = b2.calm_streaks(b2.calm(bark_ramp, seed=19, cell=3.0, sy=4.0), bark_ramp, seed=20, count=4,
-                         length=9, tone=0, direction=(0, 1))
-    save("living_altar_bark", b2.image(b2.vine(bk, "6aac3a", "3f7a24", seed=22, count=1)))
-    save("living_altar_moss", b2.image(b2.calm(["3a6420", "467426", "52862c", "629a34", "7cb244"], seed=17)))
-
-    # floating focus crystals (full-bright): calm crystal surface with glints
-    for name, ramp, hi, seed in (
-            ("void_altar_focus", ["7a3abc", "8848c8", "9a5ad6", "ac6ee2", "c896f0"], "f0d8ff", 31),
-            ("celestial_altar_focus", ["8cc0ec", "9accf2", "aad8f6", "bce4fa", "d6f0fe"], "ffffff", 37),
-            ("living_altar_focus", ["6cb83c", "7ac446", "8cd052", "a0dc66", "bcea88"], "f0ffd8", 41)):
-        g = b2.calm(ramp, seed=seed, cell=3.0, sy=0.5)
-        save(name, b2.image(b2.calm_glints(g, ramp + [hi], seed=seed + 1, count=2)))
-
-    # altar side/top layouts from build_altar_blocks.py keep their design, the base gets a surface
-    for name, mat in (("celestial_altar_side", sky), ("celestial_altar_top", sky),
-                      ("void_altar_side", obs), ("void_altar_top", obs),
-                      ("living_altar_top", b2.calm(bark_ramp, seed=21, cell=3.0))):
-        save(name, b2.retexture(Image.open(TEX / f"{name}.png"), mat))
-
+    # altars and the King Slime trophy: tools/item_art/build_blocks_neu.py (models + textures from scratch)
 
 if __name__ == "__main__":
     main()
