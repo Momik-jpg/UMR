@@ -54,7 +54,9 @@ def check_trunk(cubes, names):
         cs = cubes.get(name, [])
         core = max(cs, key=lambda c: c["size"][0] * c["size"][1] * c["size"][2])
         top = core["origin"][1] + core["size"][1]
-        caps = [c for c in cs if c is not core and abs(c["origin"][1] - top) < 1e-3
+        # a cap on the core, or a narrower band that rises at least 1 px above it
+        caps = [c for c in cs if c is not core and c["origin"][1] <= top + 1e-3
+                and c["origin"][1] + c["size"][1] >= top + 1 - 1e-3
                 and c["origin"][0] >= core["origin"][0] + 1 - 1e-3
                 and c["origin"][0] + c["size"][0] <= core["origin"][0] + core["size"][0] - 1 + 1e-3]
         out.append((f"trunk '{name}' has a bevelled back (cap inset >= 1 px)", bool(caps)))
@@ -130,12 +132,13 @@ def check_coplanar(bones, mats):
     faces = []
     for b in bones:
         for i, c in enumerate(b.get("cubes", [])):
-            if c.get("inflate"):
-                continue  # overlay layers are mostly transparent
+            if c.get("inflate", 0) > 0:
+                continue  # overlay layers are mostly transparent (shrunk cubes still count)
             r = mats[b["name"]][:3, :3]
             if c.get("rotation") and any(c["rotation"]) or not np.allclose(np.abs(r), np.round(np.abs(r)), atol=1e-3):
                 continue  # a tilted cube has no axis-aligned faces to fight with
             lo, hi = _world_box(mats[b["name"]], c)
+            lo, hi = lo - c.get("inflate", 0), hi + c.get("inflate", 0)
             for ax in range(3):
                 for sgn, v in ((-1, lo[ax]), (1, hi[ax])):
                     others = [a for a in range(3) if a != ax]
