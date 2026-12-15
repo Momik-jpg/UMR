@@ -46,20 +46,20 @@ def P(i, ramp, accents=None, outline=None):
 
 
 def line(i, x0, y0, x1, y1, t, w=1):
-    n = max(abs(x1 - x0), abs(y1 - y0), 1) * 2
-    for k in range(n + 1):
-        x = x0 + (x1 - x0) * k / n
-        y = y0 + (y1 - y0) * k / n
-        for dx in range(w):
-            i.px([(int(round(x)) + dx, int(round(y)))], t)
+    """Stroke of width w (16-grid px) between pixel centres; smooth diagonals in HD."""
+    ax, ay, bx, by = x0 + 0.5, y0 + 0.5, x1 + 0.5, y1 + 0.5
+    dx, dy = bx - ax, by - ay
+    ll = dx * dx + dy * dy or 1e-9
+    r = 0.5 * w + 0.05
+
+    def on(u, v, _):
+        k = max(0.0, min(1.0, ((u - ax) * dx + (v - ay) * dy) / ll))
+        return (u - ax - k * dx) ** 2 + (v - ay - k * dy) ** 2 <= r * r
+    i.where(on, t)
 
 
 def ring(i, cx, cy, ro, ri, t):
-    for y in range(16):
-        for x in range(16):
-            d = ((x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2) ** 0.5
-            if ri < d <= ro:
-                i.tone[y][x] = t
+    i.where(lambda u, v, _: ri < ((u - cx) ** 2 + (v - cy) ** 2) ** 0.5 <= ro, t)
 
 
 def rect(i, x0, y0, x1, y1, t):
@@ -452,10 +452,7 @@ def gills_b():
 def gills_c():
     i = Icon()
     ring(i, 8, 12, 7, 5, 2)
-    for y in range(16):
-        for x in range(16):
-            if y > 12:
-                i.tone[y][x] = None
+    i.where(lambda u, v, _: v > 12, None)
     for x in (2, 5, 8, 11, 14):
         line(i, x, 6, 8 + (x - 8) * 0.6, 10, 3)
         i.px([(x, 5)], 4)
@@ -513,9 +510,7 @@ def tentacle_c():
     i = Icon()
     ring(i, 8, 8, 6, 3.6, 2)
     ring(i, 8, 8, 3.6, 2.2, None)
-    for y in range(8, 16):
-        for x in range(8, 16):
-            i.tone[y][x] = i.tone[y][x] if x < 13 else None
+    i.where(lambda u, v, _: u >= 13 and v >= 8, None)
     i.disc(8, 8, 1.6, 3)
     i.px([(3, 8), (5, 4), (9, 2), (13, 6)], 4)
     return P(i, TEAL)
@@ -611,10 +606,7 @@ def ink_heart_c():
 def catalyst_b():
     i = Icon()
     i.disc(8, 8, 4.5, 6)
-    for y in range(16):
-        for x in range(16):
-            if i.tone[y][x] == 6 and x >= 8:
-                i.tone[y][x] = 7
+    i.where(lambda u, v, t: t == 6 and u >= 8, 7)
     i.disc(8, 6, 1.2, 7)
     i.disc(8, 10, 1.2, 6)
     for (x0, y0, x1, y1) in ((2, 2, 5, 5), (14, 2, 11, 5), (2, 14, 5, 11), (14, 14, 11, 11)):
@@ -752,9 +744,6 @@ def bait_b():
     i = Icon()
     line(i, 8, 1, 8, 9, 7)
     ring(i, 6, 11, 3, 1.6, 7)
-    for y in range(9, 16):
-        for x in range(9, 16):
-            pass
     for x, y in ((9, 4), (10, 5), (11, 6), (10, 7), (9, 8), (10, 9), (11, 10)):
         i.px([(x, y)], 3)
     return P(i, PINK, {7: "a8a8b4"})
@@ -963,7 +952,37 @@ def chitin_c_r(ramp):
     return P(i, ramp)
 
 
+# Momik's picks (2026-12-15 10:35), in gallery order
+CHOICE = dict(zip(DESIGNS, "c,b,c,b,c,c,b,b,b,b,c,b,b,b,c,b,c,b,c,b,b,b,c,c,b,c,c,c,c,c,c,c,c,c,b,b,b,b,c,b,b,c,c,"
+                           "b,b,c,b,b,b,b,b,c,c,b,b,c,b,b".split(",")))
+KEEP_16 = {"helping_amethyst"}   # tests require a 16x16 still
+SKIP = {"glowbait_fishing_rod"}  # a tool: build_tools.py owns it (and its matching _cast texture)
+
+
+def install():
+    """Write the chosen design of every item over its game texture (32x32 with --hd)."""
+    import icons_neu
+    root = Path(__file__).resolve().parents[2]
+    homes = sorted(root.glob("src/main/**/textures/item")) + sorted(root.glob("src/main/**/textures/item/living"))
+    for name, (b, c) in DESIGNS.items():
+        if name in SKIP:
+            continue
+        target = next(h / f"{name}.png" for h in homes if (h / f"{name}.png").exists())
+        if name in KEEP_16:
+            icons_neu.SCALE = 1
+        img = (b if CHOICE[name] == "b" else c)().image()
+        icons_neu.SCALE = 2 if "--hd" in sys.argv else 1
+        img.save(target)
+        meta = Path(str(target) + ".mcmeta")
+        if meta.exists():
+            meta.unlink()       # animate_icons.py re-animates sparkle/pulse icons from this still
+    print("installed:", len(DESIGNS))
+
+
 def main():
+    if "--install" in sys.argv:
+        install()
+        return
     OUT.mkdir(parents=True, exist_ok=True)
     for name, (b, c) in DESIGNS.items():
         b().image().save(OUT / f"{name}_b.png")

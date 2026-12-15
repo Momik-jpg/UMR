@@ -265,6 +265,9 @@ def trophy_block():
 
 
 def main():
+    if "--design-a" not in sys.argv:
+        raise SystemExit("The game now uses Momik's picks (void B, celestial B, living B, trophy C): run "
+                         "tools/item_art/build_blocks_varianten.py --install. Design A: --design-a")
     void_block()
     celestial_block()
     living_block()

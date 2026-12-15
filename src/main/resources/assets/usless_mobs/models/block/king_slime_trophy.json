@@ -1,60 +1,59 @@
 {
-  "credit": "King Slime trophy (from scratch): crowned slime figurine on a marble pedestal",
+  "credit": "King Slime trophy C: gold cup with the crowned slime inside",
   "parent": "minecraft:block/block",
   "render_type": "minecraft:cutout",
   "textures": {
     "particle": "usless_mobs:block/king_slime_trophy_gold",
-    "pedestal": "usless_mobs:block/king_slime_trophy_pedestal",
     "gold": "usless_mobs:block/king_slime_trophy_gold",
+    "base": "usless_mobs:block/king_slime_trophy_base",
     "jelly": "usless_mobs:block/king_slime_trophy_jelly",
-    "face": "usless_mobs:block/king_slime_trophy_face",
-    "gem": "usless_mobs:block/king_slime_trophy_gem"
+    "face": "usless_mobs:block/king_slime_trophy_face"
   },
   "elements": [
     {
-      "name": "pedestal",
+      "name": "base",
       "from": [
-        2,
+        3,
         0,
-        2
+        3
       ],
       "to": [
-        14,
-        3,
-        14
+        13,
+        2,
+        13
       ],
       "faces": {
         "north": {
-          "texture": "#pedestal"
+          "texture": "#base"
         },
         "south": {
-          "texture": "#pedestal"
+          "texture": "#base"
         },
         "west": {
-          "texture": "#pedestal"
+          "texture": "#base"
         },
         "east": {
-          "texture": "#pedestal"
+          "texture": "#base"
         },
         "up": {
-          "texture": "#pedestal"
+          "texture": "#base"
         },
         "down": {
-          "texture": "#pedestal"
+          "texture": "#base"
         }
       }
     },
     {
-      "name": "gold_band",
+      "name": "foot",
       "from": [
-        1.6,
-        2.2,
-        1.6
+        5.5,
+        2,
+        5.5
       ],
       "to": [
-        14.4,
-        3.4,
-        14.4
+        10.5,
+        3,
+        10.5
       ],
       "faces": {
         "north": {
@@ -70,6 +69,267 @@
           "texture": "#gold"
         },
         "up": {
+          "texture": "#gold"
+        },
+        "down": {
+          "texture": "#gold"
+        }
+      }
+    },
+    {
+      "name": "stem",
+      "from": [
+        7,
+        3,
+        7
+      ],
+      "to": [
+        9,
+        6,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gold"
+        },
+        "south": {
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
+        },
+        "down": {
+          "texture": "#gold"
+        }
+      }
+    },
+    {
+      "name": "cup_low",
+      "from": [
+        4.5,
+        6,
+        4.5
+      ],
+      "to": [
+        11.5,
+        7,
+        11.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gold"
+        },
+        "south": {
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
+        },
+        "down": {
+          "texture": "#gold"
+        }
+      }
+    },
+    {
+      "name": "cup_n",
+      "from": [
+        3,
+        7,
+        3
+      ],
+      "to": [
+        13,
+        11,
+        4
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gold"
+        },
+        "south": {
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
+        },
+        "down": {
+          "texture": "#gold"
+        }
+      }
+    },
+    {
+      "name": "cup_s",
+      "from": [
+        3,
+        7,
+        12
+      ],
+      "to": [
+        13,
+        11,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gold"
+        },
+        "south": {
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
+        },
+        "down": {
+          "texture": "#gold"
+        }
+      }
+    },
+    {
+      "name": "cup_w",
+      "from": [
+        3,
+        7,
+        4
+      ],
+      "to": [
+        4,
+        11,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gold"
+        },
+        "south": {
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
+        },
+        "down": {
+          "texture": "#gold"
+        }
+      }
+    },
+    {
+      "name": "cup_e",
+      "from": [
+        12,
+        7,
+        4
+      ],
+      "to": [
+        13,
+        11,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gold"
+        },
+        "south": {
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
+        },
+        "down": {
+          "texture": "#gold"
+        }
+      }
+    },
+    {
+      "name": "handle_l",
+      "from": [
+        1,
+        7.5,
+        7
+      ],
+      "to": [
+        3,
+        10.5,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gold"
+        },
+        "south": {
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
+        },
+        "down": {
+          "texture": "#gold"
+        }
+      }
+    },
+    {
+      "name": "handle_r",
+      "from": [
+        13,
+        7.5,
+        7
+      ],
+      "to": [
+        15,
+        10.5,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gold"
+        },
+        "south": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
+        },
+        "down": {
           "texture": "#gold"
         }
       }
@@ -77,14 +337,14 @@
     {
       "name": "slime",
       "from": [
-        3.5,
-        3.4,
-        3.5
+        5,
+        9,
+        5
       ],
       "to": [
-        12.5,
-        11.4,
-        12.5
+        11,
+        14,
+        11
       ],
       "faces": {
         "north": {
@@ -111,16 +371,16 @@
       }
     },
     {
-      "name": "crown_band",
+      "name": "crown",
       "from": [
-        4.5,
-        11.4,
-        4.5
+        5.5,
+        14,
+        5.5
       ],
       "to": [
-        11.5,
-        12.6,
-        11.5
+        10.5,
+        14.8,
+        10.5
       ],
       "faces": {
         "north": {
@@ -143,14 +403,14 @@
     {
       "name": "crown_spike_0",
       "from": [
-        4.5,
-        12.6,
-        4.5
+        5.5,
+        14.8,
+        5.5
       ],
       "to": [
-        5.7,
-        14.2,
-        5.7
+        6.5,
+        16,
+        6.5
       ],
       "faces": {
         "north": {
@@ -176,14 +436,14 @@
     {
       "name": "crown_spike_1",
       "from": [
-        10.3,
-        12.6,
-        4.5
+        9.5,
+        14.8,
+        5.5
       ],
       "to": [
-        11.5,
-        14.2,
-        5.7
+        10.5,
+        16,
+        6.5
       ],
       "faces": {
         "north": {
@@ -209,14 +469,14 @@
     {
       "name": "crown_spike_2",
       "from": [
-        4.5,
-        12.6,
-        10.3
+        5.5,
+        14.8,
+        9.5
       ],
       "to": [
-        5.7,
-        14.2,
-        11.5
+        6.5,
+        16,
+        10.5
       ],
       "faces": {
         "north": {
@@ -242,14 +502,14 @@
     {
       "name": "crown_spike_3",
       "from": [
-        10.3,
-        12.6,
-        10.3
+        9.5,
+        14.8,
+        9.5
       ],
       "to": [
-        11.5,
-        14.2,
-        11.5
+        10.5,
+        16,
+        10.5
       ],
       "faces": {
         "north": {
@@ -269,102 +529,6 @@
         },
         "down": {
           "texture": "#gold"
-        }
-      }
-    },
-    {
-      "name": "crown_spike_4",
-      "from": [
-        7.4,
-        12.6,
-        4.5
-      ],
-      "to": [
-        8.6,
-        14.2,
-        5.7
-      ],
-      "faces": {
-        "north": {
-          "texture": "#gold"
-        },
-        "south": {
-          "texture": "#gold"
-        },
-        "west": {
-          "texture": "#gold"
-        },
-        "east": {
-          "texture": "#gold"
-        },
-        "up": {
-          "texture": "#gold"
-        },
-        "down": {
-          "texture": "#gold"
-        }
-      }
-    },
-    {
-      "name": "crown_spike_5",
-      "from": [
-        7.4,
-        12.6,
-        10.3
-      ],
-      "to": [
-        8.6,
-        14.2,
-        11.5
-      ],
-      "faces": {
-        "north": {
-          "texture": "#gold"
-        },
-        "south": {
-          "texture": "#gold"
-        },
-        "west": {
-          "texture": "#gold"
-        },
-        "east": {
-          "texture": "#gold"
-        },
-        "up": {
-          "texture": "#gold"
-        },
-        "down": {
-          "texture": "#gold"
-        }
-      }
-    },
-    {
-      "name": "crown_gem",
-      "from": [
-        7.4,
-        11.6,
-        4.2
-      ],
-      "to": [
-        8.6,
-        12.4,
-        4.5
-      ],
-      "shade": false,
-      "forge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
-      },
-      "faces": {
-        "north": {
-          "texture": "#gem",
-          "uv": [
-            6,
-            6,
-            10,
-            10
-          ]
         }
       }
     }

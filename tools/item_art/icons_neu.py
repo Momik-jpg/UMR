@@ -40,53 +40,79 @@ def inside(poly, x, y):
     return hit
 
 
+SCALE = 2 if "--hd" in sys.argv else 1   # 2 = 32x32 icons; shapes stay in 16-unit coordinates
+
+
 class Icon:
-    def __init__(self):
-        self.tone = [[None] * 16 for _ in range(16)]   # ramp index per texel
-        self.col = [[None] * 16 for _ in range(16)]    # final colour
+    """Tone grid of 16*SCALE pixels; all shape coordinates are given on the 16 grid."""
 
-    def facet(self, poly, t):
-        for y in range(16):
-            for x in range(16):
-                if inside(poly, x, y):
-                    self.tone[y][x] = t
+    def __init__(self, scale=None):
+        self.s = scale or SCALE
+        self.n = 16 * self.s
+        self.tone = [[None] * self.n for _ in range(self.n)]   # ramp index per pixel
+        self.col = [[None] * self.n for _ in range(self.n)]    # final colour
 
-    def disc(self, cx, cy, r, t, squash=1.0):
-        for y in range(16):
-            for x in range(16):
-                if ((x + 0.5 - cx) ** 2 + ((y + 0.5 - cy) / squash) ** 2) <= r * r:
-                    self.tone[y][x] = t
+    def _cells(self):
+        s = self.s
+        for y in range(self.n):
+            for x in range(self.n):
+                yield x, y, (x + 0.5) / s, (y + 0.5) / s
 
-    def px(self, pts, t):
-        for x, y in pts:
-            if 0 <= x < 16 and 0 <= y < 16:
+    def where(self, pred, t):
+        """Set tone t where pred(u, v, tone) is true (u, v = 16-grid coordinates of the pixel centre)."""
+        for x, y, u, v in self._cells():
+            if pred(u, v, self.tone[y][x]):
                 self.tone[y][x] = t
 
+    def facet(self, poly, t):
+        self.where(lambda u, v, _: inside(poly, u - 0.5, v - 0.5), t)
+
+    def disc(self, cx, cy, r, t, squash=1.0):
+        self.where(lambda u, v, _: (u - cx) ** 2 + ((v - cy) / squash) ** 2 <= r * r, t)
+
+    def px(self, pts, t):
+        s = self.s
+        for x, y in pts:
+            if 0 <= x < 16 and 0 <= y < 16:
+                for dy in range(s):
+                    for dx in range(s):
+                        self.tone[y * s + dy][x * s + dx] = t
+
     def paint(self, ramp, outline=None, extra=None):
-        """ramp: 5 hex colours dark..light (+ optional 6th highlight). extra: {tone: hex} for accents."""
+        """ramp: 5 hex colours dark..light (+ optional 6th highlight). extra: {tone: hex} for accents.
+        HD (scale > 1): 1-pixel outline plus a lit rim on top/left edges and a shaded rim bottom/right."""
         cols = [hx(c) for c in ramp]
         extra = {k: hx(v) for k, v in (extra or {}).items()}
-        for y in range(16):
-            for x in range(16):
-                t = self.tone[y][x]
-                if t is not None:
-                    self.col[y][x] = extra[t] if t in extra else cols[t]
+        n, T = self.n, self.tone
+
+        def filled(x, y):
+            return 0 <= x < n and 0 <= y < n and T[y][x] is not None
+
+        for y in range(n):
+            for x in range(n):
+                t = T[y][x]
+                if t is None:
+                    continue
+                if t in extra:
+                    self.col[y][x] = extra[t]
+                    continue
+                if self.s > 1 and t < len(cols) - 1:
+                    if not filled(x, y - 1) or not filled(x - 1, y):
+                        t = min(t + 1, len(cols) - 1)
+                    elif not filled(x, y + 1) or not filled(x + 1, y):
+                        t = max(t - 1, 0)
+                self.col[y][x] = cols[t]
         oc = hx(outline) if outline else cols[0]
-        line = []
-        for y in range(16):
-            for x in range(16):
-                if self.tone[y][x] is None and any(
-                        0 <= x + dx < 16 and 0 <= y + dy < 16 and self.tone[y + dy][x + dx] is not None
-                        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
-                    line.append((x, y))
+        line = [(x, y) for y in range(n) for x in range(n) if T[y][x] is None and any(
+            filled(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
         for x, y in line:
             self.col[y][x] = oc
         return self
 
     def image(self):
-        im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-        for y in range(16):
-            for x in range(16):
+        im = Image.new("RGBA", (self.n, self.n), (0, 0, 0, 0))
+        for y in range(self.n):
+            for x in range(self.n):
                 if self.col[y][x]:
                     im.putpixel((x, y), self.col[y][x])
         return im
@@ -278,10 +304,7 @@ def celestial_moon():
     i = Icon()
     i.disc(8, 8, 6.4, 3)
     i.disc(10.6, 6.6, 5.2, None)                   # carve the crescent
-    for y in range(16):
-        for x in range(16):
-            if i.tone[y][x] is not None and ((x + 0.5 - 10.6) ** 2 + (y + 0.5 - 6.6) ** 2) <= 27:
-                i.tone[y][x] = None
+    i.where(lambda u, v, t: t is not None and (u - 10.6) ** 2 + (v - 6.6) ** 2 <= 27, None)
     i.disc(5.2, 8, 2.2, 4)
     i.px([(3, 6), (4, 5)], 5)
     i.px([(12, 11), (13, 4)], 7)

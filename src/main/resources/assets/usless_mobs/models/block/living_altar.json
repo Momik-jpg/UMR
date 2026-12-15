@@ -1,27 +1,90 @@
 {
-  "credit": "Living altar (from scratch): root stump with growth rings, moss, crystal sapling",
+  "credit": "Living altar B: crystal bonsai on a mossy stone",
   "parent": "minecraft:block/block",
   "render_type": "minecraft:cutout",
   "textures": {
     "particle": "usless_mobs:block/living_altar_bark",
-    "bark": "usless_mobs:block/living_altar_bark",
-    "rings": "usless_mobs:block/living_altar_rings",
+    "stone": "usless_mobs:block/living_altar_stone",
     "moss": "usless_mobs:block/living_altar_moss",
-    "crystal": "usless_mobs:block/living_altar_crystal",
-    "leaf": "usless_mobs:block/living_altar_leaf"
+    "bark": "usless_mobs:block/living_altar_bark",
+    "leaves": "usless_mobs:block/living_altar_leaves",
+    "crystal": "usless_mobs:block/living_altar_crystal"
   },
   "elements": [
     {
+      "name": "stone",
+      "from": [
+        1.5,
+        0,
+        1.5
+      ],
+      "to": [
+        14.5,
+        3,
+        14.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#stone"
+        },
+        "south": {
+          "texture": "#stone"
+        },
+        "west": {
+          "texture": "#stone"
+        },
+        "east": {
+          "texture": "#stone"
+        },
+        "up": {
+          "texture": "#stone"
+        },
+        "down": {
+          "texture": "#stone"
+        }
+      }
+    },
+    {
+      "name": "moss",
+      "from": [
+        2,
+        3,
+        2
+      ],
+      "to": [
+        14,
+        4,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#moss"
+        },
+        "south": {
+          "texture": "#moss"
+        },
+        "west": {
+          "texture": "#moss"
+        },
+        "east": {
+          "texture": "#moss"
+        },
+        "up": {
+          "texture": "#moss"
+        }
+      }
+    },
+    {
       "name": "trunk",
       "from": [
-        3,
-        0,
-        3
+        6.5,
+        4,
+        6.5
       ],
       "to": [
-        13,
-        8,
-        13
+        9.5,
+        9,
+        9.5
       ],
       "faces": {
         "north": {
@@ -37,397 +100,355 @@
           "texture": "#bark"
         },
         "up": {
-          "texture": "#rings"
+          "texture": "#bark"
+        },
+        "down": {
+          "texture": "#bark"
         }
       }
     },
     {
-      "name": "moss_cap",
+      "name": "branch_l",
       "from": [
-        2.5,
-        7,
-        2.5
-      ],
-      "to": [
+        3.5,
         8,
-        8.6,
-        13.5
-      ],
-      "faces": {
-        "north": {
-          "texture": "#moss"
-        },
-        "south": {
-          "texture": "#moss"
-        },
-        "west": {
-          "texture": "#moss"
-        },
-        "east": {
-          "texture": "#moss"
-        },
-        "up": {
-          "texture": "#moss"
-        }
-      }
-    },
-    {
-      "name": "moss_drip",
-      "from": [
-        2.4,
-        5,
-        5
+        7
       ],
       "to": [
-        3,
         7,
+        9.5,
         9
-      ],
-      "faces": {
-        "west": {
-          "texture": "#moss"
-        },
-        "north": {
-          "texture": "#moss"
-        },
-        "south": {
-          "texture": "#moss"
-        }
-      }
-    },
-    {
-      "name": "root_00",
-      "from": [
-        8,
-        0,
-        6.8
-      ],
-      "to": [
-        17,
-        2.2,
-        9.2
-      ],
-      "rotation": {
-        "angle": 45,
-        "axis": "y",
-        "origin": [
-          8,
-          0,
-          8
-        ]
-      },
-      "faces": {
-        "north": {
-          "texture": "#bark"
-        },
-        "south": {
-          "texture": "#bark"
-        },
-        "up": {
-          "texture": "#bark"
-        },
-        "west": {
-          "texture": "#bark"
-        },
-        "east": {
-          "texture": "#bark"
-        }
-      }
-    },
-    {
-      "name": "root_01",
-      "from": [
-        -1,
-        0,
-        6.8
-      ],
-      "to": [
-        8,
-        2,
-        9.2
-      ],
-      "rotation": {
-        "angle": 45,
-        "axis": "y",
-        "origin": [
-          8,
-          0,
-          8
-        ]
-      },
-      "faces": {
-        "north": {
-          "texture": "#bark"
-        },
-        "south": {
-          "texture": "#bark"
-        },
-        "up": {
-          "texture": "#bark"
-        },
-        "west": {
-          "texture": "#bark"
-        },
-        "east": {
-          "texture": "#bark"
-        }
-      }
-    },
-    {
-      "name": "root_10",
-      "from": [
-        8,
-        0,
-        6.8
-      ],
-      "to": [
-        17,
-        2.2,
-        9.2
-      ],
-      "rotation": {
-        "angle": -45,
-        "axis": "y",
-        "origin": [
-          8,
-          0,
-          8
-        ]
-      },
-      "faces": {
-        "north": {
-          "texture": "#bark"
-        },
-        "south": {
-          "texture": "#bark"
-        },
-        "up": {
-          "texture": "#bark"
-        },
-        "west": {
-          "texture": "#bark"
-        },
-        "east": {
-          "texture": "#bark"
-        }
-      }
-    },
-    {
-      "name": "root_11",
-      "from": [
-        -1,
-        0,
-        6.8
-      ],
-      "to": [
-        8,
-        2,
-        9.2
-      ],
-      "rotation": {
-        "angle": -45,
-        "axis": "y",
-        "origin": [
-          8,
-          0,
-          8
-        ]
-      },
-      "faces": {
-        "north": {
-          "texture": "#bark"
-        },
-        "south": {
-          "texture": "#bark"
-        },
-        "up": {
-          "texture": "#bark"
-        },
-        "west": {
-          "texture": "#bark"
-        },
-        "east": {
-          "texture": "#bark"
-        }
-      }
-    },
-    {
-      "name": "crystal",
-      "from": [
-        7.2,
-        8,
-        7.2
-      ],
-      "to": [
-        8.8,
-        13.5,
-        8.8
-      ],
-      "rotation": {
-        "angle": 45,
-        "axis": "y",
-        "origin": [
-          8,
-          10,
-          8
-        ]
-      },
-      "shade": false,
-      "forge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
-      },
-      "faces": {
-        "north": {
-          "texture": "#crystal"
-        },
-        "south": {
-          "texture": "#crystal"
-        },
-        "west": {
-          "texture": "#crystal"
-        },
-        "east": {
-          "texture": "#crystal"
-        },
-        "up": {
-          "texture": "#crystal"
-        },
-        "down": {
-          "texture": "#crystal"
-        }
-      }
-    },
-    {
-      "name": "crystal_tip",
-      "from": [
-        7.6,
-        13.5,
-        7.6
-      ],
-      "to": [
-        8.4,
-        14.5,
-        8.4
-      ],
-      "rotation": {
-        "angle": 45,
-        "axis": "y",
-        "origin": [
-          8,
-          10,
-          8
-        ]
-      },
-      "shade": false,
-      "forge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
-      },
-      "faces": {
-        "north": {
-          "texture": "#crystal"
-        },
-        "south": {
-          "texture": "#crystal"
-        },
-        "west": {
-          "texture": "#crystal"
-        },
-        "east": {
-          "texture": "#crystal"
-        },
-        "up": {
-          "texture": "#crystal"
-        },
-        "down": {
-          "texture": "#crystal"
-        }
-      }
-    },
-    {
-      "name": "leaf_l",
-      "from": [
-        4.5,
-        10,
-        8
-      ],
-      "to": [
-        8,
-        14,
-        8
       ],
       "rotation": {
         "angle": 22.5,
         "axis": "z",
         "origin": [
+          7,
           8,
-          10,
           8
         ]
       },
       "faces": {
         "north": {
-          "texture": "#leaf",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
+          "texture": "#bark"
         },
         "south": {
-          "texture": "#leaf",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
+          "texture": "#bark"
+        },
+        "west": {
+          "texture": "#bark"
+        },
+        "east": {
+          "texture": "#bark"
+        },
+        "up": {
+          "texture": "#bark"
+        },
+        "down": {
+          "texture": "#bark"
         }
       }
     },
     {
-      "name": "leaf_r",
+      "name": "branch_r",
       "from": [
-        8,
-        10.5,
-        8
+        9,
+        8.5,
+        7
       ],
       "to": [
-        11.5,
-        14.5,
-        8
+        12.5,
+        10,
+        9
       ],
       "rotation": {
         "angle": -22.5,
         "axis": "z",
         "origin": [
-          8,
-          10.5,
+          9,
+          8.5,
           8
         ]
       },
       "faces": {
         "north": {
-          "texture": "#leaf",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
+          "texture": "#bark"
         },
         "south": {
-          "texture": "#leaf",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
+          "texture": "#bark"
+        },
+        "west": {
+          "texture": "#bark"
+        },
+        "east": {
+          "texture": "#bark"
+        },
+        "up": {
+          "texture": "#bark"
+        },
+        "down": {
+          "texture": "#bark"
+        }
+      }
+    },
+    {
+      "name": "canopy",
+      "from": [
+        2.5,
+        10,
+        3
+      ],
+      "to": [
+        13.5,
+        14,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#leaves"
+        },
+        "south": {
+          "texture": "#leaves"
+        },
+        "west": {
+          "texture": "#leaves"
+        },
+        "east": {
+          "texture": "#leaves"
+        },
+        "up": {
+          "texture": "#leaves"
+        },
+        "down": {
+          "texture": "#leaves"
+        }
+      }
+    },
+    {
+      "name": "canopy_top",
+      "from": [
+        4.5,
+        14,
+        5
+      ],
+      "to": [
+        11.5,
+        15.5,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#leaves"
+        },
+        "south": {
+          "texture": "#leaves"
+        },
+        "west": {
+          "texture": "#leaves"
+        },
+        "east": {
+          "texture": "#leaves"
+        },
+        "up": {
+          "texture": "#leaves"
+        },
+        "down": {
+          "texture": "#leaves"
+        }
+      }
+    },
+    {
+      "name": "fruit",
+      "from": [
+        7.2,
+        15.5,
+        7.2
+      ],
+      "to": [
+        8.8,
+        16,
+        8.8
+      ],
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "texture": "#crystal"
+        },
+        "south": {
+          "texture": "#crystal"
+        },
+        "west": {
+          "texture": "#crystal"
+        },
+        "east": {
+          "texture": "#crystal"
+        },
+        "up": {
+          "texture": "#crystal"
+        },
+        "down": {
+          "texture": "#crystal"
+        }
+      }
+    },
+    {
+      "name": "fruit_0",
+      "from": [
+        2.2,
+        11,
+        7
+      ],
+      "to": [
+        3.4,
+        12.6,
+        8.2
+      ],
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "texture": "#crystal"
+        },
+        "south": {
+          "texture": "#crystal"
+        },
+        "west": {
+          "texture": "#crystal"
+        },
+        "east": {
+          "texture": "#crystal"
+        },
+        "up": {
+          "texture": "#crystal"
+        },
+        "down": {
+          "texture": "#crystal"
+        }
+      }
+    },
+    {
+      "name": "fruit_1",
+      "from": [
+        12.6,
+        12,
+        6
+      ],
+      "to": [
+        13.8,
+        13.6,
+        7.2
+      ],
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "texture": "#crystal"
+        },
+        "south": {
+          "texture": "#crystal"
+        },
+        "west": {
+          "texture": "#crystal"
+        },
+        "east": {
+          "texture": "#crystal"
+        },
+        "up": {
+          "texture": "#crystal"
+        },
+        "down": {
+          "texture": "#crystal"
+        }
+      }
+    },
+    {
+      "name": "fruit_2",
+      "from": [
+        7,
+        9.4,
+        2.6
+      ],
+      "to": [
+        8.2,
+        11.0,
+        3.8
+      ],
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "texture": "#crystal"
+        },
+        "south": {
+          "texture": "#crystal"
+        },
+        "west": {
+          "texture": "#crystal"
+        },
+        "east": {
+          "texture": "#crystal"
+        },
+        "up": {
+          "texture": "#crystal"
+        },
+        "down": {
+          "texture": "#crystal"
+        }
+      }
+    },
+    {
+      "name": "fruit_3",
+      "from": [
+        8,
+        10.2,
+        12.6
+      ],
+      "to": [
+        9.2,
+        11.8,
+        13.8
+      ],
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "texture": "#crystal"
+        },
+        "south": {
+          "texture": "#crystal"
+        },
+        "west": {
+          "texture": "#crystal"
+        },
+        "east": {
+          "texture": "#crystal"
+        },
+        "up": {
+          "texture": "#crystal"
+        },
+        "down": {
+          "texture": "#crystal"
         }
       }
     }

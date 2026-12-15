@@ -40,17 +40,92 @@ STONE = ["5c5f5a", "686b66", "747772", "80837e", "8e918c"]
 JELLY = ["3a76c4", "4486d2", "5a9ce0", "66a8e8", "7ebcf2"]
 
 
+R = 2 if ("--install" in sys.argv or "--hd" in sys.argv) else 1   # texture resolution factor (2 = 32 px)
+INSTALL = "--install" in sys.argv
+CHOSEN = {"void_altar": "b", "celestial_altar": "b", "living_altar": "b", "king_slime_trophy": "c"}  # Momik 10:35
+
+
+def pref(block, v):
+    """Texture name prefix: installed designs use the block's own name, previews a _b/_c suffix."""
+    return f"{block}_" if INSTALL else f"{block}_{v}_"
+
+
+def mname(block, v):
+    return block if INSTALL else f"{block}_{v}"
+
+
+def NN():
+    return 16 * R
+
+
+def calm(ramp, seed, cell=2.6, **kw):
+    b2.N = NN()
+    return b2.calm(ramp, seed, cell * R, **kw)
+
+
+def streaks(g, ramp, seed, count=3, length=6, **kw):
+    b2.N = len(g)
+    return b2.calm_streaks(g, ramp, seed, count=count * R, length=length * R, **kw)
+
+
+def rimn(g, light, dark, top=True, bottom=True):
+    """Lit top edge / dark bottom edge; in HD a second, softer row."""
+    n = len(g)
+    for x in range(n):
+        if top:
+            g[0][x] = H(light)
+            if R > 1:
+                g[1][x] = b2.blend(g[1][x], H(light), 0.5)
+        if bottom:
+            g[n - 1][x] = H(dark)
+            if R > 1:
+                g[n - 2][x] = b2.blend(g[n - 2][x], H(dark), 0.5)
+    return g
+
+
+def crystal(ramp, glint, seed):
+    """Floating crystal: four vertical facets (light left, dark right), calm, glints."""
+    n = NN()
+    b2.N = n
+    Rr = [H(c) for c in ramp]
+    f = b2.vnoise(seed, 4.0 * R, 1, sy=3.0)
+    g = [[None] * n for _ in range(n)]
+    for y in range(n):
+        for x in range(n):
+            facet = (x // (n // 4)) % 4
+            t = (3, 4, 2, 1)[facet] + (1 if f[y][x] > 0.7 else 0) - (1 if f[y][x] < 0.2 else 0)
+            if R > 1 and x % (n // 4) == 0:
+                t = min(t + 1, 4)               # bright facet edge line (HD only)
+            g[y][x] = Rr[max(0, min(len(Rr) - 1, t))]
+    rng = random.Random(seed)
+    for _ in range(3 * R):
+        x, y = rng.randrange(1, n - 1), rng.randrange(1, n - 1)
+        g[y][x] = H(glint)
+        if R > 1:
+            g[y][x + 1] = b2.blend(g[y][x + 1], H(glint), 0.5)
+            g[y + 1][x] = b2.blend(g[y + 1][x], H(glint), 0.5)
+    return g
+
+
+def block(g, x, y, col):
+    """Paint one 16-grid texel (R x R pixels)."""
+    for dy in range(R):
+        for dx in range(R):
+            g[y * R + dy][x * R + dx] = col
+
+
 def gold_tex(seed):
-    g = b2.calm_streaks(b2.calm(GOLD, seed=seed, cell=4.0), GOLD, seed=seed + 1, count=3, length=6)
-    return rim(g, "fff4b0", "a87410")
+    g = streaks(calm(GOLD, seed=seed, cell=4.0), GOLD, seed=seed + 1, count=3, length=6)
+    return rimn(g, "fff4b0", "a87410")
 
 
 def void_pool(seed):
-    g = b2.calm(["07040e", "0a0614", "0e0a1c", "130e24", "1a1430"], seed=seed, cell=3.0)
+    g = calm(["07040e", "0a0614", "0e0a1c", "130e24", "1a1430"], seed=seed, cell=3.0)
     rng = random.Random(seed + 1)
-    for _ in range(9):
-        x, y = rng.randrange(16), rng.randrange(16)
-        g[y][x] = H(rng.choice(("d8b8ff", "a070e0", "ffffff")))
+    n = len(g)
+    for _ in range(9 * R * R):
+        x, y = rng.randrange(n), rng.randrange(n)
+        g[y][x] = H(rng.choice(("d8b8ff", "a070e0", "ffffff", "6a4aa0")))
     return g
 
 
@@ -67,18 +142,19 @@ def leaf_plane(name, light, mid, dark, seed=0):
 
 # ------------------------------------------------------------------ VOID
 def void_b():
-    p = "void_altar_b_"
-    save(p + "stone", b2.calm(OBS, seed=611, cell=2.6))
-    fr = b2.calm(["2c3a2a", "344632", "3e5238", "4a6044", "5a7252"], seed=612, cell=3.0)   # end-stone-green frame
-    save(p + "frame", rim(fr, "6e8c62", "1e281c"))
+    p = pref("void_altar", "b")
+    save(p + "stone", calm(OBS, seed=611, cell=2.6))
+    fr = calm(["2c3a2a", "344632", "3e5238", "4a6044", "5a7252"], seed=612, cell=3.0)   # end-stone-green frame
+    save(p + "frame", rimn(fr, "6e8c62", "1e281c"))
     save(p + "pool", void_pool(613))
-    save(p + "crystal", crystal_tex(VOIDC, "f6e8ff", 614))
-    eye = [[None] * 16 for _ in range(16)]
-    for y in range(16):                              # ender-eye like: teal iris, lighter ring, round dark pupil
-        for x in range(16):
-            d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5
+    save(p + "crystal", crystal(VOIDC, "f6e8ff", 614))
+    n = NN()
+    eye = [[None] * n for _ in range(n)]
+    for y in range(n):                               # ender-eye like: teal iris, lighter ring, round dark pupil
+        for x in range(n):
+            d = (((x + 0.5) / R - 8) ** 2 + ((y + 0.5) / R - 8) ** 2) ** 0.5
             eye[y][x] = H("2a7a68" if d > 6.5 else ("3fa08a" if d > 4.5 else ("62c8b0" if d > 2.6 else "0a1a16")))
-    eye[5][5] = H("e0fff6")
+    block(eye, 5, 5, H("e0fff6"))
     save(p + "eye", eye)
     S, F, V, C, E = "#stone", "#frame", "#pool", "#crystal", "#eye"
     e = [el("slab", (0.5, 0, 0.5), (15.5, 3, 15.5), faces(F)),
@@ -88,7 +164,7 @@ def void_b():
         e.append(el(f"post_crystal_{i}", (x + 0.8, 10, z + 0.8), (x + 2.2, 13, z + 2.2), faces(C),
                     ("y", 45, (x + 1.5, 11.5, z + 1.5)), glow=True))
     e.append(el("eye", (6, 7, 6), (10, 11, 10), faces(E, uv=[0, 0, 16, 16]), ("y", 45, (8, 9, 8)), glow=True))
-    write_model("void_altar_b", "Void altar B: portal shrine", {"particle": p + "stone", "stone": p + "stone",
+    write_model(mname("void_altar", "b"), "Void altar B: portal shrine", {"particle": p + "stone", "stone": p + "stone",
                 "frame": p + "frame", "pool": p + "pool", "crystal": p + "crystal", "eye": p + "eye"}, e)
 
 
@@ -123,10 +199,10 @@ def void_c():
 
 # ------------------------------------------------------------------ CELESTIAL
 def celestial_b():
-    p = "celestial_altar_b_"
-    save(p + "marble", b2.calm(MARBLE, seed=711, cell=3.0))
+    p = pref("celestial_altar", "b")
+    save(p + "marble", calm(MARBLE, seed=711, cell=3.0))
     save(p + "gold", gold_tex(712))
-    save(p + "crystal", crystal_tex(["e8b030", "f0c444", "f8d860", "fce890", "fff8d0"], "ffffff", 713))
+    save(p + "crystal", crystal(["e8b030", "f0c444", "f8d860", "fce890", "fff8d0"], "ffffff", 713))
     M, G, C = "#marble", "#gold", "#crystal"
     e = [el("disc", (1, 0, 1), (15, 2, 15), faces(M)),
          el("disc_band", (0.5, 1.2, 0.5), (15.5, 1.9, 15.5), faces(G, ("north", "south", "west", "east"))),
@@ -138,7 +214,7 @@ def celestial_b():
                                        ((3, 7, 7.5), (4, 15, 8.5)), ((12, 7, 7.5), (13, 15, 8.5)))):
             e.append(el(f"ring_{k}{j}", frm, to, faces(G), ("y", ang, (8, 11, 8)) if ang else None))
     e.append(el("sun", (6.5, 9.5, 6.5), (9.5, 12.5, 9.5), faces(C), ("y", 45, (8, 11, 8)), glow=True))
-    write_model("celestial_altar_b", "Celestial altar B: armillary sphere with a sun crystal",
+    write_model(mname("celestial_altar", "b"), "Celestial altar B: armillary sphere with a sun crystal",
                 {"particle": p + "marble", "marble": p + "marble", "gold": p + "gold", "crystal": p + "crystal"}, e)
 
 
@@ -178,19 +254,21 @@ def celestial_c():
 
 # ------------------------------------------------------------------ LIVING
 def living_b():
-    p = "living_altar_b_"
-    save(p + "stone", rim(b2.calm(STONE, seed=811, cell=3.0), "9a9d98", "4a4c48", top=False))
-    save(p + "moss", b2.calm(MOSS, seed=812))
-    save(p + "bark", b2.calm_streaks(b2.calm(BARK, seed=813, cell=3.0, sy=4.0), BARK, seed=814, count=3,
-                                     length=9, tone=0, direction=(0, 1)))
-    leaves = b2.calm(["2e5a1c", "386c22", "447e2a", "529032", "66a63e"], seed=815, cell=2.2)
+    p = pref("living_altar", "b")
+    save(p + "stone", rimn(calm(STONE, seed=811, cell=3.0), "9a9d98", "4a4c48", top=False))
+    save(p + "moss", calm(MOSS, seed=812))
+    save(p + "bark", streaks(calm(BARK, seed=813, cell=3.0, sy=4.0), BARK, seed=814, count=3, length=9, tone=0,
+                             direction=(0, 1)))
+    leaves = calm(["2e5a1c", "386c22", "447e2a", "529032", "66a63e"], seed=815, cell=2.2)
     rng = random.Random(816)
     for _ in range(4):                               # crystal fruit in the canopy
-        x, y = rng.randrange(1, 15), rng.randrange(1, 15)
-        leaves[y][x] = H("c4f096")
-        leaves[y][x + 1 if x < 15 else x - 1] = H("9cdc66")
+        x, y = rng.randrange(1, 14), rng.randrange(1, 15)
+        block(leaves, x, y, H("c4f096"))
+        block(leaves, x + 1, y, H("9cdc66"))
+        if R > 1:
+            leaves[y * R][x * R] = H("f0ffd8")
     save(p + "leaves", leaves)
-    save(p + "crystal", crystal_tex(LIFEC, "f0ffd8", 817))
+    save(p + "crystal", crystal(LIFEC, "f0ffd8", 817))
     S, MO, B, L, C = "#stone", "#moss", "#bark", "#leaves", "#crystal"
     e = [el("stone", (1.5, 0, 1.5), (14.5, 3, 14.5), faces(S)),
          el("moss", (2, 3, 2), (14, 4, 14), faces(MO, ("north", "south", "west", "east", "up"))),
@@ -202,7 +280,7 @@ def living_b():
          el("fruit", (7.2, 15.5, 7.2), (8.8, 16, 8.8), faces(C), glow=True)]
     for i, (x, y, z) in enumerate(((2.2, 11, 7), (12.6, 12, 6), (7, 9.4, 2.6), (8, 10.2, 12.6))):
         e.append(el(f"fruit_{i}", (x, y, z), (x + 1.2, y + 1.6, z + 1.2), faces(C), glow=True))
-    write_model("living_altar_b", "Living altar B: crystal bonsai on a mossy stone",
+    write_model(mname("living_altar", "b"), "Living altar B: crystal bonsai on a mossy stone",
                 {"particle": p + "bark", "stone": p + "stone", "moss": p + "moss", "bark": p + "bark",
                  "leaves": p + "leaves", "crystal": p + "crystal"}, e)
 
@@ -235,14 +313,14 @@ def living_c():
 
 # ------------------------------------------------------------------ TROPHY
 def slime_face(seed):
-    j = b2.calm(JELLY, seed=seed, cell=2.6)
+    j = calm(JELLY, seed=seed, cell=2.6)
     f = [row[:] for row in j]
     for (x, y) in ((3, 5), (4, 5), (3, 6), (4, 6), (3, 7), (4, 7), (11, 5), (12, 5), (11, 6), (12, 6), (11, 7), (12, 7)):
-        f[y][x] = H("13254a")
+        block(f, x, y, H("13254a"))
     for (x, y) in ((3, 5), (11, 5)):
-        f[y][x] = H("dceeff")
+        block(f, x, y, H("dceeff"))
     for x in range(6, 10):
-        f[11][x] = H("244a86")
+        block(f, x, 11, H("244a86"))
     return j, f
 
 
@@ -281,9 +359,9 @@ def trophy_b():
 
 
 def trophy_c():
-    p = "king_slime_trophy_c_"
+    p = pref("king_slime_trophy", "c")
     save(p + "gold", gold_tex(921))
-    save(p + "base", b2.calm(["2a2a30", "323238", "3a3a42", "44444c", "50505a"], seed=922, cell=3.0))
+    save(p + "base", calm(["2a2a30", "323238", "3a3a42", "44444c", "50505a"], seed=922, cell=3.0))
     j, f = slime_face(923)
     save(p + "jelly", j)
     save(p + "face", f)
@@ -301,12 +379,17 @@ def trophy_c():
          el("crown", (5.5, 14, 5.5), (10.5, 14.8, 10.5), faces(G, ("north", "south", "west", "east", "up")))]
     for i, (x, z) in enumerate(((5.5, 5.5), (9.5, 5.5), (5.5, 9.5), (9.5, 9.5))):
         e.append(el(f"crown_spike_{i}", (x, 14.8, z), (x + 1, 16, z + 1), faces(G)))
-    write_model("king_slime_trophy_c", "King Slime trophy C: gold cup with the crowned slime inside",
+    write_model(mname("king_slime_trophy", "c"), "King Slime trophy C: gold cup with the crowned slime inside",
                 {"particle": p + "gold", "gold": p + "gold", "base": p + "base", "jelly": p + "jelly",
                  "face": p + "face"}, e)
 
 
 def main():
+    if INSTALL:      # Momik's picks become the game blocks (HD textures)
+        for fn in (void_b, celestial_b, living_b, trophy_c):
+            fn()
+        print("installed: void B, celestial B, living B, trophy C (textures %d px)" % NN())
+        return
     for fn in (void_b, void_c, celestial_b, celestial_c, living_b, living_c, trophy_b, trophy_c):
         fn()
     print("variants B/C written")
