@@ -49,17 +49,23 @@ def bones() -> list[Bone]:
         # Rounded barrel (2026-12-15): each trunk block is a core with a back cap inset by a pixel on
         # top and a belly inset underneath, so the long edges read round instead of crate corners.
         Bone("body", "root", (0, 13, 6), cubes=[box(-8, 9, -12, 16, 10, 13), box(-7, 19, -11, 14, 1, 12.5),
-                                               box(-7, 8, -11, 14, 1, 11.5)]),
+                                               box(-7, 8, -11, 14, 1, 11.5),
+                                               # rounded chest: the front steps in a pixel all round
+                                               box(-7, 10, -13, 14, 8, 1)]),
         Bone("body_layer", "body", (0, 13, 6), cubes=[box(-8, 9, -12, 16, 10, 13, inflate=0.4)]),
-        Bone("hips", "body", (0, 13, 6), cubes=[box(-8.5, 8.5, 0, 17, 10, 12), box(-7.5, 18.5, 1.5, 15, 1, 10),
-                                               box(-7, 7.5, 1, 14, 1, 10.5)]),
-        Bone("hips_layer", "hips", (0, 13, 6), cubes=[box(-8.5, 8.5, 0, 17, 10, 12, inflate=0.4)]),
+        Bone("hips", "body", (0, 13, 6), cubes=[box(-8, 8.5, 0, 16, 10, 12), box(-7, 18.5, 1.5, 14, 1.5, 10),  # back cap level with the shoulders: one back line
+                                               
+                                               box(-7, 7.5, 1, 14, 1, 10.5),
+                                               # rounded rump (2026-12-15, Momik "Struktur"): same width as the
+                                               # chest (no side step), the back end steps in a pixel all round
+                                               box(-7, 9.5, 12, 14, 8, 1)]),
+        Bone("hips_layer", "hips", (0, 13, 6), cubes=[box(-8, 8.5, 0, 16, 10, 12, inflate=0.4)]),
         # big round head: full cheek block below, a narrower crown stepped in on top
         Bone("head", "body", (0, 15, -11), cubes=[box(-6.5, 11, -20.5, 13, 8, 8.5), box(-5.5, 19, -19.5, 11, 2, 7),
                                                 # hidden nape plug: the head seam stays shut when it nods
                                                 box(-6, 11.5, -12.5, 12, 7, 1.5),
                                                 # chewing-muscle cheeks: the face is widest low down, like a real panda
-                                                box(-7.5, 11.5, -19.5, 1, 4, 6), box(6.5, 11.5, -19.5, 1, 4, 6)]),
+                                                box(-7.5, 12, -19, 1, 3, 5), box(6.5, 12, -19, 1, 3, 5)]),
         Bone("snout", "head", (0, 13, -20.5), cubes=[box(-3.5, 11.5, -23.5, 7, 4, 3)]),  # 1 px brow step
         Bone("jaw", "head", (0, 11.5, -20.5), cubes=[box(-2.5, 10.5, -23, 5, 1, 3)]),
         Bone("tail", "hips", (0, 17, 12), rotation=(-20, 0, 0), cubes=[box(-1.5, 15, 12, 3, 3, 2)]),
@@ -150,7 +156,7 @@ class Painter:
         guard-hair top one tone lighter (black fur: a brownish sheen); an optional darker belly band."""
         x, y, z = p
         if n[1] > 0:
-            t = _lock(_t(z), _t(x), TOP_LOCK, 7, 4, salt, fill=0.7)
+            t = _lock(_t(z), _t(x), TOP_LOCK, 7, 4, salt, fill=0.45)
             i = base - 1
         elif n[1] < 0:
             return self.tone(black, 3 if black else 4)
@@ -162,7 +168,7 @@ class Painter:
             i = base + (0 if f < 0.3 else 1 if f < 0.75 else 2)
             if belly and h - row <= belly + (_hang(a, salt + 9) if h - row > 1 else 0):
                 i = max(i, base + 2) if h - row > 1 else 4  # shaggy belly band, shade on the last row
-            t = _lock(a, _t(y), lock, cell[0], cell[1], salt, fill=0.6)
+            t = _lock(a, _t(y), lock, cell[0], cell[1], salt, fill=0.38)  # calmer coat (2026-12-15)
         if t == "dark":
             i += 1
         elif t == "light":
@@ -194,7 +200,7 @@ class Painter:
     def thigh_patch(p) -> bool:
         """Black of the hind legs reaching up onto the rump sides as a rounded patch."""
         x, y, z = p
-        return abs(x) > 8.4 and ((z - BACK_Z) / 4.2) ** 2 + ((y - 8.0) / 4.0) ** 2 <= 1.0
+        return abs(x) > 7.9 and ((z - BACK_Z) / 4.2) ** 2 + ((y - 8.0) / 4.0) ** 2 <= 1.0
 
     def eye_patch(self, ax: float, y: float) -> bool:
         """Teardrop patch slanting down and out (ax = |x| on the face)."""
@@ -211,7 +217,7 @@ class Painter:
         lo, hi = _cube(bone, p)
         if bone.endswith("_layer"):
             return self.layer(bone, p, n, lo, hi)
-        if bone in ("body", "hips") and hi[1] - lo[1] <= 1:  # back cap or belly inset (rounded edges)
+        if bone in ("body", "hips") and hi[1] - lo[1] <= 1.5:  # back cap or belly inset (rounded edges)
             black = self.shoulder_band(p) if bone == "body" else False
             if lo[1] > 15:
                 if n[1] > 0:
@@ -219,7 +225,7 @@ class Painter:
                 return self.tone(black, 1)
             return self.tone(black, 3 if n[1] == 0 else 4 if abs(x) < 5 else 3)
         if bone in ("body", "hips") and n[1] > 0:
-            cap_x, cap_z = (7, (-11, 1.5)) if bone == "body" else (7.5, (1.5, 11.5))
+            cap_x, cap_z = (7, (-11, 1.5)) if bone == "body" else (7, (1.5, 11.5))
             if abs(x) > cap_x or not cap_z[0] <= z <= cap_z[1]:
                 black = bone == "body" and self.shoulder_band(p)
                 return self.tone(black, 2)  # the ledge beside the back cap turns away from the light
