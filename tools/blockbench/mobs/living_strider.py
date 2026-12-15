@@ -25,6 +25,7 @@ trembles, limp bristles. ``rescue``: bristles spread out, a hop. Hurt flinches, 
 from __future__ import annotations
 
 import math
+import zlib
 
 from surface import VanillaModel, VanillaPart, hexc, surface_material
 from umr_mob import Bone, box, clip, cycle, kf, mirror, wave
@@ -50,9 +51,17 @@ LOCK_LEN = {"top": 6, "mid": 7, "low": 5}
 
 def bones() -> list[Bone]:
     b = [Bone("root", None, (0, 0, 0)),
-         Bone("body", "root", (0, 16, 0), cubes=[box(-8, 15, -8, 16, 14, 16)]),
+         Bone("body", "root", (0, 16, 0), cubes=[box(-8, 15, -8, 16, 14, 16),
+                                                 # rounded belly: one pixel step under the block
+                                                 box(-7, 14, -7, 14, 1, 14),
+                                                 # heavy brows over the small eyes and a pouting lower lip
+                                                 # under the frown: the face gets depth instead of paint only
+                                                 box(-7.5, 20.5, -9, 4, 1, 1), box(3.5, 20.5, -9, 4, 1, 1),
+                                                 box(-5, 15, -9, 10, 1, 1)]),
          Bone("saddle", "body", (0, 29, 0), cubes=[box(-8, 15, -8, 16, 14, 16, inflate=0.5)])]
-    left = [Bone("leg_left", "root", (4, 16, 0), cubes=[box(2, 8, -2, 4, 8, 4)]),
+    left = [Bone("leg_left", "root", (4, 16, 0), cubes=[box(2, 8, -2, 4, 8, 4),
+                                                        # the knee: a bony bulge at the joint
+                                                        box(1.5, 8, -2.5, 5, 2, 5)]),
             Bone("leg_left_lower", "leg_left", (4, 8, 0), cubes=[box(2, 1, -2, 4, 7, 4)]),
             Bone("foot_left", "leg_left_lower", (4, 1, 0), cubes=[box(1.5, 0, -2.5, 5, 1.5, 5),
                                                                   # three toes splayed a little, the middle one
@@ -63,7 +72,10 @@ def bones() -> list[Bone]:
                                                                   box(3.5, 0, 2.5, 1, 1, 1)])]
     for row, y, rise in BRISTLES:
         # three chunky locks per row (real 3D hair instead of flat vanilla planes), the middle one longest
-        locks = [box(8, y - 1, z0 - 1, LOCK_LEN[row] + (1 if z0 == 0 else 0), 2, 2) for z0 in (-5, 0, 5)]
+        locks = []
+        for z0 in (-5, 0, 5):  # a 2 x 2 lock that ends in a thin 1 x 1 tip: tapered hair, not sticks
+            ln = LOCK_LEN[row] + (1 if z0 == 0 else 0)
+            locks += [box(8, y - 1, z0 - 1, ln, 2, 2), box(8 + ln, y - 0.5, z0 - 0.5, 2, 1, 1)]
         left.append(Bone(f"bristle_{row}_left", "body", (8, y, 0), rotation=(0, 0, -rise), cubes=locks))
     return b + left + mirror(left)
 
@@ -76,6 +88,44 @@ def _i(v: float) -> int:
 def _shade(c, f: float):
     r, g, b, a = c
     return (max(0, min(255, int(r * f))), max(0, min(255, int(g * f))), max(0, min(255, int(b * f))), a)
+
+
+def _cells(a: float, b: float, size: float = 4.0):
+    """Distance to the nearest and second nearest jittered cell centre in a 2D grid (deterministic)."""
+    ia, ib = math.floor(a / size), math.floor(b / size)
+    ds = []
+    for da in (-1, 0, 1):
+        for db in (-1, 0, 1):
+            h = zlib.crc32(repr((ia + da, ib + db)).encode())
+            ca = (ia + da + 0.2 + 0.6 * ((h & 255) / 255)) * size
+            cb = (ib + db + 0.2 + 0.6 * (((h >> 8) & 255) / 255)) * size
+            ds.append(math.hypot(a - ca, b - cb))
+    ds.sort()
+    return ds[0], ds[1]
+
+
+def _crust(c, p, n, ember: bool = True):
+    """Cooled-lava crust over the back and upper flanks: plates of about 4 px with dark seams and a lit
+    plate edge and a few warm ember glints in the top seams (not on the cold variant), fading out towards the belly (a strider lives in heat; vanilla is plain red here)."""
+    x, y, z = p
+    if n[1] > 0:
+        a, b, fade = x, z, 1.0
+    elif n[1] < 0:
+        return c
+    else:
+        a, b = (z if n[0] != 0 else x), y
+        fade = max(0.0, min(1.0, (y - 19) / 6))
+    if fade <= 0:
+        return c
+    d1, d2 = _cells(a + 0.25, b + 0.25)
+    gap = d2 - d1
+    if gap < 0.55:  # the seam: dark, with a warm ember glint where it runs deepest
+        if ember and gap < 0.2 and n[1] > 0 and zlib.crc32(repr((math.floor(a / 3), math.floor(b / 3))).encode()) % 5 < 2:
+            return (214, 96, 44, c[3])
+        return _shade(c, 1 - 0.3 * fade)
+    if gap < 1.1:
+        return _shade(c, 1 + 0.1 * fade)
+    return c
 
 
 class Skin:
@@ -107,6 +157,8 @@ class Skin:
     def body(self, p, n):
         x, y, z = p
         c = self.calm(self.sample(p, n, ["body"]))
+        if not (n[2] < 0 and y < 24):  # the face keeps its vanilla look below the brow
+            c = _crust(c, p, n, ember=not self.cold)
         if n[2] < 0:
             face = self.face(x, y)
             if face:
@@ -174,7 +226,7 @@ class Skin:
         a lighter tip cap, shaded underneath."""
         x, y, z = p
         out = abs(x) - 8.0  # 0 at the body
-        t = out / (LOCK_LEN[name.split("_")[1]] + 1)
+        t = out / (LOCK_LEN[name.split("_")[1]] + 3)
         if n[0] != 0 and abs(x) > 8.5:  # the tip cap
             return hexc(self.strand[4])
         tone = self.strand[0] if t < 0.3 else self.strand[1] if t < 0.5 else self.strand[2] if t < 0.75 else self.strand[3]
