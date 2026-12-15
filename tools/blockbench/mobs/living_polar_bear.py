@@ -87,7 +87,9 @@ def bones() -> list[Bone]:
                  Bone(f"{upper}_layer", upper, (3.8, 15, zc), cubes=[ub[:2] + (0.4,)]),
                  # the lower leg reaches 2 px up into the upper leg and down into the paw cuff, so
                  # knee and ankle stay closed when the gait bends them
-                 Bone(f"{upper}_lower", upper, (3.8, 6.5, zc), cubes=[box(1.3, 2, zc - 2, 5, 6, 4)]),
+                 # same section as the upper leg plus its fur layer (Momik 2026-12-15: the thinner lower
+                 # leg stepped the limb into rings): one straight furred column down to the paw
+                 Bone(f"{upper}_lower", upper, (3.8, 6.5, zc), cubes=[box(ub[0][0] - 0.5, 2, ub[0][2] - 0.5, 7, 6, ub[1][2] + 1)]),
                  Bone(f"paw_{label}_left", f"{upper}_lower", (3.8, 2, zc), cubes=paw)]
     return core + left + mirror(left)
 
@@ -189,14 +191,27 @@ def _fur(p, n, lo, hi, bands, lock, cell, salt, belly: int = 0, groove=None, cap
     return _tone(i)
 
 
+def _strand(a: int, b: int, lh: int, salt: int, sw: int = 3) -> str | None:
+    """Vertical fur strands running down the leg: a soft parting between strands that breaks off
+    at staggered heights, a light crest at the top of each strand. No horizontal rows."""
+    col = a // sw
+    da = a % sw
+    end = int(hash01(col, salt, 2) * lh)   # where this parting stops, staggered per strand
+    if da == sw - 1 and (b + end) % (lh * 2) >= lh // 2:
+        return "dark"
+    if da == 1 and (b + end) % (lh * 2) == lh * 2 - 1:
+        return "light"
+    return None
+
+
 def _leg_fur(p, n, tone: int, lock, cell, salt: int, cap: int) -> tuple:
     """Leg fur in one lattice over upper and lower leg (absolute coordinates), so the locks run on
     across the knee instead of restarting in every cube."""
     x, y, z = p
     a = _t(z) if n[0] != 0 else _t(x)
-    t = _lock(a, _t(y), lock, cell[0], cell[1], salt)
+    t = _strand(a, _t(y), cell[1], salt)  # Momik 2026-12-15: the lock rows read as rings round the leg
     if t == "dark":
-        return _tone(min(tone + 2, cap))
+        return _tone(min(tone + 1, cap))
     if t == "light":
         return _tone(max(tone - 1, 0))
     return _tone(tone)
@@ -330,8 +345,8 @@ def _paint(bone: str, p, n):
         if n[2] > 0:  # back of the leg: darker, long hair
             return _leg_fur(p, n, 3, HANG_LOCK, (3, 6), 45, cap=5)
         if n[2] < 0:
-            return _leg_fur(p, n, 2 if y >= 8 else 3, HANG_LOCK, (4, 7), 47, cap=4)
-        return _leg_fur(p, n, 2 if y >= 8 else 3, LEG_LOCK, (5, 7), 40, cap=4)
+            return _leg_fur(p, n, 2 if y >= 4 else 3, HANG_LOCK, (4, 7), 47, cap=4)
+        return _leg_fur(p, n, 2 if y >= 4 else 3, LEG_LOCK, (5, 7), 40, cap=4)
     return _tone(2)
 
 
