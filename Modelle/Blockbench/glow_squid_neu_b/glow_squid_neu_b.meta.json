@@ -1,0 +1,21 @@
+{
+  "name": "Glow Squid (B)",
+  "name_de": "Leuchttintenfisch B (Minecraft-Stil)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Leuchttintenfisch von null, Fassung B (Minecraft-Stil).",
+  "abilities": [],
+  "sounds": [],
+  "id": "glow_squid_neu_b",
+  "scale": 0.55,
+  "glow": true,
+  "clips": [
+    "attack",
+    "death",
+    "grab",
+    "hurt",
+    "idle",
+    "ink",
+    "walk"
+  ],
+  "triggers": []
+}
