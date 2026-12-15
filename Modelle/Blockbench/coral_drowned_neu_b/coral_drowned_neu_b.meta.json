@@ -7,7 +7,7 @@
   "sounds": [],
   "id": "coral_drowned_neu_b",
   "scale": 1.0,
-  "glow": false,
+  "glow": true,
   "clips": [
     "attack",
     "bend",
