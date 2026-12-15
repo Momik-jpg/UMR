@@ -5,7 +5,7 @@
 [![Build](https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod/actions/workflows/build.yml/badge.svg)](https://github.com/AleksZyro/UMR-Useless-mobs-reworked-Mod/actions/workflows/build.yml)
 [![Minecraft 1.20.1](https://img.shields.io/badge/Minecraft-1.20.1-62b47a)](https://www.minecraft.net/)
 [![Forge 47.4.16](https://img.shields.io/badge/Forge-47.4.16-e04e14)](https://files.minecraftforge.net/)
-[![Lizenz: CC BY-NC-ND 4.0](https://img.shields.io/badge/Lizenz-CC%20BY--NC--ND%204.0-lightgrey.svg)](LICENSE)
+[![Lizenz: Projektlizenz](https://img.shields.io/badge/Lizenz-Project-lightgrey.svg)](LICENSE)
 
 UMR ist eine Minecraft-Forge-Mod für 1.20.1, die übersehene Vanilla-Mobs zu eigenständigen Begegnungen mit neuer KI, Bosskämpfen, Progression, Ausrüstung und hoch detaillierten Custom-Modellen ausbaut.
 
@@ -162,4 +162,4 @@ Der Entwicklungsablauf, Commit-Konventionen und die Anforderungen für visuelle 
 
 ## Lizenz
 
-UMR steht unter der [Creative Commons Namensnennung – Nicht kommerziell – Keine Bearbeitungen 4.0 International](LICENSE) (CC BY-NC-ND 4.0). Du darfst den Mod kopieren, weitergeben und benutzen, solange du die Urheber nennst. Verkaufen oder sonst kommerziell nutzen ist nicht erlaubt, ebenso das Verbreiten veränderter Fassungen. Versionen, die vor dieser Änderung veröffentlicht wurden, bleiben unter GPL-3.0-only. Bibliotheken wie GeckoLib behalten ihre eigenen Lizenzen.
+Für die eigenen Projektinhalte gilt die [Projektlizenz](LICENSE). Nutzung, Bearbeitung, Weitergabe und Verkauf sind auch kommerziell erlaubt. Pro Anbieter, Projekt und Kalenderjahr sind die ersten CHF 10’000 Umsatz aus der Software abgabefrei. Auf den Umsatz darüber gehen 5 % an die Rechteinhaber. Bei CHF 12’000 Umsatz beträgt die Abgabe CHF 100. Bei der Weitergabe müssen die Namensnennung von Andrin Maag (Momik-jpg), die übrigen Urheberhinweise und der Lizenztext erhalten bleiben. Die Nutzung muss dem anwendbaren Recht entsprechen. Die Bereitstellung erfolgt ohne Gewähr und, soweit gesetzlich zulässig, ohne Haftung. Früher erteilte GPL-3.0-only-Rechte gelten nach dem [damaligen Lizenztext](LICENSES/UMR-GPL-3.0-legacy.txt). Bibliotheken wie GeckoLib behalten ihre eigenen Lizenzen.

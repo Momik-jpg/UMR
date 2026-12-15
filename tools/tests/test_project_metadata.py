@@ -20,11 +20,13 @@ def test_public_metadata_is_consistent_and_registry_id_stays_compatible():
     assert values["mod_id"] == "usless_mobs"
     assert values["mod_name"] == "Useless Mobs Reworked"
     assert values["mod_version"] == "1.0.0"
-    assert values["mod_license"] == "CC-BY-NC-ND-4.0"
+    assert values["mod_license"] == "LicenseRef-Momik-Commercial-Lawful-Use-2.0"
     assert values["mod_authors"] == "Andrin Maag, Aleksandar Nikolic"
     license_text = (ROOT / "LICENSE").read_text(encoding="utf-8")
-    assert "SPDX-License-Identifier: CC-BY-NC-ND-4.0" in license_text
-    assert "Attribution-NonCommercial-NoDerivatives 4.0 International Public License" in license_text
+    assert "SPDX-License-Identifier: LicenseRef-Momik-Commercial-Lawful-Use-2.0" in license_text
+    assert "CHF 10,000" in license_text
+    assert "royalty of 5%" in license_text
+    assert "GNU GENERAL PUBLIC LICENSE" in (ROOT / "LICENSES/UMR-GPL-3.0-legacy.txt").read_text(encoding="utf-8")
 
 
 def test_dependency_versions_are_centralized():
