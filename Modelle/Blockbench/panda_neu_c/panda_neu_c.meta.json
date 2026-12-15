@@ -1,0 +1,27 @@
+{
+  "name": "Panda (C)",
+  "name_de": "Panda C (Charakter)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Panda von null, Fassung C (Charakter).",
+  "abilities": [],
+  "sounds": [],
+  "id": "panda_neu_c",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "lie",
+    "roll",
+    "run",
+    "scared",
+    "sit",
+    "sneeze",
+    "walk"
+  ],
+  "triggers": [
+    "sneeze"
+  ]
+}

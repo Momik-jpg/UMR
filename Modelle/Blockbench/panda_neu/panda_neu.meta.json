@@ -1,0 +1,27 @@
+{
+  "name": "Panda (A)",
+  "name_de": "Panda A (naturgetreu)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Panda von null, Fassung A (naturgetreu).",
+  "abilities": [],
+  "sounds": [],
+  "id": "panda_neu",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "lie",
+    "roll",
+    "run",
+    "scared",
+    "sit",
+    "sneeze",
+    "walk"
+  ],
+  "triggers": [
+    "sneeze"
+  ]
+}
