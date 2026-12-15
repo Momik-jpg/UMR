@@ -7,9 +7,9 @@ spines all over the skin that stand up when it blows itself up.
 
 Build (faces -Z, left = +X): body core with a narrower crown and belly and a rounded forehead plate
 (no box silhouette), round mouth with lips, bulging eyes, tail stalk and a fan tail plane; the spines are
-six groups of short spikes that lie in the skin (scaled in) and stand up in "half" and "puff",
+20 pointed spikes (two crossed planes each, a 4 x 8 texel triangle) stick out of the skin and grow in "half" and "puff",
 where the body blows up 1.5x and 2.3x. Texture at 1 texel per model pixel (eyes and mouth 2): yellow
-with olive saddle bands and dots on the back, a white belly, teal fins with dark rays, plain friendly eyes.
+with olive saddle bands and dots on the back, a white belly, teal fins with dark rays, round eyes with a gold-green iris and a tall pupil.
 Rendered at 0.6; hitbox follows vanilla (0.35 -> 0.7).
 """
 from __future__ import annotations
@@ -25,21 +25,56 @@ BODY = ["#fbe27a", "#f2cc3e", "#e0b02a", "#c08e1c"]
 BELLY = ["#fcf8e8", "#efe6c8", "#d9cca4"]
 SADDLE, DOT = "#7a6420", "#5c4a16"
 FIN = ["#62b4c0", "#3f9aa8", "#2a6e7a", "#1c4c56"]
-EYE_RING, PUPIL, GLINT = "#5e7e34", "#0c0a08", "#fbf8ee"
+EYE_RING, PUPIL, GLINT = "#3e5422", "#0c0a08", "#fbf8ee"
+IRIS, IRIS_LOW = "#b8c04a", "#8a9a34"
 LIP = "#c08030"
 LIP_PALE, GAP = "#d8963a", "#f0c070"  # no black mouth: a closed pout
-SPINE, SPINE_TIP = "#f4ecc8", "#b89a50"
+SPINE, SPINE_SHADE, SPINE_TIP = "#f6efd2", "#c9b06a", "#7e5e22"
 
-SPINE_REST = 0.35
-SPINE_BONES = ("spines_top", "spines_bottom", "spines_left", "spines_right", "spines_back", "spines_front")
+SPINE_REST = 1.0  # Momik: the spikes stay out at rest, puffing blows the whole body up
+SPINE_BONES = ("spines_top", "spines_left", "spines_right", "spines_back", "spines_front")
+
+
+SPINE_LEN = 2.0
+# spike roots on the skin: (bone, axis, sign, base on that axis, the two other coordinates)
+# axis 0 = x, 1 = y, 2 = z; the root sits 0.3 inside the skin so no gap shows at an angle
+SPIKES = [
+    ("spines_top", 1, 1, 6.7, [(-1.5, -1.5), (1.5, -1.5), (0, 0), (-1.5, 1.5), (1.5, 1.5)]),
+    ("spines_left", 0, 1, 2.7, [(5.3, 1.6), (1.8, -1.6), (2.0, 2.2), (5.6, -0.6)]),
+    ("spines_right", 0, -1, -2.7, [(5.3, 1.6), (1.8, -1.6), (2.0, 2.2), (5.6, -0.6)]),
+    ("spines_back", 2, 1, 2.7, [(-2.0, 5.2), (2.0, 5.2), (-2.0, 1.8), (2.0, 1.8)]),
+    ("spines_front", 2, -1, -3.7, [(-2.0, 5.0), (2.0, 5.0), (-2.0, 2.0), (2.0, 2.0)]),
+]
+
+
+def _spike_planes():
+    """Every spike as two crossed zero-thick planes (a 4 x 8 texel triangle each): bone -> [(origin, size, axis, sign, lateral)]."""
+    out = {}
+    for bone, ax, sign, base, roots in SPIKES:
+        others = [d for d in range(3) if d != ax]
+        for a, b in roots:
+            centre = {others[0]: a, others[1]: b}
+            lo = base if sign > 0 else base - SPINE_LEN
+            for flat in others:  # the plane is flat along `flat`, wide along the other one
+                wide = others[0] if flat == others[1] else others[1]
+                origin, size = [0.0] * 3, [0.0] * 3
+                origin[ax], size[ax] = lo, SPINE_LEN
+                origin[wide], size[wide] = centre[wide] - 0.5, 1
+                origin[flat], size[flat] = centre[flat], 0
+                out.setdefault(bone, []).append((tuple(origin), tuple(size), ax, sign, wide, base))
+    return out
+
+
+SPIKE_PLANES = _spike_planes()
 
 
 def bones() -> list[Bone]:
     left = [
         Bone("eye_left", "body", (2.5, 5, -1.5), cubes=[box(2.5, 4, -2.5, 1, 2, 2)]),
         Bone("fin_pectoral_left", "body", (3, 3, 0.5), rotation=(0, -30, 0), cubes=[box(3, 1.5, 0.5, 2, 3, 0)]),
-        Bone("spines_left", "body", (0, 3.5, 0), cubes=[box(3, 3, -1.5, 1, 1, 1), box(3, 1.5, 1, 1, 1, 1), box(3, 4.5, 1.5, 1, 1, 1)]),
     ]
+    spines = [Bone(name, "body", (0, 3.5, 0), cubes=[box(*o, *sz) for o, sz, *_ in planes])
+              for name, planes in SPIKE_PLANES.items()]
     return [
         Bone("root", None, (0, 3.5, 0)),
         Bone("body", "root", (0, 3.5, 0), cubes=[box(-3, 1, -3, 6, 5, 6), box(-2.5, 6, -2.5, 5, 1, 5),
@@ -49,15 +84,13 @@ def bones() -> list[Bone]:
         Bone("fin_anal", "body", (0, 1, 2.5), cubes=[box(0, -1, 1.5, 0, 2, 2)]),
         Bone("tail_stalk", "body", (0, 3.5, 3), cubes=[box(-1, 2.5, 3, 2, 2, 2)]),
         Bone("tail", "tail_stalk", (0, 3.5, 5), cubes=[box(0, 1, 5, 0, 5, 3)]),
-        Bone("spines_top", "body", (0, 3.5, 0), cubes=[box(-1.5, 7, -1.5, 1, 1, 1), box(0.5, 7, -0.5, 1, 1, 1), box(-1, 7, 1, 1, 1, 1)]),
-        Bone("spines_bottom", "body", (0, 3.5, 0), cubes=[box(-1.5, -1, -1, 1, 1, 1), box(0.5, -1, 0.5, 1, 1, 1)]),
-        Bone("spines_back", "body", (0, 3.5, 0), cubes=[box(-2.5, 4.5, 3, 1, 1, 1), box(1.5, 1.5, 3, 1, 1, 1)]),
-        Bone("spines_front", "body", (0, 3.5, 0), cubes=[box(-2, 5, -4, 1, 1, 1), box(1, 5, -4, 1, 1, 1)]),
-    ] + left + mirror(left)
+    ] + spines + left + mirror(left)
 
 
 def _face_density() -> dict:
-    return _fish.eye_density({"mouth:north": 2, "body:north": 2})
+    fd = {f"{b}:{f}": 4 for b in SPIKE_PLANES for f in ("west", "east", "north", "south", "up", "down")}
+    fd.update({"mouth:north": 2, "body:north": 2})
+    return _fish.eye_density(fd)
 
 
 def _post_geo(geo: dict) -> None:
@@ -113,13 +146,28 @@ def _body(p, n):
     return _r(BODY, 1 if y > 3.5 else 2 if y < 2.8 else 1)
 
 
+def _round_eye(u: float, v: float) -> str:
+    """6 x 6 texels: a round bulging eye (cut corners), dark olive rim, gold-green iris, a tall black pupil and a glint."""
+    iu, iv = min(5, int(u * 6)), min(5, int(v * 6))
+    cu, cv = iu - 2.5, iv - 2.5
+    r = (cu * cu + cv * cv) ** 0.5
+    if r > 3.0:
+        return BODY[1] if iv < 3 else BODY[0]
+    if r > 2.2:
+        return EYE_RING
+    if (iu, iv) == (1, 1):
+        return GLINT
+    if iu in (2, 3) and 1 <= iv <= 4:
+        return PUPIL
+    return IRIS if iv < 3 else IRIS_LOW
+
+
 def _eye(p, n):
     x, y, z = p
     if n[0] == 0:
         return _r(BODY, 2) if n[1] >= 0 else _r(BELLY, 1)
     u, v = (z + 2.5) / 2, (6 - y) / 2
-    return hexc(_fish.eye_pixel(u, v, skin=BODY[1] if v < 0.5 else BODY[0], ring=EYE_RING,
-                                pupil=PUPIL, glint=GLINT))
+    return hexc(_round_eye(u, v))
 
 
 def _mouth(p, n):
@@ -136,12 +184,24 @@ def _mouth(p, n):
     return hexc(GAP)
 
 
+def _spike(bone, p):
+    """A pointed spike: cream blade tapering to a single tip texel, a darker gold root in the skin."""
+    for origin, size, ax, sign, wide, base in SPIKE_PLANES[bone]:
+        if all(origin[d] - 0.01 <= p[d] <= origin[d] + size[d] + 0.01 for d in range(3)):
+            t = (p[ax] - base) * sign / SPINE_LEN          # 0 at the root, 1 at the tip
+            w = abs(p[wide] - (origin[wide] + 0.5))       # 0 on the centre line, 0.5 at the plane edge
+            if w > 0.5 * (1.0 - t) + 0.13:
+                return None
+            if t < 0.25:
+                return hexc(SPINE_TIP)
+            return hexc(SPINE if w < 0.2 or t > 0.7 else SPINE_SHADE)
+    return None
+
+
 def _paint(bone, p, n):
     x, y, z = p
     if bone.startswith("spines"):
-        outward = {"spines_top": n[1] > 0, "spines_bottom": n[1] < 0, "spines_back": n[2] > 0,
-                   "spines_front": n[2] < 0}.get(bone, n[0] != 0)
-        return hexc(SPINE_TIP if outward else SPINE)
+        return _spike(bone, p)
     if bone.startswith("eye"):
         return _eye(p, n)
     if bone == "mouth":
@@ -190,15 +250,15 @@ def clips() -> dict:
     flop = _fish.flop(rear=None, drop=0.5, height=2.0)
     flop["bones"].update(_spines(SPINE_REST, flop["animation_length"]))
     hurt = _fish.hurt(rear="tail_stalk", peduncle=None, gill=None)
-    hurt["bones"].update({n: {"scale": kf({0: [SPINE_REST] * 3, 0.1: [1.0] * 3, 0.3: [SPINE_REST] * 3})} for n in SPINE_BONES})
+    hurt["bones"].update({n: {"scale": kf({0: [SPINE_REST] * 3, 0.1: [1.3] * 3, 0.3: [SPINE_REST] * 3})} for n in SPINE_BONES})
     death = _fish.death(lift=1.0, rear="tail_stalk")
     death["bones"].update({n: {"scale": kf({0: [SPINE_REST] * 3, 1.5: [SPINE_REST] * 3})} for n in SPINE_BONES})
     attack = _fish.dart(rear="tail_stalk")
-    attack["bones"].update({n: {"scale": kf({0: [SPINE_REST] * 3, 0.1: [1.1] * 3, 0.4: [SPINE_REST] * 3})} for n in SPINE_BONES})
+    attack["bones"].update({n: {"scale": kf({0: [SPINE_REST] * 3, 0.1: [1.35] * 3, 0.4: [SPINE_REST] * 3})} for n in SPINE_BONES})
     return {"idle": clip(1.2, idle, loop=True),
             "walk": clip(0.5, walk, loop=True),
-            "half": clip(1.0, _puff(1.5, 1.5, 0.75, 1.0), loop=True),
-            "puff": clip(1.0, _puff(2.3, 4.0, 1.0, 1.0), loop=True),
+            "half": clip(1.0, _puff(1.5, 1.5, 1.15, 1.0), loop=True),
+            "puff": clip(1.0, _puff(2.3, 4.0, 1.25, 1.0), loop=True),
             "flop": flop, "attack": attack, "hurt": hurt, "death": death}
 
 
