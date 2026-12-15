@@ -59,6 +59,17 @@ public final class WeaponArmPoses {
         return 1F - smooth((t - strikeEnd) / (1F - strikeEnd));
     }
 
+    /** Strike without wind-up: 0 at rest, eases to 1 by strikeEnd, holds until holdEnd, eases back to 0. */
+    private static float strike(float t, float strikeEnd, float holdEnd) {
+        if (t <= 0F) return 0F;
+        if (t < strikeEnd) {
+            float u = t / strikeEnd;
+            return u * u * (2F - u);       // starts quick, lands softly; no snap
+        }
+        if (t < holdEnd) return 1F;
+        return 1F - smooth((t - holdEnd) / (1F - holdEnd));
+    }
+
     private static void apply(WeaponKind kind, HumanoidModel<?> model, LivingEntity entity, HumanoidArm arm) {
         boolean right = arm == HumanoidArm.RIGHT;
         int s = right ? 1 : -1;               // mirror for left-handed players
@@ -99,25 +110,27 @@ public final class WeaponArmPoses {
                 model.body.yRot = s * (lift * 0.22F - strike * (axe ? 0.15F : 0.45F));
             }
             case SCYTHE -> {
-                c = cut(t, 0.2F, 0.58F);
-                float back = c < 0 ? -c : 0F;      // raised high over the right shoulder
-                float reap = c > 0 ? c : 0F;       // swept down and across to the left
+                // No wind-up (Momik 2026-12-15): the scythe is already held up, so the arms cut straight from
+                // the guard -- from above on the right, sideways, down and forward to the left -- hold briefly
+                // and bring it back up. The whole scythe moves with the arms; it never turns inside the hand.
+                float reap = strike(t, 0.42F, 0.62F);
+                float back = 0F;
                 if (entity.isUsingItem()) {
-                    // charging: drawn up over the right shoulder like the wind-up, trembling harder with power
+                    // charging: drawn up over the right shoulder, trembling harder with power
                     float used = entity.getTicksUsingItem();
                     float power = Mth.clamp(used / 60F, 0F, 1F);
                     float tremble = Mth.sin((entity.tickCount + used) * 2.3F) * 0.04F * (0.3F + power);
-                    back = Math.max(back, smooth(used / 10F) * 0.85F + tremble);
+                    back = smooth(used / 10F) * 0.85F + tremble;
+                    reap = 0F;
                 }
-                // reaper guard: staff upright in front of the right half of the body, low hand on the
-                // snath at the belly, high hand above it; blade over the head, leaning forward-left.
-                // Raising the arms tips the head of the staff back, lowering them tips it forward.
-                main.xRot = walk * 0.15F - 0.9F - back * 1.1F + reap * 0.85F;
-                main.yRot = s * (-0.75F + back * 0.55F - reap * 0.3F);
-                off.xRot = offWalk * 0.15F - 1.3F - back * 0.9F + reap * 0.95F;
-                off.yRot = s * (1.0F + back * 0.2F - reap * 0.4F);
+                // reaper guard: staff upright in front of the right half of the body, blade over the head.
+                main.xRot = walk * 0.15F - 0.9F - back * 1.1F + reap * 0.55F;
+                main.yRot = s * (-0.75F + back * 0.55F + reap * 1.15F);
+                main.zRot = s * (reap * 0.25F);
+                off.xRot = offWalk * 0.15F - 1.3F - back * 0.9F + reap * 0.7F;
+                off.yRot = s * (1.0F + back * 0.2F - reap * 0.55F);
                 off.zRot = s * (-0.4F + reap * 0.2F);
-                model.body.yRot = s * (back * 0.4F - reap * 0.6F);
+                model.body.yRot = s * (back * 0.4F - reap * 0.55F);
             }
         }
         // arms follow the body twist, as vanilla's setupAttackAnimation does

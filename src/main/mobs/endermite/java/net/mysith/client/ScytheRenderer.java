@@ -3,6 +3,7 @@ package net.mysith.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.mysith.item.ScytheItem;
@@ -28,6 +29,26 @@ public class ScytheRenderer extends GeoItemRenderer<ScytheItem> {
 
     /** Glow pass filter for the blinking eye (Sith): 0 = every bone, 1 = all but "eye", 2 = only "eye". */
     int eyePass = 0;
+
+    /**
+     * Third person: the arms carry the whole cut (WeaponArmPoses), so the triggered "swing" item animation must not
+     * also turn the scythe inside the fist -- that read as the scythe twisting down in the hand (Momik 2026-12-15).
+     */
+    @Override
+    public void renderRecursively(PoseStack poseStack, ScytheItem animatable, GeoBone bone, RenderType renderType,
+                                  MultiBufferSource bufferSource, VertexConsumer buffer, boolean isReRender,
+                                  float partialTick, int packedLight, int packedOverlay,
+                                  float red, float green, float blue, float alpha) {
+        if ("scythe".equals(bone.getName())
+                && (currentContext == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND
+                || currentContext == ItemDisplayContext.THIRD_PERSON_LEFT_HAND)) {
+            bone.setRotX(bone.getInitialSnapshot().getRotX());
+            bone.setRotY(bone.getInitialSnapshot().getRotY());
+            bone.setRotZ(bone.getInitialSnapshot().getRotZ());
+        }
+        super.renderRecursively(poseStack, animatable, bone, renderType, bufferSource, buffer, isReRender,
+                partialTick, packedLight, packedOverlay, red, green, blue, alpha);
+    }
 
     @Override
     public void renderCubesOfBone(PoseStack poseStack, GeoBone bone, VertexConsumer buffer, int packedLight,
