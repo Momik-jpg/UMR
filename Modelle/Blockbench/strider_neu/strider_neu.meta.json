@@ -1,0 +1,23 @@
+{
+  "name": "Strider (A)",
+  "name_de": "Lava-Schreiter A (naturgetreu)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Lava-Schreiter von null, Fassung A (naturgetreu).",
+  "abilities": [],
+  "sounds": [],
+  "id": "strider_neu",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "rescue",
+    "shiver",
+    "walk"
+  ],
+  "triggers": [
+    "rescue"
+  ]
+}
