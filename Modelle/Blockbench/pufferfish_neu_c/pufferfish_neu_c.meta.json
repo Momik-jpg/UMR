@@ -1,0 +1,22 @@
+{
+  "name": "Pufferfish (C)",
+  "name_de": "Kugelfisch C (Charakter)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Kugelfisch von null, Fassung C (Charakter).",
+  "abilities": [],
+  "sounds": [],
+  "id": "pufferfish_neu_c",
+  "scale": 0.6,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "half",
+    "hurt",
+    "idle",
+    "puff",
+    "walk"
+  ],
+  "triggers": []
+}
