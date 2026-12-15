@@ -82,8 +82,8 @@ def bones() -> list[Bone]:
             K("cranium", -4, 25, -4, 8, 8, 8), K("brow", -3, 29, -5, 6, 1, 1)]),
         Bone("jaw", "head", (0, 25, 3), cubes=[K("jaw", -4, 23, -4, 8, 2, 8)]),
         Bone("nose", "head", (0, 27, -4), cubes=[K("nose", -1, 23, -6, 2, 4, 2), K("wart", 1, 24, -6, 1, 1, 1)]),
-        Bone("hair_back_mid", "head", (0, 32, 4.5), cubes=[K("hair", -2, 21, 4, 4, 11, 1)]),
-        Bone("hair_back_mid_tip", "hair_back_mid", (0, 21, 4.5), cubes=[K("hair_tip", -1.5, 17, 4, 3, 4, 1)]),
+        Bone("hair_back_mid", "head", (0, 32, 4.5), cubes=[K("hair", -2, 21, 4, 4, 11, 2)]),
+        Bone("hair_back_mid_tip", "hair_back_mid", (0, 21, 4.5), cubes=[K("hair_tip", -1.5, 17, 4.5, 3, 4, 1)]),
         # hat: brim, banded crown, four ever smaller drooping segments
         Bone("hat", "head", (0, 33, 0), cubes=[
             K("brim", -7, 33, -7, 14, 1, 14), K("crown", -4.5, 34, -4.5, 9, 4, 9), K("band", -5, 34, -5, 10, 1, 10),
@@ -1286,6 +1286,18 @@ def _hair(c):
         return _r(HAIR, 1)                                       # the side facing the head
     if c.face in ("west", "east") and c.bone.startswith("hair_back"):
         return _r(HAIR, 2)
+    if c.face == "south" and c.bone.startswith("hair_back"):
+        # back strands: a dark parting at both edges, a lit centre and a sheen band under the
+        # hat, so the three strands read as separate locks and not as one grey plate
+        edge = c.i == 0 or c.i == c.w - 1
+        k = 1 if edge else 3
+        if not edge and c.kind == "hair" and 2 <= c.j <= 3:
+            k = 4                                                # sheen
+        if c.kind == "hair" and c.j == 0:
+            k -= 1                                               # brim shade
+        if c.kind == "hair_tip" and c.j >= c.h - 1 and not edge:
+            k = 4                                                # lighter frayed ends
+        return _r(HAIR, k)
     col = c.i + (5 if "left" in c.bone else 9 if "right" in c.bone else 0)
     k = STRAND[col % 16]
     if c.face == "south" or (c.face in ("west", "east") and not c.outer):

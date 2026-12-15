@@ -25,6 +25,7 @@ on the haft; he dies felled like a tree.
 from __future__ import annotations
 
 import math
+import zlib
 from types import SimpleNamespace
 
 from surface import hexc
@@ -138,7 +139,8 @@ def bones() -> list[Bone]:
         _bone("wrap_tail_end", "wrap_tail", (2.5, 23, 5.5), cubes=[("tail_end", box(1, 19, 5, 3, 4, 1))]),
         # an oak sapling sprouting from the crown between the antlers
         _bone("sapling", "head", (0, 34, 2), cubes=[("stem", box(-1, 34, 1, 2, 3, 2))]),
-        _bone("sapling_leaves", "sapling", (0, 37, 2), cubes=[("leaves", box(-2.5, 36, -0.5, 5, 4, 5))]),
+        _bone("sapling_leaves", "sapling", (0, 37, 2), cubes=[("leaves", box(-2.5, 36, -0.5, 5, 3, 5)),
+                                                              ("leaves", box(-1.5, 39, 0.5, 3, 1, 3))]),
     ]
     b += _arm("left") + _arm("right")
     b += [
@@ -646,14 +648,16 @@ LEAF_TILE = ["32142", "21302", "43120", "12432", "30213"]
 
 
 def _leaves(c):
-    """Mojang-style oak leaves: a fixed tile of light and dark pixels, the lowest row shaded."""
-    t = int(LEAF_TILE[c.j % 5][(c.i + (2 * SIDES.index(c.face) if c.face in SIDES else 0)) % 5])
+    """Leaf clumps: tones in 2 x 2 cells (no per-pixel checkerboard), a few dark gaps between the
+    clumps, lit tops and a shaded lowest row."""
+    cell = zlib.crc32(repr((c.face, c.i // 2, c.j // 2)).encode()) % 7
+    t = 3 if cell < 3 else 2 if cell < 6 else 1
     if c.face == "up":
-        t = min(t + 1, 4)
+        t = 4 if cell < 3 else 3
     elif c.face == "down":
-        t = max(t - 2, 0)
+        t = 1
     elif c.j == c.h - 1:
-        t = max(t - 1, 0)
+        t = max(t - 1, 1)
     if c.face in ("east", "south") and t > 1:
         t -= 1
     return _tone(LEAF, t)
