@@ -39,50 +39,34 @@ def save(name, img, mcmeta=None):
         meta.unlink()
 
 
-def slime_block(outline: str, ramp: list[str], core: list[str], alpha_out=225, alpha_in=150) -> Image.Image:
-    """Vanilla slime_block parent: the whole 16x16 is the translucent outer cube, rows/cols 3-12
-    are also shown on the inner cube. Outer: firm 1 px rim, translucent jelly with a few lit
-    bubbles. Inner (3-12): darker solid core with its own lit edge."""
-    R = [bt.hx(c) for c in ramp]
-    C = [bt.hx(c) for c in core]
-    O = bt.hx(outline)
+def slime_block(ramp: list[str], seed: int, alpha: int = 180) -> Image.Image:
+    """Vanilla slime_block language (round 3): one even translucency (alpha 180) over the whole
+    face, a flat mid tone with small soft darker/lighter clumps (2-3 px, never single dots) and a
+    faint lighter ring one texel in, where the inner cube shows through. No hard frame, no bevel:
+    round 1's dark rim + bevelled core read as a glass button, not as jelly."""
+    R = [b2.hx(c) for c in ramp]               # 0 dark .. 4 light, 2 = base
+    f = b2.vnoise(seed, 2.6, 2, 0.5)
+    vals = sorted(v for r in f for v in r)
+    cut = [vals[int(len(vals) * q)] for q in (0.08, 0.27, 0.80, 0.93)]
     im = Image.new("RGBA", (16, 16))
     px = im.load()
     for y in range(16):
         for x in range(16):
-            if x in (0, 15) or y in (0, 15):
-                c = O if (x == 15 or y == 15) else R[1]
-                a = alpha_out
-            else:
-                c = R[2] if x + y < 22 else R[1]
-                if x + y < 6:
-                    c = R[3]
-                a = alpha_in
-            px[x, y] = c[:3] + (a,)
-    # inner cube face (also the outer face's middle): solid core
-    for y in range(3, 13):
-        for x in range(3, 13):
-            if x == 12 or y == 12:
-                c = C[0]
-            elif x == 3 or y == 3:
-                c = C[3]
-            else:
-                c = C[2] if x + y < 18 else C[1]
-            px[x, y] = c[:3] + (240,)
-    for (x, y) in ((4, 4), (5, 4), (4, 5)):
-        px[x, y] = C[4][:3] + (255,)
-    # jelly bubbles on the outer rim zone
-    for (x, y) in ((2, 1), (1, 2), (13, 2), (2, 13)):
-        px[x, y] = R[4][:3] + (alpha_in + 40,)
+            v = f[y][x]
+            t = 0 if v < cut[0] else 1 if v < cut[1] else 2 if v < cut[2] else 3 if v < cut[3] else 4
+            px[x, y] = R[t][:3] + (alpha,)
+    rng = random.Random(seed)
+    for i in range(1, 15):                      # inner-cube ring, lit top/left, broken here and there
+        for (x, y, tone) in ((i, 1, 4), (1, i, 3), (i, 14, 3), (14, i, 4 if i > 10 else 3)):
+            if rng.random() < 0.8:
+                px[x, y] = R[tone][:3] + (alpha,)
     return im
 
 
 def main():
     # ---- slime blocks (blue: bounce, gold: heal) --------------------------------------------
-    save("blauer_schleimblock", slime_block("10224e", ["1d3f86", "2a5fb8", "3f82d6", "74b4f2", "d2f0ff"],
-                                            ["16306c", "24529e", "3270c4", "5e9ce6", "c4e8ff"]))
-    save("goldener_schleimblock", slime_block("6a4004", ["9a650a", "c99014", "e9b72a", "fbe27a", "fff8d0"],
-                                              ["805208", "b07a10", "d8a020", "f6d25a", "fff4b8"]))
+    save("blauer_schleimblock", slime_block(["3a76c4", "4486d2", "5a9ce0", "66a8e8", "7ebcf2"], seed=5))
+    save("goldener_schleimblock", slime_block(["c48a1e", "d29a28", "e2b23c", "eabe48", "f4d068"], seed=6))
 
     # ---- crystal family: amethyst-like clusters / packed-ice streaks -----------------------------
     save("living_crystal_block", b2.image(b2.crystal_cluster(
