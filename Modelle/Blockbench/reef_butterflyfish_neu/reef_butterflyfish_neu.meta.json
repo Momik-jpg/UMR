@@ -1,9 +1,13 @@
 {
-  "name": "reef_butterflyfish (A)",
+  "name": "Butterflyfish",
   "name_de": "Falterfisch A (naturgetreu)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Falterfisch von null, Fassung A (naturgetreu).",
-  "abilities": [],
+  "summary": "Vergleichsmodell: Falterfisch neu gebaut, Fassung A (naturgetreu).",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
   "sounds": [],
   "id": "reef_butterflyfish_neu",
   "scale": 0.45,

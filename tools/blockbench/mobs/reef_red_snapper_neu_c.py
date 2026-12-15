@@ -1,4 +1,4 @@
-"""Roter Schnapper von null, Fassung C (siehe generic_neu.py)."""
-from mobs.generic_neu import make_spec
+"""Roter Schnapper neu gebaut, Fassung C (siehe reef_neu.py)."""
+from mobs.reef_neu import make_spec
 
-SPEC = make_spec("reef_red_snapper", "c", "Roter Schnapper")
+SPEC = make_spec("reef_red_snapper", "c")

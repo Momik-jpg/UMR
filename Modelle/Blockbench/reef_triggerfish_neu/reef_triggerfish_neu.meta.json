@@ -1,9 +1,13 @@
 {
-  "name": "reef_triggerfish (A)",
+  "name": "Triggerfish",
   "name_de": "Picasso-Drückerfisch A (naturgetreu)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Picasso-Drückerfisch von null, Fassung A (naturgetreu).",
-  "abilities": [],
+  "summary": "Vergleichsmodell: Picasso-Drückerfisch neu gebaut, Fassung A (naturgetreu).",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
   "sounds": [],
   "id": "reef_triggerfish_neu",
   "scale": 0.45,

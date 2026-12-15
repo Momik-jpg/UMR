@@ -1,9 +1,13 @@
 {
-  "name": "reef_anemone (A)",
+  "name": "Anemone",
   "name_de": "Anemonenfisch A (naturgetreu)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Anemonenfisch von null, Fassung A (naturgetreu).",
-  "abilities": [],
+  "summary": "Vergleichsmodell: Anemonenfisch neu gebaut, Fassung A (naturgetreu).",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
   "sounds": [],
   "id": "reef_anemone_neu",
   "scale": 0.45,

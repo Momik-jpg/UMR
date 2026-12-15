@@ -1,9 +1,13 @@
 {
-  "name": "reef_ornate_butterflyfish (C)",
+  "name": "Ornate Butterflyfish",
   "name_de": "Prachtfalterfisch C (Charakter)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Prachtfalterfisch von null, Fassung C (Charakter).",
-  "abilities": [],
+  "summary": "Vergleichsmodell: Prachtfalterfisch neu gebaut, Fassung C (Charakter).",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
   "sounds": [],
   "id": "reef_ornate_butterflyfish_neu_c",
   "scale": 0.45,

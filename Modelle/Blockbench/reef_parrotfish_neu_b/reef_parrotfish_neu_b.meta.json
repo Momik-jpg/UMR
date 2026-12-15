@@ -1,9 +1,13 @@
 {
-  "name": "reef_parrotfish (B)",
+  "name": "Parrotfish",
   "name_de": "Papageifisch B (Minecraft-Stil)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Papageifisch von null, Fassung B (Minecraft-Stil).",
-  "abilities": [],
+  "summary": "Vergleichsmodell: Papageifisch neu gebaut, Fassung B (Minecraft-Stil).",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
   "sounds": [],
   "id": "reef_parrotfish_neu_b",
   "scale": 0.45,

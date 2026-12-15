@@ -1,9 +1,13 @@
 {
-  "name": "reef_queen_angelfish (A)",
+  "name": "Queen Angelfish",
   "name_de": "Königin-Kaiserfisch A (naturgetreu)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Königin-Kaiserfisch von null, Fassung A (naturgetreu).",
-  "abilities": [],
+  "summary": "Vergleichsmodell: Königin-Kaiserfisch neu gebaut, Fassung A (naturgetreu).",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
   "sounds": [],
   "id": "reef_queen_angelfish_neu",
   "scale": 0.45,

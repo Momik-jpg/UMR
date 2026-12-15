@@ -1,9 +1,13 @@
 {
-  "name": "reef_blue_tang (C)",
+  "name": "Blue Tang",
   "name_de": "Paletten-Doktorfisch C (Charakter)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Paletten-Doktorfisch von null, Fassung C (Charakter).",
-  "abilities": [],
+  "summary": "Vergleichsmodell: Paletten-Doktorfisch neu gebaut, Fassung C (Charakter).",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
   "sounds": [],
   "id": "reef_blue_tang_neu_c",
   "scale": 0.45,

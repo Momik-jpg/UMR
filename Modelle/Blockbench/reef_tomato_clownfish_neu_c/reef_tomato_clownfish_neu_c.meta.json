@@ -1,9 +1,13 @@
 {
-  "name": "reef_tomato_clownfish (C)",
+  "name": "Tomato Clownfish",
   "name_de": "Tomaten-Clownfisch C (Charakter)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Tomaten-Clownfisch von null, Fassung C (Charakter).",
-  "abilities": [],
+  "summary": "Vergleichsmodell: Tomaten-Clownfisch neu gebaut, Fassung C (Charakter).",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
   "sounds": [],
   "id": "reef_tomato_clownfish_neu_c",
   "scale": 0.45,

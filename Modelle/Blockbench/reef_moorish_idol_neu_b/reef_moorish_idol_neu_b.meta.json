@@ -1,9 +1,13 @@
 {
-  "name": "reef_moorish_idol (B)",
+  "name": "Moorish Idol",
   "name_de": "Halfterfisch B (Minecraft-Stil)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Halfterfisch von null, Fassung B (Minecraft-Stil).",
-  "abilities": [],
+  "summary": "Vergleichsmodell: Halfterfisch neu gebaut, Fassung B (Minecraft-Stil).",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
   "sounds": [],
   "id": "reef_moorish_idol_neu_b",
   "scale": 0.45,

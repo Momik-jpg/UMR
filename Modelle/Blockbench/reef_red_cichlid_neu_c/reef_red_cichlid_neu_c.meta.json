@@ -1,9 +1,13 @@
 {
-  "name": "reef_red_cichlid (C)",
+  "name": "Red Cichlid",
   "name_de": "Roter Buntbarsch C (Charakter)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Roter Buntbarsch von null, Fassung C (Charakter).",
-  "abilities": [],
+  "summary": "Vergleichsmodell: Roter Buntbarsch neu gebaut, Fassung C (Charakter).",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
   "sounds": [],
   "id": "reef_red_cichlid_neu_c",
   "scale": 0.45,

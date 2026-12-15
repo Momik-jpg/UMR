@@ -1,9 +1,13 @@
 {
-  "name": "reef_red_snapper (A)",
+  "name": "Red Snapper",
   "name_de": "Roter Schnapper A (naturgetreu)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Roter Schnapper von null, Fassung A (naturgetreu).",
-  "abilities": [],
+  "summary": "Vergleichsmodell: Roter Schnapper neu gebaut, Fassung A (naturgetreu).",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
   "sounds": [],
   "id": "reef_red_snapper_neu",
   "scale": 0.45,

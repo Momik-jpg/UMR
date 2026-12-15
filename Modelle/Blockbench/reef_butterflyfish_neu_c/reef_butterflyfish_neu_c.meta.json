@@ -1,9 +1,13 @@
 {
-  "name": "reef_butterflyfish (C)",
+  "name": "Butterflyfish",
   "name_de": "Falterfisch C (Charakter)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Falterfisch von null, Fassung C (Charakter).",
-  "abilities": [],
+  "summary": "Vergleichsmodell: Falterfisch neu gebaut, Fassung C (Charakter).",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
   "sounds": [],
   "id": "reef_butterflyfish_neu_c",
   "scale": 0.45,

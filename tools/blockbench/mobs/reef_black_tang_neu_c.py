@@ -1,4 +1,4 @@
-"""Schwarzer Segelflossendoktor von null, Fassung C (siehe generic_neu.py)."""
-from mobs.generic_neu import make_spec
+"""Schwarzer Segelflossendoktor neu gebaut, Fassung C (siehe reef_neu.py)."""
+from mobs.reef_neu import make_spec
 
-SPEC = make_spec("reef_black_tang", "c", "Schwarzer Segelflossendoktor", contrast=25)
+SPEC = make_spec("reef_black_tang", "c")

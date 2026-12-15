@@ -1,4 +1,4 @@
-"""Zwergbarsch von null, Fassung C (siehe generic_neu.py)."""
-from mobs.generic_neu import make_spec
+"""Zwergbarsch neu gebaut, Fassung C (siehe reef_neu.py)."""
+from mobs.reef_neu import make_spec
 
-SPEC = make_spec("reef_dottyback", "c", "Zwergbarsch")
+SPEC = make_spec("reef_dottyback", "c")

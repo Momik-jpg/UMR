@@ -1,9 +1,13 @@
 {
-  "name": "reef_red_cichlid (A)",
+  "name": "Red Cichlid",
   "name_de": "Roter Buntbarsch A (naturgetreu)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Roter Buntbarsch von null, Fassung A (naturgetreu).",
-  "abilities": [],
+  "summary": "Vergleichsmodell: Roter Buntbarsch neu gebaut, Fassung A (naturgetreu).",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
   "sounds": [],
   "id": "reef_red_cichlid_neu",
   "scale": 0.45,

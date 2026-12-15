@@ -1,9 +1,13 @@
 {
-  "name": "reef_triggerfish (C)",
+  "name": "Triggerfish",
   "name_de": "Picasso-Drückerfisch C (Charakter)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Picasso-Drückerfisch von null, Fassung C (Charakter).",
-  "abilities": [],
+  "summary": "Vergleichsmodell: Picasso-Drückerfisch neu gebaut, Fassung C (Charakter).",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
   "sounds": [],
   "id": "reef_triggerfish_neu_c",
   "scale": 0.45,

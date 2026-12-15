@@ -1,9 +1,13 @@
 {
-  "name": "reef_emperor_red_snapper (A)",
+  "name": "Emperor Red Snapper",
   "name_de": "Kaiserschnapper A (naturgetreu)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Kaiserschnapper von null, Fassung A (naturgetreu).",
-  "abilities": [],
+  "summary": "Vergleichsmodell: Kaiserschnapper neu gebaut, Fassung A (naturgetreu).",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
   "sounds": [],
   "id": "reef_emperor_red_snapper_neu",
   "scale": 0.45,

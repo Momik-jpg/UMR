@@ -1,9 +1,13 @@
 {
-  "name": "reef_cotton_candy_betta (C)",
+  "name": "Cotton Candy Betta",
   "name_de": "Zuckerwatte-Kampffisch C (Charakter)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Zuckerwatte-Kampffisch von null, Fassung C (Charakter).",
-  "abilities": [],
+  "summary": "Vergleichsmodell: Zuckerwatte-Kampffisch neu gebaut, Fassung C (Charakter).",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
   "sounds": [],
   "id": "reef_cotton_candy_betta_neu_c",
   "scale": 0.45,

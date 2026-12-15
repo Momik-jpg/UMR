@@ -1,9 +1,13 @@
 {
-  "name": "reef_dottyback (C)",
+  "name": "Dottyback",
   "name_de": "Zwergbarsch C (Charakter)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Zwergbarsch von null, Fassung C (Charakter).",
-  "abilities": [],
+  "summary": "Vergleichsmodell: Zwergbarsch neu gebaut, Fassung C (Charakter).",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
   "sounds": [],
   "id": "reef_dottyback_neu_c",
   "scale": 0.45,

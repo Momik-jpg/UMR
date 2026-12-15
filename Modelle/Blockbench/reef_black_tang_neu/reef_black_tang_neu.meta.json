@@ -1,9 +1,13 @@
 {
-  "name": "reef_black_tang (A)",
+  "name": "Black Tang",
   "name_de": "Schwarzer Segelflossendoktor A (naturgetreu)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Schwarzer Segelflossendoktor von null, Fassung A (naturgetreu).",
-  "abilities": [],
+  "summary": "Vergleichsmodell: Schwarzer Segelflossendoktor neu gebaut, Fassung A (naturgetreu).",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
   "sounds": [],
   "id": "reef_black_tang_neu",
   "scale": 0.45,

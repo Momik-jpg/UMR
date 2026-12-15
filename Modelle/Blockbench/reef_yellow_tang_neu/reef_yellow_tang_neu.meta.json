@@ -1,9 +1,13 @@
 {
-  "name": "reef_yellow_tang (A)",
+  "name": "Yellow Tang",
   "name_de": "Gelber Segelflossendoktor A (naturgetreu)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Gelber Segelflossendoktor von null, Fassung A (naturgetreu).",
-  "abilities": [],
+  "summary": "Vergleichsmodell: Gelber Segelflossendoktor neu gebaut, Fassung A (naturgetreu).",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
   "sounds": [],
   "id": "reef_yellow_tang_neu",
   "scale": 0.45,

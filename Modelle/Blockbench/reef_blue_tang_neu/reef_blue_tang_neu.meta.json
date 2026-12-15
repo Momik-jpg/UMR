@@ -1,9 +1,13 @@
 {
-  "name": "reef_blue_tang (A)",
+  "name": "Blue Tang",
   "name_de": "Paletten-Doktorfisch A (naturgetreu)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Paletten-Doktorfisch von null, Fassung A (naturgetreu).",
-  "abilities": [],
+  "summary": "Vergleichsmodell: Paletten-Doktorfisch neu gebaut, Fassung A (naturgetreu).",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
   "sounds": [],
   "id": "reef_blue_tang_neu",
   "scale": 0.45,

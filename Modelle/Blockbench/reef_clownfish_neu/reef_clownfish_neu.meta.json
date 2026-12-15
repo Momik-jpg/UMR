@@ -1,9 +1,13 @@
 {
-  "name": "reef_clownfish (A)",
+  "name": "Clownfish",
   "name_de": "Clownfisch A (naturgetreu)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Clownfisch von null, Fassung A (naturgetreu).",
-  "abilities": [],
+  "summary": "Vergleichsmodell: Clownfisch neu gebaut, Fassung A (naturgetreu).",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
   "sounds": [],
   "id": "reef_clownfish_neu",
   "scale": 0.45,

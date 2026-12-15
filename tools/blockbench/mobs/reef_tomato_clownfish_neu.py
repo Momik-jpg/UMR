@@ -1,4 +1,4 @@
-"""Tomaten-Clownfisch von null, Fassung A (siehe generic_neu.py)."""
-from mobs.generic_neu import make_spec
+"""Tomaten-Clownfisch neu gebaut, Fassung A (siehe reef_neu.py)."""
+from mobs.reef_neu import make_spec
 
-SPEC = make_spec("reef_tomato_clownfish", "a", "Tomaten-Clownfisch")
+SPEC = make_spec("reef_tomato_clownfish", "a")

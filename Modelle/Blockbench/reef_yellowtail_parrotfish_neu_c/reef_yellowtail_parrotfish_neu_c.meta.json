@@ -1,9 +1,13 @@
 {
-  "name": "reef_yellowtail_parrotfish (C)",
+  "name": "Yellowtail Parrotfish",
   "name_de": "Gelbschwanz-Papageifisch C (Charakter)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Gelbschwanz-Papageifisch von null, Fassung C (Charakter).",
-  "abilities": [],
+  "summary": "Vergleichsmodell: Gelbschwanz-Papageifisch neu gebaut, Fassung C (Charakter).",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
   "sounds": [],
   "id": "reef_yellowtail_parrotfish_neu_c",
   "scale": 0.45,
