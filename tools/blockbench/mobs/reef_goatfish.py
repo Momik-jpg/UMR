@@ -48,6 +48,6 @@ S = _reef.Species(
     dorsal=dorsal, dorsal_span=(-3.5, 4.5), anal=lambda z: 1.4, anal_span=(2, 4.5),
     tail_kind="fork", tail_len=4, tail_height=6, tail_root_half=0.8,
     eye=(3.8, -6.5), pectoral=(2.4, 2), pelvic=(2.6, 1.2),
-    paint=paint, fin_paint=fin_paint, swim=(1.1, 0.4, 24))
+    paint=paint, fin_paint=fin_paint, swim=(1.1, 0.4, 24), extras=_reef.barbels())
 
 SPEC = S.spec()

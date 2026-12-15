@@ -42,6 +42,6 @@ S = _reef.Species(
     dorsal=lambda z: 1.4 + (0.4 if z > 2 else 0), dorsal_span=(-4.5, 6.5), anal=lambda z: 1.0, anal_span=(0.5, 6.5),
     tail_kind="round", tail_len=3, tail_height=4.5, tail_root_half=0.9,
     eye=(4.0, -6.0), pectoral=(2.8, 2.5), pelvic=(2.0, 1.2),
-    paint=paint, fin_paint=fin_paint, swim=(1.0, 0.38, 28), min_contrast=35)
+    paint=paint, fin_paint=fin_paint, swim=(1.0, 0.38, 28), min_contrast=35, extras=_reef.cirri("#3c2b2b"))
 
 SPEC = S.spec()

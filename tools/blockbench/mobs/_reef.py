@@ -72,7 +72,7 @@ class Species:
                  eye: tuple[float, float] = (5, -5), ring: str = "#d8b24a",
                  pectoral: tuple[float, float] = (3, 2), pelvic: tuple[float, float] = (2, 3),
                  paint: Callable = None, fin_paint: Callable = None, swim: tuple[float, float, float] = (1.3, 0.48, 22),
-                 scale: float = 0.45, min_contrast: int = 40, eye_size: float = 1.5):
+                 scale: float = 0.45, min_contrast: int = 40, eye_size: float = 1.5, extras: Callable = None):
         self.sid, self.name, self.name_de, self.summary = sid, name, name_de, summary
         self.snout, self.tail_root = snout, tail_root
         self.head_end, self.body_end, self.back_end = head_end, body_end, back_end
@@ -84,6 +84,10 @@ class Species:
         self.paint_fn, self.fin_paint_fn = paint, fin_paint
         self.swim, self.scale, self.min_contrast = swim, scale, min_contrast
         self.eye_size = eye_size  # 1.5 px: a real reef fish eye, about a quarter of the head height
+        # extras(species) -> [(Bone, colour, paired)]: the species' own features (goatfish barbels,
+        # blenny cirri); a paired bone is named *_left and gets its mirror
+        self.extras = extras
+        self._extra_col = {}
 
     # ---------------------------------------------------------------- outline (rounded to whole pixels)
     def _raw_col(self, z: float) -> tuple[float, float, float]:
@@ -193,7 +197,13 @@ class Species:
             lo = min(self.col(z)[0] - self.anal(z + 0.5) for z in range(math.floor(z0), math.ceil(z1)))
             bones.append(Bone("fin_anal", "body_back", (0, hi, z0),
                               cubes=[box(0, math.floor(lo), z0, 0, math.ceil(hi + 0.5 - math.floor(lo)), round(z1 - z0))]))
-        return bones + left + mirror(left)
+        own, own_paired = [], []
+        for bone, colour, paired in (self.extras(self) if self.extras else []):
+            (own_paired if paired else own).append(bone)
+            self._extra_col[bone.name] = colour
+            if paired:
+                self._extra_col[bone.name.replace("_left", "_right")] = colour
+        return bones + own + left + mirror(left) + own_paired + mirror(own_paired)
 
     def _dh(self, z: float) -> float:
         h = self.dorsal(z)
@@ -256,6 +266,9 @@ class Species:
 
         def fn(bone, p, n):
             x, y, z = p
+            if bone in self._extra_col:
+                c = self._extra_col[bone]
+                return _shade(c, 1.06 if n[1] > 0 else 0.8 if n[1] < 0 or n[2] != 0 else 1.0)
             if bone.startswith("eye"):
                 if n[0] != 0:
                     es = self.eye_size
@@ -320,6 +333,28 @@ class Species:
             "materials": [("*", self.material())],
             "triggers": ["guide", "nibble"],
         }
+
+
+# ---------------------------------------------------------------- species features (extras)
+def barbels(colour: str = "#f2e4a4", length: float = 2.5):
+    """Goatfish: two sensory barbels hang from the chin and point forward."""
+    def f(sp):
+        b, _, _ = sp.col(sp.snout + 1.5)
+        z = sp.snout + 1
+        return [(Bone("barbel_left", "head", (0.5, b, z), rotation=(-25, 0, 0),
+                      cubes=[box(0.5, b - length, z - 0.5, 0, length, 1)]), colour, True)]
+    return f
+
+
+def cirri(colour: str):
+    """Blennies: a small fringed tentacle (cirrus) stands above each eye."""
+    def f(sp):
+        ez = sp.eye[1]
+        _, t, w = sp.col(ez)
+        x = min(w / 2 - 0.5, 1.0)
+        return [(Bone("cirrus_left", "head", (x, t, ez), rotation=(15, 0, 0),
+                      cubes=[box(x, t - 0.5, ez - 0.5, 0, 2, 1)]), colour, True)]
+    return f
 
 
 # ---------------------------------------------------------------- shared body plans (outline helpers)
