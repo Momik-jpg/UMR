@@ -57,10 +57,14 @@ def bones() -> list[Bone]:
         # pixel on top and a belly inset underneath, so the long edges read as a rounded back and
         # belly instead of crate corners (the stepped bevel of vanilla's sniffer and camel).
         Bone("body", "root", (0, 14, 6), cubes=[box(-7, 10, -13, 14, 9, 14), box(-6, 19, -12.5, 12, 1, 13),
-                                                box(-6, 9, -12.5, 12, 1, 13)]),
+                                                box(-6, 9, -12.5, 12, 1, 13),
+                                                # rounded chest (2026-12-15): the front steps in a pixel all round
+                                                box(-6, 11, -14, 12, 7, 1)]),
         Bone("body_layer", "body", (0, 14, 6), cubes=[box(-7, 10, -13, 14, 9, 14, inflate=0.4)]),
-        Bone("hips", "body", (0, 14, 6), cubes=[box(-7.5, 10.5, -1, 15, 10.5, 13), box(-6.5, 21, -0.5, 13, 1, 12)]),
-        Bone("hips_layer", "hips", (0, 14, 6), cubes=[box(-7.5, 10.5, -1, 15, 10.5, 13, inflate=0.4)]),
+        Bone("hips", "body", (0, 14, 6), cubes=[box(-7, 10.5, -1, 14, 10.5, 13), box(-6, 21, -0.5, 12, 1, 12),
+                                                # same width as the chest (no side step), rounded rump
+                                                box(-6, 11.5, 12, 12, 8, 1)]),
+        Bone("hips_layer", "hips", (0, 14, 6), cubes=[box(-7, 10.5, -1, 14, 10.5, 13, inflate=0.4)]),
         # long neck: a thick base that grows out of the shoulders and a slimmer throat in front,
         # so it tapers towards the small head instead of being one block
         Bone("neck", "body", (0, 17, -12), rotation=(12, 0, 0),
@@ -281,7 +285,7 @@ def _paint(bone: str, p, n):
     if bone in ("body", "hips"):
         salt = 10 if bone == "body" else 20
         if up:
-            cap_x, cap_z = (6, (-12.5, 0.5)) if bone == "body" else (6.5, (-0.5, 11.5))
+            cap_x, cap_z = (6, (-12.5, 0.5)) if bone == "body" else (6, (-0.5, 11.5))
             if abs(x) > cap_x or not cap_z[0] <= z <= cap_z[1]:
                 return _tone(2)  # the ledge beside the back cap turns away from the light
             return _top(p, salt + 1)
