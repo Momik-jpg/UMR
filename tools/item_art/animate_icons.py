@@ -78,7 +78,7 @@ def spots(im: Image.Image, n: int):
     cand = cand[: max(n * 6, 12)]
     picked = []
     for _, x, y in cand:
-        if all(abs(x - px) + abs(y - py) >= 4 for px, py in picked):
+        if all(abs(x - px) + abs(y - py) >= 4 * max(1, w // 16) for px, py in picked):
             picked.append((x, y))
         if len(picked) == n:
             break
@@ -94,12 +94,19 @@ def sparkle(rel: str, n: int):
         a = base.copy()  # flash: white core + lit cross
         b = base.copy()  # fade
         white = (255, 255, 255, 255)
-        a.putpixel((x, y), lerp(base.getpixel((x, y)), white, 0.9))
-        b.putpixel((x, y), lerp(base.getpixel((x, y)), white, 0.45))
-        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            xx, yy = x + dx, y + dy
+        k = max(1, base.width // 16)          # HD icons: the glint covers one 16-grid texel
+
+        def put(img, xx, yy, amount):
             if 0 <= xx < base.width and 0 <= yy < base.height and base.getpixel((xx, yy))[3] > 0:
-                a.putpixel((xx, yy), lerp(base.getpixel((xx, yy)), white, 0.4))
+                img.putpixel((xx, yy), lerp(base.getpixel((xx, yy)), white, amount))
+        for dy in range(k):
+            for dx in range(k):
+                put(a, x + dx, y + dy, 0.9)
+                put(b, x + dx, y + dy, 0.45)
+        for ox, oy in ((k, 0), (-k, 0), (0, k), (0, -k)):
+            for dy in range(k):
+                for dx in range(k):
+                    put(a, x + ox + dx, y + oy + dy, 0.4)
         frames += [a, b]
         seq += [{"index": 1 + 2 * i, "time": 3}, {"index": 2 + 2 * i, "time": 3}, {"index": 0, "time": 22 + 7 * i}]
     write(path, frames, {"animation": {"frames": seq}})

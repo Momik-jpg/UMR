@@ -40,7 +40,7 @@ STONE = ["5c5f5a", "686b66", "747772", "80837e", "8e918c"]
 JELLY = ["3a76c4", "4486d2", "5a9ce0", "66a8e8", "7ebcf2"]
 
 
-R = 2 if ("--install" in sys.argv or "--hd" in sys.argv) else 1   # texture resolution factor (2 = 32 px)
+R = 2 if "--hd32" in sys.argv else (4 if "--install" in sys.argv else 1)   # texture resolution (4 = 64 px)
 INSTALL = "--install" in sys.argv
 CHOSEN = {"void_altar": "b", "celestial_altar": "b", "living_altar": "b", "king_slime_trophy": "c"}  # Momik 10:35
 

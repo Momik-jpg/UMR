@@ -960,7 +960,7 @@ SKIP = {"glowbait_fishing_rod"}  # a tool: build_tools.py owns it (and its match
 
 
 def install():
-    """Write the chosen design of every item over its game texture (32x32 with --hd)."""
+    """Write the chosen design of every item over its game texture (32x32 with --hd, 64x64 with --hd64)."""
     import icons_neu
     root = Path(__file__).resolve().parents[2]
     homes = sorted(root.glob("src/main/**/textures/item")) + sorted(root.glob("src/main/**/textures/item/living"))
@@ -968,10 +968,11 @@ def install():
         if name in SKIP:
             continue
         target = next(h / f"{name}.png" for h in homes if (h / f"{name}.png").exists())
+        keep = icons_neu.SCALE
         if name in KEEP_16:
             icons_neu.SCALE = 1
         img = (b if CHOICE[name] == "b" else c)().image()
-        icons_neu.SCALE = 2 if "--hd" in sys.argv else 1
+        icons_neu.SCALE = keep
         img.save(target)
         meta = Path(str(target) + ".mcmeta")
         if meta.exists():

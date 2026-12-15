@@ -40,7 +40,7 @@ def inside(poly, x, y):
     return hit
 
 
-SCALE = 2 if "--hd" in sys.argv else 1   # 2 = 32x32 icons; shapes stay in 16-unit coordinates
+SCALE = 4 if "--hd64" in sys.argv else (2 if "--hd" in sys.argv else 1)   # 2 = 32 px, 4 = 64 px; shapes in 16-unit coords
 
 
 class Icon:
@@ -81,6 +81,8 @@ class Icon:
     def paint(self, ramp, outline=None, extra=None):
         """ramp: 5 hex colours dark..light (+ optional 6th highlight). extra: {tone: hex} for accents.
         HD (scale > 1): 1-pixel outline plus a lit rim on top/left edges and a shaded rim bottom/right."""
+        if self.s >= 4:
+            return self._paint_lit(ramp, outline, extra)
         cols = [hx(c) for c in ramp]
         extra = {k: hx(v) for k, v in (extra or {}).items()}
         n, T = self.n, self.tone
@@ -109,7 +111,54 @@ class Icon:
             self.col[y][x] = oc
         return self
 
+    def _paint_lit(self, ramp, outline, extra):
+        """64 px mode: flat facet colours get a rounded bevel lit from the top left (normal from the
+        distance to the silhouette), a soft diagonal gradient, a specular glint on the lit bevel,
+        a faint material grain and a 2-pixel outline. Facet borders stay crisp."""
+        import numpy as np
+        from scipy import ndimage
+        cols = [hx(c) for c in ramp]
+        ex = {k: hx(v) for k, v in (extra or {}).items()}
+        n, s = self.n, self.s
+        base = np.zeros((n, n, 3))
+        mask = np.zeros((n, n), bool)
+        for y in range(n):
+            for x in range(n):
+                t = self.tone[y][x]
+                if t is not None:
+                    mask[y, x] = True
+                    base[y, x] = (ex[t] if t in ex else cols[min(t, len(cols) - 1)])[:3]
+        D = 1.6 * s                                          # bevel width (pixels)
+        dist = ndimage.distance_transform_edt(mask)
+        h = np.clip(dist / D, 0, 1)
+        h = np.sin(h * np.pi / 2)                            # rounded profile
+        gy, gx = np.gradient(ndimage.gaussian_filter(h, 0.8))
+        nz = 1.0 / D
+        nrm = np.sqrt(gx * gx + gy * gy + nz * nz)
+        L = np.array([-0.55, -0.62, 0.56])                   # light from the top left, a bit from the front
+        lam = (-gx * L[0] - gy * L[1] + nz * L[2]) / nrm     # gradient points inward
+        yy, xx = np.mgrid[0:n, 0:n] / (n - 1)
+        diag = 1.06 - 0.14 * (xx + yy) / 2                   # whole icon: lit top left
+        shade = (0.62 + 0.52 * lam) * diag
+        rng = np.random.default_rng(len(ramp) * 7919 + n)
+        grain = 1 + 0.035 * ndimage.gaussian_filter(rng.standard_normal((n, n)), 0.7)
+        rgb = base * shade[..., None] * grain[..., None]
+        spec = np.clip((lam - 0.78) / 0.22, 0, 1) * (h < 0.95)
+        rgb = rgb + (255 - rgb) * (0.55 * spec)[..., None]
+        rgb = np.clip(rgb, 0, 255)
+        oc = np.array((hx(outline) if outline else cols[0])[:3], float)
+        ring = ndimage.binary_dilation(mask, iterations=max(1, s // 2)) & ~mask
+        out = np.zeros((n, n, 4), np.uint8)
+        out[mask, :3] = rgb[mask].round().astype(np.uint8)
+        out[mask, 3] = 255
+        out[ring, :3] = oc.astype(np.uint8)
+        out[ring, 3] = 255
+        self._img = Image.fromarray(out, "RGBA")
+        return self
+
     def image(self):
+        if getattr(self, "_img", None) is not None:
+            return self._img
         im = Image.new("RGBA", (self.n, self.n), (0, 0, 0, 0))
         for y in range(self.n):
             for x in range(self.n):
