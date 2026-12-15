@@ -1873,7 +1873,7 @@
           "pivot": [
             0,
             32.5,
-            2.5
+            -0.5
           ],
           "parent": "head",
           "rotation": [
