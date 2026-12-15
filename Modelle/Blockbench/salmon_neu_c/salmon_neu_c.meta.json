@@ -1,0 +1,21 @@
+{
+  "name": "Salmon (C)",
+  "name_de": "Lachs C (Charakter)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Lachs von null, Fassung C (Charakter).",
+  "abilities": [],
+  "sounds": [],
+  "id": "salmon_neu_c",
+  "scale": 0.68,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "hurt",
+    "idle",
+    "leap",
+    "walk"
+  ],
+  "triggers": []
+}
