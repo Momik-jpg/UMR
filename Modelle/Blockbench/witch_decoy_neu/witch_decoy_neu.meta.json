@@ -1,0 +1,15 @@
+{
+  "name": "witch_decoy (A)",
+  "name_de": "Hexen-Köder A (naturgetreu)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Hexen-Köder von null, Fassung A (naturgetreu).",
+  "abilities": [],
+  "sounds": [],
+  "id": "witch_decoy_neu",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "idle"
+  ],
+  "triggers": []
+}

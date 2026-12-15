@@ -1,0 +1,19 @@
+{
+  "name": "silverfish_queen (B)",
+  "name_de": "Silberfisch-Königin B (Minecraft-Stil)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Silberfisch-Königin von null, Fassung B (Minecraft-Stil).",
+  "abilities": [],
+  "sounds": [],
+  "id": "silverfish_queen_neu_b",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "walk"
+  ],
+  "triggers": []
+}

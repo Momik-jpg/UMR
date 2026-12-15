@@ -1,0 +1,15 @@
+{
+  "name": "witch_hound (B)",
+  "name_de": "Hexenhund B (Minecraft-Stil)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Hexenhund von null, Fassung B (Minecraft-Stil).",
+  "abilities": [],
+  "sounds": [],
+  "id": "witch_hound_neu_b",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "idle"
+  ],
+  "triggers": []
+}

@@ -1,0 +1,15 @@
+{
+  "name": "root_spirit (C)",
+  "name_de": "Wurzelgeist C (Charakter)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Wurzelgeist von null, Fassung C (Charakter).",
+  "abilities": [],
+  "sounds": [],
+  "id": "root_spirit_neu_c",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "idle"
+  ],
+  "triggers": []
+}

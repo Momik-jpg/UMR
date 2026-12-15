@@ -34,12 +34,46 @@ def _sn(v: float) -> float:
     return round(v * 2) / 2
 
 
+_EM = ROOT / "src" / "main" / "mobs" / "endermite" / "resources" / "assets" / "usless_mobs"
+_VAN = ROOT / "tools" / "blockbench" / "mobs" / "vanilla_geo"
+_TEX = ROOT / "src" / "main" / "resources" / "assets" / "usless_mobs" / "textures" / "entity"
+# Mobs without a Blockbench generator: (geo, texture, animation file or None, animation prefix).
+EXTERNAL = {
+    "corrupted_silverfish": (_EM / "geo" / "silverfish_v07.geo.json", _EM / "textures" / "entity" / "silverfish_v06.png",
+                             _EM / "animations" / "silverfish_v08.animation.json", "corrupted_silverfish"),
+    "silverfish_queen": (_EM / "geo" / "silverfish_v07.geo.json", _EM / "textures" / "entity" / "silverfish_queen.png",
+                         _EM / "animations" / "silverfish_v08.animation.json", "corrupted_silverfish"),
+    "witch_hound": (_VAN / "wolf.geo.json", _TEX / "witch_hound.png", None, "witch_hound"),
+    "witch_decoy": (_VAN / "rabbit.geo.json", _TEX / "witch_decoy.png", None, "witch_decoy"),
+    "root_spirit": (_VAN / "vex.geo.json", _TEX / "root_spirit.png", None, "root_spirit"),
+}
+
+
 def _load(mob):
+    from PIL import Image
+    if mob in EXTERNAL:
+        g, t = EXTERNAL[mob][:2]
+        return json.loads(Path(g).read_text())["minecraft:geometry"][0], Image.open(t).convert("RGBA")
     d = ROOT / "Modelle" / "Blockbench" / mob
     geo = json.loads((d / f"{mob}.geo.json").read_text())["minecraft:geometry"][0]
-    from PIL import Image
     im = Image.open(d / f"{mob}.png").convert("RGBA")
     return geo, im
+
+
+def _bn(name):
+    """Bone names must be snake_case; the silverfish rig uses _-1 for its left side."""
+    return name.replace("_-1", "_n1") if name else name
+
+
+def _external_clips(mob):
+    anim, prefix = EXTERNAL[mob][2], EXTERNAL[mob][3]
+    if anim:
+        a = json.loads(Path(anim).read_text())["animations"]
+        return lambda: {k.rsplit(".", 1)[1]: json.loads(json.dumps(v).replace("_-1\"", "_n1\""))
+                        for k, v in a.items()}
+    from umr_mob import clip, kf
+    root = Src(mob).geo["bones"][0]["name"]
+    return lambda: {"idle": clip(2.0, {root: {"position": kf({0: [0, 0, 0], 1.0: [0, 0.3, 0], 2.0: [0, 0, 0]})}}, True)}
 
 
 def _rects(c, W, H):
@@ -149,7 +183,7 @@ def bones(mob: str, style: str = "a"):
                 cubes.append(box(*o2, *s2))
                 origin[(b["name"], len(cubes) - 1)] = i
                 _TAPER.add((mob, style, b["name"], len(cubes) - 1))
-        out.append(Bone(b["name"], b.get("parent"), piv, rotation=rot, cubes=cubes))
+        out.append(Bone(_bn(b["name"]), _bn(b.get("parent")), piv, rotation=rot, cubes=cubes))
     _ORIGIN[(mob, style)] = origin
     return fix_zfight(out)
 
@@ -292,8 +326,9 @@ class Painter:
 
     def _paint(self, bone, p, n):
         lo, hi, j = _cube((self.m, self.s), bone, p)
-        oi = _ORIGIN[(self.m, self.s)].get((bone, j), 0)
-        key = (bone, oi)
+        ob = bone.replace("_n1", "_-1") if self.m in EXTERNAL else bone
+        oi = _ORIGIN[(self.m, self.s)].get((ob, j), 0)
+        key = (ob, oi)
         rgb = self.src.col.get(key, (128, 128, 128))
         x, y, z = p
         size = [hi[i] - lo[i] for i in range(3)]
@@ -316,7 +351,7 @@ class Painter:
             own = self.src.sample(key, f, min(0.999, s), min(0.999, t))
             base = own[:3] if own else rgb                 # fins keep their own colour per texel
             return self.ramp(base, 2 if edge and self.s != "b" else 1 if self.s != "c" or t > 0.4 else 0)
-        feat = None if (self.m, self.s, bone, j) in _TAPER else self.feature(key, n, p, lo, hi, size)
+        feat = None if (self.m, self.s, ob, j) in _TAPER else self.feature(key, n, p, lo, hi, size)
         if feat:
             return feat
         if self.eyes and not self.face_has_marks and bone == self.head and n[2] < 0 and z <= lo[2] + 1e-3:
@@ -345,13 +380,16 @@ class Painter:
 
 def make_spec(mob: str, style: str, name_de: str, eyes: bool = True, contrast: float = 35) -> dict:
     label = {"a": "naturgetreu", "b": "Minecraft-Stil", "c": "Charakter"}[style]
-    old = importlib.import_module(f"mobs.{mob}").SPEC
+    if mob in EXTERNAL:
+        old = {"clips": _external_clips(mob), "scale": 1.0, "bounds": (2, 2), "faction": "Living"}
+    else:
+        old = importlib.import_module(f"mobs.{mob}").SPEC
     spec = {
         "name": f"{mob} ({style.upper()})", "name_de": f"{name_de} {style.upper()} ({label})",
         "faction": old.get("faction", "Living"),
         "summary": f"Vergleichsmodell: {name_de} von null, Fassung {style.upper()} ({label}).", "abilities": [],
         "sounds": [], "bones": lambda: bones(mob, style), "clips": old["clips"], "scale": old.get("scale", 1.0),
-        "bounds": old.get("bounds", (2, 2)), "density": D, "animation_prefix": mob,
+        "bounds": old.get("bounds", (2, 2)), "density": D, "animation_prefix": EXTERNAL[mob][3] if mob in EXTERNAL else mob,
         "materials": [("*", surface_material(Painter(mob, style, eyes).paint))],
         "min_contrast": (contrast, "colour families come from the old cubes; some mobs are dark or pale on purpose"),
     }

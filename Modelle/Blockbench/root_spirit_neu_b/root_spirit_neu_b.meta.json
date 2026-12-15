@@ -1,0 +1,15 @@
+{
+  "name": "root_spirit (B)",
+  "name_de": "Wurzelgeist B (Minecraft-Stil)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Wurzelgeist von null, Fassung B (Minecraft-Stil).",
+  "abilities": [],
+  "sounds": [],
+  "id": "root_spirit_neu_b",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "idle"
+  ],
+  "triggers": []
+}
