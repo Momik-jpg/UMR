@@ -29,14 +29,19 @@ def bones() -> list[Bone]:
     return [
         Bone("root", None, (0, 3, 0)),
         Bone("body", "root", (0, 3, 0), cubes=[box(-1.5, 0.5, -3, 3, 5, 6), box(-1, 5.5, -2, 2, 1, 4), box(-1, -0.5, -2, 2, 1, 4)]),
-        Bone("head", "body", (0, 3, -3), cubes=[box(-1.5, 1, -6, 3, 4, 3), box(-1, 5, -5, 2, 1, 2), box(-0.75, 2.25, -7, 1.5, 1.5, 1.5)]),
+        Bone("head", "body", (0, 3, -3), cubes=[box(-1.5, 1, -6, 3, 4, 3), box(-1, 5, -5, 2, 1, 2), box(-1, 1.5, -7, 2, 3, 1)]),
         Bone("gill_cover", "head", (0, 3, -3), cubes=[box(-1.75, 1, -3.4, 3.5, 4, 1)]),
-        Bone("fin_dorsal", "body", (0, 6.5, -1), cubes=[box(0, 6.5, -2.5, 0, 3, 8)]),
+        Bone("fin_dorsal", "body", (0, 6.5, -1), cubes=[box(0, 4.5, -2.5, 0, 5, 8)]),
         Bone("body_back", "body", (0, 3, 3), cubes=[box(-1, 1, 3, 2, 4, 2), box(-1, 1.5, 5, 2, 3, 1)]),
         Bone("fin_anal", "body_back", (0, 1, 4), cubes=[box(0, -1, 3, 0, 2, 3)]),
         Bone("peduncle", "body_back", (0, 3, 6), cubes=[box(-0.5, 1.5, 6, 1, 3, 2)]),
         Bone("tail", "peduncle", (0, 3, 8), cubes=[box(0, -0.5, 8, 0, 7, 4)]),
     ] + left + mirror(left)
+
+
+def _back_top(z: float) -> float:
+    """Top of the back under the dorsal fin (ridge, body, rear body, peduncle)."""
+    return 6.5 if -2 <= z < 2 else 5.5 if z < 3 else 5.0 if z < 5 else 4.5
 
 
 def fin_shape(bone: str, p, n):
@@ -49,10 +54,15 @@ def fin_shape(bone: str, p, n):
         if abs(dy) > half or d > rear:
             return None
         return max(d / rear, abs(dy) / half)
-    if bone == "fin_dorsal":  # long, low, highest in the middle
+    if bone == "fin_dorsal":  # long, low, highest in the middle; it grows out of the back all along
         u = (z + 2.5) / 8
         h = 2.8 * (1 - (u - 0.5) ** 2 * 2.6)
-        t = (y - 6.5) / max(0.3, h)
+        base = _back_top(z)  # Momik: the fin floated over the rear body with a gap
+        if y < base:
+            return None
+        tip = 6.5 + h
+        h = tip - base
+        t = (y - base) / max(0.3, h)
     elif bone == "fin_anal":
         u = (z - 3) / 3
         h = 2 * (1 - (u - 0.4) ** 2 * 2.5)

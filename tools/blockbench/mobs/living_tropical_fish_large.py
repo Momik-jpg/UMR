@@ -29,9 +29,9 @@ def bones() -> list[Bone]:
     return [
         Bone("root", None, (0, 4, 0)),
         Bone("body", "root", (0, 4, 0), cubes=[box(-1.5, 0, -3, 3, 8, 7), box(-1, 8, -2, 2, 1, 5), box(-1, -1, -2, 2, 1, 5)]),
-        Bone("head", "body", (0, 4, -3), cubes=[box(-1.5, 1.5, -5, 3, 5, 2), box(-1, 6.5, -4, 2, 1, 1), box(-0.75, 2.75, -6.25, 1.5, 1.5, 1.5)]),
+        Bone("head", "body", (0, 4, -3), cubes=[box(-1.5, 1.5, -5, 3, 5, 2), box(-1, 6.5, -4, 2, 1, 1), box(-1, 2.5, -6, 2, 3, 1)]),
         Bone("gill_cover", "head", (0, 4, -3), cubes=[box(-1.75, 1.5, -3, 3.5, 5, 1)]),
-        Bone("fin_dorsal", "body", (0, 8.5, -1), cubes=[box(0, 8.5, -2, 0, 5, 8)]),
+        Bone("fin_dorsal", "body", (0, 8.5, -1), cubes=[box(0, 6, -2, 0, 7.5, 8)]),
         Bone("body_back", "body", (0, 4, 4), cubes=[box(-1, 1, 4, 2, 6, 1), box(-1, 2, 5, 2, 4, 1)]),
         Bone("fin_anal", "body_back", (0, 0, 2), cubes=[box(0, -4.5, -1, 0, 5, 8)]),
         Bone("peduncle", "body_back", (0, 4, 6), cubes=[box(-0.5, 2.5, 6, 1, 3, 2)]),
@@ -53,6 +53,9 @@ def fin_shape(bone: str, p, n):
         u = (z + 2) / 8
         base = 8.5 if z < 3.5 else 8.5 - (z - 3.5) * 0.9
         h = 4.8 * (0.35 + 0.75 * u) if u < 0.7 else 4.8 * (0.875 - (u - 0.7) * 2.2)
+        tip = base + h
+        base = min(base, 9.0 if -2 <= z < 3 else 8.0 if z < 4 else 7.0 if z < 5 else 6.0)  # grows out of the back, no gap
+        h = tip - base
         if y < base:
             return None
         t = (y - base) / max(0.3, h)
