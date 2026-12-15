@@ -1,0 +1,25 @@
+{
+  "name": "reef_black_tang (C)",
+  "name_de": "Schwarzer Segelflossendoktor C (Charakter)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Schwarzer Segelflossendoktor von null, Fassung C (Charakter).",
+  "abilities": [],
+  "sounds": [],
+  "id": "reef_black_tang_neu_c",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}

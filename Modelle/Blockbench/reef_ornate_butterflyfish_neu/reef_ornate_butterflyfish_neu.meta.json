@@ -1,0 +1,25 @@
+{
+  "name": "reef_ornate_butterflyfish (A)",
+  "name_de": "Prachtfalterfisch A (naturgetreu)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Prachtfalterfisch von null, Fassung A (naturgetreu).",
+  "abilities": [],
+  "sounds": [],
+  "id": "reef_ornate_butterflyfish_neu",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}

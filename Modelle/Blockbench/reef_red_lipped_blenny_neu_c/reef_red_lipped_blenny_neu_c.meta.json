@@ -1,0 +1,25 @@
+{
+  "name": "reef_red_lipped_blenny (C)",
+  "name_de": "Rotlippen-Schleimfisch C (Charakter)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Rotlippen-Schleimfisch von null, Fassung C (Charakter).",
+  "abilities": [],
+  "sounds": [],
+  "id": "reef_red_lipped_blenny_neu_c",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}

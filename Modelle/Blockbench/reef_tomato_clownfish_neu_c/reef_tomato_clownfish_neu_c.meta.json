@@ -1,0 +1,25 @@
+{
+  "name": "reef_tomato_clownfish (C)",
+  "name_de": "Tomaten-Clownfisch C (Charakter)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Tomaten-Clownfisch von null, Fassung C (Charakter).",
+  "abilities": [],
+  "sounds": [],
+  "id": "reef_tomato_clownfish_neu_c",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}

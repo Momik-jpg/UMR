@@ -1,0 +1,25 @@
+{
+  "name": "reef_emperor_red_snapper (A)",
+  "name_de": "Kaiserschnapper A (naturgetreu)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Kaiserschnapper von null, Fassung A (naturgetreu).",
+  "abilities": [],
+  "sounds": [],
+  "id": "reef_emperor_red_snapper_neu",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}

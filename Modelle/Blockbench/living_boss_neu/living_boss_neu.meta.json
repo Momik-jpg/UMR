@@ -1,0 +1,30 @@
+{
+  "name": "living_boss (A)",
+  "name_de": "Living Boss A (naturgetreu)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Living Boss von null, Fassung A (naturgetreu).",
+  "abilities": [],
+  "sounds": [],
+  "id": "living_boss_neu",
+  "scale": 2.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "pulse",
+    "roar",
+    "root_cage",
+    "root_wave",
+    "rupture",
+    "walk"
+  ],
+  "triggers": [
+    "root_wave",
+    "rupture",
+    "root_cage",
+    "roar",
+    "pulse"
+  ]
+}

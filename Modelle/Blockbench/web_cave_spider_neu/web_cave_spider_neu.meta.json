@@ -1,0 +1,22 @@
+{
+  "name": "web_cave_spider (A)",
+  "name_de": "Netzhöhlenspinne A (naturgetreu)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Netzhöhlenspinne von null, Fassung A (naturgetreu).",
+  "abilities": [],
+  "sounds": [],
+  "id": "web_cave_spider_neu",
+  "scale": 0.7,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "walk",
+    "web_cast"
+  ],
+  "triggers": [
+    "web_cast"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "name": "reef_red_cichlid (A)",
+  "name_de": "Roter Buntbarsch A (naturgetreu)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Roter Buntbarsch von null, Fassung A (naturgetreu).",
+  "abilities": [],
+  "sounds": [],
+  "id": "reef_red_cichlid_neu",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}

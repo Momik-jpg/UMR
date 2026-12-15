@@ -1,0 +1,25 @@
+{
+  "name": "reef_goatfish (B)",
+  "name_de": "Meerbarbe B (Minecraft-Stil)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Meerbarbe von null, Fassung B (Minecraft-Stil).",
+  "abilities": [],
+  "sounds": [],
+  "id": "reef_goatfish_neu_b",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}

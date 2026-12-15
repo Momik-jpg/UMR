@@ -1,0 +1,30 @@
+{
+  "name": "helping_allay (A)",
+  "name_de": "Helfer-Allay A (naturgetreu)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Helfer-Allay von null, Fassung A (naturgetreu).",
+  "abilities": [],
+  "sounds": [],
+  "id": "helping_allay_neu",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "bond",
+    "death",
+    "heal",
+    "hurt",
+    "idle",
+    "reveal",
+    "shield",
+    "teleport",
+    "walk"
+  ],
+  "triggers": [
+    "reveal",
+    "shield",
+    "heal",
+    "bond",
+    "teleport"
+  ]
+}

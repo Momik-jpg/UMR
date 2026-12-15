@@ -1,0 +1,25 @@
+{
+  "name": "reef_cichlid (B)",
+  "name_de": "Buntbarsch B (Minecraft-Stil)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Buntbarsch von null, Fassung B (Minecraft-Stil).",
+  "abilities": [],
+  "sounds": [],
+  "id": "reef_cichlid_neu_b",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}

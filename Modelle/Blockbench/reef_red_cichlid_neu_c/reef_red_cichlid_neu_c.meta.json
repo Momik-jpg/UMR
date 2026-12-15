@@ -1,0 +1,25 @@
+{
+  "name": "reef_red_cichlid (C)",
+  "name_de": "Roter Buntbarsch C (Charakter)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Roter Buntbarsch von null, Fassung C (Charakter).",
+  "abilities": [],
+  "sounds": [],
+  "id": "reef_red_cichlid_neu_c",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}

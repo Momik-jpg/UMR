@@ -1,0 +1,19 @@
+{
+  "name": "soul_endermite (A)",
+  "name_de": "Seelen-Endermite A (naturgetreu)",
+  "faction": "Void",
+  "summary": "Vergleichsmodell: Seelen-Endermite von null, Fassung A (naturgetreu).",
+  "abilities": [],
+  "sounds": [],
+  "id": "soul_endermite_neu",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "move"
+  ],
+  "triggers": []
+}

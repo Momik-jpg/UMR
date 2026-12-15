@@ -1,0 +1,19 @@
+{
+  "name": "soul_endermite (B)",
+  "name_de": "Seelen-Endermite B (Minecraft-Stil)",
+  "faction": "Void",
+  "summary": "Vergleichsmodell: Seelen-Endermite von null, Fassung B (Minecraft-Stil).",
+  "abilities": [],
+  "sounds": [],
+  "id": "soul_endermite_neu_b",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "move"
+  ],
+  "triggers": []
+}

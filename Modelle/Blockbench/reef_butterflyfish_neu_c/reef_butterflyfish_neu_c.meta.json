@@ -1,0 +1,25 @@
+{
+  "name": "reef_butterflyfish (C)",
+  "name_de": "Falterfisch C (Charakter)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Falterfisch von null, Fassung C (Charakter).",
+  "abilities": [],
+  "sounds": [],
+  "id": "reef_butterflyfish_neu_c",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}

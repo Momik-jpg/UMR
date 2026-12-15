@@ -1,0 +1,28 @@
+{
+  "name": "octopus (C)",
+  "name_de": "Krake C (Charakter)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Krake von null, Fassung C (Charakter).",
+  "abilities": [],
+  "sounds": [],
+  "id": "octopus_neu_c",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "camo",
+    "death",
+    "grab",
+    "hurt",
+    "idle",
+    "ink",
+    "squeeze",
+    "swim",
+    "walk"
+  ],
+  "triggers": [
+    "grab",
+    "squeeze",
+    "ink"
+  ]
+}

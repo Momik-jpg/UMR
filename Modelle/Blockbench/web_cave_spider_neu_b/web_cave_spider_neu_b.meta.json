@@ -1,0 +1,22 @@
+{
+  "name": "web_cave_spider (B)",
+  "name_de": "Netzhöhlenspinne B (Minecraft-Stil)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Netzhöhlenspinne von null, Fassung B (Minecraft-Stil).",
+  "abilities": [],
+  "sounds": [],
+  "id": "web_cave_spider_neu_b",
+  "scale": 0.7,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "walk",
+    "web_cast"
+  ],
+  "triggers": [
+    "web_cast"
+  ]
+}

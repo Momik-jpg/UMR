@@ -1,0 +1,30 @@
+{
+  "name": "living_boss (B)",
+  "name_de": "Living Boss B (Minecraft-Stil)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Living Boss von null, Fassung B (Minecraft-Stil).",
+  "abilities": [],
+  "sounds": [],
+  "id": "living_boss_neu_b",
+  "scale": 2.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "pulse",
+    "roar",
+    "root_cage",
+    "root_wave",
+    "rupture",
+    "walk"
+  ],
+  "triggers": [
+    "root_wave",
+    "rupture",
+    "root_cage",
+    "roar",
+    "pulse"
+  ]
+}

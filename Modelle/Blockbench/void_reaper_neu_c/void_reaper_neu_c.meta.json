@@ -1,0 +1,31 @@
+{
+  "name": "void_reaper (C)",
+  "name_de": "Void Reaper C (Charakter)",
+  "faction": "Void",
+  "summary": "Vergleichsmodell: Void Reaper von null, Fassung C (Charakter).",
+  "abilities": [],
+  "sounds": [],
+  "id": "void_reaper_neu_c",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "cleave",
+    "death",
+    "death_mark",
+    "float_walk",
+    "hurt",
+    "idle",
+    "rift_cast",
+    "shadow_step",
+    "siphon",
+    "snare"
+  ],
+  "triggers": [
+    "cleave",
+    "rift_cast",
+    "death_mark",
+    "snare",
+    "siphon",
+    "shadow_step"
+  ]
+}

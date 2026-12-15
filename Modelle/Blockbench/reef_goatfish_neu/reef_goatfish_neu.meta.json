@@ -1,0 +1,25 @@
+{
+  "name": "reef_goatfish (A)",
+  "name_de": "Meerbarbe A (naturgetreu)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Meerbarbe von null, Fassung A (naturgetreu).",
+  "abilities": [],
+  "sounds": [],
+  "id": "reef_goatfish_neu",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}
