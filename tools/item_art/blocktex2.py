@@ -323,3 +323,43 @@ def retexture(layout: Image.Image, material, tol: float = 0.12, ltol: float = 0.
             k = lum(c) / bl
             o[x, y] = tuple(max(0, min(255, int(m[i] * k))) for i in range(3)) + (c[3],)
     return out
+
+
+# ---------------------------------------------------------------- round 3: calm vanilla surfaces
+CALM = (0.08, 0.27, 0.80, 0.93)   # share below each cut: dark, shade, BASE (53 %), light, glint
+
+
+def calm(ramp, seed, cell=2.6, shares=CALM, sx=1.0, sy=1.0, octaves=2):
+    """The vanilla slime/quartz/moss recipe: one dominant base tone (~half the face), small soft
+    clumps one step darker/lighter, rare darkest/lightest clumps. 5-tone ramp dark -> light."""
+    R = [hx(c) for c in ramp]
+    f = vnoise(seed, cell, octaves, 0.5, sx=sx, sy=sy)
+    vals = sorted(v for r in f for v in r)
+    cuts = [vals[int(len(vals) * q)] for q in shares]
+    return [[R[sum(1 for c in cuts if v >= c)] for v in r] for r in f]
+
+
+def calm_streaks(grid, ramp, seed, count=3, length=6, tone=-1, direction=(1, -1)):
+    """A few soft 1 px streaks (lighter for ice/gold, darker for bark grooves), broken."""
+    R = [hx(c) for c in ramp]
+    rng = random.Random(seed)
+    for _ in range(count):
+        x, y = rng.randrange(N), rng.randrange(N)
+        for _ in range(length):
+            if rng.random() < 0.8:
+                grid[y % N][x % N] = R[tone]
+            x += direction[0]
+            y += direction[1]
+    return grid
+
+
+def calm_glints(grid, ramp, seed, count=3, tone=-1):
+    """2-3 px glints (a lit pixel with a half-lit neighbour), the vanilla crystal sparkle."""
+    R = [hx(c) for c in ramp]
+    rng = random.Random(seed)
+    for _ in range(count):
+        x, y = rng.randrange(1, N - 1), rng.randrange(1, N - 1)
+        grid[y][x] = R[tone]
+        grid[y][x + 1] = R[tone - 1]
+        grid[y + 1][x] = R[tone - 1]
+    return grid

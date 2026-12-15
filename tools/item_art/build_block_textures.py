@@ -68,15 +68,20 @@ def main():
     save("blauer_schleimblock", slime_block(["3a76c4", "4486d2", "5a9ce0", "66a8e8", "7ebcf2"], seed=5))
     save("goldener_schleimblock", slime_block(["c48a1e", "d29a28", "e2b23c", "eabe48", "f4d068"], seed=6))
 
-    # ---- crystal family: amethyst-like clusters / packed-ice streaks -----------------------------
-    save("living_crystal_block", b2.image(b2.crystal_cluster(
-        ["0f3a14", "1d5e22", "2c8030", "44a440", "72c860", "b4ec8c"], seed=23, n=9, highlight="eaffd0")))
-    save("celestial_aether_block", b2.image(b2.ice(
-        ["3f74c4", "4f86d2", "6098de", "74abe8", "8cc0f0", "c8e6ff"], seed=29, stars="fff4b0", star_count=3)))
+    # ---- round 3: every surface in the calm vanilla recipe of the slime blocks -----------------
+    # (one dominant base tone, small soft clumps, rare glints; no frames, seams or bevels)
+    lc = ["2a7a2e", "34903a", "42a848", "5cc05c", "8edc84"]
+    g = b2.calm_streaks(b2.calm(lc, seed=23, cell=3.0), lc, seed=25, count=3, length=7, tone=3)
+    save("living_crystal_block", b2.image(b2.calm_glints(g, lc + ["d8ffc8"], seed=24, count=3)))
 
-    # void fragment: obsidian surface; the violet star shards of the old texture stay
-    vo = ["0c0616", "140a22", "1b0e2e", "24133c", "2f1a4c"]
-    g = b2.obsidian(vo, seed=43)
+    ae = ["4c84cc", "5690d6", "649ee0", "74ace8", "90c4f2"]
+    g = b2.calm_streaks(b2.calm(ae, seed=29, cell=3.0), ae, seed=30, count=3, length=6, tone=-1)
+    for (x, y) in ((4, 3), (11, 9), (6, 13)):
+        g[y][x] = b2.hx("fff2b0")               # a few stars
+    save("celestial_aether_block", b2.image(g))
+
+    vo = ["120a1e", "180d28", "1e1230", "26173c", "322050"]
+    g = b2.calm(vo, seed=43, cell=2.6)
     old = Image.open(Path(__file__).resolve().parent / "ref" / "void_fragment_shards.png").convert("RGBA")
     for y in range(16):
         for x in range(16):
@@ -86,39 +91,39 @@ def main():
     save("void_fragment_block", b2.image(g))
 
     # ---- altar / trophy materials ------------------------------------------------------------
-    gold = ["7a4a04", "b8770c", "dca018", "f2c22e", "fbe25c", "fff8b8"]
-    save("celestial_altar_gold", b2.image(b2.metal_block(gold, seed=7)))
-    save("king_slime_trophy_gold", b2.image(b2.metal_block(gold, seed=9)))
+    gold = ["d29a18", "e2ae22", "f0c430", "f8d646", "fff09a"]
+    for name, seed in (("celestial_altar_gold", 7), ("king_slime_trophy_gold", 9)):
+        g = b2.calm_streaks(b2.calm(gold, seed=seed, cell=4.0), gold, seed=seed + 1, count=3, length=7)
+        save(name, b2.image(b2.bevel_frame(g, gold[3], gold[1])))   # vanilla gold_block rim
 
-    sky = b2.stone(["aab6c4", "c0cad6", "d0d9e3", "dde4ec", "eaeff5"], seed=3, cell=3.2, streak=0.3)
+    sky = b2.calm(["c8d2dc", "d4dde6", "dfe6ee", "e8eef4", "f4f7fa"], seed=3, cell=3.0)
     save("celestial_altar_stone", b2.image(sky))
     save("king_slime_trophy_pedestal", b2.image(
-        b2.stone(["c4bcae", "d6cfc2", "e2dcd1", "ece7de", "f6f2eb"], seed=5, cell=5, streak=0.3)))
+        b2.calm(["d2cbbf", "ddd7cc", "e7e2d8", "efebe3", "f8f5ef"], seed=5, cell=3.0)))
     save("king_slime_trophy_backing", b2.image(
-        b2.stone(["0d1428", "121b36", "172241", "1c2a4e", "22325a"], seed=13, cell=4)))
+        b2.calm(["0f1730", "141e3c", "182446", "1d2b52", "263662"], seed=13, cell=3.0)))
 
-    obs = b2.obsidian(vo, seed=11, glow=["5a2a8c", "9a52d0"], glow_share=0.04)
+    obs = b2.calm(vo, seed=11, cell=2.6)
     save("void_altar_stone", b2.image(obs))
 
-    bark_ramp = ["2a1a0e", "4a3018", "5e3e20", "74502a", "8a6436"]
-    save("living_altar_bark", b2.image(b2.vine(b2.bark(bark_ramp, seed=19), "6aac3a", "2f6a1c", seed=20)))
-    save("living_altar_moss", b2.image(b2.moss(["2c4a17", "3d6420", "4f7d27", "64962f", "7fb03c"], seed=17)))
+    bark_ramp = ["4a3018", "5a3c1e", "684626", "785430", "8c663c"]
+    bk = b2.calm_streaks(b2.calm(bark_ramp, seed=19, cell=3.0, sy=4.0), bark_ramp, seed=20, count=4,
+                         length=9, tone=0, direction=(0, 1))
+    save("living_altar_bark", b2.image(b2.vine(bk, "6aac3a", "3f7a24", seed=22, count=1)))
+    save("living_altar_moss", b2.image(b2.calm(["3a6420", "467426", "52862c", "629a34", "7cb244"], seed=17)))
 
-    # floating focus crystals (full-bright): standing prisms instead of flat stripes
-    save("void_altar_focus", b2.image(b2.crystal_cluster(
-        ["4a1a78", "6a2aa6", "8c44cc", "a862dc", "c488f0", "e4c0ff"], seed=31, n=7, stretch=(0.7, 2.2),
-        highlight="f4e0ff")))
-    save("celestial_altar_focus", b2.image(b2.crystal_cluster(
-        ["4a82c2", "6aa2dc", "8cc2ee", "b0dcf8", "d4eefe", "f2fbff"], seed=37, n=7, stretch=(0.7, 2.2),
-        highlight="ffffff")))
-    save("living_altar_focus", b2.image(b2.crystal_cluster(
-        ["3e8a26", "58a832", "7cc446", "98d65e", "bfec84", "e2fcb8"], seed=41, n=7, stretch=(0.7, 2.2),
-        highlight="f6ffe0")))
+    # floating focus crystals (full-bright): calm crystal surface with glints
+    for name, ramp, hi, seed in (
+            ("void_altar_focus", ["7a3abc", "8848c8", "9a5ad6", "ac6ee2", "c896f0"], "f0d8ff", 31),
+            ("celestial_altar_focus", ["8cc0ec", "9accf2", "aad8f6", "bce4fa", "d6f0fe"], "ffffff", 37),
+            ("living_altar_focus", ["6cb83c", "7ac446", "8cd052", "a0dc66", "bcea88"], "f0ffd8", 41)):
+        g = b2.calm(ramp, seed=seed, cell=3.0, sy=0.5)
+        save(name, b2.image(b2.calm_glints(g, ramp + [hi], seed=seed + 1, count=2)))
 
     # altar side/top layouts from build_altar_blocks.py keep their design, the base gets a surface
     for name, mat in (("celestial_altar_side", sky), ("celestial_altar_top", sky),
                       ("void_altar_side", obs), ("void_altar_top", obs),
-                      ("living_altar_top", b2.bark(bark_ramp, seed=19))):
+                      ("living_altar_top", b2.calm(bark_ramp, seed=21, cell=3.0))):
         save(name, b2.retexture(Image.open(TEX / f"{name}.png"), mat))
 
 
