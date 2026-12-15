@@ -138,6 +138,25 @@ def _crimp(a: int, b: int, salt: int, cw: int = 5, ch: int = 4) -> str | None:
     return None
 
 
+def _lock(a: int, b: int, salt: int, lw: int = 3, lh: int = 6) -> str | None:
+    """Combed fleece (Momik 2026-12-15: the crimp blots read as dirt): hanging locks 3 texels wide,
+    a light crest down the middle of each lock's upper half, a dark parting between neighbours that
+    stops where the lock ends, rows of locks staggered by a hash so no brick grid forms."""
+    band = b // lh
+    off = int(hash01(band, salt, 7) * lw)
+    col = (a + off) // lw
+    da = (a + off) % lw
+    start = band * lh + int(hash01(col, band, salt, 8) * 2)
+    db = b - start            # 0 at the bottom of this lock .. lh-1 at its top
+    if db < 0:
+        return "dark"         # the tip of the lock above hangs over: shadow under it
+    if da == lw - 1 and db >= 1:
+        return "dark" if hash01(col, band, salt, 9) > 0.25 else None
+    if da == 1 and db >= lh // 2:
+        return "light"
+    return None
+
+
 def _fleece_side(coat: _Coat, p, n, lo, hi, salt: int, hem: bool = True):
     """Side of a fleece overlay: tone bands lit from above, crimped locks, a ragged hem."""
     x, y, z = p
@@ -149,7 +168,7 @@ def _fleece_side(coat: _Coat, p, n, lo, hi, salt: int, hem: bool = True):
         return None  # ragged hem: some locks end a texel higher
     f = 1.0 - from_bottom / rows  # 0 top .. 1 bottom
     base = 1 if f < 0.3 else 2 if f < 0.75 else 3
-    c = _crimp(a, b, salt)
+    c = _lock(a, b, salt)
     if c == "dark":
         return coat.tone(base + 1)
     if c == "light":
@@ -216,11 +235,11 @@ def _snout(coat: _Coat, p, n, lo, hi):
             return coat.tone(1)
         if (r == 1 and c in (1, w - 2)) or (r == 2 and c in (2, w - 3)):
             return hexc(NOSE)
-        if c in (w // 2 - 1, w // 2) and r in (3, 4):
-            return hexc(LIP)   # the cleft of the split lip
-        if r == 5 and 1 <= c <= w - 2:
-            return hexc(LIP)
-        return coat.tone(2 if r < 4 else 3)
+        if c in (w // 2 - 1, w // 2) and r == 3:
+            return coat.tone(4)   # the cleft of the split lip, one step darker (no black moustache)
+        if r == 5 and 2 <= c <= w - 3:
+            return coat.tone(4)   # mouth line: a fold in the muzzle, not a painted grin
+        return coat.tone(1 if r < 3 else 2 if r < 5 else 3)
     if n[1] > 0:
         k = _t(z) - _t(lo[2])
         return coat.tone(1 if k > 2 else 2)
@@ -229,8 +248,8 @@ def _snout(coat: _Coat, p, n, lo, hi):
     if n[2] > 0:
         return coat.tone(3)
     k = _t(z) - _t(lo[2])
-    if r == 5 and k <= 5:
-        return hexc(LIP)
+    if r == 5 and k <= 4:
+        return coat.tone(4)   # the mouth fold seen from the side, a step darker, no black line
     if r == 1 and k == 1:
         return hexc(NOSE)   # nostril seen from the side
     return coat.tone(2 if r < 4 else 3)
