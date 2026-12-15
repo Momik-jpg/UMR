@@ -1,0 +1,22 @@
+{
+  "name": "frost_stray (B)",
+  "name_de": "Froststreuner B (Minecraft-Stil)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Froststreuner von null, Fassung B (Minecraft-Stil).",
+  "abilities": [],
+  "sounds": [],
+  "id": "frost_stray_neu_b",
+  "scale": 1.0,
+  "glow": true,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "volley",
+    "walk"
+  ],
+  "triggers": [
+    "volley"
+  ]
+}

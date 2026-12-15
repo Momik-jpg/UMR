@@ -1,0 +1,22 @@
+{
+  "name": "frost_stray (C)",
+  "name_de": "Froststreuner C (Charakter)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Froststreuner von null, Fassung C (Charakter).",
+  "abilities": [],
+  "sounds": [],
+  "id": "frost_stray_neu_c",
+  "scale": 1.0,
+  "glow": true,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "volley",
+    "walk"
+  ],
+  "triggers": [
+    "volley"
+  ]
+}

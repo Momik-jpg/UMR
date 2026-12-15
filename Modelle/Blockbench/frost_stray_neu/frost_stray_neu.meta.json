@@ -1,0 +1,22 @@
+{
+  "name": "frost_stray (A)",
+  "name_de": "Froststreuner A (naturgetreu)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Froststreuner von null, Fassung A (naturgetreu).",
+  "abilities": [],
+  "sounds": [],
+  "id": "frost_stray_neu",
+  "scale": 1.0,
+  "glow": true,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "volley",
+    "walk"
+  ],
+  "triggers": [
+    "volley"
+  ]
+}

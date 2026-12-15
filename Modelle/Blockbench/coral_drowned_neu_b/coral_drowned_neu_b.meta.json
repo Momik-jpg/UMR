@@ -1,0 +1,24 @@
+{
+  "name": "coral_drowned (B)",
+  "name_de": "Korallen-Ertrunkener B (Minecraft-Stil)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Korallen-Ertrunkener von null, Fassung B (Minecraft-Stil).",
+  "abilities": [],
+  "sounds": [],
+  "id": "coral_drowned_neu_b",
+  "scale": 1.0,
+  "glow": true,
+  "clips": [
+    "attack",
+    "bend",
+    "death",
+    "hurt",
+    "idle",
+    "surge",
+    "walk"
+  ],
+  "triggers": [
+    "surge",
+    "bend"
+  ]
+}

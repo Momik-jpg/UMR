@@ -1,0 +1,24 @@
+{
+  "name": "coral_drowned (C)",
+  "name_de": "Korallen-Ertrunkener C (Charakter)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Korallen-Ertrunkener von null, Fassung C (Charakter).",
+  "abilities": [],
+  "sounds": [],
+  "id": "coral_drowned_neu_c",
+  "scale": 1.0,
+  "glow": true,
+  "clips": [
+    "attack",
+    "bend",
+    "death",
+    "hurt",
+    "idle",
+    "surge",
+    "walk"
+  ],
+  "triggers": [
+    "surge",
+    "bend"
+  ]
+}
