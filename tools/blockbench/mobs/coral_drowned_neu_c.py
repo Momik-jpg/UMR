@@ -1,4 +1,4 @@
-"""coral_drowned von null, Fassung C (siehe humanoid_neu.py)."""
-from mobs.humanoid_neu import make_spec
+"""Korallen-Ertrunkener verbessert, Fassung C: jetziges Modell als Basis (siehe generic_neu.py)."""
+from mobs.generic_neu import make_spec
 
-SPEC = make_spec("coral_drowned", "c")
+SPEC = make_spec("coral_drowned", "c", "Korallen-Ertrunkener")

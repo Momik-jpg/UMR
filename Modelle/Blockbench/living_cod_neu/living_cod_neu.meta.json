@@ -1,0 +1,20 @@
+{
+  "name": "living_cod (A)",
+  "name_de": "Schwarm-Kabeljau A (naturgetreu)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Schwarm-Kabeljau von null, Fassung A (naturgetreu).",
+  "abilities": [],
+  "sounds": [],
+  "id": "living_cod_neu",
+  "scale": 0.62,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "hurt",
+    "idle",
+    "walk"
+  ],
+  "triggers": []
+}

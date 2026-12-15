@@ -1,0 +1,21 @@
+{
+  "name": "living_glow_squid (C)",
+  "name_de": "Lebendiger Leuchttintenfisch C (Charakter)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Lebendiger Leuchttintenfisch von null, Fassung C (Charakter).",
+  "abilities": [],
+  "sounds": [],
+  "id": "living_glow_squid_neu_c",
+  "scale": 0.55,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "grab",
+    "hurt",
+    "idle",
+    "ink",
+    "walk"
+  ],
+  "triggers": []
+}

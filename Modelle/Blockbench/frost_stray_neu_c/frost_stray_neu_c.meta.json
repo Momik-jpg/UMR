@@ -1,13 +1,13 @@
 {
   "name": "frost_stray (C)",
-  "name_de": "Froststreuner C (Charakter)",
+  "name_de": "Frost-Eiswanderer C (Charakter)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Froststreuner von null, Fassung C (Charakter).",
+  "summary": "Vergleichsmodell: Frost-Eiswanderer von null, Fassung C (Charakter).",
   "abilities": [],
   "sounds": [],
   "id": "frost_stray_neu_c",
   "scale": 1.0,
-  "glow": true,
+  "glow": false,
   "clips": [
     "attack",
     "death",

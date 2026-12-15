@@ -1,0 +1,20 @@
+{
+  "name": "living_llama (C)",
+  "name_de": "Karawanen-Lama C (Charakter)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Karawanen-Lama von null, Fassung C (Charakter).",
+  "abilities": [],
+  "sounds": [],
+  "id": "living_llama_neu_c",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "run",
+    "walk"
+  ],
+  "triggers": []
+}

@@ -1,0 +1,20 @@
+{
+  "name": "living_cod (B)",
+  "name_de": "Schwarm-Kabeljau B (Minecraft-Stil)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Schwarm-Kabeljau von null, Fassung B (Minecraft-Stil).",
+  "abilities": [],
+  "sounds": [],
+  "id": "living_cod_neu_b",
+  "scale": 0.62,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "hurt",
+    "idle",
+    "walk"
+  ],
+  "triggers": []
+}

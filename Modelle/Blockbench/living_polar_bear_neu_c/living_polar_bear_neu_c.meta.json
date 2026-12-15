@@ -1,0 +1,23 @@
+{
+  "name": "living_polar_bear (C)",
+  "name_de": "Lebendiger Eisbär C (Charakter)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Lebendiger Eisbär von null, Fassung C (Charakter).",
+  "abilities": [],
+  "sounds": [],
+  "id": "living_polar_bear_neu_c",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "charge",
+    "death",
+    "hurt",
+    "idle",
+    "run",
+    "walk"
+  ],
+  "triggers": [
+    "charge"
+  ]
+}

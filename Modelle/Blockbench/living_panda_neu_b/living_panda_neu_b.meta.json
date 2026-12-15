@@ -1,0 +1,27 @@
+{
+  "name": "living_panda (B)",
+  "name_de": "Lebendiger Panda B (Minecraft-Stil)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Lebendiger Panda von null, Fassung B (Minecraft-Stil).",
+  "abilities": [],
+  "sounds": [],
+  "id": "living_panda_neu_b",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "lie",
+    "roll",
+    "run",
+    "scared",
+    "sit",
+    "sneeze",
+    "walk"
+  ],
+  "triggers": [
+    "sneeze"
+  ]
+}

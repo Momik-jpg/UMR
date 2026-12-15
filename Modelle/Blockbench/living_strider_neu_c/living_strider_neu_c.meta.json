@@ -1,0 +1,23 @@
+{
+  "name": "living_strider (C)",
+  "name_de": "Lava-Schreiter C (Charakter)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Lava-Schreiter von null, Fassung C (Charakter).",
+  "abilities": [],
+  "sounds": [],
+  "id": "living_strider_neu_c",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "rescue",
+    "shiver",
+    "walk"
+  ],
+  "triggers": [
+    "rescue"
+  ]
+}

@@ -147,6 +147,21 @@ class Src:
 def bones(mob: str, style: str = "a"):
     src = Src(mob)
     out, origin = [], {}
+    names = {b["name"]: b for b in src.geo["bones"]}
+    hb = next((b for b in src.geo["bones"] if b["name"] in ("head", "real_head", "skull") and b.get("cubes")), None)
+    fam = set()
+    if hb:
+        fam.add(hb["name"])
+        changed = True
+        while changed:
+            changed = False
+            for b in src.geo["bones"]:
+                if b.get("parent") in fam and b["name"] not in fam:
+                    fam.add(b["name"])
+                    changed = True
+        while names.get(hb.get("parent"), {}).get("name") in ("head",) and False:
+            pass
+    hpiv = tuple(hb.get("pivot", [0, 0, 0])) if hb else (0, 0, 0)
     for b in src.geo["bones"]:
         piv = tuple(b.get("pivot", [0, 0, 0]))
         rot = tuple(b.get("rotation", [0, 0, 0]))
@@ -161,12 +176,13 @@ def bones(mob: str, style: str = "a"):
                 cubes.append(box(*o, *s))
                 origin[(b["name"], len(cubes) - 1)] = i
                 continue
-            k = 1.2 if style == "c" and not plane else 1.0
+            k = 1.2 if style == "c" and b["name"] in fam else 1.0   # C: bigger head, same body
+            cp = hpiv if k != 1.0 else piv
             s = [0 if v < 0.01 else max(1, _sn(v * k)) for v in (sx, sy, sz)]
-            o = [_sn(piv[j] + ((ox, oy, oz)[j] + (sx, sy, sz)[j] / 2 - piv[j]) * k - s[j] / 2) for j in range(3)]
+            o = [_sn(cp[j] + ((ox, oy, oz)[j] + (sx, sy, sz)[j] / 2 - cp[j]) * k - s[j] / 2) for j in range(3)]
             if plane and k != 1.0:                         # keep eye/fin planes in front of the grown cube
                 ax = [j for j in range(3) if s[j] == 0][0]
-                c0 = (ox, oy, oz)[ax] - piv[ax]
+                c0 = (ox, oy, oz)[ax] - cp[ax]
                 o[ax] = round(o[ax] + (0.06 if c0 >= 0 else -0.06), 3)
             cubes.append(box(*o, *s))
             origin[(b["name"], len(cubes) - 1)] = i
@@ -370,38 +386,40 @@ class Painter:
             edge = not all(self.src.alpha(key, f, min(0.999, max(0, s + ds)), min(0.999, max(0, t + dt)))
                            for ds, dt in ((0.06, 0), (-0.06, 0), (0, 0.06), (0, -0.06)))
             own = self.src.sample(key, f, min(0.999, s), min(0.999, t))
-            base = own[:3] if own else rgb                 # fins keep their own colour per texel
-            return self.ramp(base, 2 if edge and self.s != "b" else 1 if self.s != "c" or t > 0.4 else 0)
+            return self.refine(own[:3] if own else rgb, 0, edge=edge)
         taper = (self.m, self.s, ob, j) in _TAPER
         if not taper:                                      # cut-outs in solid cubes (open hood fronts) stay open
             f, fs, ft = self.face_st(n, p, lo, hi, size)
             if not self.src.alpha(key, f, min(0.999, max(0, fs)), min(0.999, max(0, ft))):
                 return None
-        feat = None if taper else self.feature(key, n, p, lo, hi, size)
-        if feat:
-            return feat
-        if self.eyes and not self.face_has_marks and bone == self.head and n[2] < 0 and z <= lo[2] + 1e-3:
-            e = self.eye(p, lo, hi)
-            if e == "lid":
-                return self.ramp(rgb, 3)
-            if e:
-                return e
-        if n[1] > 0:
-            return self.ramp(rgb, 0)
-        if n[1] < 0:
-            return self.ramp(rgb, 2)
-        if self.s == "b":
-            return self.ramp(rgb, 1)
-        tt = (hi[1] - y) / max(1e-6, size[1])
-        if self.s == "c":
-            return self.ramp(rgb, 0 if tt < 0.3 else 1 if tt < 0.8 else 2)
-        if y > hi[1] - 0.5 and size[1] > 1.5:
-            return self.ramp(rgb, 0)                        # lit top edge
-        if y < lo[1] + 0.5 and size[1] > 1.5:
-            return self.ramp(rgb, 2)                        # darker bottom row
-        a = _f(z) if n[0] != 0 else _f(x)
-        hsh = hash01(a // 2, _f(y) // 2, int(rgb[0]) % 97)
-        return self.ramp(rgb, 2 if hsh < 0.1 else 0 if hsh > 0.93 else 1)
+        f, fs, ft = self.face_st(n, p, lo, hi, size)
+        if taper:                                          # the tapered end reuses the outer rim of its cube
+            fs, ft = min(0.999, max(0, fs)), min(0.999, max(0, ft))
+        own = self.src.sample(key, f, min(0.999, max(0, fs)), min(0.999, max(0, ft)))
+        base = own[:3] if own else rgb
+        rim = 0
+        if n[1] == 0 and size[1] > 1.5:
+            rim = 1 if y > hi[1] - 0.5 else -1 if y < lo[1] + 0.5 else 0
+        return self.refine(base, rim)
+
+    def refine(self, rgb, rim, edge=False):
+        """Old texel kept; A adds a lit top rim and a darker bottom rim, B snaps to a small step
+        palette, C is a touch more saturated and brighter."""
+        h, l, sat = colorsys.rgb_to_hls(*(c / 255 for c in rgb))
+        if self.s == "a":
+            l = l * (1.10 if rim > 0 else 0.86 if rim < 0 else 1.0) + (0.02 if rim > 0 else 0)
+            if edge:
+                l *= 0.85
+        elif self.s == "b":
+            l = round(l * 12) / 12
+            sat = round(sat * 8) / 8
+        else:
+            sat = min(1, sat * 1.18 + 0.02)
+            l = l * 1.04 + 0.01
+            if rim > 0:
+                l *= 1.06
+        out = colorsys.hls_to_rgb(h, max(0, min(0.97, l)), max(0, min(1, sat)))
+        return _hex(tuple(c * 255 for c in out))
 
 
 def make_spec(mob: str, style: str, name_de: str, eyes: bool = True, contrast: float = 35) -> dict:
@@ -417,6 +435,7 @@ def make_spec(mob: str, style: str, name_de: str, eyes: bool = True, contrast: f
         "sounds": [], "bones": lambda: bones(mob, style), "clips": old["clips"], "scale": old.get("scale", 1.0),
         "bounds": old.get("bounds", (2, 2)), "density": D, "animation_prefix": EXTERNAL[mob][3] if mob in EXTERNAL else mob,
         "materials": [("*", surface_material(Painter(mob, style, eyes).paint))],
+        "contact_shadow": {"radius": 2} if style != "b" else None,
         "min_contrast": (contrast, "colour families come from the old cubes; some mobs are dark or pale on purpose"),
     }
     for k in ("triggers", "clips_absolute"):

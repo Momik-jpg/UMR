@@ -1,0 +1,24 @@
+{
+  "name": "living_ocelot (A)",
+  "name_de": "Lebendiger Ozelot A (naturgetreu)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Lebendiger Ozelot von null, Fassung A (naturgetreu).",
+  "abilities": [],
+  "sounds": [],
+  "id": "living_ocelot_neu",
+  "scale": 0.8,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "pounce",
+    "run",
+    "sneak",
+    "walk"
+  ],
+  "triggers": [
+    "pounce"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "name": "living_ocelot (B)",
+  "name_de": "Lebendiger Ozelot B (Minecraft-Stil)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Lebendiger Ozelot von null, Fassung B (Minecraft-Stil).",
+  "abilities": [],
+  "sounds": [],
+  "id": "living_ocelot_neu_b",
+  "scale": 0.8,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "pounce",
+    "run",
+    "sneak",
+    "walk"
+  ],
+  "triggers": [
+    "pounce"
+  ]
+}

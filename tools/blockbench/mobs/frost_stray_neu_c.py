@@ -1,4 +1,4 @@
-"""frost_stray von null, Fassung C (siehe humanoid_neu.py)."""
-from mobs.humanoid_neu import make_spec
+"""Frost-Eiswanderer verbessert, Fassung C: jetziges Modell als Basis (siehe generic_neu.py)."""
+from mobs.generic_neu import make_spec
 
-SPEC = make_spec("frost_stray", "c")
+SPEC = make_spec("frost_stray", "c", "Frost-Eiswanderer")

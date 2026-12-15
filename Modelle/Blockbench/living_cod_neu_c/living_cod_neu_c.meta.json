@@ -1,0 +1,20 @@
+{
+  "name": "living_cod (C)",
+  "name_de": "Schwarm-Kabeljau C (Charakter)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Schwarm-Kabeljau von null, Fassung C (Charakter).",
+  "abilities": [],
+  "sounds": [],
+  "id": "living_cod_neu_c",
+  "scale": 0.62,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "hurt",
+    "idle",
+    "walk"
+  ],
+  "triggers": []
+}

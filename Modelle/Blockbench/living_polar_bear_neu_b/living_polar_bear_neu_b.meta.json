@@ -1,0 +1,23 @@
+{
+  "name": "living_polar_bear (B)",
+  "name_de": "Lebendiger Eisbär B (Minecraft-Stil)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Lebendiger Eisbär von null, Fassung B (Minecraft-Stil).",
+  "abilities": [],
+  "sounds": [],
+  "id": "living_polar_bear_neu_b",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "charge",
+    "death",
+    "hurt",
+    "idle",
+    "run",
+    "walk"
+  ],
+  "triggers": [
+    "charge"
+  ]
+}

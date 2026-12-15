@@ -1,0 +1,26 @@
+{
+  "name": "living_axolotl (B)",
+  "name_de": "Lebendiger Axolotl B (Minecraft-Stil)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Lebendiger Axolotl von null, Fassung B (Minecraft-Stil).",
+  "abilities": [],
+  "sounds": [],
+  "id": "living_axolotl_neu_b",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "bubble",
+    "death",
+    "hurt",
+    "idle",
+    "play_dead",
+    "play_dead_end",
+    "play_dead_intro",
+    "swim",
+    "walk"
+  ],
+  "triggers": [
+    "bubble"
+  ]
+}

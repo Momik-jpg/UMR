@@ -1,0 +1,21 @@
+{
+  "name": "living_salmon (A)",
+  "name_de": "Wanderlachs A (naturgetreu)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Wanderlachs von null, Fassung A (naturgetreu).",
+  "abilities": [],
+  "sounds": [],
+  "id": "living_salmon_neu",
+  "scale": 0.68,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "hurt",
+    "idle",
+    "leap",
+    "walk"
+  ],
+  "triggers": []
+}

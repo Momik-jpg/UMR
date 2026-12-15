@@ -1,13 +1,13 @@
 {
   "name": "frost_stray (B)",
-  "name_de": "Froststreuner B (Minecraft-Stil)",
+  "name_de": "Frost-Eiswanderer B (Minecraft-Stil)",
   "faction": "Living",
-  "summary": "Vergleichsmodell: Froststreuner von null, Fassung B (Minecraft-Stil).",
+  "summary": "Vergleichsmodell: Frost-Eiswanderer von null, Fassung B (Minecraft-Stil).",
   "abilities": [],
   "sounds": [],
   "id": "frost_stray_neu_b",
   "scale": 1.0,
-  "glow": true,
+  "glow": false,
   "clips": [
     "attack",
     "death",

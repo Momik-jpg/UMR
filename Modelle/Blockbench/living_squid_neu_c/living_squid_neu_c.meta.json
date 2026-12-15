@@ -1,0 +1,21 @@
+{
+  "name": "living_squid (C)",
+  "name_de": "Lebendiger Tintenfisch C (Charakter)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Lebendiger Tintenfisch von null, Fassung C (Charakter).",
+  "abilities": [],
+  "sounds": [],
+  "id": "living_squid_neu_c",
+  "scale": 0.7,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "grab",
+    "hurt",
+    "idle",
+    "ink",
+    "walk"
+  ],
+  "triggers": []
+}

@@ -1,0 +1,22 @@
+{
+  "name": "living_pufferfish (A)",
+  "name_de": "Stachel-Kugelfisch A (naturgetreu)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Stachel-Kugelfisch von null, Fassung A (naturgetreu).",
+  "abilities": [],
+  "sounds": [],
+  "id": "living_pufferfish_neu",
+  "scale": 0.6,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "half",
+    "hurt",
+    "idle",
+    "puff",
+    "walk"
+  ],
+  "triggers": []
+}
