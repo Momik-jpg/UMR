@@ -473,8 +473,93 @@ def bevel_plates(els, part, xl, xr, y0, top, c, name):
             z0, z1 = (zc - 0.3, zc) if face == "south" else (zc, zc + 0.3)
             els.append(El(part, (a0, y0, z0), (a1, top, z1), faces=(face,), rot=("y", ang, (c, y0, zc)),
                           name=f"{name}_bevel_{side}_{face}"))
+    tip = tip45(part, xl, xr, y0, top)
     bevel_fill(els, part, xl, xr, y0, top, c, t, name)
     bevel_close(els, part, xl, xr, y0, top, c, t, name)
+    tip_plates(els, part, tip, c, t, name)
+
+
+def _row_span(cv, y, xl, xr):
+    r = cv.y1 - y - 1
+    if not (0 <= r < cv.h):
+        return None
+    xs = np.nonzero(cv.a[r])[0] + cv.x0
+    xs = xs[(xs >= xl) & (xs < xr)]
+    return (int(xs.min()), int(xs.max() + 1)) if len(xs) else None
+
+
+def tip45(part, xl, xr, y0, top):
+    """Straighten the blade point to a clean 45 degree slope on each side (Momik 2026-12-15: plates on top like on
+    the sides). Every row above the last full-width row loses exactly one texel per side, so the step corners lie
+    on one straight line and a tilted plate can cover them. Pixels that fall away hand their colour to the new
+    outermost pixel; pixels that come in copy the row below. Returns per side (corner x, last full row y)."""
+    cv = part.canvas
+    yb = int(np.floor(y0)) + 2
+    full = _row_span(cv, max(yb, int(np.ceil(top)) - 14), xl, xr)
+    spans = {y: _row_span(cv, y, xl, xr) for y in range(yb, int(np.ceil(top)) + 1)}
+    L0, R0 = full
+    ysL = max(y for y, sp in spans.items() if sp and sp[0] <= L0)
+    ysR = max(y for y, sp in spans.items() if sp and sp[1] >= R0)
+    ys = min(ysL, ysR)
+    for y in range(ys + 1, int(np.ceil(top)) + 1):
+        r = cv.y1 - y - 1
+        if not (0 <= r < cv.h):
+            continue
+        L = L0 + max(0, y - ysL)
+        R = R0 - max(0, y - ysR)
+        old = spans.get(y) or spans.get(y - 1)
+        below_r = r + 1
+        row_rgb, row_a = cv.rgb[r].copy(), cv.a[r].copy()
+        cols = range(int(xl) - cv.x0, int(xr) - cv.x0)
+        for k in cols:
+            x = k + cv.x0
+            inside = L <= x < R
+            if inside and not row_a[k]:
+                cv.rgb[r, k] = cv.rgb[below_r, k] if cv.a[below_r, k] else row_rgb[np.nonzero(row_a)[0][0]] if row_a.any() else cv.rgb[below_r, k]
+                cv.a[r, k] = True
+            elif not inside:
+                cv.a[r, k] = False
+        if L < R and old:
+            # the new outermost pixels keep the edge colour of the old outline
+            cv.rgb[r, L - cv.x0] = row_rgb[old[0] - cv.x0] if row_a[old[0] - cv.x0] else cv.rgb[below_r, old[0] - cv.x0]
+            cv.rgb[r, R - 1 - cv.x0] = row_rgb[old[1] - 1 - cv.x0] if row_a[old[1] - 1 - cv.x0] else cv.rgb[below_r, old[1] - 1 - cv.x0]
+    return {"w": (L0, ysL), "e": (R0, ysR)}
+
+
+def tip_plates(els, part, tip, c, t, name):
+    """Tilted plates on top of the point: per side one 45 degree strip along the step corners, cut into one piece
+    per row so each piece is only as thick as the bevel plates at its outer end (nothing pokes out)."""
+    cv = part.canvas
+    sn = np.sin(np.radians(BEVEL))
+    hz = lambda x: max(0.06, t - abs(c - x) * sn)
+    s2, thick, SUB = float(np.sqrt(2)), 0.6, 3
+    ytop = min(tip["w"][1], tip["e"][1]) + 1
+    while 0 <= cv.y1 - ytop - 1 < cv.h and cv.a[cv.y1 - ytop - 1].any():
+        ytop += 1                                # first empty row above the point: no plate reaches past it
+    for side, d in (("w", 1), ("e", -1)):
+        x0, ys = tip[side]
+        for i in range(64):
+            x, y = x0 + d * i, ys + 1 + i
+            if (d == 1 and x >= c) or (d == -1 and x <= c) or y >= ytop:
+                break
+            r = cv.y1 - y            # row just below the corner: its outermost pixel gives the colour
+            k = (x if d == 1 else x - 1) - cv.x0
+            if not (0 <= r < cv.h and 0 <= k < cv.w) or not cv.a[r, k]:
+                break
+            pc = Canvas(0, 0, 1, 2)
+            pc.fill(pc.poly([(0, 0), (1, 0), (1, 2), (0, 2)]), cv.rgb[r, k])
+            part_i = Part(f"{name}_tipplate_{side}{i}", pc)
+            # three pieces per row, each as thick as the bevel at its outer end: seen edge-on (first person)
+            # the roof rises in small steps instead of a saw of one tooth per row
+            for j in range(SUB):
+                h = hz(x + d * j / SUB)
+                ya, yb = y + s2 * j / SUB, y + s2 * (j + 1) / SUB + 0.03
+                if d == 1:
+                    frm, to, ang, faces = (x, ya, -h), (x + thick, yb, h), -45, ("west", "north", "south")
+                else:
+                    frm, to, ang, faces = (x - thick, ya, -h), (x, yb, h), 45, ("east", "north", "south")
+                els.append(El(part_i, frm, to, faces=faces, rot=("z", ang, (x, y, 0)), off=(frm[0], ya - (1 if j else 0)),
+                              name=f"{name}_tipplate_{side}{i}_{j}"))
 
 
 def bevel_fill(els, part, xl, xr, y0, top, c, t, name):
