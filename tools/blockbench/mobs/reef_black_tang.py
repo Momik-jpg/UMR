@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from mobs import _reef
 
-BLACK, LINE, SPINE = "#24262c", "#3a404c", "#ecebe4"
+BLACK, LINE, SPINE = "#24262c", "#4e6684", "#ecebe4"
 
 
 def paint(part, p, n, u, v):

@@ -51,6 +51,19 @@ def _shade(h: str, k: float) -> tuple[int, int, int, int]:
     return (max(0, min(255, round(r * k))), max(0, min(255, round(g * k))), max(0, min(255, round(b * k))), a)
 
 
+def _countershade(rgba, v: float):
+    """Real reef fish are countershaded: a darker back and a pale belly. Two half-pixel steps at the
+    flank edges (back x0.78, belly mixed 35 % toward a pale cream) give dark one-colour species
+    (black/yellow tang) the light-dark range that reads at game distance."""
+    r, g, b, a = rgba
+    if v >= 0.84:
+        return (round(r * 0.84), round(g * 0.84), round(b * 0.86), a)
+    if v < 0.2:
+        m = 0.35 if v < 0.1 else 0.2
+        return (round(r + (236 - r) * m), round(g + (230 - g) * m), round(b + (214 - b) * m), a)
+    return rgba
+
+
 class Species:
     def __init__(self, sid: str, *, name: str, name_de: str, summary: str,
                  snout: float, tail_root: float, head_end: float, body_end: float, back_end: float,
@@ -280,7 +293,7 @@ class Species:
             # a faint, staggered scale grain (like vanilla mob textures) so big flanks never look flat
             grain = hash01(tx(z), tx(y), 1 if x > 0 else 0)
             k *= 0.96 if grain < 0.22 else 1.03 if grain > 0.85 else 1.0
-            return _shade(c, k)
+            return _countershade(_shade(c, k), v if n[1] == 0 else (1.0 if n[1] > 0 else 0.0))
         return surface_material(fn)
 
     def eye_density(self) -> dict:
