@@ -69,16 +69,14 @@ public final class WeaponHandAnimations {
     /** Wide reap from right to left at chest height. */
     private static final Key[] SCYTHE = {
             REST,
-            // rest: staff straight up out of the hand in the lower right, blade pointing forward away from the player.
-            // Wind-up: the whole scythe is drawn up into the upper right, blade high and leaning right.
-            k(0.24F, -0.06F, 0.14F, 0.0F, 6F, -12F, -30F, Ease.OUT),
-            k(0.36F, -0.05F, 0.16F, 0.0F, 8F, -14F, -34F, Ease.IN),
-            // the reap: the hand travels across and down the view while the scythe turns, so the blade really
-            // cuts in one big arc from the upper right to the lower left and forward into the target, pushed out
-            // away from the player (it never passes back through rest)
-            k(0.48F, -0.20F, 0.06F, -0.26F, -20F, 6F, 18F, Ease.LINEAR),
-            k(0.60F, -0.46F, -0.12F, -0.40F, -34F, 14F, 54F, Ease.OUT),
-            k(0.74F, -0.50F, -0.16F, -0.42F, -36F, 16F, 58F, Ease.OUT),
+            // rest: staff straight up out of the hand in the lower right, blade high and pointing forward.
+            // No wind-up (Momik 2026-12-15: in Minecraft the scythe is already held up): a short settle, then the
+            // scythe turns about the hand so the BLADE cuts from above, sideways, down and forward into the target
+            // like a beheading cut; the staff hardly travels. Afterwards it turns back up.
+            k(0.10F, 0.00F, 0.02F, 0.00F, 5F, -3F, -6F, Ease.OUT),
+            k(0.30F, -0.04F, -0.02F, -0.10F, -42F, 6F, 22F, Ease.IN),
+            k(0.44F, -0.08F, -0.07F, -0.14F, -78F, 10F, 34F, Ease.OUT),
+            k(0.62F, -0.08F, -0.08F, -0.14F, -82F, 10F, 36F, Ease.OUT),
             k(1.00F, 0, 0, 0, 0, 0, 0, Ease.IN_OUT)};
 
     private static Key[] keys(WeaponKind kind) {

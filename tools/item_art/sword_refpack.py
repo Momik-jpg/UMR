@@ -465,6 +465,46 @@ def bevel_plates(els, part, xl, xr, y0, top, c, name):
             z0, z1 = (zc - 0.3, zc) if face == "south" else (zc, zc + 0.3)
             els.append(El(part, (a0, y0, z0), (a1, top, z1), faces=(face,), rot=("y", ang, (c, y0, zc)),
                           name=f"{name}_bevel_{side}_{face}"))
+    bevel_fill(els, part, xl, xr, y0, top, c, t, name)
+
+
+def bevel_fill(els, part, xl, xr, y0, top, c, t, name):
+    """Close the hollow inside the four bevel plates: the plates are single faces, so from the tip, the guard or
+    edge-on the blade looked empty (Momik 2026-12-15). Stacked untilted boxes follow the diamond cross-section
+    (wide and thin at the edge, narrow and thick at the crease) and the blade outline row by row, so the ends and
+    the edges show solid blade metal; their own faces stay inside the plates."""
+    cv = part.canvas
+    img = cv.image()
+    k = np.tan(np.radians(BEVEL))
+    cs = np.cos(np.radians(BEVEL))
+    spans = []                                   # (y_lo, y_hi, left, right) runs of rows with the same span
+    for y in range(int(np.floor(y0)), int(np.ceil(top))):
+        r = cv.y1 - y - 1
+        if not (0 <= r < cv.h):
+            continue
+        cols = np.nonzero(img[r, :, 3] > 0)[0]
+        xs = cols + cv.x0
+        xs = xs[(xs >= xl) & (xs < xr)]
+        span = (float(xs.min()), float(xs.max() + 1)) if len(xs) else None
+        if spans and spans[-1][2:] == span and spans[-1][1] == y:
+            spans[-1] = (spans[-1][0], y + 1) + span if span else spans[-1]
+        elif span:
+            spans.append((y, y + 1) + span)
+    for i, (ya, yb, L, R) in enumerate(spans):
+        ya, yb = max(ya, y0), min(yb, top)
+        if yb <= ya:
+            continue
+        aL, aR = max(0.0, c - L) * cs, max(0.0, R - c) * cs
+        for j, f in enumerate((1.0, 0.66, 0.33)):
+            l, rr = c - aL * f, c + aR * f
+            b = t - max(aL, aR) * f * k - 0.05
+            if b < 0.12 or rr - l < 1.0:
+                continue
+            lo, hi = int(np.ceil(l - 0.05)), int(np.floor(rr + 0.05))   # inward: never poke out of the plates
+            if hi - lo < 1:
+                continue
+            faces = ("up", "down", "east", "west") if j == 0 else ("up", "down")
+            els.append(El(part, (lo, ya, -b), (hi, yb, b), faces=faces, name=f"{name}_fill_{i}_{j}"))
 
 
 def bevel_panel(els, name, x0, x1, y0, y1, c, t, lift=0.08):
