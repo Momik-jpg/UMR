@@ -64,17 +64,23 @@ def _sn(v):
     return round(v * 2) / 2
 
 
+ORIG = {}
+
+
 def bones_for(mob, style):
     g = _src(mob)
     out = []
+    org = ORIG.setdefault((mob, style), {})
     for b in g["bones"]:
         piv = tuple(b.get("pivot", [0, 0, 0]))
         cubes = []
-        for c in b.get("cubes", []):
+        for i_old, c in enumerate(b.get("cubes", [])):
+            n0 = len(cubes)
             (ox, oy, oz), (sx, sy, sz) = c["origin"], c["size"]
             s = [sx, sy, sz]
             if min(s) < 0.01:                                  # planes (fins) stay planes
                 cubes.append(box(ox, oy, oz, *s))
+                org[(_bn(b["name"]), n0)] = (b["name"], i_old, cubes[n0])
                 continue
             ax = max(range(3), key=lambda i: s[i])             # the long axis of the limb
             cen = [ox + sx / 2, oy + sy / 2, oz + sz / 2]
@@ -82,6 +88,7 @@ def bones_for(mob, style):
                 ss = [max(1, round(v)) for v in s]
                 o = [round(cen[i] - ss[i] / 2) for i in range(3)]
                 cubes.append(box(*o, *ss))
+                org[(_bn(b["name"]), n0)] = (b["name"], i_old, cubes[n0])
                 continue
             k = 1.3 if style == "c" else 1.0
             ss = [max(1, _sn(s[i])) if i == ax else max(1, _sn(s[i] * k)) for i in range(3)]
@@ -111,6 +118,8 @@ def bones_for(mob, style):
                 s3[ax] = 1
                 o3[ax] = o[ax] + ss[ax] if far >= 0 else o[ax] - 1
                 cubes.append(box(*o3, *s3))
+            for j in range(n0, len(cubes)):
+                org[(_bn(b["name"]), j)] = (b["name"], i_old, cubes[n0])
         out.append(Bone(_bn(b["name"]), _bn(b.get("parent")), piv, rotation=tuple(b.get("rotation", [0, 0, 0])),
                         cubes=cubes))
     return fix_zfight(out)
@@ -202,4 +211,80 @@ def paint_for(mob):
         elif mob.endswith(("silverfish", "queen")) and n[1] > 0 and t(z) % 4 == 0:
             return P["dot"]
         return base
+    return paint
+
+
+# ---------------------------------------------------------------- restyled old texture (wolf/rabbit/vex rigs, bosses)
+HUE_C = {"witch_hound": 0.72, "witch_decoy": 0.9, "root_spirit": 0.30, "living_boss": 0.06, "witch_boss": 0.12,
+         "void_reaper": 0.55}
+
+
+def paint_restyle(mob):
+    """New colour scheme per style on the new geometry; eyes, glow spots and other markings of the
+    old mob stay where they were (re-toned). A: clean natural tones with cell texture and lit rims,
+    B: one flat colour per cube with a lit top, C: own colour family, saturated, big soft spots."""
+    import colorsys
+    from mobs.generic_neu import Painter, _hex
+    pts = {}
+
+    def hls(c):
+        return colorsys.rgb_to_hls(*(v / 255 for v in c[:3]))
+
+    def rgb(h, l, s_):
+        return _hex(tuple(v * 255 for v in colorsys.hls_to_rgb(h % 1, max(0.02, min(0.96, l)), max(0, min(1, s_)))))
+
+    def paint(style, bone, p, n):
+        if style not in pts:
+            pts[style] = Painter(mob, style)
+        pt = pts[style]
+        lo, hi, j = _cb(mob)(style, bone, p)
+        ob, oi, main = ORIG[(mob, style)][(bone, j)]
+        key = (ob, oi)
+        mlo = main[0]
+        mhi = tuple(main[0][i] + main[1][i] for i in range(3))
+        msz = [mhi[i] - mlo[i] for i in range(3)]
+        q = tuple(min(mhi[i], max(mlo[i], p[i])) for i in range(3))
+        x, y, z = p
+        f, fs, ft = pt.face_st(n, q, mlo, mhi, msz)
+        fs, ft = min(0.999, max(0, fs)), min(0.999, max(0, ft))
+        if not pt.src.alpha(key, f, fs, ft):
+            return None
+        feat = pt.feature(key, n, q, mlo, mhi, msz)
+        own = pt.src.sample(key, f, fs, ft)
+        avg = pt.src.col.get(key, (128, 128, 128))
+        if feat and style != "c":
+            return feat
+        h, l, sa = hls(own or avg)
+        ha, la, saa = hls(avg)
+        if style == "a":
+            l = la + (l - la) * 0.55                           # calmer than the old texel noise
+            cell = hash01(t(x) // 2, t(y) // 2, t(z) // 2, 21)
+            l *= 0.94 + 0.12 * cell
+            if n[1] > 0:
+                l *= 1.08
+            elif n[1] < 0:
+                l *= 0.72
+            elif msz[1] > 1.5 and y > hi[1] - 0.5:
+                l *= 1.1
+            elif msz[1] > 1.5 and y < lo[1] + 0.5:
+                l *= 0.84
+            h += 0.012 if l < la else -0.008                   # cool shadows, warm lights
+            return rgb(h, l, sa * 0.9)
+        if style == "b":
+            l = round(la * 8) / 8
+            l *= 1.12 if n[1] > 0 else 0.78 if n[1] < 0 else 1.0
+            edge = (msz[0] >= 3 and min(x - lo[0], hi[0] - x) < 0.5) or (msz[2] >= 3 and min(z - lo[2], hi[2] - z) < 0.5)
+            if n[1] > 0 and edge:
+                l *= 0.86
+            return rgb(ha, l, round(saa * 6) / 6)
+        # C: own colour family
+        if feat:
+            fh, fl, fsat = hls(tuple(int(feat[i:i + 2], 16) for i in (1, 3, 5)))
+            return rgb(fh if fsat < 0.2 else fh + HUE_C.get(mob, 0.5), fl, fsat)
+        hh = (h + HUE_C.get(mob, 0.5)) if sa > 0.08 else HUE_C.get(mob, 0.5) + 0.02
+        ss = min(1, max(sa, 0.25) * 1.35 + 0.05)
+        ll = l * 1.06 + 0.03
+        if n[1] >= 0 and hash01(t(x) // 4, t(y) // 4, t(z) // 4, 5) < 0.2:
+            ll *= 1.15
+        return rgb(hh, ll, ss)
     return paint
