@@ -438,6 +438,7 @@ def paint(kind, F):
                     glow[sv + dv, su + du] = True
             rgb[sv, su] = PAL["holy"][5]
             glow[sv, su] = True
+        feather(F, blade, rgb, alpha, glow, thick)
     elif kind == "balance":
         # onyx spine half and ivory edge half, split by a wave along the blade; gold line on the split
         split = 0.5 + 0.13 * np.sin(t * math.pi * 3)
@@ -462,6 +463,43 @@ def paint(kind, F):
     out &= ~bev
     rgb[out] = (rgb[out].astype(int) * 0.55).astype(np.uint8)
     return dict(rgb=rgb, alpha=alpha, glow=glow & alpha, thick=thick, portal=portal & alpha, extra=extra & alpha)
+
+
+def feather(F, blade, rgb, alpha, glow, thick):
+    """Celestial: the back hook becomes a white angel feather on a gold quill (Momik 2026-12-15: the thing at the
+    back may be a feather). Same place and length as the hook, the blade itself is untouched."""
+    hook = F["hook"]
+    cm = (bez(HOOK_TOP, 200) + bez(HOOK_BOT, 200)) / 2
+    d, sp = nearest(cm, F["z"], F["y"])
+    idx = np.clip(np.rint(sp * (len(cm) - 1)).astype(int), 0, len(cm) - 2)
+    tang = cm[idx + 1] - cm[idx]
+    rel = np.stack([F["z"] - cm[idx][..., 0], F["y"] - cm[idx][..., 1]], -1)
+    side = np.sign(tang[..., 0] * rel[..., 1] - tang[..., 1] * rel[..., 0])
+    w = 4.4 * np.clip(np.sin(np.pi * np.clip(sp * 0.9 + 0.08, 0, 1)), 0, 1) ** 0.55 + 0.5 * (1 - sp)
+    w = np.where(side > 0, w, w * 0.8)                        # the outer vane a bit wider than the inner one
+    zlo = min(cm[:, 0].min(), cm[:, 0].max()) - 4
+    box = (F["z"] < 0.0) & (F["z"] > zlo - 1)
+    fm = box & (d <= w) & ~F["main"]
+    alpha[hook & ~fm] = False
+    blade[hook & ~fm] = False
+    alpha |= fm
+    L = 22.0
+    along = sp * L
+    barb = ((along * 0.9 - d * 0.8) % 2.2) < 0.55          # barbs sweep back from the quill
+    tone = np.where(barb, 3.0, 4.4) + (d < w * 0.3) * 0.6 - (d > w * 0.8) * 0.8
+    tip = fm & (sp > 0.72)
+    rgb[fm] = shade("holy", tone)[fm]
+    rgb[tip & ~barb] = shade("sky", 4)[tip & ~barb]
+    rgb[tip & barb] = shade("sky", 3)[tip & barb]
+    notch = fm & (d > w * 0.75) & (np.sin(along * 1.3) > 0.85)        # little splits at the vane edge
+    rgb[notch] = shade("holy", 1)[notch]
+    quill = fm & (d < 0.5)
+    rgb[quill] = shade("gold", 4)[quill]
+    rgb[quill & (sp < 0.15)] = shade("gold", 3)[quill & (sp < 0.15)]
+    glow[fm] = False
+    glow |= quill & (sp > 0.2)
+    thick[fm] = 0.5
+    thick[quill] = 1.0
 
 
 def staff_pattern(kind, vv, uu, y, c):
@@ -650,6 +688,206 @@ def disc_cubes(kind, skip_crystal=False, only_crystal=False):
     return cubes
 
 
+# ------------------------------------------------------------------------------------------------ accessories
+# Each scythe gets its own character from small 3D additions around the socket and the staff (Momik 2026-12-15:
+# roots, moss, crystals, a feather ... but the blade and the staff keep their shape). All straight boxes, coloured
+# from swatches (2 x 2 texels each) packed into the free texture corner right of the socket sprite.
+SWATCH0 = (196, 22)
+
+
+class Swatches:
+    def __init__(self, tex, glow):
+        self.tex, self.glow, self.pos = tex, glow, {}
+
+    def face(self, rgb, lit=False):
+        key = (tuple(int(c) for c in rgb), lit)
+        if key not in self.pos:
+            n = len(self.pos)
+            u, v = SWATCH0[0] + (n % 30) * 2, SWATCH0[1] + (n // 30) * 2
+            assert v + 2 <= TEX_H, "swatch area full"
+            self.tex[v:v + 2, u:u + 2, :3] = key[0]
+            self.tex[v:v + 2, u:u + 2, 3] = 255
+            if lit:
+                self.glow[v:v + 2, u:u + 2, :3] = key[0]
+                self.glow[v:v + 2, u:u + 2, 3] = 255
+            self.pos[key] = (u, v)
+        u, v = self.pos[key]
+        return face(u, v, 1, 1)
+
+
+def cube(sw, x, y, z, rgb, lit=False, top=None):
+    """Box with every face one swatch colour (optionally a lighter top)."""
+    f = sw.face(rgb, lit)
+    c = box(x, y, z, f)
+    if top is not None:
+        c["uv"]["up"] = sw.face(top, lit)
+    return c
+
+
+def col(pal, i):
+    return PAL[pal][int(np.clip(i, 0, len(PAL[pal]) - 1))]
+
+
+def horn(sw, zc, yc, dz, dy, pal, steps=((1.5, 1.6), (1.0, 1.4), (0.5, 1.2)), x=0.0, tip_lit=False, tones=None,
+         tip_pal=None):
+    """Stepped horn/shard growing from (zc, yc) along the direction (dz, dy): each step a smaller box further out."""
+    out = []
+    z, y = zc, yc
+    tones = tones or [2, 3, 5]
+    for k, (w, ln) in enumerate(steps):
+        z1, y1 = z + dz * ln, y + dy * ln
+        zz = (min(z, z1) - w / 2 * abs(dy), max(z, z1) + w / 2 * abs(dy))
+        yy = (min(y, y1) - w / 2 * abs(dz), max(y, y1) + w / 2 * abs(dz))
+        if zz[1] - zz[0] < w:
+            zz = ((zz[0] + zz[1]) / 2 - w / 2, (zz[0] + zz[1]) / 2 + w / 2)
+        if yy[1] - yy[0] < w:
+            yy = ((yy[0] + yy[1]) / 2 - w / 2, (yy[0] + yy[1]) / 2 + w / 2)
+        last = k == len(steps) - 1
+        p = tip_pal if last and tip_pal else pal
+        out.append(cube(sw, (x - w / 2, x + w / 2), yy, zz, col(p, tones[k]), lit=last and tip_lit,
+                        top=col(p, tones[k] + 1)))
+        z, y = z + dz * ln * 0.8, y + dy * ln * 0.8
+    return out
+
+
+def socket_point(deg, r=None):
+    """Point on the socket rim (blade plane, z forward, y up) at an angle (0 = forward, 90 = up)."""
+    r = DISC["r"] - 0.3 if r is None else r
+    a = math.radians(deg)
+    return DISC["zc"] + r * math.cos(a), DISC["yc"] + r * math.sin(a), math.cos(a), math.sin(a)
+
+
+def chain(sw, z, y_top, links, pal, tone=3, x=0.0):
+    """Hanging chain: alternating flat links, 1 px each."""
+    out = []
+    y = y_top
+    for k in range(links):
+        if k % 2 == 0:
+            out.append(cube(sw, (x - 0.25, x + 0.25), (y - 1.0, y), (z - 0.5, z + 0.5), col(pal, tone)))
+        else:
+            out.append(cube(sw, (x - 0.5, x + 0.5), (y - 1.0, y), (z - 0.25, z + 0.25), col(pal, tone + 1)))
+        y -= 0.9
+    return out, y
+
+
+def accessories(kind, sw):
+    """(cubes on the scythe bone, extra bones) with the per-set additions."""
+    main, bones = [], []
+    zc, yc = DISC["zc"], DISC["yc"]
+    piv = lambda y, z=0.5: [0, y, z]
+    if kind == "sith":
+        # eyelids: the eye sleeps until the scythe has reaped enough souls (ScytheRenderer opens them)
+        up, lo = [], []
+        for i in range(-7, 7):
+            dz0, dz1 = i * 0.5, (i + 1) * 0.5
+            m = (dz0 + dz1) / 2
+            h = 2.05 * max(0.0, 1 - (m / 3.3) ** 2) ** 0.75 + 0.3
+            if h <= 0.35:
+                continue
+            for lst, y0, y1 in ((up, yc, yc + h), (lo, yc - h, yc)):
+                seam = (y0, y0 + 0.5) if lst is up else (y1 - 0.5, y1)
+                body = (y0 + 0.5, y1) if lst is up else (y0, y1 - 0.5)
+                if body[1] > body[0]:
+                    lst.append(cube(sw, (-2.8, 2.8), body, (zc + dz0, zc + dz1), col("bsteel", 2 if lst is up else 1),
+                                    top=col("bsteel", 3)))
+                lst.append(cube(sw, (-2.75, 2.75), seam, (zc + dz0, zc + dz1), col("crimson", 2), lit=True))
+        bones.append({"name": "lid_top", "parent": "scythe", "pivot": piv(yc + 2.4, zc), "cubes": up})
+        bones.append({"name": "lid_bot", "parent": "scythe", "pivot": piv(yc - 2.4, zc), "cubes": lo})
+        # two bone tusks under the socket, curving down like fangs
+        for deg in (215, 330):
+            z, y, dz, dy = socket_point(deg)
+            main += horn(sw, z, y, dz * 0.8, dy, "bone", steps=((2.0, 2.2), (1.5, 2.0), (1.0, 1.8), (0.5, 1.4)),
+                         tones=[2, 3, 4, 5])
+        # blood-red tassel hanging from the ring under the socket
+        ch, y = chain(sw, 2.75, 41.0, 2, "bsteel", 3)
+        tas = ch + [cube(sw, (-0.75, 0.75), (y - 1.0, y), (2.0, 3.5), col("crimson", 3), top=col("crimson", 4))]
+        for k, (dz, ln) in enumerate(((-0.5, 4.5), (0.0, 6.0), (0.5, 5.0))):
+            tas.append(cube(sw, (-0.25, 0.25), (y - 1.0 - ln, y - 1.0), (2.5 + dz, 3.0 + dz), col("cloth", 2 + k % 2)))
+            tas.append(cube(sw, (-0.25, 0.25), (y - 1.6 - ln, y - 1.0 - ln), (2.5 + dz, 3.0 + dz), col("blood", 4)))
+        bones.append({"name": "charm", "parent": "scythe", "pivot": piv(41.0, 2.75), "cubes": tas})
+    elif kind == "voidbound":
+        # obsidian crystals growing out of the socket rim, magenta glowing tips
+        for deg, ln in ((200, 1.0), (245, 0.8), (325, 0.9), (150, 0.7)):
+            z, y, dz, dy = socket_point(deg)
+            main += horn(sw, z, y, dz, dy, "obsid", steps=((2.0, 2.4 * ln), (1.5, 2.2 * ln), (1.0, 2.0 * ln), (0.5, 1.6 * ln)),
+                         tones=[2, 3, 4, 4], tip_lit=True, tip_pal="vmag")
+        # floating void shards circling the staff under the socket (ScytheRenderer turns this bone)
+        orb = []
+        for k in range(3):
+            a = math.radians(k * 120 + 30)
+            x, z = 5.0 * math.cos(a), 0.5 + 5.0 * math.sin(a)
+            orb.append(cube(sw, (x - 0.75, x + 0.75), (33.5, 36.5), (z - 0.75, z + 0.75), col("obsid", 3), top=col("obsid", 5)))
+            orb.append(cube(sw, (x - 0.5, x + 0.5), (36.5, 38.0), (z - 0.5, z + 0.5), col("vmag", 4), lit=True))
+            orb.append(cube(sw, (x - 0.5, x + 0.5), (32.0, 33.5), (z - 0.5, z + 0.5), col("vmag", 3), lit=True))
+        bones.append({"name": "orbit", "parent": "scythe", "pivot": piv(35.0), "cubes": orb})
+    elif kind == "balance":
+        # a tiny pair of scales hanging behind the ring under the socket: ivory pan and onyx pan
+        ch, y = chain(sw, -2.5, 41.0, 5, "gold", 3)
+        sc = ch + [cube(sw, (-0.75, 0.75), (y - 1.0, y), (-3.25, -1.75), col("gold", 4), top=col("gold", 5)),
+                   cube(sw, (-4.75, 4.75), (y - 1.5, y - 0.75), (-2.875, -2.125), col("gold", 4), top=col("gold", 5))]
+        y -= 1.5
+        for x, pal in ((-4.25, "ivory"), (4.25, "onyx")):
+            sc.append(cube(sw, (x - 0.25, x + 0.25), (y - 3.0, y), (-2.75, -2.25), col("gold", 3)))
+            sc.append(cube(sw, (x - 1.75, x + 1.75), (y - 3.75, y - 3.0), (-4.25, -0.75), col(pal, 3), top=col(pal, 4)))
+            sc.append(cube(sw, (x - 1.25, x + 1.25), (y - 4.25, y - 3.75), (-3.75, -1.25), col(pal, 2)))
+        bones.append({"name": "charm", "parent": "scythe", "pivot": piv(41.0, -2.5), "cubes": sc})
+        # yin and yang studs on the socket faces: one light, one dark
+        for x0, x1, pal in ((2.0, 2.5, "ivory"), (-2.5, -2.0, "onyx")):
+            z, y, _, _ = socket_point(250, DISC["r"] - 1.2)
+            main.append(cube(sw, (x0, x1), (y - 0.5, y + 0.5), (z - 0.5, z + 0.5), col(pal, 4)))
+    elif kind == "celestial":
+        # a hanging four-point star on a short gold chain (the feather replaces the back hook, see feather())
+        ch, y = chain(sw, 2.75, 41.0, 4, "gold", 3)
+        st = ch + [cube(sw, (-0.75, 0.75), (y - 5.0, y), (2.25, 3.25), col("sungem", 4), lit=True),
+                   cube(sw, (-0.75, 0.75), (y - 3.0, y - 2.0), (0.25, 5.25), col("sungem", 4), lit=True),
+                   cube(sw, (-1.0, 1.0), (y - 3.5, y - 1.5), (1.75, 3.75), col("sungem", 5), lit=True)]
+        bones.append({"name": "charm", "parent": "scythe", "pivot": piv(41.0, 2.75), "cubes": st})
+        # three star motes slowly circling the staff
+        orb = []
+        for k in range(3):
+            a = math.radians(k * 120)
+            x, z = 4.6 * math.cos(a), 0.5 + 4.6 * math.sin(a)
+            orb.append(cube(sw, (x - 0.6, x + 0.6), (35.4 + k, 36.6 + k), (z - 0.6, z + 0.6), col("sungem", 5), lit=True))
+        bones.append({"name": "orbit", "parent": "scythe", "pivot": piv(36.0), "cubes": orb})
+    elif kind == "living":
+        # two roots winding up the staff from above the grip to the socket
+        for strand in range(2):
+            a0 = strand * math.pi
+            y = -20.0
+            while y < 40.0:
+                a = a0 + (y + 20) * 0.42
+                x, z = 1.85 * math.cos(a), 0.5 + 1.85 * math.sin(a)
+                mossy = math.sin(y * 0.9 + strand) > 0.6
+                c = col("moss", 3) if mossy else col("bark", 1 if math.sin(a) < 0 else 2)
+                main.append(cube(sw, (x - 0.65, x + 0.65), (y, y + 1.0), (z - 0.65, z + 0.65), c,
+                                 top=col("moss", 4) if mossy else col("bark", 4)))
+                y += 0.75
+        # rootlets gripping the socket
+        for deg in (200, 235, 300, 335):
+            z, y, dz, dy = socket_point(deg)
+            main += horn(sw, z, y, dz, dy, "bark", steps=((1.0, 1.2), (0.5, 1.2)), tones=[2, 3])
+        # moss cushions on the socket rim, the rings and hanging moss strands
+        mr = rng(kind, "moss3d")
+        for deg in range(110, 260, 22):
+            z, y, dz, dy = socket_point(deg, DISC["r"] - 0.2)
+            t = int(mr.integers(2, 5))
+            main.append(cube(sw, (-2.4, 2.4), (y - 0.5, y + 0.6), (z - 0.75, z + 0.75), col("moss", t), top=col("moss", t + 1)))
+        for y0, y1 in RINGS[1:]:
+            main.append(cube(sw, (-2.25, 2.25), (y1, y1 + 0.6), (-1.75, 1.5), col("moss", 3), top=col("moss", 5)))
+        for k, (z, ln) in enumerate(((-2.5, 3.5), (-0.5, 5.0), (4.5, 3.0), (6.0, 4.0))):
+            x = -0.75 + 1.5 * (k % 2)
+            main.append(cube(sw, (x - 0.25, x + 0.25), (42.5 - ln, 43.0), (z - 0.25, z + 0.25), col("moss", 2 + k % 2)))
+        # a small pink flower and two glowing crystal shards on the socket
+        z, y, _, _ = socket_point(150, DISC["r"])
+        main += [cube(sw, (-0.25, 0.25), (y, y + 2.0), (z - 0.25, z + 0.25), col("leaf", 3)),
+                 cube(sw, (-1.25, 1.25), (y + 2.0, y + 2.75), (z - 1.25, z + 1.25), (232, 120, 170), top=(246, 168, 200)),
+                 cube(sw, (-0.5, 0.5), (y + 2.75, y + 3.25), (z - 0.5, z + 0.5), (250, 220, 90))]
+        for deg in (300, 20):
+            z, y, dz, dy = socket_point(deg)
+            main += horn(sw, z, y, dz, dy, "crys", steps=((1.0, 1.5), (0.5, 1.4)), tones=[3, 5], tip_lit=True)
+    return main, bones
+
+
 # ------------------------------------------------------------------------------------------------ cubes
 def face(u, v, w, h):
     return {"uv": [u, v], "uv_size": [w, h]}
@@ -725,9 +963,12 @@ def build(kind, assets, out_geo=None, out_tex=None, out_glow=None):
         y0 -= hgt
     cubes += disc_cubes(kind, skip_crystal=kind in BLINK)   # every set has a real, glowing crystal in the socket
 
+    acc_cubes, acc_bones = accessories(kind, Swatches(tex, glow))
+    cubes += acc_cubes
     bones = [{"name": "scythe", "pivot": [0, HAND_Y, 0], "rotation": [0, 180, 0], "cubes": cubes}]
     if kind in BLINK:       # the eye is its own bone: ScytheGlowLayer lets its glow blink
         bones.append({"name": "eye", "parent": "scythe", "pivot": [0, HAND_Y, 0], "cubes": disc_cubes(kind, only_crystal=True)})
+    bones += acc_bones
     if portal_cubes:
         bones.append({"name": "portal", "parent": "scythe", "pivot": [0, HAND_Y, 0], "cubes": portal_cubes})
     geo = {"format_version": "1.12.0", "minecraft:geometry": [{

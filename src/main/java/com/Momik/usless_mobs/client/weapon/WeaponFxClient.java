@@ -87,6 +87,15 @@ public final class WeaponFxClient {
         // the sprite reveals its crescent left to right: mirrored for a right-handed cut (upper right to lower left)
         level.addParticle(new WeaponFxOptions(ModParticles.WEAPON_SLASH.get(), fx.light, roll, size, !left),
                 centre.x, centre.y, centre.z, look.x * 0.03D, look.y * 0.03D, look.z * 0.03D);
+        if (kind == WeaponKind.SCYTHE) {
+            // the reaping cut: two more crescents follow the blade's path from upper right down to the lower left,
+            // so the swing reads as one long sweep (Momik 2026-12-15)
+            for (int k = 1; k <= 2; k++) {
+                Vec3 p = centre.add(rightV.scale(-side * 0.32D * k)).add(up.scale(-0.22D * k)).add(look.scale(0.08D * k));
+                level.addParticle(new WeaponFxOptions(ModParticles.WEAPON_SLASH.get(), k == 1 ? fx.light : mix(fx.light, fx.dark),
+                        roll + side * 10F * k, size * (1F - 0.12F * k), !left), p.x, p.y, p.z, look.x * 0.02D, look.y * 0.02D, look.z * 0.02D);
+            }
+        }
         Vec3 behind = centre.add(look.scale(0.12D)).add(rightV.scale(side * 0.08D)).add(up.scale(0.06D));
         level.addParticle(new WeaponFxOptions(ModParticles.WEAPON_SLASH.get(), mix(fx.light, fx.dark), roll + side * 8F, size * 0.82F, !left),
                 behind.x, behind.y, behind.z, look.x * 0.02D, look.y * 0.02D, look.z * 0.02D);

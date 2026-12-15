@@ -52,6 +52,58 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
     private static final int FOIL_THRESHOLD = 5;
     private static final int MAX_STACKS_FOR_DISPLAY = 10;
 
+    // The Sith scythe's eye sleeps (closed lids) until the scythe has reaped EYE_OPEN_KILLS souls, then it opens
+    // for good and blinks now and then (Momik 2026-12-15). Counted per scythe in its NBT.
+    public static final String EYE_KILLS_TAG = "MysithEyeKills";
+    public static final String EYE_OPEN_AT_TAG = "MysithEyeOpenAt";
+    public static final int EYE_OPEN_KILLS = 30;
+    private static final float EYE_OPEN_TICKS = 30F;
+
+    /** True for the scythe that carries the eye (the Sith scythe, not the path scythes). */
+    public static boolean hasEye(ItemStack stack) {
+        return stack.getItem() instanceof ScytheItem s && s.weaponFx() == com.Momik.usless_mobs.item.weapon.WeaponFx.SITH;
+    }
+
+    public static int eyeKills(ItemStack stack) {
+        net.minecraft.nbt.CompoundTag tag = stack.getTag();
+        return tag == null ? 0 : tag.getInt(EYE_KILLS_TAG);
+    }
+
+    /** Server: counts one kill; true when this kill wakes the eye. */
+    public static boolean addEyeKill(ItemStack stack, long gameTime) {
+        int kills = eyeKills(stack);
+        if (kills >= EYE_OPEN_KILLS) {
+            return false;
+        }
+        net.minecraft.nbt.CompoundTag tag = stack.getOrCreateTag();
+        tag.putInt(EYE_KILLS_TAG, kills + 1);
+        if (kills + 1 >= EYE_OPEN_KILLS) {
+            tag.putLong(EYE_OPEN_AT_TAG, gameTime);
+            return true;
+        }
+        return false;
+    }
+
+    /** Client: how far the lids are closed, 1 = shut, 0 = wide open (slow first opening, then short blinks). */
+    public static float eyeClosure(ItemStack stack, float time) {
+        if (eyeKills(stack) < EYE_OPEN_KILLS) {
+            return 1F;
+        }
+        net.minecraft.nbt.CompoundTag tag = stack.getTag();
+        float since = time - (tag == null ? 0L : tag.getLong(EYE_OPEN_AT_TAG));
+        if (since >= 0F && since < EYE_OPEN_TICKS) {
+            float u = since / EYE_OPEN_TICKS;
+            // opens slowly, half-way it shuts once more as if waking up, then opens fully
+            float open = u < 0.45F ? u / 0.45F * 0.6F : u < 0.6F ? 0.6F - (u - 0.45F) / 0.15F * 0.5F : 0.1F + (u - 0.6F) / 0.4F * 0.9F;
+            return 1F - net.minecraft.util.Mth.clamp(open, 0F, 1F);
+        }
+        float p = time % 70F;
+        if (p < 2F) return p / 2F;
+        if (p < 5F) return 1F;
+        if (p < 8F) return 1F - (p - 5F) / 3F;
+        return 0F;
+    }
+
     private static final RawAnimation SWING_ANIM =
             RawAnimation.begin().thenPlay("animation.sith_scythe.swing");
 
@@ -151,6 +203,12 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
             custom.setPickUpDelay(40);
         }
         return custom;
+    }
+
+    /** No vanilla sweep (the white sweep cloud): the scythe hits with its own coloured crescents. */
+    @Override
+    public boolean canPerformAction(ItemStack stack, net.minecraftforge.common.ToolAction toolAction) {
+        return toolAction != net.minecraftforge.common.ToolActions.SWORD_SWEEP && super.canPerformAction(stack, toolAction);
     }
 
     @Override
@@ -651,6 +709,12 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
         tooltip.add(Component.translatable("item.usless_mobs.sith_scythe.tooltip1").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC));
         tooltip.add(Component.translatable("item.usless_mobs.sith_scythe.tooltip2").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.usless_mobs.sith_scythe.tooltip3").withStyle(ChatFormatting.GRAY));
+        if (hasEye(stack)) {
+            int kills = eyeKills(stack);
+            tooltip.add(kills < EYE_OPEN_KILLS
+                    ? Component.translatable("item.usless_mobs.sith_scythe.eye_closed", kills, EYE_OPEN_KILLS).withStyle(ChatFormatting.DARK_RED)
+                    : Component.translatable("item.usless_mobs.sith_scythe.eye_awake").withStyle(ChatFormatting.RED));
+        }
 
         // Soul Imprint: zeigt den vorherigen Holder wenn die Sense gestorben ist
         String imprint = stack.getOrCreateTag().getString(net.mysith.event.CombatPolishHandler.SOUL_IMPRINT_KEY);

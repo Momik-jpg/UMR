@@ -274,13 +274,16 @@ def true_void():
     blade = Part("blade", cv)
     bevel_plates(els, blade, -5, 5, 25, 62, 0, "blade")      # real 3D blade: bevelled halves, centre crease
     t = bevel_crease(-5, 5, 0)
-    # the void shows through: the starfield is painted on the blade faces themselves (no lifted panels)
+    # the void shows through: starfield panels lie on the bevels (same tilt, a hair above the steel)
+    for nm, x0, x1 in (("portal_body_l", -4, -2), ("portal_ridge_l", -2, -1), ("portal_ridge_r", 1, 2),
+                       ("portal_body_r", 2, 3)):
+        bevel_panel(els, nm, x0, x1, 26, 55, 0, t)
     cvf = Canvas(-1, 27, 1, 55)
     mf = cvf.poly([(-1, 27), (1, 27), (1, 55), (-1, 55)])
     cvf.fill(mf, MAGENTA[3])
     cvf.fill(mf & (cvf.X < 0), MAGENTA[5])
     cvf.fill(mf & ((cvf.Y < 29) | (cvf.Y > 53)), MAGENTA[2])
-    els.append(El(Part("fuller_glow", cvf), (-1, 27, -t - 0.02), (1, 55, t + 0.02), card=True, faces=("south", "north"),
+    els.append(El(Part("fuller_glow", cvf), (-1, 27, -t - 0.35), (1, 55, t + 0.35), card=True, faces=("south", "north"),
                   glow=True, name="fuller_glow"))
     # ---- splinters: crystal shards (box base + pointed card), leaning back
     for i, (by, ln, ang) in enumerate(((36, 12, 22.5), (48, 12, 22.5))):
@@ -414,7 +417,7 @@ def straight_blade(els, r, xl, xr, y0, ys, tip_y, tip_x=0, core=None, core_glow=
         cvf.fill(mf, core[3])
         cvf.fill(mf & (cvf.X < c), core[5])
         cvf.fill(mf & ((cvf.Y < y0 + 4) | (cvf.Y > ys - 4)), core[2])
-        cz = bevel_crease(xl, xr, c) + 0.02 if bevel else ridge_z + 0.05   # core inlay proud of the crease
+        cz = bevel_crease(xl, xr, c) + 0.35 if bevel else ridge_z + 0.05   # core inlay proud of the crease
         els.append(El(Part(f"{name}_core", cvf), (ci - 1, y0 + 2, -cz), (ci + 1, ys - 2, cz),
                       card=True, faces=("south", "north"), glow=core_glow, name=f"{name}_core"))
     return cv
@@ -442,22 +445,39 @@ BEVEL = 22.5   # degrees: each blade half is a plate tilted towards the edge (Mi
 
 
 def bevel_crease(xl, xr, c):
-    """Half thickness (texels) of the blade's flat middle: the height the edge bevels rise to."""
-    return BEVEL_W * np.sin(np.radians(BEVEL))
-
-
-BEVEL_W = 2.0   # texels of each edge bevel (the painted lit/shadow bevel bands are ~2 texels wide)
+    """Height of the centre crease (texels) so both tilted halves reach the centre plane at their edge."""
+    c = float(np.floor(c + 0.5))
+    return max(c - xl, xr - c) * np.sin(np.radians(BEVEL)) + 0.15
 
 
 def bevel_plates(els, part, xl, xr, y0, top, c, name):
-    """Real 3D blade with a smooth skin (Momik 2026-12-15: "wie eine Haut, keine Rillen, ein Spitz, oben Textur").
+    """Real 3D blade: four tilted plates (front/back x left/right) meeting in a centre crease and running out to a
+    thin edge. The game lights the tilted faces differently, so the blade shows a lit and a shaded bevel and a
+    diamond cross-section from the side instead of a flat slab."""
+    c = float(np.floor(c + 0.5))               # split on a texel column
+    t = bevel_crease(xl, xr, c)
+    for side, (a0, a1) in (("l", (xl, c)), ("r", (c, xr))):
+        sgn = -1 if side == "l" else 1          # outer edge direction in x
+        for face, zc in (("south", t), ("north", -t)):
+            # checked in the client (2026-12-15, item seen edge-on in first person): with this sign the outer edges
+            # close on the centre plane; the opposite sign opened the halves into an X
+            ang = BEVEL * sgn * (1 if face == "south" else -1)
+            z0, z1 = (zc - 0.3, zc) if face == "south" else (zc, zc + 0.3)
+            els.append(El(part, (a0, y0, z0), (a1, top, z1), faces=(face,), rot=("y", ang, (c, y0, zc)),
+                          name=f"{name}_bevel_{side}_{face}"))
+    bevel_fill(els, part, xl, xr, y0, top, c, t, name)
+    bevel_close(els, part, xl, xr, y0, top, c, t, name)
 
-    Straight part: a flat middle box plus four edge bevels, each one plate tilted 22.5 deg from the edge line
-    (z = 0) up onto the middle box, so front and back are three continuous planes that close at both edges.
-    Taper: one closed box per run of rows that follows the outline and gets thinner towards the point, so the tip
-    is a real point and every top face carries the blade colours."""
+
+def bevel_fill(els, part, xl, xr, y0, top, c, t, name):
+    """Close the hollow inside the four bevel plates: the plates are single faces, so from the tip, the guard or
+    edge-on the blade looked empty (Momik 2026-12-15). Stacked untilted boxes follow the diamond cross-section
+    (wide and thin at the edge, narrow and thick at the crease) and the blade outline row by row, so the ends and
+    the edges show solid blade metal; their own faces stay inside the plates."""
     cv = part.canvas
     img = cv.image()
+    k = np.tan(np.radians(BEVEL))
+    cs = np.cos(np.radians(BEVEL))
     spans = []                                   # (y_lo, y_hi, left, right) runs of rows with the same span
     for y in range(int(np.floor(y0)), int(np.ceil(top))):
         r = cv.y1 - y - 1
@@ -467,40 +487,71 @@ def bevel_plates(els, part, xl, xr, y0, top, c, name):
         xs = cols + cv.x0
         xs = xs[(xs >= xl) & (xs < xr)]
         span = (float(xs.min()), float(xs.max() + 1)) if len(xs) else None
-        if spans and span and spans[-1][2:] == span and spans[-1][1] == y:
-            spans[-1] = (spans[-1][0], y + 1) + span
+        if spans and spans[-1][2:] == span and spans[-1][1] == y:
+            spans[-1] = (spans[-1][0], y + 1) + span if span else spans[-1]
         elif span:
             spans.append((y, y + 1) + span)
-    if not spans:
-        return
-    # the straight part: the first run (full width); everything above it is the taper
-    ya0, ys, L, R = spans[0]
-    ya0 = max(ya0, y0)
-    sn = np.sin(np.radians(BEVEL))
-    cs = np.cos(np.radians(BEVEL))
-    bw = min(BEVEL_W, (R - L) / 2 - 0.5)
-    hz = bw * sn
-    for side, x0, x1, ox in (("l", L, L + bw, L), ("r", R - bw, R, R)):
-        sgn = 1 if side == "l" else -1           # the plate rises from its edge towards the middle
-        for face in ("south", "north"):
-            # Minecraft turns element y rotations the other way round than a right-handed turn (checked in the
-            # client); with this sign each plate leaves the edge line z = 0 and climbs onto the middle box
-            ang = -BEVEL * sgn * (1 if face == "south" else -1)
-            z0, z1 = (-0.01, 0.0) if face == "south" else (0.0, 0.01)
-            els.append(El(part, (x0, ya0, z0), (x1, ys, z1), faces=(face,), rot=("y", ang, (ox, ya0, 0.0)),
-                          name=f"{name}_bevel_{side}_{face}"))
-    mx0, mx1 = L + bw * cs, R - bw * cs
-    els.append(El(part, (mx0, ya0, -hz), (mx1, ys, hz), faces=("north", "south", "up", "down"), name=f"{name}_flat"))
-    # taper: closed boxes, thinner run by run up to the point
-    rest = spans[1:]
-    tip_top = rest[-1][1] if rest else ys
-    for i, (ya, yb, l, rr) in enumerate(rest):
-        yb = min(yb, top)
+    for i, (ya, yb, L, R) in enumerate(spans):
+        ya, yb = max(ya, y0), min(yb, top)
         if yb <= ya:
             continue
-        k = ((ya + yb) / 2 - ys) / max(1e-3, tip_top - ys)
-        half = hz * (1 - k) + 0.2 * k
-        els.append(El(part, (l, ya, -half), (rr, yb, half), name=f"{name}_tip_{i}"))
+        aL, aR = max(0.0, c - L) * cs, max(0.0, R - c) * cs
+        for j, f in enumerate((1.0, 0.66, 0.33)):
+            l, rr = c - aL * f, c + aR * f
+            b = t - max(aL, aR) * f * k - 0.05
+            if b < 0.12 or rr - l < 1.0:
+                continue
+            lo, hi = int(np.ceil(l - 0.05)), int(np.floor(rr + 0.05))   # inward: never poke out of the plates
+            if hi - lo < 1:
+                continue
+            faces = ("up", "down", "east", "west") if j == 0 else ("up", "down")
+            els.append(El(part, (lo, ya, -b), (hi, yb, b), faces=faces, name=f"{name}_fill_{i}_{j}"))
+
+
+def bevel_close(els, part, xl, xr, y0, top, c, t, name):
+    """Close the open edges of the four bevel plates (Momik 2026-12-15: keep the thick blade, but no gaps). The
+    plates are single faces cut out by the painted outline, so where the outline steps in (the taper and the tip)
+    the gap between front and back plate stood open. Per row and per texel column of that step, one small box sits
+    exactly between the two plates (as high as the plates at the box's outer end): its side and top faces close
+    the edge and the roof of the step, and nothing pokes out through the plates."""
+    cv = part.canvas
+    img = cv.image()
+    sn, cs = np.sin(np.radians(BEVEL)), np.cos(np.radians(BEVEL))
+    rows = []
+    for y in range(int(np.floor(y0)), int(np.ceil(top))):
+        r = cv.y1 - y - 1
+        if not (0 <= r < cv.h):
+            continue
+        xs = np.nonzero(img[r, :, 3] > 0)[0] + cv.x0
+        xs = xs[(xs >= xl) & (xs < xr)]
+        rows.append((y, (int(xs.min()), int(xs.max() + 1)) if len(xs) else None))
+    ci = int(c)
+    wx = lambda x: c - (c - x) * cs if x <= c else c + (x - c) * cs      # texture column -> tilted plate x
+    hz = lambda x: max(0.06, t - abs(c - x) * sn)                          # plate height at that x
+    boxes = {}                                                             # (k, side) -> list of [ya, yb]
+    for i, (y, span) in enumerate(rows):
+        if span is None:
+            continue
+        L, R = span
+        nxt = rows[i + 1][1] if i + 1 < len(rows) else None
+        Ln, Rn = (nxt if nxt else (ci, ci))
+        left = range(L, max(L + 1, min(Ln, ci)))
+        right = range(max(Rn, ci), R) if Rn < R else range(R - 1, R)
+        for k, side in [(k, "w") for k in left if k < ci] + [(k, "e") for k in right if k >= ci]:
+            runs = boxes.setdefault((k, side), [])
+            if runs and runs[-1][1] == y:
+                runs[-1][1] = y + 1
+            else:
+                runs.append([y, y + 1])
+    for (k, side), runs in sorted(boxes.items()):
+        outer = k if side == "w" else k + 1
+        h = hz(outer)
+        x0, x1 = sorted((wx(k), wx(k + 1)))
+        faces = ("up", "down", "west" if side == "w" else "east")
+        for j, (ya, yb) in enumerate(runs):
+            # geometry sits at the tilted x, the texture stays on canvas column k (off shifts the lookup back)
+            els.append(El(part, (x0, ya, -h), (x1, yb, h), faces=faces, off=(x0 - k, 0),
+                          name=f"{name}_close_{side}{k}_{j}"))
 
 
 def bevel_panel(els, name, x0, x1, y0, y1, c, t, lift=0.08):
@@ -513,7 +564,7 @@ def bevel_panel(els, name, x0, x1, y0, y1, c, t, lift=0.08):
     c = float(np.floor(c + 0.5))
     sgn = -1 if x1 <= c else 1
     for face, zc in (("south", t), ("north", -t)):
-        ang = -BEVEL * sgn * (1 if face == "south" else -1)
+        ang = BEVEL * sgn * (1 if face == "south" else -1)
         z = zc + lift if face == "south" else zc - lift
         els.append(El(part, (x0, y0, z - 0.01), (x1, y1, z + 0.01), faces=(face,), rot=("y", ang, (c, y0, zc)),
                       name=f"{name}_{face}"))

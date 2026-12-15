@@ -275,6 +275,9 @@ public final class BlockbenchItemQa {
         }
     }
 
+    /** Cases whose scythe gets an awake eye (flag {@code eyeopen}: kill counter already full). */
+    private static final java.util.Set<String> EYE_OPEN_CASES = new java.util.HashSet<>();
+
     private static List<Case> readCases() {
         String fileName = System.getProperty("umr.qa.bbcasesfile", "umr-bbqa-cases.txt");
         Path file = Minecraft.getInstance().gameDirectory.toPath().resolve(fileName);
@@ -296,6 +299,7 @@ public final class BlockbenchItemQa {
                     else if ("walk".equals(token)) walk = true;
                     else if ("charge".equals(token)) charge = true;
                     else if ("hit".equals(token)) hit = true;
+                    else if ("eyeopen".equals(token)) EYE_OPEN_CASES.add(name);
                     else items.add(token);
                 }
                 cases.add(new Case(name, items, block, walk, charge, hit));
@@ -584,6 +588,10 @@ public final class BlockbenchItemQa {
                 continue;
             }
             ItemStack stack = new ItemStack(ForgeRegistries.ITEMS.getValue(key));
+            if (EYE_OPEN_CASES.contains(c.name())) {
+                stack.getOrCreateTag().putInt("MysithEyeKills", 30);
+                stack.getOrCreateTag().putLong("MysithEyeOpenAt", -1000L);
+            }
             EquipmentSlot slot = slotName == null ? LivingEntity.getEquipmentSlotForItem(stack) : equipmentSlot(slotName);
             if (slot != null) {
                 subject.setItemSlot(slot, stack);

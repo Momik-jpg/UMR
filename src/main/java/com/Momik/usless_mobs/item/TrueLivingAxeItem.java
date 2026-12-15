@@ -43,7 +43,7 @@ public class TrueLivingAxeItem extends AxeItem implements com.Momik.usless_mobs.
         }
 
         if (attacker.level() instanceof ServerLevel srv) {
-            srv.sendParticles(ParticleTypes.HAPPY_VILLAGER, attacker.getX(), attacker.getY(0.8), attacker.getZ(), 8, 0.3, 0.3, 0.3, 0.04);
+            srv.sendParticles(ParticleTypes.HAPPY_VILLAGER, attacker.getX(), attacker.getY(0.3), attacker.getZ(), 8, 0.3, 0.12, 0.3, 0.0); // low: not in front of the camera
             srv.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, target.getX(), target.getY(0.7), target.getZ(), 10, 0.3, 0.3, 0.3, 0.02);
 
             float pitch = 0.9F + srv.getRandom().nextFloat() * 0.2F;

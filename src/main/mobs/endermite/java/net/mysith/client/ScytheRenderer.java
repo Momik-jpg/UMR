@@ -13,6 +13,7 @@ import software.bernie.geckolib.renderer.GeoItemRenderer;
 
 public class ScytheRenderer extends GeoItemRenderer<ScytheItem> {
     private ItemDisplayContext currentContext = ItemDisplayContext.NONE;
+    private ItemStack currentStack = ItemStack.EMPTY;
 
     public ScytheRenderer() {
         super(new ScytheModel());
@@ -46,8 +47,36 @@ public class ScytheRenderer extends GeoItemRenderer<ScytheItem> {
             bone.setRotY(bone.getInitialSnapshot().getRotY());
             bone.setRotZ(bone.getInitialSnapshot().getRotZ());
         }
+        animateExtras(bone, partialTick);
         super.renderRecursively(poseStack, animatable, bone, renderType, bufferSource, buffer, isReRender,
                 partialTick, packedLight, packedOverlay, red, green, blue, alpha);
+    }
+
+    /**
+     * Moving parts of the per-set additions: the Sith eyelids (shut until enough kills, then blinking), hanging
+     * charms that sway, and shards / star motes that circle the staff.
+     */
+    private void animateExtras(GeoBone bone, float partialTick) {
+        String n = bone.getName();
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        float t = (mc.level != null ? mc.level.getGameTime() : System.currentTimeMillis() / 50L) + partialTick;
+        switch (n) {
+            case "lid_top", "lid_bot" -> {
+                float c = ScytheItem.eyeClosure(currentStack, t);
+                bone.setHidden(c < 0.03F);
+                bone.setScaleY(Math.max(0.03F, c));
+            }
+            case "charm" -> {
+                bone.setRotX(net.minecraft.util.Mth.sin(t * 0.09F) * 0.16F);
+                bone.setRotZ(net.minecraft.util.Mth.sin(t * 0.07F + 1.3F) * 0.12F);
+            }
+            case "orbit" -> {
+                bone.setRotY(t * 0.05F);
+                bone.setPosY(net.minecraft.util.Mth.sin(t * 0.1F) * 0.6F);
+            }
+            default -> {
+            }
+        }
     }
 
     @Override
@@ -72,6 +101,7 @@ public class ScytheRenderer extends GeoItemRenderer<ScytheItem> {
     public void renderByItem(ItemStack stack, ItemDisplayContext displayContext, PoseStack poseStack,
                              MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         this.currentContext = displayContext;
+        this.currentStack = stack;
         super.renderByItem(stack, displayContext, poseStack, bufferSource, packedLight, packedOverlay);
     }
 
