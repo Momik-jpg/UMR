@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import importlib
+import copy
 import json
 import shutil
 import sys
@@ -21,6 +22,7 @@ sys.path.insert(0, str(HERE))
 import asset_gate  # noqa: E402
 import umr_mob  # noqa: E402
 from contact_shadow import contact_shadow  # noqa: E402
+from zfight import fix_zfight  # noqa: E402
 
 ROOT = HERE.parents[1]
 OUT = ROOT / "Modelle" / "Blockbench"
@@ -74,7 +76,12 @@ def build(mob_id: str, install: bool) -> bool:
 
     folder = OUT / mob_id
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / f"{mob_id}.geo.json").write_text(json.dumps(geo, indent=2) + "\n", encoding="utf-8")
+    # coplanar overlapping cube faces flicker in game: shrink the smaller cube by 0.03 px. Done after
+    # painting, so texture, contact shadow and texture variants stay exactly as without the fix.
+    out_geo = copy.deepcopy(geo)
+    if spec.get("fix_zfight", True):
+        fix_zfight(out_geo)
+    (folder / f"{mob_id}.geo.json").write_text(json.dumps(out_geo, indent=2) + "\n", encoding="utf-8")
     (folder / f"{mob_id}.animation.json").write_text(json.dumps(anim, indent=2) + "\n", encoding="utf-8")
     painter.img.save(folder / f"{tex_name}.png")
     has_glow = painter.glow.getbbox() is not None
