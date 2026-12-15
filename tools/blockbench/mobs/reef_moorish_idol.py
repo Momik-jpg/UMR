@@ -26,8 +26,10 @@ def paint(part, p, n, u, v):
 def dorsal(z):
     if z < 1:
         return 2.0 + (z + 3) * 1.05  # the tall front, rising to the filament
-    hi = 6.2 - (z - 1) * 0.5
-    return (hi - 1.2, hi)  # the long white filament sweeping back over the tail
+    hi = 6.2 - (z - 1) * 0.45
+    # Momik: the thin 1.2 px band broke into loose grey shards ("Felsenteil"); a solid band that tapers
+    # from 2 px to 1 px reads as one trailing filament
+    return (hi - max(1.0, 2.0 - (z - 1) * 0.15), hi)  # the long white filament sweeping back over the tail
 
 
 def fin_paint(part, p, n, t, u):

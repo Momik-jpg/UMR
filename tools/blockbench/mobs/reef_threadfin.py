@@ -23,8 +23,12 @@ def paint(part, p, n, u, v):
         return bf.EYE_BAR
     if z >= 1.5 and v > 0.45:
         return YELLOW
-    if n[0] != 0 and -3.5 < z < 3.5 and (_reef.tx(z) + _reef.tx(y)) % 4 == 0:
-        return GREY
+    if n[0] != 0 and -3.0 < z < 1.5:
+        # thin chevron lines (Momik: the cross-hatch read as a strange texture): up-back lines on the
+        # front, down-back lines on the middle, meeting in one shallow V, 3 px apart
+        k = _reef.tx(z) - _reef.tx(y) if z < -0.5 else _reef.tx(z) + _reef.tx(y) - 2 * _reef.tx(-0.5)
+        if k % 6 == 0:
+            return GREY
     return WHITE
 
 
