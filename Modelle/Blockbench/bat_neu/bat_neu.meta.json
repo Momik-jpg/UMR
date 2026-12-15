@@ -1,0 +1,20 @@
+{
+  "name": "Bat (A)",
+  "name_de": "Fledermaus A (naturgetreu)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Fledermaus von null, Fassung A (naturgetreu).",
+  "abilities": [],
+  "sounds": [],
+  "id": "bat_neu",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "roost",
+    "walk"
+  ],
+  "triggers": []
+}

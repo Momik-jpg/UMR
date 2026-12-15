@@ -1,0 +1,20 @@
+{
+  "name": "Bat (C)",
+  "name_de": "Fledermaus C (Charakter)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Fledermaus von null, Fassung C (Charakter).",
+  "abilities": [],
+  "sounds": [],
+  "id": "bat_neu_c",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "roost",
+    "walk"
+  ],
+  "triggers": []
+}
