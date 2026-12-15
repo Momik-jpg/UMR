@@ -1,0 +1,20 @@
+{
+  "name": "Llama (C)",
+  "name_de": "Lama C (Charakter)",
+  "faction": "Living",
+  "summary": "Vergleichsmodell: Lama von null, Fassung C (Charakter).",
+  "abilities": [],
+  "sounds": [],
+  "id": "llama_neu_c",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "run",
+    "walk"
+  ],
+  "triggers": []
+}
