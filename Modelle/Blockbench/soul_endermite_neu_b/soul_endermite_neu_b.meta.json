@@ -7,7 +7,7 @@
   "sounds": [],
   "id": "soul_endermite_neu_b",
   "scale": 1.0,
-  "glow": false,
+  "glow": true,
   "clips": [
     "attack",
     "death",
