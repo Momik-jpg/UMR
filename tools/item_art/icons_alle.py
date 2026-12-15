@@ -401,6 +401,15 @@ def fishing_rod_b():
     return P(i, TEAL, {7: "6a421e", 8: "2e1a0c", 9: "d8d8d8"})
 
 
+def fishing_rod_b_cast():
+    """Rod B while the line is out (vanilla fishing_rod_cast): same stick, no line or lure."""
+    i = Icon()
+    line(i, 2, 14, 12, 2, 7)
+    i.px([(2, 14), (3, 13)], 8)
+    i.px([(12, 2)], 9)
+    return P(i, TEAL, {7: "6a421e", 8: "2e1a0c", 9: "d8d8d8"})
+
+
 def fishing_rod_c():
     i = Icon()
     line(i, 1, 15, 11, 1, 7)
@@ -955,8 +964,7 @@ def chitin_c_r(ramp):
 # Momik's picks (2026-12-15 10:35), in gallery order
 CHOICE = dict(zip(DESIGNS, "c,b,c,b,c,c,b,b,b,b,c,b,b,b,c,b,c,b,c,b,b,b,c,c,b,c,c,c,c,c,c,c,c,c,b,b,b,b,c,b,b,c,c,"
                            "b,b,c,b,b,b,b,b,c,c,b,b,c,b,b".split(",")))
-KEEP_16 = {"helping_amethyst"}   # tests require a 16x16 still
-SKIP = {"glowbait_fishing_rod"}  # a tool: build_tools.py owns it (and its matching _cast texture)
+CAST = {"glowbait_fishing_rod": fishing_rod_b_cast}  # extra textures that must match the chosen design
 
 
 def install():
@@ -965,15 +973,11 @@ def install():
     root = Path(__file__).resolve().parents[2]
     homes = sorted(root.glob("src/main/**/textures/item")) + sorted(root.glob("src/main/**/textures/item/living"))
     for name, (b, c) in DESIGNS.items():
-        if name in SKIP:
-            continue
         target = next(h / f"{name}.png" for h in homes if (h / f"{name}.png").exists())
-        keep = icons_neu.SCALE
-        if name in KEEP_16:
-            icons_neu.SCALE = 1
         img = (b if CHOICE[name] == "b" else c)().image()
-        icons_neu.SCALE = keep
         img.save(target)
+        if name in CAST:
+            CAST[name]().image().save(target.with_name(f"{name}_cast.png"))
         meta = Path(str(target) + ".mcmeta")
         if meta.exists():
             meta.unlink()       # animate_icons.py re-animates sparkle/pulse icons from this still

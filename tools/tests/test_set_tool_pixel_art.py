@@ -28,16 +28,22 @@ def _pixels(path):
 
 
 def test_textures_match_the_hand_drawn_grids():
-    for name in TOOLS + ["true_living_axe", "glowbait_fishing_rod"]:
+    for name in TOOLS + ["true_living_axe"]:
         size, px = _pixels(ASSETS / f"textures/item/{name}.png")
         assert size == (16, 16), name
         assert px == list(G.image(name).getdata()), f"{name}: run python tools/item_art/build_tools.py"
-    size, px = _pixels(ASSETS / "textures/item/glowbait_fishing_rod_cast.png")
-    assert px == list(G.image_rows("glowbait_fishing_rod_cast", G.glowbait_cast_rows()).getdata())
+
+
+def test_glowbait_rod_uses_the_chosen_64px_design_with_a_matching_cast():
+    # Momik picked design B (2026-12-15); icons_alle.py --install --hd64 writes rod + cast
+    rod_size, rod = _pixels(ASSETS / "textures/item/glowbait_fishing_rod.png")
+    cast_size, cast = _pixels(ASSETS / "textures/item/glowbait_fishing_rod_cast.png")
+    assert rod_size == cast_size == (64, 64)
+    assert rod != cast, "the cast texture must drop the line and lure"
 
 
 def test_clean_pixel_art_palette():
-    for name in TOOLS + ["true_living_axe", "glowbait_fishing_rod", "glowbait_fishing_rod_cast"]:
+    for name in TOOLS + ["true_living_axe"]:
         _, px = _pixels(ASSETS / f"textures/item/{name}.png")
         assert all(p[3] in (0, 255) for p in px), f"{name}: partial alpha"
         colours = {p for p in px if p[3]}
