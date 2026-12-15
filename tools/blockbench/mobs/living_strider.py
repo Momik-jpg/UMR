@@ -296,4 +296,5 @@ SPEC = {
     "texture_variants": {"_cold": _mat(True, False), "_saddled": _mat(False, True), "_cold_saddled": _mat(True, True)},
     "triggers": ["rescue"],
     "min_contrast": (68.7, "vanilla strider.png itself measures p5-p95 = 68.7 (red skin, no glow); this one must not be flatter"),
+    "contact_shadow": {"radius": 4.0},  # contact shadow of the cubes baked into the texture
 }

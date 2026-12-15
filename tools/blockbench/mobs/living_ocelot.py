@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import math
 
+from contact_shadow import contact_shadow
 from surface import VanillaModel, VanillaPart, hexc, surface_material
 from umr_mob import Bone, box, clip, death_topple, kf, to_geo_hd
 
@@ -55,14 +56,14 @@ def _leg_pair(side: str, s: int) -> list[Bone]:
         Bone(f"leg_front_{side}", "root", (s * 1.2, 7.5, -4), cubes=[box(fl(fx, 2), 4.9, -5, 2, 5, 2)]),
         Bone(f"leg_front_{side}_lower", f"leg_front_{side}", (s * 1.2, 4.9, -4),
              cubes=[box(fl(fx, 2), 0.9, -5, 2, 4, 2),            # forearm
-                    box(fl(fx - 0.15, 2.5), -0.1, -5.5, 2.5, 1.5, 2.5),   # paw: palm under the wrist
+                    box(fl(fx - 0.15, 2.5), -0.1, -5.5, 2.5, 1.5, 3),   # paw: palm under the wrist
                     box(fl(fx - 0.15, 2.5), -0.1, -6.5, 2.5, 1, 1),  # three toes, a step lower in front
                     box(fl(fx, 2), 4.4, -5, 2, 1, 2, inflate=-0.05)]),   # elbow plug: fills the bend
         # haunch: a 4 px deep thigh that stands 0.5 px out of the flank (the cat's hip muscle)
-        Bone(f"leg_back_{side}", "root", (s * 1.1, 7, 7), cubes=[box(fl(0.5, 2), 3, 5, 2, 5, 4)]),
+        Bone(f"leg_back_{side}", "root", (s * 1.1, 7, 7), cubes=[box(fl(0.5, 2), 3, 5, 2, 5, 3.5)]),
         Bone(f"leg_back_{side}_lower", f"leg_back_{side}", (s * 1.1, 3, 7.5),
              cubes=[box(fl(hx, 2), 1, 6.5, 2, 2, 2),             # shank
-                    box(fl(hx - 0.05, 2.5), 0, 6, 2.5, 1.5, 2.5),             # hind paw: heel pad
+                    box(fl(hx - 0.05, 2.5), 0, 6, 2.5, 1.5, 3),             # hind paw: heel pad
                     box(fl(hx - 0.05, 2.5), 0, 5, 2.5, 1, 1),          # three toes, a step lower
                     box(fl(hx, 2), 2.5, 6.5, 2, 1, 2, inflate=-0.05)]),  # hock plug: fills the bend
     ]
@@ -73,7 +74,7 @@ def bones() -> list[Bone]:
         Bone("root", None, (0, 0, 0)),
         Bone("body", "root", (0, 12, -10), cubes=[
             box(-2, 6, -7, 4, 4, 6),            # deep chest, upper part
-            box(-2, 4, -5, 4, 2, 4),            # lower chest behind the chamfered front corner
+            box(-2, 4, -4.5, 4, 2, 3.5),        # lower chest behind the chamfered front corner
             box(-2, 10, -6, 4, 1, 3),           # withers over the shoulder blades
             box(-2, 6, -1, 4, 4, 5),            # waist, belly tucked up 2 px
             box(-2, 5, 4, 4, 5, 5),             # hind body / rump
@@ -84,7 +85,7 @@ def bones() -> list[Bone]:
         # the vanilla head, carried 1 px higher than vanilla (alert, head up)
         Bone("head", "root", (0, 10, -9), cubes=[
             box(-2.5, 8, -12, 5, 4, 5),         # vanilla skull
-            box(-1.5, 8, -13, 3, 2, 2),         # vanilla nose cube (the muzzle)
+            box(-1.5, 8, -13, 3, 2, 2, inflate=-0.02),  # vanilla nose cube (the muzzle); no shared floor with the skull
             box(-1.5, 6.5, -9, 3, 2, 2, inflate=-0.05),   # throat / neck, 0.5 px up into the skull
             box(2.5, 8, -10, 1, 2, 2),          # cheek fur, sides only (behind the face plane)
             box(-3.5, 8, -10, 1, 2, 2),
@@ -103,11 +104,11 @@ def bones() -> list[Bone]:
         Bone("tail", "root", (0, 9, 8), rotation=tuple(REST["tail"]), cubes=[box(-0.5, 1, 8, 1, 8, 1)]),
         # joints pivot on the centre line of the 1 px tail; a joint plug fills the bend at any curl
         Bone("tail_2", "tail", (0, 1, 8.5), rotation=tuple(REST["tail_2"]),
-             cubes=[box(-0.5, -3, 8, 1, 4, 1), box(-0.5, 0.5, 8, 1, 1, 1, inflate=-0.05)]),
+             cubes=[box(-0.5, -3, 8, 1, 4, 1, inflate=-0.02), box(-0.5, 0.5, 8, 1, 1, 1, inflate=-0.05)]),
         Bone("tail_3", "tail_2", (0, -3, 8.5), rotation=tuple(REST["tail_3"]),
-             cubes=[box(-0.5, -5, 8, 1, 2, 1), box(-0.5, -3.5, 8, 1, 1, 1, inflate=-0.05)]),
+             cubes=[box(-0.5, -5, 8, 1, 2, 1, inflate=-0.02), box(-0.5, -3.5, 8, 1, 1, 1, inflate=-0.05)]),
         Bone("tail_4", "tail_3", (0, -5, 8.5), rotation=tuple(REST["tail_4"]),
-             cubes=[box(-0.5, -7, 8, 1, 2, 1), box(-0.5, -5.5, 8, 1, 1, 1, inflate=-0.05)]),
+             cubes=[box(-0.5, -7, 8, 1, 2, 1, inflate=-0.02), box(-0.5, -5.5, 8, 1, 1, 1, inflate=-0.05)]),
     ]
 
 
@@ -142,6 +143,7 @@ def post_geo(geo: dict) -> None:
 
 def details(painter, geo: dict) -> None:
     """Dilate every face rect by 1 px into its padding (same colours at the edges: no UV bleeding)."""
+    contact_shadow(painter, geo, radius=2.0)  # vanilla texel size: a 2 px reach is the same 4 px look
     img = painter.img
     for b in geo["minecraft:geometry"][0]["bones"]:
         for c in b.get("cubes", []):

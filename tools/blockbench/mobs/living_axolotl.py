@@ -528,4 +528,5 @@ SPEC = {
     "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 1),
     "density": 2, "face_density": _face_density(),
     "materials": [("*", surface_material(_paint))],
+    "contact_shadow": {"radius": 2.0},  # contact shadow of the cubes baked into the texture
 }

@@ -1053,4 +1053,5 @@ SPEC = {
     "sounds": [], "triggers": ["cleave", "rift_cast", "death_mark", "snare", "siphon", "shadow_step"],
     "density": DEN, "post_geo": post_geo, "bones": bones, "clips": clips, "clips_absolute": True, "scale": 1.0,
     "bounds": (2, 3), "materials": [("*", _material)],
+    "contact_shadow": {"radius": 4.0},  # contact shadow of the cubes baked into the texture
 }

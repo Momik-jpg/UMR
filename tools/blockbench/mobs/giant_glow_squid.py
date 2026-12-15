@@ -115,4 +115,5 @@ SPEC = {
     "bones": base.bones, "clips": base.clips, "scale": 1.6, "bounds": (12, 5),
     "materials": base.squid_materials("giant_glow_squid"),
     "details": details,
+    "contact_shadow": {"radius": 4.0},  # contact shadow of the cubes baked into the texture
 }

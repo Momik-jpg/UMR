@@ -42,4 +42,5 @@ SPEC = {
     "sounds": [], "triggers": ["web_cast"],
     "bones": bones, "clips": clips, "post_geo": post_geo, "scale": 0.7, "bounds": (3, 2),
     "materials": web_cave_spider_texture.MATERIALS,
+    "contact_shadow": {"radius": 4.0},  # contact shadow of the cubes baked into the texture
 }

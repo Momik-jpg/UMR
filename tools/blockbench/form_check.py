@@ -9,7 +9,7 @@ the same check runs on an old build for the counter-test:
 
 A mob opts in with ``SPEC["form_check"]``:
   trunk:   bones whose long top edges must be bevelled (a cap cube inset >= 1 px on both sides)
-  neck:    bone that must taper (its widest cube behind its narrowest one)
+  neck:    bone that must taper (its widest cube behind or below its narrowest one)
   masses:  upper-leg bone -> trunk bone it must grow out of (a muscle cube standing 0.5-1 px out)
   paws:    bone prefix of the feet; their lowest point must touch the ground (y = 0)
   joints:  upper-leg bone -> (lower bone, paw bone): the lower leg must reach >= 1 px into the upper
@@ -65,9 +65,11 @@ def check_neck(cubes, name):
     cs = cubes.get(name, [])
     if len(cs) < 2:
         return [(f"neck '{name}' tapers towards the head", False)]
-    front = min(cs, key=lambda c: c["origin"][2])
-    back = max(cs, key=lambda c: c["origin"][2] + c["size"][2])
-    ok = back["size"][0] > front["size"][0] and back["size"][1] >= front["size"][1]
+    # the widest cube must sit at the body end: behind (horizontal neck) or below (upright neck)
+    wide = max(cs, key=lambda c: c["size"][0])
+    slim = min(cs, key=lambda c: c["size"][0])
+    mid = lambda c, i: c["origin"][i] + c["size"][i] / 2
+    ok = wide["size"][0] > slim["size"][0] and (mid(wide, 2) > mid(slim, 2) or mid(wide, 1) < mid(slim, 1))
     return [(f"neck '{name}' tapers towards the head", ok)]
 
 
@@ -130,6 +132,9 @@ def check_coplanar(bones, mats):
         for i, c in enumerate(b.get("cubes", [])):
             if c.get("inflate"):
                 continue  # overlay layers are mostly transparent
+            r = mats[b["name"]][:3, :3]
+            if c.get("rotation") and any(c["rotation"]) or not np.allclose(np.abs(r), np.round(np.abs(r)), atol=1e-3):
+                continue  # a tilted cube has no axis-aligned faces to fight with
             lo, hi = _world_box(mats[b["name"]], c)
             for ax in range(3):
                 for sgn, v in ((-1, lo[ax]), (1, hi[ax])):
@@ -149,8 +154,13 @@ def check_coplanar(bones, mats):
 def check_shadow(geo, texture):
     img = np.asarray(Image.open(texture).convert("RGBA")).astype(float)
     occ = occlusion(geo, 4.0)
+    desc = geo["minecraft:geometry"][0]["description"]
+    k = img.shape[1] / desc.get("texture_width", img.shape[1])  # a texture drawn at a higher resolution
+    occ = {(int(x * k), int(y * k)): a for (x, y), a in occ.items()
+           if 0 <= x * k < img.shape[1] and 0 <= y * k < img.shape[0]}
     lum = lambda xy: img[xy[1], xy[0], :3] @ [0.2126, 0.7152, 0.0722]
-    covered = [lum(k) for k, a in occ.items() if a >= 0.3 and img[k[1], k[0], 3] > 0]
+    # fully buried texels (a >= 0.9, e.g. hidden plug cubes) never show and would only skew the median
+    covered = [lum(k) for k, a in occ.items() if 0.3 <= a < 0.9 and img[k[1], k[0], 3] > 0]
     open_ = [lum(k) for k, a in occ.items() if a < 0.05 and img[k[1], k[0], 3] > 0]
     if not covered or not open_:
         return [("contact shadow in the texture", False)]

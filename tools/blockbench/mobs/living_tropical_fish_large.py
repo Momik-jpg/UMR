@@ -105,4 +105,5 @@ SPEC = {
     "materials": [("*", _tropical.base_material(SHAPE))],
     "texture_variants": _tropical.variants(SHAPE, _tropical.large_patterns(SHAPE), EYE),
     "triggers": ["guide", "nibble"],
+    "contact_shadow": {"radius": 2.0},  # contact shadow of the cubes baked into the texture
 }

@@ -760,6 +760,7 @@ SPEC = {
     "materials": squid_materials("giant_squid"),
     # Leuchtender Riesenkalmar: 25 % of giant squids spawn as this bioluminescent variant
     "texture_variants": {"_glow": squid_materials("giant_squid_glow")},
+    "contact_shadow": {"radius": 4.0},  # contact shadow of the cubes baked into the texture
 }
 
 

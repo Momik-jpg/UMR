@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import math
 
+from contact_shadow import contact_shadow
 from surface import hash01, hexc, surface_material
 from mobs._fk_gait import Rig, Sampler, close_ends, eased, key_times, lift_clear, lift_root, plant_chain, smooth
 from umr_mob import Bone, box, clip, cycle, kf, mirror, wave
@@ -45,12 +46,20 @@ def bones() -> list[Bone]:
     core = [
         Bone("root", None, (0, 10, 0)),
         # barrel chest and a lower, wider rump; inflated overlays carry the shaggy belly fringe
-        Bone("body", "root", (0, 13, 6), cubes=[box(-8, 8, -12, 16, 12, 13)]),
-        Bone("body_layer", "body", (0, 13, 6), cubes=[box(-8, 8, -12, 16, 12, 13, inflate=0.4)]),
-        Bone("hips", "body", (0, 13, 6), cubes=[box(-8.5, 7.5, 0, 17, 12, 12)]),
-        Bone("hips_layer", "hips", (0, 13, 6), cubes=[box(-8.5, 7.5, 0, 17, 12, 12, inflate=0.4)]),
+        # Rounded barrel (2026-12-15): each trunk block is a core with a back cap inset by a pixel on
+        # top and a belly inset underneath, so the long edges read round instead of crate corners.
+        Bone("body", "root", (0, 13, 6), cubes=[box(-8, 9, -12, 16, 10, 13), box(-7, 19, -11, 14, 1, 12.5),
+                                               box(-7, 8, -11, 14, 1, 11.5)]),
+        Bone("body_layer", "body", (0, 13, 6), cubes=[box(-8, 9, -12, 16, 10, 13, inflate=0.4)]),
+        Bone("hips", "body", (0, 13, 6), cubes=[box(-8.5, 8.5, 0, 17, 10, 12), box(-7.5, 18.5, 1.5, 15, 1, 10),
+                                               box(-7, 7.5, 1, 14, 1, 10.5)]),
+        Bone("hips_layer", "hips", (0, 13, 6), cubes=[box(-8.5, 8.5, 0, 17, 10, 12, inflate=0.4)]),
         # big round head: full cheek block below, a narrower crown stepped in on top
-        Bone("head", "body", (0, 15, -11), cubes=[box(-6.5, 11, -20.5, 13, 8, 9), box(-5.5, 19, -19.5, 11, 2, 7)]),
+        Bone("head", "body", (0, 15, -11), cubes=[box(-6.5, 11, -20.5, 13, 8, 8.5), box(-5.5, 19, -19.5, 11, 2, 7),
+                                                # hidden nape plug: the head seam stays shut when it nods
+                                                box(-6, 11.5, -12.5, 12, 7, 1.5),
+                                                # chewing-muscle cheeks: the face is widest low down, like a real panda
+                                                box(-7.5, 11.5, -19.5, 1, 4, 6), box(6.5, 11.5, -19.5, 1, 4, 6)]),
         Bone("snout", "head", (0, 13, -20.5), cubes=[box(-3.5, 11.5, -23.5, 7, 4, 3)]),  # 1 px brow step
         Bone("jaw", "head", (0, 11.5, -20.5), cubes=[box(-2.5, 10.5, -23, 5, 1, 3)]),
         Bone("tail", "hips", (0, 17, 12), rotation=(-20, 0, 0), cubes=[box(-1.5, 15, 12, 3, 3, 2)]),
@@ -61,10 +70,11 @@ def bones() -> list[Bone]:
         # thick columnar legs: the elbow / knee sits at the belly line inside the body, so the visible
         # leg is one straight column and every bend happens hidden in the fur; a slightly wider
         # rounded paw with a row of toes in front
-        left += [Bone(upper, parent, (LEG_X, 14, zc), cubes=[box(1.5, 8, zc - 3, 6, 7, 6)]),
-                 Bone(f"{upper}_lower", upper, (LEG_X, 8.5, zc), cubes=[box(1.75, 1.5, zc - 2.75, 5.5, 7.5, 5.5)]),
+        left += [Bone(upper, parent, (LEG_X, 14, zc), cubes=[box(1.5, 7, zc - 3, 6, 8, 6)]),
+                 Bone(f"{upper}_lower", upper, (LEG_X, 8.5, zc), cubes=[box(1.75, 1, zc - 2.75, 5.5, 9, 5.5)]),  # 2 px into the thigh, 1 px into the paw
                  Bone(f"paw_{label}_left", f"{upper}_lower", (LEG_X, 2, zc),
-                      cubes=[box(1.25, 0, zc - 3.5, 6.5, 2, 6.5),
+                      cubes=[box(1.25, 0, zc - 3, 6.5, 2, 6),
+                             box(1.5, 2, zc - 3, 6, 1, 6),  # fur cuff round the ankle: the joint stays closed
                              # four round toes in a fan: the middle two reach furthest
                              box(1.5, 0, zc - 4, 1.5, 1.5, 1), box(3, 0, zc - 4.5, 1.5, 1.5, 1.5),
                              box(4.5, 0, zc - 4.5, 1.5, 1.5, 1.5), box(6, 0, zc - 4, 1.5, 1.5, 1)])]
@@ -201,6 +211,18 @@ class Painter:
         lo, hi = _cube(bone, p)
         if bone.endswith("_layer"):
             return self.layer(bone, p, n, lo, hi)
+        if bone in ("body", "hips") and hi[1] - lo[1] <= 1:  # back cap or belly inset (rounded edges)
+            black = self.shoulder_band(p) if bone == "body" else False
+            if lo[1] > 15:
+                if n[1] > 0:
+                    return self.fur(black, p, n, lo, hi, 14 if bone == "body" else 24)
+                return self.tone(black, 1)
+            return self.tone(black, 3 if n[1] == 0 else 4 if abs(x) < 5 else 3)
+        if bone in ("body", "hips") and n[1] > 0:
+            cap_x, cap_z = (7, (-11, 1.5)) if bone == "body" else (7.5, (1.5, 11.5))
+            if abs(x) > cap_x or not cap_z[0] <= z <= cap_z[1]:
+                black = bone == "body" and self.shoulder_band(p)
+                return self.tone(black, 2)  # the ledge beside the back cap turns away from the light
         if bone == "body":
             if n[2] < 0:  # chest front: black from the band down between the forelegs
                 return self.fur(True, p, n, lo, hi, 11, lock=HANG_LOCK, cell=(4, 6))
@@ -247,10 +269,15 @@ class Painter:
         if bone.startswith("paw_"):
             return self.paw(bone, p, n, lo, hi)
         if bone.startswith("leg_"):
-            salt = 40 + (5 if "back" in bone else 0) + ("_lower" in bone)
-            if n[2] != 0:
-                return self.fur(True, p, n, lo, hi, salt, lock=HANG_LOCK, cell=(4, 7))
-            return self.fur(True, p, n, lo, hi, salt, lock=LEG_LOCK, cell=(5, 7))
+            # tone by height, not per cube: one column of fur instead of a ring at every segment
+            salt = 40 + (5 if "back" in bone else 0)
+            if n[1] != 0:
+                return self.tone(True, 2)
+            lock = HANG_LOCK if n[2] != 0 else LEG_LOCK
+            a = _t(z) if n[0] != 0 else _t(x)
+            i = 1 if y >= 9 else 2 if y >= 3 else 3
+            t = _lock(a, _t(y), lock, 4 if n[2] != 0 else 5, 7, salt, fill=0.6)
+            return self.tone(True, i + (1 if t == "dark" else -1 if t == "light" else 0))
         return self.tone(False, 2)
 
     def head(self, p, n, lo, hi):
@@ -338,6 +365,11 @@ class Painter:
         c = (_t(x) - _t(lo[0])) if x > 0 else (_t(hi[0]) - 1 - _t(x))  # 0 = inner
         k = _t(z) - _t(lo[2])                                          # 0 = front
         r = _t(hi[1]) - 1 - _t(y)                                      # 0 = top
+        if lo[1] >= 1.9:  # fur cuff round the ankle, hanging locks over the paw
+            if n[1] != 0:
+                return self.tone(True, 2)
+            a = _t(z) if n[0] != 0 else _t(x)
+            return self.tone(True, 3 if r == 1 and hash01(a, 77, 2) < 0.5 else 2)
         if hi[1] - lo[1] < 1.9:  # one of the four round toes, a short pale claw at its tip
             tc = _t(abs(x)) - _t(min(abs(lo[0]), abs(hi[0])))       # 0..2 across the toe
             if n[1] < 0:
@@ -416,7 +448,7 @@ def clips() -> dict:
     ip = 6.0
     idle = {"body": {"scale": cycle(3.0, 12, lambda ph: [1 + 0.015 * wave(ph), 1, 1 + 0.005 * wave(ph)]),
                      "rotation": cycle(ip, 8, lambda ph: [0, 0, 1.0 * wave(ph)]),
-                     "position": cycle(ip, 8, lambda ph: [0.25 * wave(ph), -0.6 + 0.1 * wave(2 * ph), 0])},
+                     "position": cycle(ip, 8, lambda ph: [0.25 * wave(ph), -0.1 + 0.05 * wave(2 * ph), 0])},
             "head": {"rotation": cycle(ip, 12, lambda ph: [5 * wave(ph, 0.3) + 2, 14 * wave(ph), 3 * wave(ph, 0.1)])},
             "snout": {"rotation": kf({0: [0, 0, 0], 1.6: [0, 0, 0], 1.7: [-3, 0, 0], 1.8: [0, 0, 0],
                                       1.9: [-3, 0, 0], 2.0: [0, 0, 0], ip: [0, 0, 0]})},
@@ -564,4 +596,9 @@ SPEC = {
     "density": D,
     "materials": material("normal"),
     "texture_variants": {f"_{g}": material(g) for g in GENES if g != "normal"},
+    "details": lambda painter, geo: contact_shadow(painter, geo),
+    # tools/blockbench/form_check.py: the old crate build fails these (counter-test 2026-12-15)
+    "form_check": {"trunk": ["body", "hips"], "paws": "paw_",
+                   "joints": {f"leg_{k}_{s}": (f"leg_{k}_{s}_lower", f"paw_{k}_{s}")
+                              for k in ("front", "back") for s in ("left", "right")}},
 }

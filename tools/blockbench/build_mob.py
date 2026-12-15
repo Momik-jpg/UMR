@@ -20,6 +20,7 @@ sys.path.insert(0, str(HERE))
 
 import asset_gate  # noqa: E402
 import umr_mob  # noqa: E402
+from contact_shadow import contact_shadow  # noqa: E402
 
 ROOT = HERE.parents[1]
 OUT = ROOT / "Modelle" / "Blockbench"
@@ -41,8 +42,18 @@ def build(mob_id: str, install: bool) -> bool:
     if "post_geo" in spec:  # e.g. bones with per-face UVs that must stay byte-identical
         spec["post_geo"](geo)
     painter = umr_mob.paint(geo, spec["materials"], skip=tuple(spec.get("verbatim_bones", ())))
-    if "details" in spec:
-        spec["details"](painter, geo)
+    # SPEC["contact_shadow"]: True or contact_shadow() keyword arguments (radius, skip, ...): bake the
+    # contact shadow of the cubes into the texture and into every texture variant
+    shadow = spec.get("contact_shadow")
+    shadow_args = {} if shadow is True else dict(shadow or {})
+
+    def finish(p) -> None:
+        if shadow:
+            contact_shadow(p, geo, **shadow_args)
+        if "details" in spec:
+            spec["details"](p, geo)
+
+    finish(painter)
     clips = spec["clips"]()
     if spec.get("clips_absolute"):  # clips state full poses; GeckoLib adds them to the rest rotation
         rest = {b.name: b.rotation for b in bones if any(b.rotation)}
@@ -78,6 +89,7 @@ def build(mob_id: str, install: bool) -> bool:
     variant_files = []
     for suffix, mats in spec.get("texture_variants", {}).items():
         vp = umr_mob.paint(geo, mats, skip=tuple(spec.get("verbatim_bones", ())))
+        finish(vp)  # same UV layout: the same shadow and details as the base texture
         vname = f"{tex_name}{suffix}"
         vp.img.save(folder / f"{vname}.png")
         variant_files.append(f"{vname}.png")

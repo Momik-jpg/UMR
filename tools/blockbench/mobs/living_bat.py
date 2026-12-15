@@ -506,4 +506,5 @@ SPEC = {
     "density": 1, "face_density": FACE_DENSITY, "post_geo": _post_geo,
     "materials": [("*", surface_material(_paint))],
     "min_contrast": (52.5, "dark cave bat: vanilla bat.png itself measures p5-p95 = 52.5; this one must not be flatter"),
+    "contact_shadow": {"radius": 2.0},  # contact shadow of the cubes baked into the texture
 }

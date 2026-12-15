@@ -300,7 +300,8 @@ class Species:
         return {
             "name": self.name, "name_de": self.name_de, "faction": "Living", "summary": self.summary,
             "abilities": ["Riff-Lotse", "Putzerfisch", "Bunte Schuppen"], "sounds": [],
-            "bones": bones, "clips": lambda: _tropical.clips(*self.swim), "scale": self.scale, "bounds": (1.2, 1.2),
+            "bones": bones, "clips": lambda: _own_bones(_tropical.clips(*self.swim), bones()), "scale": self.scale,
+            "bounds": (1.2, 1.2), "contact_shadow": {"radius": 2.0},
             "density": 1, "post_geo": post_geo, "animation_prefix": "living_tropical_fish",
             "min_contrast": (self.min_contrast, "natural one-colour reef fish (e.g. yellow or black tang); the look is its true colour"),
             "materials": [("*", self.material())],
@@ -309,6 +310,14 @@ class Species:
 
 
 # ---------------------------------------------------------------- shared body plans (outline helpers)
+def _own_bones(clips: dict, bones) -> dict:
+    """The shared tropical-fish clips also move bones the reef species do not have (gill_cover)."""
+    names = {b.name for b in bones}
+    for c in clips.values():
+        c["bones"] = {k: v for k, v in c.get("bones", {}).items() if k in names}
+    return clips
+
+
 def oval(z0: float, z1: float, y_mid: float, half: float, *, snout_drop: float = 0.0, peduncle: float = 1.0):
     """Top and bottom of a classic oval fish from snout z0 to tail root z1."""
     def floor_(u):  # the peduncle keeps its height, the snout tip narrows to about 1 px

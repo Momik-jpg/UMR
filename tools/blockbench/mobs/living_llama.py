@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import math
 
+from contact_shadow import contact_shadow
 from surface import hash01, hexc, surface_material
 from mobs._fk_gait import eased, lift_root
 from mobs._fk_gait import Rig
@@ -46,19 +47,24 @@ WOOL = ["#ffffff", "#ececec", "#d2d2d2", "#a9a9a9", "#7a7a7a", "#4e4e4e"]
 def bones() -> list[Bone]:
     core = [
         Bone("root", None, (0, 0, 0)),
-        Bone("body", "root", (0, 15, 0), cubes=[box(-5.5, 12, -9, 11, 9, 18)]),
-        Bone("body_fleece", "body", (0, 15, 0), cubes=[box(-5.5, 12, -9, 11, 9, 18, inflate=0.75)]),
-        Bone("neck", "body", (0, 20, -7.5), cubes=[box(-2.5, 17, -10, 5, 13, 5)]),
-        Bone("neck_fleece", "neck", (0, 20, -7.5), cubes=[box(-2.5, 17, -10, 5, 9, 5, inflate=0.6)]),
+        # rounded back (2026-12-15): a cap inset by a pixel on top of the body and of its fleece, so
+        # the long top edges read as a round back instead of a crate
+        Bone("body", "root", (0, 15, 0), cubes=[box(-5.5, 12, -9, 11, 8, 18), box(-4.5, 20, -8.5, 9, 1, 17)]),
+        Bone("body_fleece", "body", (0, 15, 0), cubes=[box(-4.5, 20, -8.5, 9, 1, 17, inflate=0.75),
+                                                      box(-5.5, 12, -9, 11, 8, 18, inflate=0.75)]),
+        # the neck is thick where it leaves the chest and slims towards the head
+        Bone("neck", "body", (0, 20, -7.5), cubes=[box(-2.5, 17, -10, 5, 13, 5), box(-3, 17.5, -10.5, 6, 5, 6)]),
+        Bone("neck_fleece", "neck", (0, 20, -7.5), cubes=[box(-3, 17.5, -10.5, 6, 5, 6, inflate=0.6),
+                                                         box(-2.5, 17, -10, 5, 9, 5, inflate=0.6)]),
         # cheek block below, a narrower crown stepped in on top (like the polar bear's head)
         Bone("head", "neck", (0, 29, -7.5), cubes=[box(-3, 28, -11.5, 6, 4, 6), box(-2.5, 32, -11, 5, 1.5, 5)]),
         Bone("head_tuft", "head", (0, 33.5, -8), cubes=[box(-2, 33.5, -10, 4, 1, 4)]),
-        Bone("snout", "head", (0, 29.5, -11.5), cubes=[box(-2, 28, -15, 4, 3, 4)]),
+        Bone("snout", "head", (0, 29.5, -11.5), cubes=[box(-2, 28, -15, 4, 3, 3.5)]),
         Bone("jaw", "head", (0, 28, -11), cubes=[box(-1.5, 27, -14.5, 3, 1, 4)]),
         Bone("tail", "body", (0, 19.5, 9), rotation=(-18, 0, 0), cubes=[box(-1.5, 15.5, 9, 3, 5, 2)]),
         # caravan blanket (tinted pass) and its collar
-        Bone("decor_top", "body", (0, 22, 0), cubes=[box(-6.5, 21.8, -8, 13, 1, 14)]),
-        Bone("decor_collar", "neck", (0, 22, -7.5), cubes=[box(-3.5, 21, -11, 7, 2, 7)]),
+        Bone("decor_top", "body", (0, 22, 0), cubes=[box(-6.5, 21.8, -8.5, 13, 1, 15)]),
+        Bone("decor_collar", "neck", (0, 22, -7.5), cubes=[box(-4, 21, -11.5, 8, 2, 8)]),
     ]
     left = [
         # banana ears: an upright base and a tip that curves back in
@@ -73,11 +79,12 @@ def bones() -> list[Bone]:
         left += [
             Bone(leg, "body", (3, 13, zc), cubes=[box(1.5, 6, zc - 1.5, 3, 8, 3)]),
             Bone(f"{leg}_fleece", leg, (3, 13, zc), cubes=[box(1.5, 9, zc - 1.5, 3, 5, 3, inflate=0.6)]),
-            Bone(f"{leg}_lower", leg, (3, 6, zc), cubes=[box(1.5, 1, zc - 1.5, 3, 5, 3)]),
+            # slimmer cannon bone, 1.5 px up into the thigh and 1 px into the foot: the knee stays shut
+            Bone(f"{leg}_lower", leg, (3, 6, zc), cubes=[box(1.75, 1, zc - 1.25, 2.5, 6.5, 2.5)]),
             # padded two-toed foot: a soft heel pad under the pastern and two toes that reach a pixel
             # forward, each with its own dark nail (the cleft between them is painted)
             Bone(f"foot_{label}_left", f"{leg}_lower", (3, 1, zc),
-                 cubes=[box(1.5, 0, zc - 1.5, 3, 1, 3),
+                 cubes=[box(1.5, 0, zc - 1, 3, 2, 2.5),
                         box(1.25, 0, zc - 3, 1.75, 1.5, 2), box(3, 0, zc - 3, 1.75, 1.5, 2)]),
         ]
     return core + left + mirror(left)
@@ -160,6 +167,8 @@ def _shorn(coat: _Coat, p, n):
     """Clipped coat under the fleece: smooth, a shade darker, faint shear lines."""
     x, y, z = p
     if n[1] > 0:
+        if y < 20.5:
+            return coat.tone(3)  # ledge beside the back cap turns away from the light
         return coat.tone(2 if _t(z) % 4 else 3)
     if n[1] < 0:
         return coat.tone(4)
@@ -267,7 +276,7 @@ def _leg(coat: _Coat, bone: str, p, n, lo, hi):
 def _foot(coat: _Coat, p, n, lo, hi):
     """Heel pad and two toes with dark nails, a cleft between the toes."""
     x, y, z = p
-    toe = hi[1] - lo[1] > 1.2
+    toe = hi[0] - lo[0] < 2.5                      # toes are 1.75 wide, the heel pad 3
     inner_edge = abs(abs(x) - 3) < 0.26           # texel column next to the cleft (x = +-3)
     if not toe:                                   # heel pad behind the toes
         if n[1] < 0:
@@ -382,6 +391,8 @@ def _painter(coat_name: str):
             if n[1] < 0:
                 return coat.tone(4) if bone == "body_fleece" else None
             if n[1] > 0:
+                if bone == "body_fleece" and p[1] < 21.2:
+                    return coat.tone(3 if _crimp(_t(p[0]), _t(p[2]), 12, 4, 4) == "dark" else 2)  # ledge beside the cap
                 return _fleece_top(coat, p, 11) if bone == "body_fleece" else None
             if bone == "neck_fleece" and n[2] > 0:
                 return _fleece_side(coat, p, (1, 0, 0), lo, hi, 33, hem=True)
@@ -530,4 +541,9 @@ SPEC = {
     "density": D,
     "materials": [("*", surface_material(_painter("creamy")))],
     "texture_variants": {f"_{name}": [("*", surface_material(_painter(name)))] for name in ("white", "brown", "gray")},
+    # contact shadow only on the animal: the pack chests and the carpet blanket are tinted gear
+    "details": lambda painter, geo: contact_shadow(painter, geo, skip=("decor_", "chest_")),
+    "form_check": {"trunk": ["body"], "neck": "neck", "paws": "foot_",
+                   "joints": {f"leg_{k}_{s}": (f"leg_{k}_{s}_lower", f"foot_{k}_{s}")
+                              for k in ("front", "back") for s in ("left", "right")}},
 }
