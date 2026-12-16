@@ -494,12 +494,73 @@ def bevel_plates(els, part, xl, xr, y0, top, c, name):
                               name=f"{name}_bevel{tag}_{side}_{face}"))
 
     plates(y0, min(top, ys + 1), t, xl, xr, "")
+    if TIP_SOLID:
+        bevel_fill(els, part, xl, xr, y0, min(top, ys + 1), c, t_of, name)
+        bevel_close(els, part, xl, xr, y0, min(top, ys + 1), c, t_of, name)
+        tip_caps(els, part, xl, xr, c, [(ys, t)], name)
+        point_solid(els, part, xl, xr, c, sorted(row_t.items()), name)
+        if TIP_ROOF:
+            tip_plates(els, part, tip, c, t_of, name)
+        return
     for y, tt in sorted(row_t.items()):
         sp = _row_span(cv, y, xl, xr)
         plates(y, y + 1, tt, max(xl, sp[0]), min(xr, sp[1]), f"_tip{y}")
     bevel_fill(els, part, xl, xr, y0, top, c, t_of, name)
     bevel_close(els, part, xl, xr, y0, top, c, t_of, name)
     tip_plates(els, part, tip, c, t_of, name)
+    tip_caps(els, part, xl, xr, c, [(ys, t)] + sorted(row_t.items()), name)
+
+
+TIP_SOLID, TIP_ROOF = True, True
+
+
+def point_solid(els, part, xl, xr, c, rows, name):
+    """The point as solid stepped metal (Momik 2026-12-16: "oben einfaerben, keine Luecken"): every row of the point
+    is a stack of untilted boxes, one texel narrower per side and thicker towards the centre (the diamond
+    cross-section in whole texels). All their faces carry the row's own blade pixels, so from the tip and from above
+    the point shows coloured steps and nowhere a hollow between plates."""
+    cv = part.canvas
+    sn = np.sin(np.radians(BEVEL))
+    for y, tt in rows:
+        sp = _row_span(cv, y, xl, xr)
+        if not sp:
+            continue
+        L, R = max(xl, sp[0]), min(xr, sp[1])
+        j = 0
+        while R - L >= 1:
+            far = max(c - L, R - c)
+            b = max(0.12, tt - far * sn)
+            if j and b <= prev_b + 0.02:
+                L, R, j = L + 1, R - 1, j + 1
+                continue
+            lift = 0.004 * j                     # inner boxes a hair higher: their tops never z-fight
+            els.append(El(part, (L, y, -b), (R, y + 1 + lift, b), faces=("north", "south", "east", "west", "up"),
+                          name=f"{name}_point{y}_{j}"))
+            prev_b = b
+            L, R, j = L + 1, R - 1, j + 1
+
+
+def tip_caps(els, part, xl, xr, c, rows, name):
+    """Lids on every step of the point (Momik 2026-12-16: "oben einfärben, keine Lücken"): seen from the tip the
+    rows of the point stepped inwards and showed the hollow between the tilted plates. Each row gets three flat
+    lids at its top (wide and thin, middle, narrow and thick: the diamond cross-section), coloured with that row's
+    own blade pixels, so the top reads as blade metal all the way to the point."""
+    cv = part.canvas
+    cs, tn = np.cos(np.radians(BEVEL)), np.tan(np.radians(BEVEL))
+    for y, tt in rows:
+        sp = _row_span(cv, y, xl, xr)
+        if not sp:
+            continue
+        aL, aR = max(0.0, c - sp[0]) * cs, max(0.0, sp[1] - c) * cs
+        for j, f in enumerate((1.0, 0.62, 0.3)):
+            l, rr = c - aL * f, c + aR * f
+            b = tt - max(aL, aR) * f * tn - 0.02
+            if b < 0.05 or rr - l < 0.55:
+                continue
+            ytop = y + 1 - 0.01 + 0.004 * j            # inner lids a hair higher: no z-fighting between them
+            ox = l - (sp[0] + int(np.floor((c - sp[0]) * (1 - f))))   # texture: the row's own pixels from the lid's left end
+            els.append(El(part, (l, ytop - 0.6, -b), (rr, ytop, b), faces=("up",), off=(ox, ytop - (y + 1)),
+                          name=f"{name}_cap{y}_{j}"))
 
 
 def _row_span(cv, y, xl, xr):
