@@ -39,6 +39,19 @@ Vor einem Pull Request in einer Python-3.11-Umgebung:
 
 Bei Client-, Renderer- oder Gameplayänderungen zusätzlich die betroffene Funktion im Spiel prüfen. Ein generiertes Vorschaubild ersetzt keine Laufzeitprüfung.
 
+### Testbuild eines Branches
+
+Mit Schreibzugriff auf dieses Repository kannst du unter **Actions → Build
+→ Run workflow** den gewünschten Branch auswählen. Das funktioniert auch
+für Pull Requests, deren Basis ein anderer Feature-Branch ist. Vergleiche
+den angezeigten Commit im Prüflauf mit
+dem Head des Pull Requests. Nach erfolgreichem Build findest du die JAR-Datei
+unter **Artifacts** im Archiv `umr-<Commit-SHA>`.
+
+Ein gepushter Tag mit Präfix `v` startet den Workflow **Release**, auch wenn
+der Tag auf `-test` endet. Dieser Workflow erwartet exakt `v` gefolgt von
+`mod_version` aus `gradle.properties`.
+
 ## Modelle und Texturen
 
 Für Tripo-/Blockbench-Modelle gilt:
