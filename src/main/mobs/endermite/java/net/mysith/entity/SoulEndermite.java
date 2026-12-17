@@ -46,11 +46,32 @@ public class SoulEndermite extends Endermite implements GeoEntity {
     private static final int VOID_RESCUE_RADIUS = 192;
     private boolean loggedVoidRescueFailure;
     private int activeTeleportCooldown = 80 + this.random.nextInt(40);
+    /** Ticks until the mite can blink away from an arrow again: it dodges some shots, not all of them. */
+    private int dodgeCooldown;
+    /** Summoned by an Elder: smaller, drops nothing, gives no experience (no farm). */
+    private boolean brood;
+    /** The Elder calls its brood once, when it drops below half health. */
+    private boolean broodCalled;
+
+    /** Outside the End (overworld pearl mites, spawn egg) the mite is a nuisance, not an End threat. */
+    public static final float OVERWORLD_HEALTH = 16.0F;
+    public static final double OVERWORLD_DAMAGE = 3.0D;
+    public static final float BROOD_HEALTH = 10.0F;
+    public static final int NORMAL_XP = 6;
+    public static final int ELDER_XP = 20;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
     public SoulEndermite(EntityType<? extends Endermite> type, Level level) {
         super(type, level);
+        this.xpReward = NORMAL_XP; // vanilla endermite: 3
+    }
+
+    public boolean isBrood() { return this.brood; }
+
+    /** True in the End, where the mite is at full strength (wither bite, Elders). */
+    public boolean inEnd() {
+        return this.level().dimension().equals(Level.END);
     }
 
     @Override
@@ -74,12 +95,16 @@ public class SoulEndermite extends Endermite implements GeoEntity {
     public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("Elder", isElder());
+        tag.putBoolean("Brood", this.brood);
+        tag.putBoolean("BroodCalled", this.broodCalled);
     }
 
     @Override
     public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         setElder(tag.getBoolean("Elder"));
+        this.brood = tag.getBoolean("Brood");
+        this.broodCalled = tag.getBoolean("BroodCalled");
         if (isElder()) {
             // also for /summon ... {Elder:1b}: before this, only the size changed and health and damage stayed normal
             applyElderStats(!tag.contains("Health"));
@@ -91,6 +116,7 @@ public class SoulEndermite extends Endermite implements GeoEntity {
         this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(80.0);
         this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(11.0);
         this.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.40);
+        this.xpReward = ELDER_XP;
         if (fullHealth) {
             this.setHealth(this.getMaxHealth());
         }
@@ -105,12 +131,47 @@ public class SoulEndermite extends Endermite implements GeoEntity {
             net.minecraft.world.entity.MobSpawnType reason,
             net.minecraft.world.entity.SpawnGroupData data,
             net.minecraft.nbt.CompoundTag tag) {
-        // 10% chance to spawn as Elder variant
-        if (this.random.nextFloat() < 0.10F) {
+        if (!world.getLevel().dimension().equals(Level.END)) {
+            // overworld mites (pearl, spawn egg) are a step up from the vanilla 8/2 mite, not an End threat; no Elders here
+            applyStats(OVERWORLD_HEALTH, OVERWORLD_DAMAGE);
+        } else if (this.random.nextFloat() < 0.10F) { // 10% chance to spawn as Elder variant
             setElder(true);
             applyElderStats(true);
         }
         return super.finalizeSpawn(world, difficulty, reason, data, tag);
+    }
+
+    private void applyStats(float health, double damage) {
+        this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
+        this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(damage);
+        this.setHealth(this.getMaxHealth());
+    }
+
+    /** Makes this mite part of an Elder's brood: weaker, no loot, no experience. */
+    public void makeBrood() {
+        this.brood = true;
+        applyStats(BROOD_HEALTH, 3.0D);
+    }
+
+    @Override
+    public int getExperienceReward() {
+        return this.brood ? 0 : super.getExperienceReward();
+    }
+
+    /**
+     * Vanilla mites vanish after two minutes. An Elder that is still hunting someone stays, so the fight for its
+     * advancement is not cut short by the despawn timer.
+     */
+    @Override
+    public boolean isPersistenceRequired() {
+        return super.isPersistenceRequired() || (isElder() && this.getTarget() != null && this.getTarget().isAlive());
+    }
+
+    /** The Elder has its own name (death messages, the advancement hunt), so players know which mite they face. */
+    @Override
+    protected net.minecraft.network.chat.Component getTypeName() {
+        return isElder() ? net.minecraft.network.chat.Component.translatable("entity.usless_mobs.soul_endermite.elder")
+                : super.getTypeName();
     }
 
     /** Bigger if Elder, normal otherwise. */
@@ -122,18 +183,22 @@ public class SoulEndermite extends Endermite implements GeoEntity {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Endermite.createAttributes()
-                .add(Attributes.MAX_HEALTH, 36.0)        // was 24
-                .add(Attributes.ATTACK_DAMAGE, 7.0)      // was 4
-                .add(Attributes.MOVEMENT_SPEED, 0.45)    // was 0.35
+                // it comes with every pearl through an End gateway: strong for a mite, not a mini boss (the Elder is that)
+                .add(Attributes.MAX_HEALTH, 24.0)
+                .add(Attributes.ATTACK_DAMAGE, 5.0)
+                .add(Attributes.MOVEMENT_SPEED, 0.40)
                 .add(Attributes.FOLLOW_RANGE, 48.0);     // was 32
     }
 
     @Override
     public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
         boolean hit = super.doHurtTarget(target);
-        if (hit && target instanceof Player player) {
-            player.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 0));
-            player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 0));
+        if (hit && target instanceof Player player && inEnd() && !this.brood) {
+            // a short wither bite (2 hearts at most); only the Elder also weakens you
+            player.addEffect(new MobEffectInstance(MobEffects.WITHER, isElder() ? 80 : 40, 0));
+            if (isElder()) {
+                player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 0));
+            }
         }
         return hit;
     }
@@ -145,23 +210,11 @@ public class SoulEndermite extends Endermite implements GeoEntity {
             return false;
         }
 
-        // Projektil-Treffer: teleportiere hinter den Schützen und negiere den Schaden
-        // (der Schütze hat versucht aus Distanz zu kämpfen — die Milbe schließt die Lücke).
-        if (!this.level().isClientSide() && source.is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE)) {
-            net.minecraft.world.entity.Entity shooter = source.getEntity();
-            if (shooter != null && shooter != this) {
-                net.minecraft.world.phys.Vec3 behind = shooter.position()
-                        .subtract(shooter.getLookAngle().scale(1.4))
-                        .add(0, 0, 0);
-                spawnTeleportBurst(this.getX(), this.getY(), this.getZ());
-                this.teleportTo(behind.x, shooter.getY(), behind.z);
-                spawnTeleportBurst(this.getX(), this.getY(), this.getZ());
-                // Setze den Schützen als Ziel damit die Milbe sofort angreift.
-                if (shooter instanceof net.minecraft.world.entity.LivingEntity le) {
-                    this.setTarget(le);
-                }
-                return false; // Schaden abgewehrt (dodge)
-            }
+        // Projectile hit: sometimes the mite blinks behind the shooter and the shot misses. Before, it dodged every
+        // projectile, which made bows useless and could teleport it into walls; now it is a chance with a cooldown,
+        // only at shooting range, and only onto a safe spot.
+        if (!this.level().isClientSide() && source.is(DamageTypeTags.IS_PROJECTILE) && tryDodgeProjectile(source)) {
+            return false;
         }
 
         // Restliche Treffer: 15% Chance auf zufälligen Kurzteleport (existierendes Verhalten).
@@ -174,6 +227,53 @@ public class SoulEndermite extends Endermite implements GeoEntity {
             spawnTeleportBurst(this.getX(), this.getY(), this.getZ());
         }
         return super.hurt(source, amount);
+    }
+
+    public static final int DODGE_COOLDOWN = 60;
+    public static final double DODGE_RANGE = 24.0D;
+
+    private boolean tryDodgeProjectile(DamageSource source) {
+        if (this.dodgeCooldown > 0 || this.brood) return false;
+        if (!(source.getEntity() instanceof net.minecraft.world.entity.LivingEntity shooter) || shooter == this) return false;
+        if (this.distanceToSqr(shooter) > DODGE_RANGE * DODGE_RANGE) return false;
+        if (this.getRandom().nextFloat() >= (isElder() ? 0.6F : 0.4F)) return false;
+        net.minecraft.world.phys.Vec3 behind = shooter.position().subtract(shooter.getLookAngle().multiply(1.0, 0.0, 1.0).normalize().scale(1.5));
+        double fromX = this.getX(), fromY = this.getY(), fromZ = this.getZ();
+        if (!this.randomTeleport(behind.x, shooter.getY(), behind.z, false)) {
+            return false; // no safe spot behind the shooter: the arrow hits
+        }
+        spawnTeleportBurst(fromX, fromY, fromZ);
+        spawnTeleportBurst(this.getX(), this.getY(), this.getZ());
+        this.dodgeCooldown = DODGE_COOLDOWN;
+        this.setTarget(shooter);
+        return true;
+    }
+
+    public int dodgeCooldown() { return this.dodgeCooldown; }
+
+    @Override
+    protected void actuallyHurt(DamageSource source, float amount) {
+        super.actuallyHurt(source, amount);
+        if (isElder() && !this.broodCalled && this.isAlive() && this.getHealth() < this.getMaxHealth() / 2.0F
+                && this.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            this.broodCalled = true;
+            callBrood(serverLevel, source.getEntity() instanceof net.minecraft.world.entity.LivingEntity attacker ? attacker : null);
+        }
+    }
+
+    /** Once per Elder: two small mites crawl out of it when it is badly hurt. They drop nothing. */
+    private void callBrood(net.minecraft.server.level.ServerLevel level, net.minecraft.world.entity.LivingEntity attacker) {
+        for (int i = 0; i < 2; i++) {
+            SoulEndermite mite = (SoulEndermite) this.getType().create(level);
+            if (mite == null) continue;
+            mite.moveTo(this.getX() + (this.random.nextDouble() - 0.5D), this.getY(), this.getZ() + (this.random.nextDouble() - 0.5D),
+                    this.random.nextFloat() * 360.0F, 0.0F);
+            mite.makeBrood();
+            if (attacker != null) mite.setTarget(attacker);
+            level.addFreshEntity(mite);
+            spawnTeleportBurst(mite.getX(), mite.getY(), mite.getZ());
+        }
+        this.playSound(ModSounds.SOUL_ENDERMITE_SCREECH.get(), 1.2F, 0.5F);
     }
 
     @Override
@@ -314,6 +414,7 @@ public class SoulEndermite extends Endermite implements GeoEntity {
                     0, 0.0, 0);
             }
         } else {
+            if (this.dodgeCooldown > 0) this.dodgeCooldown--;
             tickActiveVoidRift();
         }
     }
@@ -339,7 +440,9 @@ public class SoulEndermite extends Endermite implements GeoEntity {
         spawnTeleportBurst(this.getX(), this.getY(), this.getZ());
         if (this.randomTeleport(this.getX() + offset.x, this.getY(), this.getZ() + offset.z, false)) { // no vanilla 128-portal burst: our own crimson burst marks the jump
             spawnTeleportBurst(this.getX(), this.getY(), this.getZ());
-            target.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 35, 0));
+            if (isElder()) { // the darkness pulse is the Elder's; small mites only jump
+                target.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 35, 0));
+            }
             this.activeTeleportCooldown = 75 + this.random.nextInt(55);
         } else {
             this.activeTeleportCooldown = 35;
@@ -349,15 +452,35 @@ public class SoulEndermite extends Endermite implements GeoEntity {
     @Override
     protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
         super.dropCustomDeathLoot(source, looting, recentlyHit);
-        // Base 20% + 10% pro Looting-Level → Looting III = 50%
+        if (this.brood) return; // an Elder's brood drops nothing, so the Elder cannot be farmed
+        net.minecraft.util.RandomSource random = this.getRandom();
+
+        // Mite chitin: the crafting part of the phase pearl (both editions)
+        if (isElder()) {
+            this.spawnAtLocation(EditionRegister.stack(com.Momik.usless_mobs.registry.ModItems.MITE_CHITIN, 1 + random.nextInt(2)));
+        } else if (random.nextFloat() < (inEnd() ? 0.35F : 0.20F) + looting * 0.10F) {
+            this.spawnAtLocation(EditionRegister.stack(com.Momik.usless_mobs.registry.ModItems.MITE_CHITIN));
+        }
+
+        // Soul fragment (Complete) or the ender pearl the mite came with (core): base 20% + 10% per Looting level
         float chance = 0.20F + (looting * 0.10F);
         if (isElder()) {
-            // the Elder has more than twice the health: one shard is certain, the normal roll can add a second
-            this.spawnAtLocation(EditionRegister.stack(ModItems.SOUL_FRAGMENT));
+            // the Elder has more than three times the health: one is certain, the normal roll can add a second
+            this.spawnAtLocation(soulDrop());
+            // and the End's best loot for a hard fight: a shulker shell now and then
+            if (random.nextFloat() < 0.25F + looting * 0.10F) {
+                this.spawnAtLocation(new ItemStack(net.minecraft.world.item.Items.SHULKER_SHELL));
+            }
         }
-        if (this.getRandom().nextFloat() < chance) {
-            this.spawnAtLocation(EditionRegister.stack(ModItems.SOUL_FRAGMENT));
+        if (random.nextFloat() < chance) {
+            this.spawnAtLocation(soulDrop());
         }
+    }
+
+    /** The soul fragment; the core edition has no soul fragment and drops the ender pearl the mite came with. */
+    private net.minecraft.world.item.ItemStack soulDrop() {
+        net.minecraft.world.item.ItemStack fragment = EditionRegister.stack(ModItems.SOUL_FRAGMENT);
+        return fragment.isEmpty() ? new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ENDER_PEARL) : fragment;
     }
 
     // ===== Sounds: Custom screech (stumm bis .ogg vorhanden), Vanilla-Fallback =====

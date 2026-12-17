@@ -19,7 +19,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public class TrueLivingAxeItem extends AxeItem {
+public class TrueLivingAxeItem extends AxeItem implements com.Momik.usless_mobs.item.weapon.UmrWeapon {
 
     public TrueLivingAxeItem(Tier tier, float attackDamage, float attackSpeed, Properties properties) {
         super(tier, attackDamage, attackSpeed, properties);
@@ -43,7 +43,7 @@ public class TrueLivingAxeItem extends AxeItem {
         }
 
         if (attacker.level() instanceof ServerLevel srv) {
-            srv.sendParticles(ParticleTypes.HAPPY_VILLAGER, attacker.getX(), attacker.getY(0.8), attacker.getZ(), 8, 0.3, 0.3, 0.3, 0.04);
+            srv.sendParticles(ParticleTypes.HAPPY_VILLAGER, attacker.getX(), attacker.getY(0.3), attacker.getZ(), 8, 0.3, 0.12, 0.3, 0.0); // low: not in front of the camera
             srv.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, target.getX(), target.getY(0.7), target.getZ(), 10, 0.3, 0.3, 0.3, 0.02);
 
             float pitch = 0.9F + srv.getRandom().nextFloat() * 0.2F;
@@ -56,11 +56,29 @@ public class TrueLivingAxeItem extends AxeItem {
     }
 
     @Override
-    public boolean isFoil(ItemStack stack) { return true; }
+    public boolean isFoil(ItemStack stack) {
+        // Glint only when really enchanted: a forced glint smeared purple over the painted 3D model.
+        return super.isFoil(stack);
+    }
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("item.usless_mobs.true_living_axe.tooltip").withStyle(ChatFormatting.GREEN));
         tooltip.add(Component.translatable("item.usless_mobs.path_talisman.requirement").withStyle(ChatFormatting.DARK_GRAY));
+    }
+
+    @Override
+    public com.Momik.usless_mobs.item.weapon.WeaponKind weaponKind() {
+        return com.Momik.usless_mobs.item.weapon.WeaponKind.GREATAXE;
+    }
+
+    @Override
+    public com.Momik.usless_mobs.item.weapon.WeaponFx weaponFx() {
+        return com.Momik.usless_mobs.item.weapon.WeaponFx.LIVING;
+    }
+
+    @Override
+    public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
+        consumer.accept(com.Momik.usless_mobs.client.weapon.WeaponClientExtensions.of(this));
     }
 }

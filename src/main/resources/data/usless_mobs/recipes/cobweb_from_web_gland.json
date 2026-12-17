@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " S ",
+    "SGS",
+    " S "
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "G": {
+      "item": "usless_mobs:web_gland"
+    }
+  },
+  "result": {
+    "item": "minecraft:cobweb",
+    "count": 3
+  }
+}

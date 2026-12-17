@@ -1,0 +1,28 @@
+{
+  "parent": "usless_mobs:wilds/panda_gift",
+  "display": {
+    "icon": {
+      "item": "minecraft:cocoa_beans"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.wilds.panda_personality.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.wilds.panda_personality.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "trigger": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "trigger"
+    ]
+  ]
+}

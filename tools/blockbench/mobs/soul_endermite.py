@@ -564,4 +564,5 @@ SPEC = {
     "density": 1, "face_density": FACE_DENSITY, "post_geo": _post_geo,
     "materials": [("*", surface_material(_paint))],
     "min_contrast": (40, "glossy black chitin: the vanilla endermite itself is a near-black body; the crimson rims and glow carry the contrast"),
+    "contact_shadow": {"radius": 2.0},  # contact shadow of the cubes baked into the texture
 }

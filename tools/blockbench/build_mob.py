@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import importlib
+import copy
 import json
 import shutil
 import sys
@@ -20,6 +21,8 @@ sys.path.insert(0, str(HERE))
 
 import asset_gate  # noqa: E402
 import umr_mob  # noqa: E402
+from contact_shadow import contact_shadow  # noqa: E402
+from zfight import fix_zfight  # noqa: E402
 
 ROOT = HERE.parents[1]
 OUT = ROOT / "Modelle" / "Blockbench"
@@ -41,8 +44,18 @@ def build(mob_id: str, install: bool) -> bool:
     if "post_geo" in spec:  # e.g. bones with per-face UVs that must stay byte-identical
         spec["post_geo"](geo)
     painter = umr_mob.paint(geo, spec["materials"], skip=tuple(spec.get("verbatim_bones", ())))
-    if "details" in spec:
-        spec["details"](painter, geo)
+    # SPEC["contact_shadow"]: True or contact_shadow() keyword arguments (radius, skip, ...): bake the
+    # contact shadow of the cubes into the texture and into every texture variant
+    shadow = spec.get("contact_shadow")
+    shadow_args = {} if shadow is True else dict(shadow or {})
+
+    def finish(p) -> None:
+        if shadow:
+            contact_shadow(p, geo, **shadow_args)
+        if "details" in spec:
+            spec["details"](p, geo)
+
+    finish(painter)
     clips = spec["clips"]()
     if spec.get("clips_absolute"):  # clips state full poses; GeckoLib adds them to the rest rotation
         rest = {b.name: b.rotation for b in bones if any(b.rotation)}
@@ -52,7 +65,8 @@ def build(mob_id: str, install: bool) -> bool:
                     ch["rotation"] = {t: [round(v - r, 3) for v, r in zip(val, rest[bone])]
                                       for t, val in ch["rotation"].items()}
     umr_mob.normalize_clip_timing(clips)
-    anim = umr_mob.animation_file(mob_id, clips)
+    # shapes of one mob that swap at runtime share clip names (e.g. the two tropical fish models)
+    anim = umr_mob.animation_file(spec.get("animation_prefix", mob_id), clips)
     names = {b["name"] for b in geo["minecraft:geometry"][0]["bones"]}
     tex_name = spec.get("texture_name", mob_id)
     for clip_name, clip in anim["animations"].items():
@@ -62,7 +76,12 @@ def build(mob_id: str, install: bool) -> bool:
 
     folder = OUT / mob_id
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / f"{mob_id}.geo.json").write_text(json.dumps(geo, indent=2) + "\n", encoding="utf-8")
+    # coplanar overlapping cube faces flicker in game: shrink the smaller cube by 0.03 px. Done after
+    # painting, so texture, contact shadow and texture variants stay exactly as without the fix.
+    out_geo = copy.deepcopy(geo)
+    if spec.get("fix_zfight", True):
+        fix_zfight(out_geo)
+    (folder / f"{mob_id}.geo.json").write_text(json.dumps(out_geo, indent=2) + "\n", encoding="utf-8")
     (folder / f"{mob_id}.animation.json").write_text(json.dumps(anim, indent=2) + "\n", encoding="utf-8")
     painter.img.save(folder / f"{tex_name}.png")
     has_glow = painter.glow.getbbox() is not None
@@ -77,11 +96,15 @@ def build(mob_id: str, install: bool) -> bool:
     variant_files = []
     for suffix, mats in spec.get("texture_variants", {}).items():
         vp = umr_mob.paint(geo, mats, skip=tuple(spec.get("verbatim_bones", ())))
+        finish(vp)  # same UV layout: the same shadow and details as the base texture
         vname = f"{tex_name}{suffix}"
         vp.img.save(folder / f"{vname}.png")
         variant_files.append(f"{vname}.png")
         vglow = folder / f"{vname}_glowmask.png"
         if has_glow or vp.glow.getbbox() is not None:
+            if vp.glow.getbbox() is None:
+                # GeckoLib's glow layer crashes the client on a glowmask without a single pixel
+                raise ValueError(f"{vname}: the base texture glows, so this variant needs at least one glowing texel")
             vp.glow.save(vglow)
             variant_files.append(vglow.name)
         elif vglow.exists():

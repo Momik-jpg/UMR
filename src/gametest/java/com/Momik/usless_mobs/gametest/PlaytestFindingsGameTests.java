@@ -97,7 +97,9 @@ public final class PlaytestFindingsGameTests {
         owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COD, 4));
         other.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SALMON, 4));
         helper.runAtTickTime(5, () -> {
-            MinecraftForge.EVENT_BUS.post(new PlayerInteractEvent.EntityInteract(owner, InteractionHand.MAIN_HAND, ocelot));
+            for (int i = 0; i < 3; i++) {
+                MinecraftForge.EVENT_BUS.post(new PlayerInteractEvent.EntityInteract(owner, InteractionHand.MAIN_HAND, ocelot));
+            }
             helper.assertTrue(owner.getUUID().equals(ownerOf(ocelot)), "the first player did not recruit the ocelot");
             PlayerInteractEvent.EntityInteract takeover =
                     new PlayerInteractEvent.EntityInteract(other, InteractionHand.MAIN_HAND, ocelot);
@@ -109,7 +111,7 @@ public final class PlaytestFindingsGameTests {
         });
     }
 
-    /** A wild jungle ocelot can be recruited with fish and turns into the Living Ocelot. */
+    /** A wild jungle ocelot can be recruited with three fish and turns into the Living Ocelot. */
     @GameTest(template = "umr_combat_empty", timeoutTicks = 40)
     public static void wildOcelotCanBeRecruited(GameTestHelper helper) {
         for (int x = 0; x < 8; x++) {
@@ -122,12 +124,17 @@ public final class PlaytestFindingsGameTests {
         ServerPlayer player = TestPlayers.survival(helper);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COD, 4));
         helper.runAtTickTime(5, () -> {
+            for (int i = 0; i < 2; i++) {
+                MinecraftForge.EVENT_BUS.post(new PlayerInteractEvent.EntityInteract(player, InteractionHand.MAIN_HAND, wild));
+            }
+            helper.assertTrue(wild.isAlive() && wild.getType() == net.minecraft.world.entity.EntityType.OCELOT,
+                    "two fish already recruited the wild ocelot");
             MinecraftForge.EVENT_BUS.post(new PlayerInteractEvent.EntityInteract(player, InteractionHand.MAIN_HAND, wild));
             LivingOcelotEntity living = helper.getLevel().getEntitiesOfClass(LivingOcelotEntity.class,
                     wild.getBoundingBox().inflate(2.0D)).stream().findFirst().orElse(null);
             helper.assertTrue(living != null, "the wild ocelot did not become a Living Ocelot");
             helper.assertTrue(player.getUUID().equals(ownerOf(living)), "the recruited ocelot has no owner");
-            helper.assertTrue(player.getMainHandItem().getCount() == 3, "one fish should be used");
+            helper.assertTrue(player.getMainHandItem().getCount() == 1, "three fish should be used");
             helper.succeed();
         });
     }
@@ -193,6 +200,11 @@ public final class PlaytestFindingsGameTests {
                                 item -> item.getItem().is(net.mysith.registry.ModItems.SOUL_FRAGMENT.get()))
                         .stream().mapToInt(item -> item.getItem().getCount()).sum();
                 helper.assertTrue(shards >= 1, "the Elder dropped no soul shard");
+            } else {
+                int pearls = helper.getLevel().getEntitiesOfClass(ItemEntity.class, mite.getBoundingBox().inflate(4.0D),
+                                item -> item.getItem().is(Items.ENDER_PEARL))
+                        .stream().mapToInt(item -> item.getItem().getCount()).sum();
+                helper.assertTrue(pearls >= 1, "the Elder dropped no ender pearl in the core edition");
             }
             helper.succeed();
         });

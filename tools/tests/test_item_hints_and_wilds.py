@@ -6,6 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 LANG = ROOT / 'src/main/resources/assets/usless_mobs/lang'
 WILDS = ROOT / 'src/main/resources/data/usless_mobs/advancements/wilds'
+RECIPES = ROOT / 'src/main/resources/data/usless_mobs/recipes'
 
 
 def _lang(code):
@@ -19,7 +20,9 @@ def _registered():
 
 def _entities():
     java = (ROOT / 'src/main/java/com/Momik/usless_mobs/registry/ModEntities.java').read_text(encoding='utf-8')
-    return set(re.findall(r'ENTITY_TYPES\.register\(\s*"([a-z0-9_]+)"', java))
+    mysith = (ROOT / 'src/main/mobs/endermite/java/net/mysith/registry/ModEntities.java').read_text(encoding='utf-8')
+    return (set(re.findall(r'ENTITY_TYPES\.register\(\s*"([a-z0-9_]+)"', java))
+            | set(re.findall(r'ENTITIES\.register\(\s*"([a-z0-9_]+)"', mysith)))
 
 
 def test_hints_exist_in_both_languages_for_registered_items():
@@ -39,7 +42,7 @@ def test_wilds_advancements_reference_real_items_entities_and_lang():
     de, en = _lang('de_de'), _lang('en_us')
     items, entities = _registered(), _entities()
     files = sorted(WILDS.glob('*.json'))
-    assert len(files) == 16
+    assert len(files) == 57
     for path in files:
         adv = json.loads(path.read_text(encoding='utf-8'))
         text = json.dumps(adv)
@@ -47,7 +50,14 @@ def test_wilds_advancements_reference_real_items_entities_and_lang():
             if ref.startswith('wilds/'):
                 assert (WILDS / f'{ref[6:]}.json').exists(), (path.name, ref)
             else:
-                assert ref in items or ref in entities, (path.name, ref)
+                assert ref in items or ref in entities or (RECIPES / f'{ref}.json').exists(), (path.name, ref)
         for key in (adv['display']['title']['translate'], adv['display']['description']['translate']):
             assert key in de and key in en, key
         assert set(sum(adv['requirements'], [])) == set(adv['criteria'])
+
+
+def test_wilds_advancements_live_in_vanilla_tabs():
+    """No own UMR tab: every advancement hangs below a vanilla one (directly or through another wilds one)."""
+    for path in sorted(WILDS.glob('*.json')):
+        parent = json.loads(path.read_text(encoding='utf-8')).get('parent', '')
+        assert parent.startswith(('minecraft:adventure/', 'minecraft:husbandry/', 'minecraft:end/', 'minecraft:nether/', 'usless_mobs:wilds/')), path.name

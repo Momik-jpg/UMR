@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "usless_mobs:living_tropical_fish",
+    "usless_mobs:living_cod",
+    "usless_mobs:living_salmon",
+    "usless_mobs:living_pufferfish"
+  ]
+}

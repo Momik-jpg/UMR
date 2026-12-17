@@ -36,27 +36,26 @@ public class LivingScytheItem extends ScytheItem {
         }
         attacker.heal(heal);
 
-        attacker.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 80, 0));
-        attacker.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 180, 0));
+        attacker.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 80, 0, false, false, true)); // no swirl particles in front of the camera
+        attacker.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 180, 0, false, false, true)); // no swirl particles in front of the camera
         target.addEffect(new MobEffectInstance(MobEffects.POISON, 80, 0));
         target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 0));
 
         if (attacker.level() instanceof ServerLevel serverLevel) {
+            // heal sparkle low at the wearer's hips: at head height it sat in front of the first-person camera
+            // as a huge green cross
             serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER,
-                    attacker.getX(), attacker.getY(1.1D), attacker.getZ(),
-                    8, 0.35D, 0.45D, 0.35D, 0.02D);
+                    attacker.getX(), attacker.getY(0.3D), attacker.getZ(),
+                    3, 0.35D, 0.12D, 0.35D, 0.0D);
             serverLevel.sendParticles(ParticleTypes.COMPOSTER,
                     target.getX(), target.getY(0.8D), target.getZ(),
-                    14, 0.4D, 0.4D, 0.4D, 0.05D);
+                    6, 0.4D, 0.4D, 0.4D, 0.05D);
             serverLevel.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR,
                     target.getX(), target.getY(0.9D), target.getZ(),
-                    12, 0.38D, 0.28D, 0.38D, 0.02D);
+                    5, 0.38D, 0.28D, 0.38D, 0.02D);
             serverLevel.sendParticles(ParticleTypes.CHERRY_LEAVES,          // petals of the wild roses on the blade
                     target.getX(), target.getY(0.9D), target.getZ(),
-                    8, 0.4D, 0.3D, 0.4D, 0.02D);
-            serverLevel.sendParticles(ParticleTypes.FALLING_NECTAR,
-                    attacker.getX(), attacker.getY(1.2D), attacker.getZ(),
-                    6, 0.28D, 0.16D, 0.28D, 0.01D);
+                    3, 0.4D, 0.3D, 0.4D, 0.02D);
             serverLevel.playSound(null, attacker.blockPosition(), SoundEvents.AZALEA_PLACE, SoundSource.PLAYERS, 0.6F, 1.1F);
             serverLevel.playSound(null, target.blockPosition(), SoundEvents.MOSS_PLACE, SoundSource.PLAYERS, 0.45F, 0.8F);
         }
@@ -67,5 +66,10 @@ public class LivingScytheItem extends ScytheItem {
     public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("item.usless_mobs.living_scythe.tooltip1").withStyle(ChatFormatting.GREEN, ChatFormatting.ITALIC));
         tooltip.add(Component.translatable("item.usless_mobs.living_scythe.tooltip2").withStyle(ChatFormatting.GRAY));
+    }
+
+    @Override
+    public com.Momik.usless_mobs.item.weapon.WeaponFx weaponFx() {
+        return com.Momik.usless_mobs.item.weapon.WeaponFx.LIVING;
     }
 }

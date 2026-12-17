@@ -23,46 +23,78 @@ from __future__ import annotations
 
 import math
 
+from contact_shadow import contact_shadow
 from surface import hash01, hexc, surface_material
 from mobs._fk_gait import Rig, Sampler, close_ends, eased, key_times, lift_clear, lift_root, plant_chain, smooth
 from umr_mob import Bone, box, clip, cycle, kf, mirror, wave
 
 D = 2  # texels per model pixel
-# coat ramp, light -> dark: guard-hair light, white back, coat, cream flank, yellow stain, cool shadow, deep cool shadow
+# coat ramp, light -> dark: guard-hair light, white back, coat, cream flank, yellow stain, soft warm-grey shadow, deep shadow (was cool blue-grey: read as a blue seam in the client)
 HI, WHITE, COAT, CREAM, STAIN, SHADOW, DEEP = (
-    "#ffffff", "#f6f5ee", "#e9e5d6", "#ddd2b4", "#c9b98f", "#a9b2bd", "#86919f")
+    "#ffffff", "#f6f5ee", "#e9e5d6", "#ddd2b4", "#c9b98f", "#b3b0a6", "#918d84")
 RAMP = [HI, WHITE, COAT, CREAM, STAIN, SHADOW, DEEP]
 NOSE, NOSE_HI, NOSTRIL, LIP = "#2a2a2e", "#6a6d74", "#000000", "#242427"
 EYE, EYE_RIM, EAR_IN, CLAW, PAD, GUM = "#0a0a0b", "#4a4744", "#9d9891", "#34302b", "#1e1e21", "#4a2e30"
 
 
 # ---------------------------------------------------------------- model
+def _paw_cubes(z0: float, zc: float) -> list:
+    """Snowshoe paw (left side, toes at ``z0``, leg centre ``zc``): a tall palm, a fan of four toes
+    in front that together span the full paw width (the middle two reach furthest), and a shaggy fur
+    cuff round the ankle that is wider than the lower leg, so a bent ankle never shows a cut between
+    leg and paw (rework 2026-12-14 after the client showed open joints and slab paws)."""
+    return [box(0.8, 0, z0 + 1.5, 6, 2.5, 5.5),
+            box(0.8, 0, z0 + 0.5, 1.5, 1.5, 1), box(2.3, 0, z0, 1.5, 1.5, 1.5),
+            box(3.8, 0, z0, 1.5, 1.5, 1.5), box(5.3, 0, z0 + 0.5, 1.5, 1.5, 1),
+            box(0.8, 2.5, zc - 2.5, 6, 1.5, 5)]
+
+
 def bones() -> list[Bone]:
     core = [
         Bone("root", None, (0, 0, 0)),
-        # rears around the hind legs: body and hips share the pivot over the hip joint
-        Bone("body", "root", (0, 14, 6), cubes=[box(-7, 9, -13, 14, 11, 14)]),
-        Bone("body_layer", "body", (0, 14, 6), cubes=[box(-7, 9, -13, 14, 11, 14, inflate=0.4)]),
-        Bone("hips", "body", (0, 14, 6), cubes=[box(-7.5, 10, -1, 15, 12, 13)]),
-        Bone("hips_layer", "hips", (0, 14, 6), cubes=[box(-7.5, 10, -1, 15, 12, 13, inflate=0.4)]),
-        Bone("neck", "body", (0, 17, -12), rotation=(12, 0, 0), cubes=[box(-4, 12.5, -21, 8, 7, 9)]),
+        # rears around the hind legs: body and hips share the pivot over the hip joint.
+        # Rounded cross-sections (2026-12-14): each trunk block is a core with a back cap inset by a
+        # pixel on top and a belly inset underneath, so the long edges read as a rounded back and
+        # belly instead of crate corners (the stepped bevel of vanilla's sniffer and camel).
+        Bone("body", "root", (0, 14, 6), cubes=[box(-7, 10, -13, 14, 9, 14), box(-6, 19, -12.5, 12, 1, 13),
+                                                box(-6, 9, -12.5, 12, 1, 13),
+                                                # rounded chest (2026-12-15): the front steps in a pixel all round
+                                                box(-6, 11, -14, 12, 7, 1)]),
+        Bone("body_layer", "body", (0, 14, 6), cubes=[box(-7, 10, -13, 14, 9, 14, inflate=0.4)]),
+        Bone("hips", "body", (0, 14, 6), cubes=[box(-7, 10.5, -1, 14, 10.5, 13), box(-6, 21, -0.5, 12, 1, 12),
+                                                # same width as the chest (no side step), rounded rump
+                                                box(-6, 11.5, 12, 12, 8, 1)]),
+        Bone("hips_layer", "hips", (0, 14, 6), cubes=[box(-7, 10.5, -1, 14, 10.5, 13, inflate=0.4)]),
+        # long neck: a thick base that grows out of the shoulders and a slimmer throat in front,
+        # so it tapers towards the small head instead of being one block
+        Bone("neck", "body", (0, 17, -12), rotation=(12, 0, 0),
+             cubes=[box(-3, 12.5, -21, 6, 7, 6), box(-4.5, 12, -16, 9, 8, 4)]),
         # full cheeks below, the crown steps in on top and starts a pixel behind the brow
         Bone("head", "neck", (0, 16.5, -20), rotation=(-10, 0, 0),
              cubes=[box(-3.5, 13, -26, 7, 5, 6), box(-2.5, 18, -25, 5, 1.5, 5)]),
-        Bone("snout", "head", (0, 15, -26), cubes=[box(-2.5, 13.5, -32, 5, 3.5, 6)]),  # 1 px brow step
+        # the "Roman" muzzle bends down a little from the brow (polar bears have hardly any stop)
+        Bone("snout", "head", (0, 15, -26), rotation=(4, 0, 0), cubes=[box(-2.5, 13.5, -32, 5, 3.5, 6)]),
         Bone("jaw", "head", (0, 13.5, -25), cubes=[box(-2, 12.5, -31, 4, 1.5, 6)]),
         Bone("tail", "hips", (0, 19, 12), rotation=(-25, 0, 0), cubes=[box(-1.5, 17, 11.5, 3, 3, 2)]),
     ]
     left = [Bone("ear_left", "head", (3, 19, -22), cubes=[box(2, 18, -22.5, 2, 2, 1)])]
     # columnar legs (upper, lower) on snowshoe paws; x stays off the torso sides (no z-fighting)
-    for label, parent, zc, paw in (("front", "body", -8, box(0.8, 0, -12, 6, 2, 7)),
-                                   ("back", "hips", 7, box(0.8, 0, 3, 6, 2, 7))):
+    for label, parent, zc, paw in (("front", "body", -8, _paw_cubes(-12, -8)), ("back", "hips", 7, _paw_cubes(3, 7))):
         upper = f"leg_{label}_left"
         ub = box(0.8, 6, zc - 2.5, 6, 10, 5) if label == "front" else box(0.8, 6, zc - 3, 6, 10, 6)
+        # muscle mass on the outside of the upper leg: shoulder over the foreleg, thigh over the
+        # hind leg. It stands half a pixel out of the trunk and swings with the leg, so the limbs
+        # grow out of the body instead of being stuck under a box.
+        mass = (box(6.5, 10.5, -11, 1, 7, 6) if label == "front" else box(7, 11, 2.5, 1, 8, 8))
         left += [Bone(upper, parent, (3.8, 15, zc), cubes=[ub]),
+                 Bone(f"{'shoulder' if label == 'front' else 'thigh'}_left", upper, (3.8, 15, zc), cubes=[mass]),
                  Bone(f"{upper}_layer", upper, (3.8, 15, zc), cubes=[ub[:2] + (0.4,)]),
-                 Bone(f"{upper}_lower", upper, (3.8, 6.5, zc), cubes=[box(1.3, 2, zc - 2, 5, 5, 4)]),
-                 Bone(f"paw_{label}_left", f"{upper}_lower", (3.8, 2, zc), cubes=[paw])]
+                 # the lower leg reaches 2 px up into the upper leg and down into the paw cuff, so
+                 # knee and ankle stay closed when the gait bends them
+                 # same section as the upper leg plus its fur layer (Momik 2026-12-15: the thinner lower
+                 # leg stepped the limb into rings): one straight furred column down to the paw
+                 Bone(f"{upper}_lower", upper, (3.8, 6.5, zc), cubes=[box(ub[0][0] - 0.5, 2, ub[0][2] - 0.5, 7, 6, ub[1][2] + 1)]),
+                 Bone(f"paw_{label}_left", f"{upper}_lower", (3.8, 2, zc), cubes=paw)]
     return core + left + mirror(left)
 
 
@@ -163,6 +195,32 @@ def _fur(p, n, lo, hi, bands, lock, cell, salt, belly: int = 0, groove=None, cap
     return _tone(i)
 
 
+def _strand(a: int, b: int, lh: int, salt: int, sw: int = 3) -> str | None:
+    """Vertical fur strands running down the leg: a soft parting between strands that breaks off
+    at staggered heights, a light crest at the top of each strand. No horizontal rows."""
+    col = a // sw
+    da = a % sw
+    end = int(hash01(col, salt, 2) * lh)   # where this parting stops, staggered per strand
+    if da == sw - 1 and (b + end) % (lh * 2) >= lh // 2:
+        return "dark"
+    if da == 1 and (b + end) % (lh * 2) == lh * 2 - 1:
+        return "light"
+    return None
+
+
+def _leg_fur(p, n, tone: int, lock, cell, salt: int, cap: int) -> tuple:
+    """Leg fur in one lattice over upper and lower leg (absolute coordinates), so the locks run on
+    across the knee instead of restarting in every cube."""
+    x, y, z = p
+    a = _t(z) if n[0] != 0 else _t(x)
+    t = _strand(a, _t(y), cell[1], salt)  # Momik 2026-12-15: the lock rows read as rings round the leg
+    if t == "dark":
+        return _tone(min(tone + 1, cap))
+    if t == "light":
+        return _tone(max(tone - 1, 0))
+    return _tone(tone)
+
+
 def _shoulder_groove(p):
     """Back edge of the shoulder blade: a curve from the withers down and back to the elbow."""
     _, y, z = p
@@ -209,9 +267,27 @@ def _paint(bone: str, p, n):
 
     if bone.endswith("_layer"):
         return _layer(bone, p, n, lo, hi)
+    if bone in ("body", "hips") and hi[1] - lo[1] <= 1:  # back cap or belly inset (rounded edges)
+        if up:
+            return _top(p, 11 if bone == "body" else 21)
+        if down:
+            return _under(p, lo, hi)
+        return _tone(2) if lo[1] >= 19 else _tone(5 if (_t(z) + _t(x)) % 3 else 4)
+    if bone in ("shoulder_left", "shoulder_right", "thigh_left", "thigh_right"):
+        if up:
+            return _top(p, 81)
+        if down:
+            return _tone(4)
+        if n[0] == 0:  # front and back edge: the flank tone, so the mass blends into the trunk
+            return _tone(2 if _t(y) > _t(lo[1]) + 3 else 3)
+        groove = _shoulder_groove if bone.startswith("shoulder") else _thigh_groove
+        return _fur(p, n, lo, hi, ((0.55, 2), (2.0, 3)), BODY_LOCK, (8, 6), 83, groove=groove)
     if bone in ("body", "hips"):
         salt = 10 if bone == "body" else 20
         if up:
+            cap_x, cap_z = (6, (-12.5, 0.5)) if bone == "body" else (6, (-0.5, 11.5))
+            if abs(x) > cap_x or not cap_z[0] <= z <= cap_z[1]:
+                return _tone(2)  # the ledge beside the back cap turns away from the light
             return _top(p, salt + 1)
         if down:
             return _under(p, lo, hi)
@@ -268,11 +344,13 @@ def _paint(bone: str, p, n):
         visible_top = 9 if "front" in bone else 10
         if not lower and visible_top - 0.5 < y < visible_top:
             return _tone(5 if n[2] == 0 else 4)  # the body's shadow on the leg (one texel row)
+        # tone by height on the whole leg, not per segment: per-cube bands lit each segment from its
+        # own top and stacked the leg into rings (seen in the client, 2026-12-14)
         if n[2] > 0:  # back of the leg: darker, long hair
-            return _fur(p, n, lo, hi, ((2.0, 3),), HANG_LOCK, (3, 6), 45 + lower, cap=5)
+            return _leg_fur(p, n, 3, HANG_LOCK, (3, 6), 45, cap=5)
         if n[2] < 0:
-            return _fur(p, n, lo, hi, LEG_LO if lower else LEG_UP, HANG_LOCK, (4, 7), 47 + lower, cap=4)
-        return _fur(p, n, lo, hi, LEG_LO if lower else LEG_UP, LEG_LOCK, (5, 7), 40 + lower, cap=4)
+            return _leg_fur(p, n, 2 if y >= 4 else 3, HANG_LOCK, (4, 7), 47, cap=4)
+        return _leg_fur(p, n, 2 if y >= 4 else 3, LEG_LOCK, (5, 7), 40, cap=4)
     return _tone(2)
 
 
@@ -374,30 +452,45 @@ def _ear(p, n, lo, hi):
 
 def _paw(bone, p, n, lo, hi):
     x, y, z = p
+    if lo[1] >= 2.4:                                               # fur cuff over the ankle
+        if n[1] > 0:
+            return _tone(3)
+        if n[1] < 0:
+            return _tone(5)
+        a = _t(x) if n[2] != 0 else _t(z)
+        up = _t(y) - _t(lo[1])                                     # 0 = lowest texel row
+        if up < _hang(a, 91, 2):
+            return _tone(4)                                        # ragged locks over the paw
+        return _tone(3 if (a + up) % 3 else 2)
+    if hi[1] - lo[1] < 1.9:                                        # one of the four toes
+        c = _t(abs(x)) - _t(min(abs(lo[0]), abs(hi[0])))           # 0..2 across the toe
+        r = _t(hi[1]) - 1 - _t(y)                                  # 0..2 from the top
+        if n[1] < 0:
+            return hexc(PAD)                                       # black toe pad
+        if n[2] < 0:                                               # front: fur over a short claw
+            if c == 1 and r >= 1:
+                return hexc(CLAW) if r == 2 else _tone(5)
+            return _tone(3 if r == 0 else 4)
+        if n[1] > 0:
+            return _tone(2 if c == 1 else 3)                       # rounded, lit toe top
+        return _tone(4)                                            # the shaded gap between two toes
     w = _t(hi[0]) - _t(lo[0])                                      # 12 texels
     c = (_t(x) - _t(lo[0])) if x > 0 else (_t(hi[0]) - 1 - _t(x))  # 0 = inner
-    k = _t(z) - _t(lo[2])                                          # 0 = toes
+    k = _t(z) - _t(lo[2])                                          # 0 = front of the palm
     r = _t(hi[1]) - 1 - _t(y)                                      # 0..3 from the top
-    toes = (1, 3, 6, 8, 10)
-    if n[2] < 0:  # toes: furred, the fur hangs over; five short claws at the bottom edge
-        if r == 3:
-            return hexc(CLAW) if c in toes else _tone(4)
-        if r == 2 and c in (0, 2, 5, 7, 9, 11) and c % 3 != 1:
-            return _tone(4)  # the gap between two toes
-        return _tone(3)
-    if n[1] < 0:  # sole: black toe pads, a big black sole pad, fur between them
-        if k == 1 and c in toes:
-            return hexc(PAD)
-        heel = 11 if "back" in bone else 9
-        if 4 <= k <= heel and 2 <= c <= w - 3 and not (k in (4, heel) and c in (2, w - 3)):
+    if n[2] < 0:  # front of the palm above the toes: fur hanging over the toe roots
+        return _tone(3 if r == 0 else 4)
+    if n[1] < 0:  # sole: a big black pad with a furred rim (bears walk on fur-soled paws)
+        heel = 9 if "back" in bone else 7
+        if 1 <= k <= heel and 2 <= c <= w - 3 and not (k in (1, heel) and c in (2, w - 3)):
             return hexc(PAD)
         return _tone(5)
-    if n[1] > 0:  # continues the leg fur; the toes show as short furrows
-        if k <= 2 and c in (2, 5, 7, 9) and k > 0:
-            return _tone(4)
-        return _tone(3 if k < 3 else 4)
-    # sides and heel: leg fur colour, a cool texel row where it meets the ground
-    return _tone(4) if r >= 2 else _tone(3)
+    if n[1] > 0:  # continues the leg fur, a lock row before the toes
+        return _tone(4 if k == 0 and c % 3 == 1 else 3)
+    # sides and heel: leg fur that hangs over the paw in short locks, cool at the ground
+    if r == 0:
+        return _tone(2 if (_t(z) + c) % 3 == 0 else 3)
+    return _tone(4) if r >= 3 else _tone(3)
 
 
 def _layer(bone, p, n, lo, hi):
@@ -479,7 +572,7 @@ def _gait(period, duty, stride, lift, phases, heel=-6.0, toe=18.0, shift=0.0):
     return target
 
 
-def _vault(c: dict, period: float, gait, phases, duty: float, steps: int = 24, reach: float = 12.9) -> None:
+def _vault(c: dict, period: float, gait, phases, duty: float, steps: int = 24, reach: float = 12.97) -> None:
     """Body height and pitch of a walk from its stance legs (inverted pendulum): the shoulders and
     hips ride as high as the planted legs allow nearly straight, so the trunk rises over each
     supporting leg and dips between steps instead of crouching on bent legs. Adds to the authored
@@ -504,10 +597,21 @@ def _vault(c: dict, period: float, gait, phases, duty: float, steps: int = 24, r
     for t, back, front in sm:
         base = rot(t)["b"]
         pitch = math.degrees(math.asin(max(-0.3, min(0.3, (back - front) / 14.0))))
-        pos_k[t] = [base["position"][0], round(back - 0.15, 3), base["position"][2]]
+        pos_k[t] = [base["position"][0], round(back - 0.04, 3), base["position"][2]]
         rot_k[t] = [base["rotation"][0] + pitch, base["rotation"][1], base["rotation"][2]]
     c["body"]["position"] = kf(pos_k)
     c["body"]["rotation"] = kf(rot_k)
+
+
+def _flex(c: dict, period: float, phases: dict, duty: float, amount: float) -> None:
+    """Secondary motion: the shoulder or thigh mass swells while its leg carries the weight (peak in
+    mid-stance) and relaxes in the swing, so the muscles visibly work under the fur."""
+    for leg, ph0 in phases.items():
+        kind, side = leg.split("_")[1:]
+        mass = f"{'shoulder' if kind == 'front' else 'thigh'}_{side}"
+        off = 0.25 - (ph0 + duty / 2)
+        c[mass] = {"scale": cycle(period, 24, lambda ph, o=off: [1 + amount * max(0.0, wave(ph, o)), 1,
+                                                                 1 + amount * 0.4 * max(0.0, wave(ph, o))])}
 
 
 def clips() -> dict:
@@ -516,7 +620,9 @@ def clips() -> dict:
     ip = 8.0
     idle = {"body": {"scale": cycle(4.0, 12, lambda ph: [1 + 0.012 * wave(ph), 1, 1 + 0.004 * wave(ph)]),
                      "rotation": cycle(ip, 8, lambda ph: [0.5 * wave(2 * ph, 0.25), 0, 1.2 * wave(ph)]),
-                     "position": cycle(ip, 8, lambda ph: [0.3 * wave(ph), -0.45 + 0.15 * wave(2 * ph), 0])},
+                     # sinks only 0.05-0.15 px: near a straight leg every 0.1 px of drop costs ~5 degrees
+                     # of knee bend, and the old -0.45 left the bear standing on bent knees (31 degrees)
+                     "position": cycle(ip, 8, lambda ph: [0.3 * wave(ph), -0.1 + 0.05 * wave(2 * ph), 0])},
             "hips": {"rotation": cycle(ip, 8, lambda ph: [0, 0, -0.8 * wave(ph, 0.05)])},
             "neck": {"rotation": cycle(ip, 12, lambda ph: [4 * wave(ph, 0.3), 10 * wave(ph), 0])},
             "head": {"rotation": cycle(ip, 12, lambda ph: [3 * wave(2 * ph), 6 * wave(ph, 0.2), 0])},
@@ -526,15 +632,17 @@ def clips() -> dict:
             "tail": {"rotation": kf({0: [0, 0, 0], 3.2: [0, 0, 0], 3.3: [0, 12, 0], 3.42: [0, -9, 0], 3.56: [0, 4, 0], 3.7: [0, 0, 0], 8.0: [0, 0, 0]})}}
     _plant(idle, times=[i * ip / 16 for i in range(17)])
 
-    # ---- walk (0.55 s at playback rate 1.0): the bear's lateral four-beat walk (hind left,
+    # ---- walk (0.44 s at playback rate 1.0): the bear's lateral four-beat walk (hind left,
     # fore left, hind right, fore right), 60 % stance, plantigrade heel-to-toe roll; the heavy trunk
     # rolls onto the supporting side, the hips waddle against it, the low head swings with the steps.
-    # Stride 12.5 px in 0.33 s of stance: the planted soles sweep back at 37.9 px/s = 2.37 blocks/s.
+    # Stride 10 px in 0.264 s of stance: the planted soles sweep back at 37.9 px/s = 2.37 blocks/s.
     # LivingPolarBearEntity plays it at ground speed / 2.37 (wander 3.15 b/s -> 1.33, melee chase
     # 4.92 b/s -> 2.08), so the soles stay planted at every speed.
-    wp, duty, stride = 0.55, 0.6, 12.5
+    # 2026-12-14: shorter, quicker steps (was 0.55 s, stride 12.5, lift 2.6/2.2, toe 26): the long
+    # stride folded the legs into a zigzag and flipped the soles up. Same sole speed (2.37 b/s).
+    wp, duty, stride = 0.44, 0.6, 10.0
     phases = {"leg_back_left": 0.0, "leg_front_left": 0.25, "leg_back_right": 0.5, "leg_front_right": 0.75}
-    lift = {"leg_front_left": 2.6, "leg_front_right": 2.6, "leg_back_left": 2.2, "leg_back_right": 2.2}
+    lift = {"leg_front_left": 1.9, "leg_front_right": 1.9, "leg_back_left": 1.6, "leg_back_right": 1.6}
     walk = {"body": {"rotation": cycle(wp, 24, lambda ph: [0.8 * wave(2 * ph, 0.2), 1.5 * wave(ph, 0.1), 2.4 * wave(ph, 0.125)]),
                      "position": cycle(wp, 24, lambda ph: [0.3 * wave(ph, 0.125), -0.5 + 0.25 * wave(2 * ph, 0.0), 0])},
             "hips": {"rotation": cycle(wp, 24, lambda ph: [0, -2.5 * wave(ph, 0.05), -2.5 * wave(ph, 0.375)])},
@@ -544,7 +652,8 @@ def clips() -> dict:
             "ear_left": {"rotation": cycle(wp, 12, lambda ph: [0, 0, -4 * wave(2 * ph, 0.4)])},
             "ear_right": {"rotation": cycle(wp, 12, lambda ph: [0, 0, 4 * wave(2 * ph, 0.4)])},
             "tail": {"rotation": cycle(wp, 12, lambda ph: [0, 8 * wave(ph, 0.35), 0])}}
-    gait = _gait(wp, duty, stride, lift, phases, heel=-8.0, toe=26.0, shift=1.0)
+    _flex(walk, wp, phases, duty, 0.07)
+    gait = _gait(wp, duty, stride, lift, phases, heel=-5.0, toe=14.0, shift=1.0)
     _vault(walk, wp, gait, phases, duty)
     _plant(walk, times=[i * wp / 24 for i in range(25)], targets=gait)
 
@@ -564,6 +673,9 @@ def clips() -> dict:
            "ear_left": {"rotation": cycle(rp, 12, lambda ph: [0, 0, 18])},
            "ear_right": {"rotation": cycle(rp, 12, lambda ph: [0, 0, -18])},
            "tail": {"rotation": cycle(rp, 12, lambda ph: [-10 * wave(ph, 0.5), 0, 0])}}
+    _flex(run, rp, rph, rduty, 0.1)
+    # the shaggy belly fringe lags the trunk: it drops a moment after the body rises and swings on
+    run["body_layer"] = {"position": cycle(rp, 24, lambda ph: [0, -0.35 * max(0.0, wave(2 * ph, -0.6)), 0])}
     _plant(run, times=[i * rp / 24 for i in range(25)], targets=_gait(rp, rduty, rstride, rlift, rph, heel=-6.0, toe=16.0))
 
     # ---- attack (1.0 s; triggered when the bear stands up for its warning, the swing lands ~0.5 s
@@ -652,4 +764,12 @@ SPEC = {
     "density": D,  # 2 texels per model pixel: room for fur locks, eye rim and nose shape
     "min_contrast": (55, "white fur: vanilla polarbear.png itself measures p5-p95 = 32.9"),
     "materials": [("*", surface_material(_paint))],
+    # contact shadows from the cubes themselves: neck root, under the head, leg roots, between the legs
+    "details": lambda painter, geo: contact_shadow(painter, geo),
+    # tools/blockbench/form_check.py: the old crate build fails these (counter-test 2026-12-14)
+    "form_check": {"trunk": ["body", "hips"], "neck": "neck", "paws": "paw_",
+                   "joints": {f"leg_{k}_{s}": (f"leg_{k}_{s}_lower", f"paw_{k}_{s}")
+                              for k in ("front", "back") for s in ("left", "right")},
+                   "masses": {"leg_front_left": "body", "leg_front_right": "body",
+                              "leg_back_left": "hips", "leg_back_right": "hips"}},
 }

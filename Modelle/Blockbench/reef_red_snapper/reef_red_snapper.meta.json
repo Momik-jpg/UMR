@@ -1,0 +1,29 @@
+{
+  "name": "Red Snapper",
+  "name_de": "Roter Schnapper",
+  "faction": "Living",
+  "summary": "Kräftiger, hochrückiger Schnapper in Rosenrot mit weissem Bauch, spitzem Kopf und gegabeltem Schwanz.",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
+  "sounds": [],
+  "id": "reef_red_snapper",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}

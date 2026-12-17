@@ -119,6 +119,8 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> LIVING_AXOLOTL_BUBBLE = register("living_axolotl_bubble");
     public static final RegistryObject<SoundEvent> ROOTED_HUSK_CHOP = register("rooted_husk_chop");
     public static final RegistryObject<SoundEvent> ROOTED_HUSK_SWING = register("rooted_husk_swing");
+    public static final RegistryObject<SoundEvent> ROOTED_HUSK_ROOTS = register("rooted_husk_roots");
+    public static final RegistryObject<SoundEvent> ROOTED_HUSK_ROOTS_SNAP = register("rooted_husk_roots_snap");
     public static final RegistryObject<SoundEvent> FROST_STRAY_SHOOT = register("frost_stray_shoot");
     public static final RegistryObject<SoundEvent> CORAL_DROWNED_BOLT = register("coral_drowned_bolt");
     public static final RegistryObject<SoundEvent> HELPING_ALLAY_AMBIENT = register("helping_allay_ambient");
@@ -192,6 +194,38 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> LIVING_AXOLOTL_HEAL = register("living_axolotl_heal");
     public static final RegistryObject<SoundEvent> LIVING_GLOW_SQUID_FEED = register("living_glow_squid_feed");
     public static final RegistryObject<SoundEvent> LIVING_GLOW_SQUID_FLASH = register("living_glow_squid_flash");
+    public static final RegistryObject<SoundEvent> CARAVAN_LLAMA_COLLECT = register("caravan_llama_collect");
+    public static final RegistryObject<SoundEvent> CARAVAN_LLAMA_SHEAR = register("caravan_llama_shear");
+    public static final RegistryObject<SoundEvent> CARAVAN_LLAMA_BELL = register("caravan_llama_bell");
+
+    public static final RegistryObject<SoundEvent> LIVING_LLAMA_AMBIENT = register("living_llama_ambient");
+    public static final RegistryObject<SoundEvent> LIVING_LLAMA_HURT = register("living_llama_hurt");
+    public static final RegistryObject<SoundEvent> LIVING_LLAMA_DEATH = register("living_llama_death");
+    public static final RegistryObject<SoundEvent> LIVING_LLAMA_SPIT = register("living_llama_spit");
+    public static final RegistryObject<SoundEvent> LIVING_PANDA_AMBIENT = register("living_panda_ambient");
+    public static final RegistryObject<SoundEvent> LIVING_PANDA_HURT = register("living_panda_hurt");
+    public static final RegistryObject<SoundEvent> LIVING_PANDA_DEATH = register("living_panda_death");
+    public static final RegistryObject<SoundEvent> LIVING_PANDA_EAT = register("living_panda_eat");
+    public static final RegistryObject<SoundEvent> LIVING_PANDA_SNEEZE = register("living_panda_sneeze");
+    public static final RegistryObject<SoundEvent> LIVING_STRIDER_AMBIENT = register("living_strider_ambient");
+    public static final RegistryObject<SoundEvent> LIVING_STRIDER_HAPPY = register("living_strider_happy");
+    public static final RegistryObject<SoundEvent> LIVING_STRIDER_HURT = register("living_strider_hurt");
+    public static final RegistryObject<SoundEvent> LIVING_STRIDER_DEATH = register("living_strider_death");
+    public static final RegistryObject<SoundEvent> LIVING_COD_FLOP = register("living_cod_flop");
+    public static final RegistryObject<SoundEvent> LIVING_COD_HURT = register("living_cod_hurt");
+    public static final RegistryObject<SoundEvent> LIVING_COD_DEATH = register("living_cod_death");
+    public static final RegistryObject<SoundEvent> LIVING_SALMON_FLOP = register("living_salmon_flop");
+    public static final RegistryObject<SoundEvent> LIVING_SALMON_HURT = register("living_salmon_hurt");
+    public static final RegistryObject<SoundEvent> LIVING_SALMON_DEATH = register("living_salmon_death");
+    public static final RegistryObject<SoundEvent> LIVING_TROPICAL_FISH_FLOP = register("living_tropical_fish_flop");
+    public static final RegistryObject<SoundEvent> LIVING_TROPICAL_FISH_HURT = register("living_tropical_fish_hurt");
+    public static final RegistryObject<SoundEvent> LIVING_TROPICAL_FISH_DEATH = register("living_tropical_fish_death");
+    public static final RegistryObject<SoundEvent> LIVING_PUFFERFISH_FLOP = register("living_pufferfish_flop");
+    public static final RegistryObject<SoundEvent> LIVING_PUFFERFISH_HURT = register("living_pufferfish_hurt");
+    public static final RegistryObject<SoundEvent> LIVING_PUFFERFISH_DEATH = register("living_pufferfish_death");
+    public static final RegistryObject<SoundEvent> LIVING_PUFFERFISH_PUFF = register("living_pufferfish_puff");
+    public static final RegistryObject<SoundEvent> LIVING_PUFFERFISH_DEFLATE = register("living_pufferfish_deflate");
+    public static final RegistryObject<SoundEvent> LIVING_PUFFERFISH_STING = register("living_pufferfish_sting");
 
     private ModSounds() {
     }

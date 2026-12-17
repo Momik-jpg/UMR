@@ -28,15 +28,15 @@ public class VoidboundScytheItem extends ScytheItem {
             target.addEffect(new MobEffectInstance(MobEffects.WITHER, 120, 1));
             target.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 90, 0));
             if (attacker.level() instanceof ServerLevel serverLevel) {
-                serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.SCULK_SOUL,
+                serverLevel.sendParticles(new com.Momik.usless_mobs.item.weapon.WeaponFxOptions(net.mysith.registry.ModParticles.WEAPON_GLINT.get(), 0x5A2A8C, 0F, 0.08F, false),
                         target.getX(), target.getY(0.7D), target.getZ(),
-                        18, 0.35D, 0.45D, 0.35D, 0.04D);
-                serverLevel.sendParticles(new DustParticleOptions(new Vector3f(0.38F, 0.04F, 0.68F), 1.25F),
+                        4, 0.35D, 0.45D, 0.35D, 0.04D);
+                serverLevel.sendParticles(new com.Momik.usless_mobs.item.weapon.WeaponFxOptions(net.mysith.registry.ModParticles.WEAPON_GLINT.get(), 0xD65CFF, 0F, 0.09F, false),
                         target.getX(), target.getY(0.9D), target.getZ(),
-                        14, 0.42D, 0.28D, 0.42D, 0.01D);
+                        6, 0.42D, 0.28D, 0.42D, 0.01D);
                 serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL,
                         target.getX(), target.getY(0.55D), target.getZ(),
-                        10, 0.30D, 0.20D, 0.30D, 0.08D);
+                        4, 0.30D, 0.20D, 0.30D, 0.08D);
                 serverLevel.playSound(null, attacker.blockPosition(), SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.PLAYERS, 0.45F, 0.75F);
             }
         }
@@ -48,5 +48,10 @@ public class VoidboundScytheItem extends ScytheItem {
         tooltip.add(Component.translatable("item.usless_mobs.voidbound_scythe.tooltip1").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC));
         tooltip.add(Component.translatable("item.usless_mobs.voidbound_scythe.tooltip2").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.usless_mobs.voidbound_scythe.tooltip3").withStyle(ChatFormatting.DARK_RED));
+    }
+
+    @Override
+    public com.Momik.usless_mobs.item.weapon.WeaponFx weaponFx() {
+        return com.Momik.usless_mobs.item.weapon.WeaponFx.VOID;
     }
 }

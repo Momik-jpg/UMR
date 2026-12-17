@@ -5,7 +5,6 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /** Blockbench cuboid model (UMR rebuild pilot); eyes glow via the _glowmask texture. */
 public final class WebCaveSpiderRenderer extends GeoEntityRenderer<WebCaveSpiderEntity> {
@@ -16,7 +15,7 @@ public final class WebCaveSpiderRenderer extends GeoEntityRenderer<WebCaveSpider
         super(context, new Model());
         this.withScale(MODEL_SCALE);
         this.shadowRadius = 0.6F;
-        this.addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        this.addRenderLayer(new UmrEyesGlowLayer<>(this));
     }
 
     @Override

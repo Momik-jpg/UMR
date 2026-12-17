@@ -17,8 +17,9 @@ public class LivingCrystalBlock extends Block {
 
     @Override
     public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
-        if (!level.isClientSide && entity instanceof LivingEntity living) {
-            if (living.tickCount % 40 == 0) {
+        // heals players and friendly mobs standing on it, never monsters
+        if (!level.isClientSide && entity instanceof LivingEntity living && !(living instanceof net.minecraft.world.entity.monster.Enemy)) {
+            if (living.tickCount % 40 == 0 && living.getHealth() < living.getMaxHealth()) {
                 living.heal(0.5F);
             }
         }
@@ -35,5 +36,12 @@ public class LivingCrystalBlock extends Block {
             level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME,
                     SoundSource.BLOCKS, 0.4F, 0.9F + level.random.nextFloat() * 0.2F);
         }
+    }
+
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, net.minecraft.util.RandomSource random) {
+        if (random.nextInt(6) != 0) return;
+        level.addParticle(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,
+                pos.getX() + random.nextDouble(), pos.getY() + 1.05D, pos.getZ() + random.nextDouble(), 0.0D, 0.0D, 0.0D);
     }
 }

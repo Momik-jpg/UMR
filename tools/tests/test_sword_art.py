@@ -80,7 +80,7 @@ def test_installed_textures_and_models_match_the_art():
         assert atlas.size[0] == atlas.size[1] and atlas.size[0] in (32, 64, 128, 256)   # 256: extruded silhouettes
         elements = [el for part in parts for el in part["elements"]]
         n = len(elements)
-        assert 15 <= n <= 120, (name, n)   # solid extrusion (Alpha 1) instead of thin cards
+        assert 15 <= n <= 150, (name, n)   # solid extrusion + closed bevel blade with tip plates (netherite ~140)
         for view in ("thirdperson_righthand", "thirdperson_lefthand", "firstperson_righthand",
                      "firstperson_lefthand", "gui", "ground", "fixed", "head"):
             assert view in base["display"], (name, view)

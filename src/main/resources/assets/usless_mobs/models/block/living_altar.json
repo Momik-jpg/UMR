@@ -1,837 +1,273 @@
 {
-  "credit": "Living altar: mossy root stump, four leafy branches cradling a glowing life seed, leaf runes",
+  "credit": "Living altar B: crystal bonsai on a mossy stone",
   "parent": "minecraft:block/block",
   "render_type": "minecraft:cutout",
   "textures": {
     "particle": "usless_mobs:block/living_altar_bark",
-    "bark": "usless_mobs:block/living_altar_bark",
-    "top": "usless_mobs:block/living_altar_top",
+    "stone": "usless_mobs:block/living_altar_stone",
     "moss": "usless_mobs:block/living_altar_moss",
-    "focus": "usless_mobs:block/living_altar_focus",
-    "runes": "usless_mobs:block/living_altar_runes"
+    "bark": "usless_mobs:block/living_altar_bark",
+    "leaves": "usless_mobs:block/living_altar_leaves",
+    "crystal": "usless_mobs:block/living_altar_crystal"
   },
   "elements": [
     {
-      "name": "trunk",
+      "name": "stone",
+      "from": [
+        1.5,
+        0,
+        1.5
+      ],
+      "to": [
+        14.5,
+        3,
+        14.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#stone"
+        },
+        "south": {
+          "texture": "#stone"
+        },
+        "west": {
+          "texture": "#stone"
+        },
+        "east": {
+          "texture": "#stone"
+        },
+        "up": {
+          "texture": "#stone"
+        },
+        "down": {
+          "texture": "#stone"
+        }
+      }
+    },
+    {
+      "name": "moss",
       "from": [
         2,
-        0,
+        3,
         2
       ],
       "to": [
         14,
-        11,
+        4,
         14
       ],
       "faces": {
-        "down": {
-          "texture": "#bark",
-          "uv": [
-            2,
-            2,
-            14,
-            14
-          ],
-          "cullface": "down"
-        },
-        "up": {
-          "texture": "#top"
-        },
         "north": {
-          "texture": "#bark"
+          "texture": "#moss"
         },
         "south": {
-          "texture": "#bark"
+          "texture": "#moss"
         },
         "west": {
-          "texture": "#bark"
+          "texture": "#moss"
         },
         "east": {
-          "texture": "#bark"
+          "texture": "#moss"
+        },
+        "up": {
+          "texture": "#moss"
         }
       }
     },
     {
-      "name": "moss_rim",
+      "name": "trunk",
       "from": [
-        1,
-        8,
-        1
+        6.5,
+        4,
+        6.5
       ],
       "to": [
-        15,
-        10,
-        15
-      ],
-      "faces": {
-        "up": {
-          "texture": "#moss"
-        },
-        "down": {
-          "texture": "#moss"
-        },
-        "north": {
-          "texture": "#moss",
-          "uv": [
-            1,
-            0,
-            15,
-            2
-          ]
-        },
-        "south": {
-          "texture": "#moss",
-          "uv": [
-            1,
-            0,
-            15,
-            2
-          ]
-        },
-        "west": {
-          "texture": "#moss",
-          "uv": [
-            1,
-            0,
-            15,
-            2
-          ]
-        },
-        "east": {
-          "texture": "#moss",
-          "uv": [
-            1,
-            0,
-            15,
-            2
-          ]
-        }
-      }
-    },
-    {
-      "name": "root_n",
-      "from": [
-        6,
-        0,
-        0
-      ],
-      "to": [
+        9.5,
         9,
-        2,
-        2
+        9.5
       ],
       "faces": {
-        "up": {
-          "texture": "#bark"
-        },
         "north": {
-          "texture": "#bark",
-          "cullface": "north"
-        },
-        "west": {
-          "texture": "#bark"
-        },
-        "east": {
-          "texture": "#bark"
-        }
-      }
-    },
-    {
-      "name": "root_s",
-      "from": [
-        7,
-        0,
-        14
-      ],
-      "to": [
-        10,
-        2,
-        16
-      ],
-      "faces": {
-        "up": {
           "texture": "#bark"
         },
         "south": {
-          "texture": "#bark",
-          "cullface": "south"
+          "texture": "#bark"
         },
         "west": {
           "texture": "#bark"
         },
         "east": {
           "texture": "#bark"
+        },
+        "up": {
+          "texture": "#bark"
+        },
+        "down": {
+          "texture": "#bark"
         }
       }
     },
     {
-      "name": "root_w",
+      "name": "branch_l",
       "from": [
-        0,
-        0,
+        3.5,
+        8,
         7
       ],
       "to": [
-        2,
-        2,
-        10
+        7,
+        9.5,
+        9
       ],
+      "rotation": {
+        "angle": 22.5,
+        "axis": "z",
+        "origin": [
+          7,
+          8,
+          8
+        ]
+      },
       "faces": {
-        "up": {
+        "north": {
+          "texture": "#bark"
+        },
+        "south": {
           "texture": "#bark"
         },
         "west": {
-          "texture": "#bark",
-          "cullface": "west"
-        },
-        "north": {
-          "texture": "#bark"
-        },
-        "south": {
-          "texture": "#bark"
-        }
-      }
-    },
-    {
-      "name": "root_e",
-      "from": [
-        14,
-        0,
-        5
-      ],
-      "to": [
-        16,
-        2,
-        8
-      ],
-      "faces": {
-        "up": {
           "texture": "#bark"
         },
         "east": {
-          "texture": "#bark",
-          "cullface": "east"
-        },
-        "north": {
           "texture": "#bark"
         },
-        "south": {
+        "up": {
+          "texture": "#bark"
+        },
+        "down": {
           "texture": "#bark"
         }
       }
     },
     {
-      "name": "branch_n",
+      "name": "branch_r",
       "from": [
-        7,
-        11,
+        9,
+        8.5,
+        7
+      ],
+      "to": [
+        12.5,
+        10,
+        9
+      ],
+      "rotation": {
+        "angle": -22.5,
+        "axis": "z",
+        "origin": [
+          9,
+          8.5,
+          8
+        ]
+      },
+      "faces": {
+        "north": {
+          "texture": "#bark"
+        },
+        "south": {
+          "texture": "#bark"
+        },
+        "west": {
+          "texture": "#bark"
+        },
+        "east": {
+          "texture": "#bark"
+        },
+        "up": {
+          "texture": "#bark"
+        },
+        "down": {
+          "texture": "#bark"
+        }
+      }
+    },
+    {
+      "name": "canopy",
+      "from": [
+        2.5,
+        10,
         3
       ],
       "to": [
-        9,
-        15,
-        5
-      ],
-      "rotation": {
-        "angle": -22.5,
-        "axis": "x",
-        "origin": [
-          8,
-          11,
-          4
-        ]
-      },
-      "faces": {
-        "up": {
-          "texture": "#bark"
-        },
-        "north": {
-          "texture": "#bark",
-          "uv": [
-            6,
-            4,
-            8,
-            8
-          ]
-        },
-        "south": {
-          "texture": "#bark",
-          "uv": [
-            6,
-            4,
-            8,
-            8
-          ]
-        },
-        "west": {
-          "texture": "#bark",
-          "uv": [
-            6,
-            4,
-            8,
-            8
-          ]
-        },
-        "east": {
-          "texture": "#bark",
-          "uv": [
-            6,
-            4,
-            8,
-            8
-          ]
-        }
-      }
-    },
-    {
-      "name": "leaves_n",
-      "from": [
-        6.5,
+        13.5,
         14,
-        2.5
-      ],
-      "to": [
-        9.5,
-        16,
-        5.5
-      ],
-      "rotation": {
-        "angle": -22.5,
-        "axis": "x",
-        "origin": [
-          8,
-          11,
-          4
-        ]
-      },
-      "faces": {
-        "up": {
-          "texture": "#moss"
-        },
-        "down": {
-          "texture": "#moss"
-        },
-        "north": {
-          "texture": "#moss",
-          "uv": [
-            4,
-            4,
-            7,
-            6
-          ]
-        },
-        "south": {
-          "texture": "#moss",
-          "uv": [
-            4,
-            4,
-            7,
-            6
-          ]
-        },
-        "west": {
-          "texture": "#moss",
-          "uv": [
-            4,
-            4,
-            7,
-            6
-          ]
-        },
-        "east": {
-          "texture": "#moss",
-          "uv": [
-            4,
-            4,
-            7,
-            6
-          ]
-        }
-      }
-    },
-    {
-      "name": "branch_s",
-      "from": [
-        7,
-        11,
-        11
-      ],
-      "to": [
-        9,
-        15,
         13
       ],
-      "rotation": {
-        "angle": 22.5,
-        "axis": "x",
-        "origin": [
-          8,
-          11,
-          12
-        ]
-      },
       "faces": {
-        "up": {
-          "texture": "#bark"
-        },
         "north": {
-          "texture": "#bark",
-          "uv": [
-            6,
-            4,
-            8,
-            8
-          ]
+          "texture": "#leaves"
         },
         "south": {
-          "texture": "#bark",
-          "uv": [
-            6,
-            4,
-            8,
-            8
-          ]
+          "texture": "#leaves"
         },
         "west": {
-          "texture": "#bark",
-          "uv": [
-            6,
-            4,
-            8,
-            8
-          ]
+          "texture": "#leaves"
         },
         "east": {
-          "texture": "#bark",
-          "uv": [
-            6,
-            4,
-            8,
-            8
-          ]
+          "texture": "#leaves"
+        },
+        "up": {
+          "texture": "#leaves"
+        },
+        "down": {
+          "texture": "#leaves"
         }
       }
     },
     {
-      "name": "leaves_s",
+      "name": "canopy_top",
       "from": [
-        6.5,
+        4.5,
         14,
-        10.5
+        5
       ],
       "to": [
-        9.5,
-        16,
-        13.5
-      ],
-      "rotation": {
-        "angle": 22.5,
-        "axis": "x",
-        "origin": [
-          8,
-          11,
-          12
-        ]
-      },
-      "faces": {
-        "up": {
-          "texture": "#moss"
-        },
-        "down": {
-          "texture": "#moss"
-        },
-        "north": {
-          "texture": "#moss",
-          "uv": [
-            4,
-            4,
-            7,
-            6
-          ]
-        },
-        "south": {
-          "texture": "#moss",
-          "uv": [
-            4,
-            4,
-            7,
-            6
-          ]
-        },
-        "west": {
-          "texture": "#moss",
-          "uv": [
-            4,
-            4,
-            7,
-            6
-          ]
-        },
-        "east": {
-          "texture": "#moss",
-          "uv": [
-            4,
-            4,
-            7,
-            6
-          ]
-        }
-      }
-    },
-    {
-      "name": "branch_w",
-      "from": [
-        3,
-        11,
-        7
-      ],
-      "to": [
-        5,
-        15,
-        9
-      ],
-      "rotation": {
-        "angle": 22.5,
-        "axis": "z",
-        "origin": [
-          4,
-          11,
-          8
-        ]
-      },
-      "faces": {
-        "up": {
-          "texture": "#bark"
-        },
-        "north": {
-          "texture": "#bark",
-          "uv": [
-            6,
-            4,
-            8,
-            8
-          ]
-        },
-        "south": {
-          "texture": "#bark",
-          "uv": [
-            6,
-            4,
-            8,
-            8
-          ]
-        },
-        "west": {
-          "texture": "#bark",
-          "uv": [
-            6,
-            4,
-            8,
-            8
-          ]
-        },
-        "east": {
-          "texture": "#bark",
-          "uv": [
-            6,
-            4,
-            8,
-            8
-          ]
-        }
-      }
-    },
-    {
-      "name": "leaves_w",
-      "from": [
-        2.5,
-        14,
-        6.5
-      ],
-      "to": [
-        5.5,
-        16,
-        9.5
-      ],
-      "rotation": {
-        "angle": 22.5,
-        "axis": "z",
-        "origin": [
-          4,
-          11,
-          8
-        ]
-      },
-      "faces": {
-        "up": {
-          "texture": "#moss"
-        },
-        "down": {
-          "texture": "#moss"
-        },
-        "north": {
-          "texture": "#moss",
-          "uv": [
-            4,
-            4,
-            7,
-            6
-          ]
-        },
-        "south": {
-          "texture": "#moss",
-          "uv": [
-            4,
-            4,
-            7,
-            6
-          ]
-        },
-        "west": {
-          "texture": "#moss",
-          "uv": [
-            4,
-            4,
-            7,
-            6
-          ]
-        },
-        "east": {
-          "texture": "#moss",
-          "uv": [
-            4,
-            4,
-            7,
-            6
-          ]
-        }
-      }
-    },
-    {
-      "name": "branch_e",
-      "from": [
-        11,
-        11,
-        7
-      ],
-      "to": [
-        13,
-        15,
-        9
-      ],
-      "rotation": {
-        "angle": -22.5,
-        "axis": "z",
-        "origin": [
-          12,
-          11,
-          8
-        ]
-      },
-      "faces": {
-        "up": {
-          "texture": "#bark"
-        },
-        "north": {
-          "texture": "#bark",
-          "uv": [
-            6,
-            4,
-            8,
-            8
-          ]
-        },
-        "south": {
-          "texture": "#bark",
-          "uv": [
-            6,
-            4,
-            8,
-            8
-          ]
-        },
-        "west": {
-          "texture": "#bark",
-          "uv": [
-            6,
-            4,
-            8,
-            8
-          ]
-        },
-        "east": {
-          "texture": "#bark",
-          "uv": [
-            6,
-            4,
-            8,
-            8
-          ]
-        }
-      }
-    },
-    {
-      "name": "leaves_e",
-      "from": [
-        10.5,
-        14,
-        6.5
-      ],
-      "to": [
-        13.5,
-        16,
-        9.5
-      ],
-      "rotation": {
-        "angle": -22.5,
-        "axis": "z",
-        "origin": [
-          12,
-          11,
-          8
-        ]
-      },
-      "faces": {
-        "up": {
-          "texture": "#moss"
-        },
-        "down": {
-          "texture": "#moss"
-        },
-        "north": {
-          "texture": "#moss",
-          "uv": [
-            4,
-            4,
-            7,
-            6
-          ]
-        },
-        "south": {
-          "texture": "#moss",
-          "uv": [
-            4,
-            4,
-            7,
-            6
-          ]
-        },
-        "west": {
-          "texture": "#moss",
-          "uv": [
-            4,
-            4,
-            7,
-            6
-          ]
-        },
-        "east": {
-          "texture": "#moss",
-          "uv": [
-            4,
-            4,
-            7,
-            6
-          ]
-        }
-      }
-    },
-    {
-      "name": "seed",
-      "from": [
-        6.25,
-        12,
-        6.25
-      ],
-      "to": [
-        9.75,
-        15.5,
-        9.75
-      ],
-      "rotation": {
-        "angle": 45,
-        "axis": "y",
-        "origin": [
-          8,
-          13.5,
-          8
-        ]
-      },
-      "forge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
-      },
-      "faces": {
-        "up": {
-          "texture": "#focus"
-        },
-        "down": {
-          "texture": "#focus"
-        },
-        "north": {
-          "texture": "#focus"
-        },
-        "south": {
-          "texture": "#focus"
-        },
-        "west": {
-          "texture": "#focus"
-        },
-        "east": {
-          "texture": "#focus"
-        }
-      }
-    },
-    {
-      "name": "seed_core",
-      "from": [
-        7,
         11.5,
-        7
+        15.5,
+        11
       ],
-      "to": [
-        9,
-        16,
-        9
-      ],
-      "forge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
-      },
       "faces": {
-        "up": {
-          "texture": "#focus"
-        },
-        "down": {
-          "texture": "#focus"
-        },
         "north": {
-          "texture": "#focus"
+          "texture": "#leaves"
         },
         "south": {
-          "texture": "#focus"
+          "texture": "#leaves"
         },
         "west": {
-          "texture": "#focus"
+          "texture": "#leaves"
         },
         "east": {
-          "texture": "#focus"
+          "texture": "#leaves"
+        },
+        "up": {
+          "texture": "#leaves"
+        },
+        "down": {
+          "texture": "#leaves"
         }
       }
     },
     {
-      "name": "runes",
+      "name": "fruit",
       "from": [
-        1.95,
-        1,
-        1.95
+        7.2,
+        15.5,
+        7.2
       ],
       "to": [
-        14.05,
-        7,
-        14.05
+        8.8,
+        16,
+        8.8
       ],
       "shade": false,
       "forge_data": {
@@ -841,40 +277,178 @@
       },
       "faces": {
         "north": {
-          "texture": "#runes",
-          "uv": [
-            2,
-            9,
-            14,
-            15
-          ]
+          "texture": "#crystal"
         },
         "south": {
-          "texture": "#runes",
-          "uv": [
-            2,
-            9,
-            14,
-            15
-          ]
+          "texture": "#crystal"
         },
         "west": {
-          "texture": "#runes",
-          "uv": [
-            2,
-            9,
-            14,
-            15
-          ]
+          "texture": "#crystal"
         },
         "east": {
-          "texture": "#runes",
-          "uv": [
-            2,
-            9,
-            14,
-            15
-          ]
+          "texture": "#crystal"
+        },
+        "up": {
+          "texture": "#crystal"
+        },
+        "down": {
+          "texture": "#crystal"
+        }
+      }
+    },
+    {
+      "name": "fruit_0",
+      "from": [
+        2.2,
+        11,
+        7
+      ],
+      "to": [
+        3.4,
+        12.6,
+        8.2
+      ],
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "texture": "#crystal"
+        },
+        "south": {
+          "texture": "#crystal"
+        },
+        "west": {
+          "texture": "#crystal"
+        },
+        "east": {
+          "texture": "#crystal"
+        },
+        "up": {
+          "texture": "#crystal"
+        },
+        "down": {
+          "texture": "#crystal"
+        }
+      }
+    },
+    {
+      "name": "fruit_1",
+      "from": [
+        12.6,
+        12,
+        6
+      ],
+      "to": [
+        13.8,
+        13.6,
+        7.2
+      ],
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "texture": "#crystal"
+        },
+        "south": {
+          "texture": "#crystal"
+        },
+        "west": {
+          "texture": "#crystal"
+        },
+        "east": {
+          "texture": "#crystal"
+        },
+        "up": {
+          "texture": "#crystal"
+        },
+        "down": {
+          "texture": "#crystal"
+        }
+      }
+    },
+    {
+      "name": "fruit_2",
+      "from": [
+        7,
+        9.4,
+        2.6
+      ],
+      "to": [
+        8.2,
+        11.0,
+        3.8
+      ],
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "texture": "#crystal"
+        },
+        "south": {
+          "texture": "#crystal"
+        },
+        "west": {
+          "texture": "#crystal"
+        },
+        "east": {
+          "texture": "#crystal"
+        },
+        "up": {
+          "texture": "#crystal"
+        },
+        "down": {
+          "texture": "#crystal"
+        }
+      }
+    },
+    {
+      "name": "fruit_3",
+      "from": [
+        8,
+        10.2,
+        12.6
+      ],
+      "to": [
+        9.2,
+        11.8,
+        13.8
+      ],
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "texture": "#crystal"
+        },
+        "south": {
+          "texture": "#crystal"
+        },
+        "west": {
+          "texture": "#crystal"
+        },
+        "east": {
+          "texture": "#crystal"
+        },
+        "up": {
+          "texture": "#crystal"
+        },
+        "down": {
+          "texture": "#crystal"
         }
       }
     }

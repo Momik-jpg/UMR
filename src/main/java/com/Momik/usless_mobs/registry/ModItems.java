@@ -153,6 +153,14 @@ public final class ModItems {
             () -> new TentacleItem(new Item.Properties().food(new net.minecraft.world.food.FoodProperties.Builder()
                     .nutrition(3).saturationMod(0.35F).meat().build()).rarity(Rarity.UNCOMMON)));
 
+    /** Lava fishing catch from a Lava Strider's saddle: lava-proof, eaten it gives 30 s of Fire Resistance. */
+    public static final RegistryObject<Item> EMBER_FISH = ITEMS.register("ember_fish",
+            () -> new Item(new Item.Properties().fireResistant().rarity(Rarity.UNCOMMON)
+                    .food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(3).saturationMod(0.4F)
+                            .effect(() -> new net.minecraft.world.effect.MobEffectInstance(
+                                    net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, 600, 0), 1.0F)
+                            .build())));
+
     public static final RegistryObject<Item> GLOW_FLARE = ITEMS.register("glow_flare",
             () -> new GlowFlareItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
 
@@ -166,7 +174,7 @@ public final class ModItems {
             () -> new NatureCrystalItem(new Item.Properties().rarity(Rarity.RARE)));
 
     public static final RegistryObject<Item> LIVING_TISSUE = ITEMS.register("living_tissue",
-            () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
+            () -> new com.Momik.usless_mobs.item.LivingTissueItem(new Item.Properties().rarity(Rarity.UNCOMMON)));
 
     public static final RegistryObject<Item> FROST_CORE = ITEMS.register("frost_core",
             () -> new FrostCoreItem(new Item.Properties().rarity(Rarity.RARE)));
@@ -215,12 +223,7 @@ public final class ModItems {
             });
 
     public static final RegistryObject<Item> HELPING_SOUL = ITEMS.register("helping_soul",
-            () -> new Item(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)) {
-                @Override
-                public boolean isFoil(ItemStack stack) {
-                    return true;
-                }
-            });
+            () -> new com.Momik.usless_mobs.item.HelpingSoulItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
 
     public static final RegistryObject<Item> LIVING_CRYSTAL_HELMET = ITEMS.register("living_crystal_helmet",
             () -> new LivingCrystalHelmetItem(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC)));
@@ -335,10 +338,8 @@ public final class ModItems {
             () -> new TruePathArmorItem(TruePathArmorItem.Path.LIVING, ArmorItem.Type.BOOTS, new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC)));
 
     public static final RegistryObject<Item> VOIDBOUND_AXE = ITEMS.register("voidbound_axe",
-            () -> new AxeItem(CrystalToolTier.VOID, 7.5F, -2.9F, crystalToolProperties()) {
-                @Override public boolean isFoil(ItemStack stack) { return true; }
-                @Override public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) { addCrystalToolTooltip(tooltip, "item.usless_mobs.voidbound_tool.tooltip", ChatFormatting.DARK_PURPLE); }
-            });
+            () -> new com.Momik.usless_mobs.item.CrystalAxeItem(CrystalToolTier.VOID, 7.5F, -2.9F, crystalToolProperties(),
+                    com.Momik.usless_mobs.item.weapon.WeaponFx.VOID, "item.usless_mobs.voidbound_tool.tooltip", ChatFormatting.DARK_PURPLE));
 
     public static final RegistryObject<Item> VOIDBOUND_PICKAXE = ITEMS.register("voidbound_pickaxe",
             () -> new PickaxeItem(CrystalToolTier.VOID, 3, -2.7F, crystalToolProperties()) {
@@ -365,10 +366,8 @@ public final class ModItems {
             });
 
     public static final RegistryObject<Item> CELESTIAL_AXE = ITEMS.register("celestial_axe",
-            () -> new AxeItem(CrystalToolTier.CELESTIAL, 7.0F, -2.85F, crystalToolProperties()) {
-                @Override public boolean isFoil(ItemStack stack) { return true; }
-                @Override public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) { addCrystalToolTooltip(tooltip, "item.usless_mobs.celestial_tool.tooltip", ChatFormatting.AQUA); }
-            });
+            () -> new com.Momik.usless_mobs.item.CrystalAxeItem(CrystalToolTier.CELESTIAL, 7.0F, -2.85F, crystalToolProperties(),
+                    com.Momik.usless_mobs.item.weapon.WeaponFx.CELESTIAL, "item.usless_mobs.celestial_tool.tooltip", ChatFormatting.AQUA));
 
     public static final RegistryObject<Item> CELESTIAL_PICKAXE = ITEMS.register("celestial_pickaxe",
             () -> new PickaxeItem(CrystalToolTier.CELESTIAL, 3, -2.65F, crystalToolProperties()) {
@@ -395,10 +394,8 @@ public final class ModItems {
             });
 
     public static final RegistryObject<Item> LIVING_AXE = ITEMS.register("living_axe",
-            () -> new AxeItem(CrystalToolTier.LIVING, 7.0F, -3.0F, crystalToolProperties()) {
-                @Override public boolean isFoil(ItemStack stack) { return true; }
-                @Override public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) { addCrystalToolTooltip(tooltip, "item.usless_mobs.living_tool.tooltip", ChatFormatting.GREEN); }
-            });
+            () -> new com.Momik.usless_mobs.item.CrystalAxeItem(CrystalToolTier.LIVING, 7.0F, -3.0F, crystalToolProperties(),
+                    com.Momik.usless_mobs.item.weapon.WeaponFx.LIVING, "item.usless_mobs.living_tool.tooltip", ChatFormatting.GREEN));
 
     public static final RegistryObject<Item> LIVING_PICKAXE = ITEMS.register("living_pickaxe",
             () -> new PickaxeItem(CrystalToolTier.LIVING, 3, -2.75F, crystalToolProperties()) {
@@ -425,10 +422,8 @@ public final class ModItems {
             });
 
     public static final RegistryObject<Item> BALANCE_AXE = ITEMS.register("balance_axe",
-            () -> new AxeItem(CrystalToolTier.BALANCE, 6.0F, -3.0F, crystalToolProperties()) {
-                @Override public boolean isFoil(ItemStack stack) { return true; }
-                @Override public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) { addCrystalToolTooltip(tooltip, "item.usless_mobs.balance_tool.tooltip", ChatFormatting.GOLD); }
-            });
+            () -> new com.Momik.usless_mobs.item.CrystalAxeItem(CrystalToolTier.BALANCE, 6.0F, -3.0F, crystalToolProperties(),
+                    com.Momik.usless_mobs.item.weapon.WeaponFx.BALANCE, "item.usless_mobs.balance_tool.tooltip", ChatFormatting.GOLD));
 
     public static final RegistryObject<Item> BALANCE_PICKAXE = ITEMS.register("balance_pickaxe",
             () -> new PickaxeItem(CrystalToolTier.BALANCE, 3, -2.8F, crystalToolProperties()) {
@@ -500,6 +495,14 @@ public final class ModItems {
 
     public static final RegistryObject<Item> CORRUPTED_CHITIN = ITEMS.register("corrupted_chitin",
             () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
+
+    /** Soul Endermite drop; with an ender pearl it becomes a phase pearl. */
+    public static final RegistryObject<Item> MITE_CHITIN = ITEMS.register("mite_chitin",
+            () -> new Item(new Item.Properties()));
+
+    /** An ender pearl that lands softly: no fall damage, no mite at an End gateway or in the overworld. */
+    public static final RegistryObject<Item> PHASE_PEARL = ITEMS.register("phase_pearl",
+            () -> new com.Momik.usless_mobs.item.PhasePearlItem(new Item.Properties().stacksTo(16)));
 
     public static final RegistryObject<Item> SILVER_DUST = ITEMS.register("silver_dust",
             () -> new Item(new Item.Properties()));
@@ -607,8 +610,65 @@ public final class ModItems {
     public static final RegistryObject<Item> LIVING_POLAR_BEAR_SPAWN_EGG = ITEMS.register("living_polar_bear_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.LIVING_POLAR_BEAR, 0xE8EEF0, 0x66767D, new Item.Properties().rarity(Rarity.RARE)));
 
+    public static final RegistryObject<Item> LIVING_LLAMA_SPAWN_EGG = ITEMS.register("living_llama_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_LLAMA, 0xC09E7D, 0x7A5A3C, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> LIVING_PANDA_SPAWN_EGG = ITEMS.register("living_panda_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_PANDA, 0xF2F2F2, 0x2F7A2F, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> LIVING_STRIDER_SPAWN_EGG = ITEMS.register("living_strider_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_STRIDER, 0x9C3436, 0xF2A33A, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> LIVING_COD_SPAWN_EGG = ITEMS.register("living_cod_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_COD, 0xA08B5A, 0xEEE6CC, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> LIVING_SALMON_SPAWN_EGG = ITEMS.register("living_salmon_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_SALMON, 0x9C3634, 0x2C3A2A, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> LIVING_PUFFERFISH_SPAWN_EGG = ITEMS.register("living_pufferfish_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_PUFFERFISH, 0xF0C83C, 0x3F9AA8, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> LIVING_TROPICAL_FISH_SPAWN_EGG = ITEMS.register("living_tropical_fish_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_TROPICAL_FISH, 0xEF6915, 0xFFF9EF, new Item.Properties().rarity(Rarity.RARE)));
+
+    // own buckets: a fish carried in a vanilla bucket would come back as a vanilla fish
+    public static final RegistryObject<Item> LIVING_COD_BUCKET = ITEMS.register("living_cod_bucket",
+            () -> new net.minecraft.world.item.MobBucketItem(ModEntities.LIVING_COD, () -> net.minecraft.world.level.material.Fluids.WATER,
+                    () -> net.minecraft.sounds.SoundEvents.BUCKET_EMPTY_FISH, new Item.Properties().stacksTo(1)));
+
+    public static final RegistryObject<Item> LIVING_SALMON_BUCKET = ITEMS.register("living_salmon_bucket",
+            () -> new net.minecraft.world.item.MobBucketItem(ModEntities.LIVING_SALMON, () -> net.minecraft.world.level.material.Fluids.WATER,
+                    () -> net.minecraft.sounds.SoundEvents.BUCKET_EMPTY_FISH, new Item.Properties().stacksTo(1)));
+
+    public static final RegistryObject<Item> LIVING_PUFFERFISH_BUCKET = ITEMS.register("living_pufferfish_bucket",
+            () -> new net.minecraft.world.item.MobBucketItem(ModEntities.LIVING_PUFFERFISH, () -> net.minecraft.world.level.material.Fluids.WATER,
+                    () -> net.minecraft.sounds.SoundEvents.BUCKET_EMPTY_FISH, new Item.Properties().stacksTo(1)));
+
+    public static final RegistryObject<Item> LIVING_TROPICAL_FISH_BUCKET = ITEMS.register("living_tropical_fish_bucket",
+            () -> new com.Momik.usless_mobs.item.LivingTropicalFishBucketItem(new Item.Properties().stacksTo(1)));
+
+    public static final RegistryObject<Item> COD_LIVER_OIL = ITEMS.register("cod_liver_oil",
+            () -> new com.Momik.usless_mobs.item.CodLiverOilItem(new Item.Properties().stacksTo(16).food(new net.minecraft.world.food.FoodProperties.Builder()
+                    .nutrition(1).saturationMod(0.3F).alwaysEat()
+                    .effect(() -> new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION, 10 * 20, 0), 1.0F)
+                    .build())));
+
+    public static final RegistryObject<Item> SALMON_ROE = ITEMS.register("salmon_roe",
+            () -> new com.Momik.usless_mobs.item.SalmonRoeItem(new Item.Properties().food(new net.minecraft.world.food.FoodProperties.Builder()
+                    .nutrition(2).saturationMod(0.2F).fast().build())));
+
+    public static final RegistryObject<Item> PUFFER_SPINE = ITEMS.register("puffer_spine",
+            () -> new com.Momik.usless_mobs.item.PufferSpineItem(new Item.Properties().stacksTo(16)));
+
     public static final RegistryObject<Item> LIVING_AXOLOTL_SPAWN_EGG = ITEMS.register("living_axolotl_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.LIVING_AXOLOTL, 0x102B3B, 0x73DCE8, new Item.Properties().rarity(Rarity.RARE)));
+
+    /** Keeps the Living Axolotl a Living Axolotl: the vanilla bucket would let a plain axolotl out again. */
+    public static final RegistryObject<Item> LIVING_AXOLOTL_BUCKET = ITEMS.register("living_axolotl_bucket",
+            () -> new net.minecraft.world.item.MobBucketItem(ModEntities.LIVING_AXOLOTL,
+                    () -> net.minecraft.world.level.material.Fluids.WATER,
+                    () -> net.minecraft.sounds.SoundEvents.BUCKET_EMPTY_AXOLOTL,
+                    new Item.Properties().stacksTo(1)));
 
     public static final RegistryObject<Item> LIVING_OCELOT_SPAWN_EGG = ITEMS.register("living_ocelot_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.LIVING_OCELOT, 0xD88919, 0x33200F, new Item.Properties().rarity(Rarity.RARE)));

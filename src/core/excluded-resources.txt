@@ -17,3 +17,43 @@ data/usless_mobs/worldgen/placed_feature/celestial_spire.json
 data/usless_mobs/worldgen/placed_feature/living_grove.json
 data/usless_mobs/worldgen/placed_feature/void_shrine.json
 data/curios/tags/items/crown.json
+# UMR Core replaces these vanilla animals (CoreMobReplacement), UMR Complete adds them next to vanilla
+data/usless_mobs/forge/biome_modifier/living_llama_spawns.json
+data/usless_mobs/forge/biome_modifier/living_panda_spawns.json
+data/usless_mobs/forge/biome_modifier/living_strider_spawns.json
+data/usless_mobs/forge/biome_modifier/living_cod_spawns.json
+data/usless_mobs/forge/biome_modifier/living_salmon_spawns.json
+data/usless_mobs/forge/biome_modifier/living_pufferfish_spawns.json
+data/usless_mobs/forge/biome_modifier/living_tropical_fish_spawns.json
+# UMR Core: these mobs replace their vanilla originals (CoreMobReplacement), so no extra spawns next to them
+data/usless_mobs/forge/biome_modifier/frost_stray_spawns.json
+data/usless_mobs/forge/biome_modifier/rooted_husk_spawns.json
+data/usless_mobs/forge/biome_modifier/web_cave_spider_spawns.json
+data/usless_mobs/forge/biome_modifier/living_bat_spawns.json
+data/usless_mobs/forge/biome_modifier/living_squid_spawns.json
+data/usless_mobs/forge/biome_modifier/living_glow_squid_spawns.json
+data/usless_mobs/forge/biome_modifier/living_polar_bear_spawns.json
+data/usless_mobs/forge/biome_modifier/living_axolotl_spawns.json
+# UMR Core has no slimes (Momik 2026-12-10): slime mobs, items, blocks and the slime cave are Complete-only
+data/forge/tags/items/slimeballs.json
+data/usless_mobs/advancements/slime_hunter.json
+data/usless_mobs/advancements/wilds/blue_slime.json
+data/usless_mobs/advancements/wilds/golden_slime.json
+data/usless_mobs/advancements/wilds/ender_slime.json
+data/usless_mobs/advancements/wilds/void_teleport.json
+data/usless_mobs/forge/biome_modifier/blauer_schleim_spawns.json
+data/usless_mobs/forge/biome_modifier/ender_schleim_spawns.json
+data/usless_mobs/forge/biome_modifier/slime_cave_modifier.json
+data/usless_mobs/loot_tables/blocks/blauer_schleimblock.json
+data/usless_mobs/loot_tables/blocks/goldener_schleimblock.json
+data/usless_mobs/loot_tables/chests/slime_cave.json
+data/usless_mobs/recipes/blauer_schleimball.json
+data/usless_mobs/recipes/blauer_schleimball_from_block.json
+data/usless_mobs/recipes/blauer_schleimblock.json
+data/usless_mobs/recipes/goldener_schleimball_from_block.json
+data/usless_mobs/recipes/goldener_schleimblock.json
+data/usless_mobs/recipes/site_compass.json
+data/usless_mobs/recipes/slime_ball_from_blauer_schleimball.json
+data/usless_mobs/recipes/slime_kompass.json
+data/usless_mobs/worldgen/configured_feature/slime_cave.json
+data/usless_mobs/worldgen/placed_feature/slime_cave.json

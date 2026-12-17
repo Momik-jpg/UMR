@@ -48,7 +48,8 @@ import java.util.Map;
  * {@code <case>=<token>,<token>,...}. Tokens: {@code <ns>:<item>} (slot from the item: armour
  * slot, otherwise main hand), {@code <slot>:<ns>:<item>} with an equipment slot
  * ({@code head, chest, legs, feet, mainhand, offhand}) or a Curios slot id (player only), and the
- * flags {@code block} (hold use: shield raised) and {@code walk} (walking pose, player only).
+ * flags {@code block} (hold use: shield raised), {@code charge} (hold use about 3 s: scythe charge), {@code hit}
+ * (hit a still husk in front: impact flash) and {@code walk} (walking pose, player only).
  *
  * <p>{@code armor_stand}: a stand with arms wears the case; the camera orbits it.
  * {@code player}: the local QA player (creative) wears/holds the case; first-person shots use the
@@ -88,7 +89,7 @@ public final class BlockbenchItemQa {
             new View("tp_back", 180, 2.6, 1.3, 1.0),
             new View("tp_item_close", -60, 1.4, 1.25, 0.9));
 
-    private record Case(String name, List<String> items, boolean block, boolean walk) {
+    private record Case(String name, List<String> items, boolean block, boolean walk, boolean charge, boolean hit) {
     }
 
     private static int ticks;
@@ -132,6 +133,7 @@ public final class BlockbenchItemQa {
         minecraft.options.pauseOnLostFocus = false;
         // the window often starts unfocused: a pause menu would freeze the integrated server and fill every capture
         if (minecraft.screen instanceof net.minecraft.client.gui.screens.PauseScreen) minecraft.setScreen(null);
+        minecraft.getToasts().clear();   // tutorial and advancement toasts would sit in every capture
         ticks++;
         if (ticks == 40) {
             minecraft.options.hideGui = true;
@@ -160,6 +162,14 @@ public final class BlockbenchItemQa {
 
     /** Keeps the camera stand and (player mode) the player's rotation and walk pose fixed every tick. */
     private static void holdClientState(Minecraft minecraft) {
+        if (frozenSwing >= 0F && minecraft.player != null) {
+            // swingTime 1 (not 0): the weapon trail starts only on a real swing
+            minecraft.player.swinging = true;
+            minecraft.player.swingingArm = InteractionHand.MAIN_HAND;
+            minecraft.player.swingTime = 1;
+            minecraft.player.attackAnim = frozenSwing;
+            minecraft.player.oAttackAnim = frozenSwing;
+        }
         if (camera != null && cameraEye != null) {
             double y = cameraEye.y - camera.getEyeHeight();
             camera.setPos(cameraEye.x, y, cameraEye.z);
@@ -265,6 +275,9 @@ public final class BlockbenchItemQa {
         }
     }
 
+    /** Cases whose scythe gets an awake eye (flag {@code eyeopen}: kill counter already full). */
+    private static final java.util.Set<String> EYE_OPEN_CASES = new java.util.HashSet<>();
+
     private static List<Case> readCases() {
         String fileName = System.getProperty("umr.qa.bbcasesfile", "umr-bbqa-cases.txt");
         Path file = Minecraft.getInstance().gameDirectory.toPath().resolve(fileName);
@@ -277,14 +290,19 @@ public final class BlockbenchItemQa {
                 List<String> items = new ArrayList<>();
                 boolean block = false;
                 boolean walk = false;
+                boolean charge = false;
+                boolean hit = false;
                 for (String token : line.substring(line.indexOf('=') + 1).split(",")) {
                     token = token.trim();
                     if (token.isEmpty()) continue;
                     if ("block".equals(token)) block = true;
                     else if ("walk".equals(token)) walk = true;
+                    else if ("charge".equals(token)) charge = true;
+                    else if ("hit".equals(token)) hit = true;
+                    else if ("eyeopen".equals(token)) EYE_OPEN_CASES.add(name);
                     else items.add(token);
                 }
-                cases.add(new Case(name, items, block, walk));
+                cases.add(new Case(name, items, block, walk, charge, hit));
             }
         } catch (IOException exception) {
             LOGGER.error("BBQA_FAILED mob={} cases={}", MODE, file, exception);
@@ -366,6 +384,59 @@ public final class BlockbenchItemQa {
         t += 2;
         at(t, () -> capture(c.name() + "--fp_swing_mid"));
         t += 10;
+        // the swing trail: a real swing, captured 2 and 4 ticks in
+        for (int k = 2; k <= 4; k += 2) {
+            final int frame = k;
+            at(t, () -> minecraft.player.swing(InteractionHand.MAIN_HAND));
+            t += frame;
+            at(t, () -> capture(c.name() + "--fp_trail_" + frame));
+            t += 12;
+        }
+        // the swing pose frozen at fixed phases (wind-up, cut, follow-through, recover)
+        t = scheduleFrozenSwing(c, t, "fp_pose_");
+        if (c.hit()) {
+            // a still husk in front of the camera, hit once: the weapon's impact flash
+            MinecraftServer srv = minecraft.getSingleplayerServer();
+            at(t, () -> srv.execute(() -> spawnDummy(srv)));
+            t += 12;
+            at(t, () -> {
+                net.minecraft.world.entity.Entity dummy = minecraft.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class,
+                        minecraft.player.getBoundingBox().inflate(6)).stream().findFirst().orElse(null);
+                if (dummy != null) {
+                    minecraft.gameMode.attack(minecraft.player, dummy);
+                    minecraft.player.swing(InteractionHand.MAIN_HAND);
+                }
+                LOGGER.info("BBQA_HIT mob={} case={} target={}", MODE, c.name(), dummy);
+            });
+            t += 2;
+            at(t, () -> capture(c.name() + "--fp_hit_2"));
+            t += 2;
+            at(t, () -> capture(c.name() + "--fp_hit_4"));
+            t += 6;
+            at(t, () -> srv.execute(() -> srv.overworld().getEntities(net.minecraft.world.entity.EntityType.HUSK, e -> true)
+                    .forEach(net.minecraft.world.entity.Entity::discard)));
+            t += 4;
+        }
+        if (c.charge()) {
+            // hold "use" (scythe charge): drawn back, then fully charged; released without a target
+            at(t, () -> minecraft.options.keyUse.setDown(true));
+            t += 12;
+            at(t, () -> capture(c.name() + "--fp_charge_draw"));
+            t += 52;
+            at(t, () -> capture(c.name() + "--fp_charge_full"));
+            t += 1;
+            at(t, () -> useThirdPerson(minecraft));
+            t += 4;
+            View chargeView = HAND_VIEWS.get(1);
+            at(t, () -> look(chargeView));
+            t += 4;
+            at(t, () -> capture(c.name() + "--tp_charge_full"));
+            t += 1;
+            at(t, () -> minecraft.options.keyUse.setDown(false));
+            t += 30;
+            at(t, () -> usePlayerCamera(minecraft));
+            t += 10;
+        }
         if (c.block()) {
             // hold "use" from first person (the ray hits nothing); it stays held while the camera moves
             at(t, () -> {
@@ -408,7 +479,32 @@ public final class BlockbenchItemQa {
         t += 2;
         at(t, () -> capture(c.name() + "--tp_swing_mid"));
         t += 8;
+        at(t, () -> minecraft.player.swing(InteractionHand.MAIN_HAND));
+        t += 3;
+        at(t, () -> capture(c.name() + "--tp_trail_3"));
+        t += 10;
+        for (View v : List.of(HAND_VIEWS.get(0), HAND_VIEWS.get(2))) {
+            at(t, () -> look(v));
+            t += 3;
+            t = scheduleFrozenSwing(c, t, v.name() + "_pose_");
+        }
         return scheduleWalk(c, t, "tp_walk_");
+    }
+
+    /** Phases of the frozen swing captures (fraction of the swing). */
+    private static final float[] SWING_PHASES = {0.15F, 0.3F, 0.45F, 0.6F, 0.8F};
+    /** While >= 0 the local player's swing is held at this phase (see holdClientState). */
+    private static float frozenSwing = -1F;
+
+    private static int scheduleFrozenSwing(Case c, int t, String prefix) {
+        for (float phase : SWING_PHASES) {
+            at(t, () -> frozenSwing = phase);
+            t += 3;
+            at(t, () -> capture(c.name() + "--" + prefix + Math.round(phase * 100)));
+            t += 1;
+        }
+        at(t, () -> frozenSwing = -1F);
+        return t + 4;
     }
 
     private static int scheduleWalk(Case c, int t, String prefix) {
@@ -426,6 +522,24 @@ public final class BlockbenchItemQa {
         t += 1;
         at(t, () -> walking = false);
         return t + 2;
+    }
+
+    /** Server thread: a still, silent husk 2.2 blocks in front of the QA player (target of the hit capture). */
+    private static void spawnDummy(MinecraftServer server) {
+        ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+        // a peaceful world removes monsters at once
+        server.setDifficulty(net.minecraft.world.Difficulty.EASY, true);
+        Vec3 look = player.getViewVector(1F);
+        Vec3 flat = new Vec3(look.x, 0, look.z).normalize().scale(2.2D);
+        net.minecraft.world.entity.monster.Husk husk = EntityType.HUSK.create(player.serverLevel());
+        if (husk == null) return;
+        husk.moveTo(player.getX() + flat.x, player.getY(), player.getZ() + flat.z, player.getYRot() + 180F, 0F);
+        husk.setNoAi(true);
+        husk.setSilent(true);
+        husk.setInvulnerable(false);
+        husk.setPersistenceRequired();
+        boolean added = player.serverLevel().addFreshEntity(husk);
+        LOGGER.info("BBQA_DUMMY mob={} added={} at={}", MODE, added, husk.position());
     }
 
     private static void usePlayerCamera(Minecraft minecraft) {
@@ -474,6 +588,10 @@ public final class BlockbenchItemQa {
                 continue;
             }
             ItemStack stack = new ItemStack(ForgeRegistries.ITEMS.getValue(key));
+            if (EYE_OPEN_CASES.contains(c.name())) {
+                stack.getOrCreateTag().putInt("MysithEyeKills", 30);
+                stack.getOrCreateTag().putLong("MysithEyeOpenAt", -1000L);
+            }
             EquipmentSlot slot = slotName == null ? LivingEntity.getEquipmentSlotForItem(stack) : equipmentSlot(slotName);
             if (slot != null) {
                 subject.setItemSlot(slot, stack);

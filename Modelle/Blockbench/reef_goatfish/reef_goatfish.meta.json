@@ -1,0 +1,29 @@
+{
+  "name": "Goatfish",
+  "name_de": "Meerbarbe",
+  "faction": "Living",
+  "summary": "Lange, silberweisse Meerbarbe mit flachem Bauch, gelbem Längsstreifen, zwei Rückenflossen und tief gegabeltem gelbem Schwanz.",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
+  "sounds": [],
+  "id": "reef_goatfish",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}

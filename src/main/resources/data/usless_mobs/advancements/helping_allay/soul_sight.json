@@ -1,0 +1,28 @@
+{
+  "parent": "minecraft:husbandry/allay_deliver_item_to_player",
+  "display": {
+    "icon": {
+      "item": "usless_mobs:helping_soul"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.helping_allay.soul_sight.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.helping_allay.soul_sight.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "granted": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "granted"
+    ]
+  ]
+}

@@ -16,4 +16,5 @@ SPEC = {
     "sounds": [],
     "bones": base.common_bones, "clips": base.common_clips, "scale": 0.7, "bounds": (5, 2),
     "materials": base.squid_materials("living_squid"),
+    "contact_shadow": {"radius": 4.0},  # contact shadow of the cubes baked into the texture
 }

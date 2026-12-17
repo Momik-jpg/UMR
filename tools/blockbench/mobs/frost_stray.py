@@ -1133,4 +1133,5 @@ SPEC = {
     "density": 1, "post_geo": post_geo, "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 3),
     "materials": [("*", _material(False))],
     "texture_variants": {"_raid": [("*", _material(True))]},
+    "contact_shadow": {"radius": 4.0},  # contact shadow of the cubes baked into the texture
 }

@@ -1,0 +1,29 @@
+{
+  "name": "Cotton Candy Betta",
+  "name_de": "Zuckerwatte-Kampffisch",
+  "faction": "Living",
+  "summary": "Schlanker rosa Kampffisch mit riesigen, wehenden Flossen, die von Rosa zu Hellblau verlaufen, mit blauen Tupfen.",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
+  "sounds": [],
+  "id": "reef_cotton_candy_betta",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}

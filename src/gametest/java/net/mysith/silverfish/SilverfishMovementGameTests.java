@@ -165,7 +165,7 @@ public final class SilverfishMovementGameTests {
         });
     }
 
-    @GameTest(template = "umr_combat_empty", timeoutTicks = 150)
+    @GameTest(template = "umr_combat_empty", batch = "isolated_silverfish_wall", timeoutTicks = 150)
     public static void navigationTurnsAroundSolidWall(GameTestHelper h) {
         var mob = spawn(h);
         mob.setPos(h.absoluteVec(new Vec3(1.5, 1, 3.5)));

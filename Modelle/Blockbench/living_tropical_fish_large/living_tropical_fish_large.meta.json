@@ -1,0 +1,29 @@
+{
+  "name": "Living Tropical Fish (tall)",
+  "name_de": "Riff-Fisch (hoch)",
+  "faction": "Living",
+  "summary": "Hoher, flacher Rifffisch (Vanilla-Form B): tiefer Scheibenkörper, kurzer Kopf mit kleinem spitzem Maul, hohe Rückenflosse und Afterflosse, die nach hinten schwingen, lange Bauchflossen. Alle Vanilla-Farben und sechs Muster bleiben erhalten.",
+  "abilities": [
+    "Riff-Lotse: führt mit Seegras zum nächsten vergrabenen Schatz",
+    "Putzerfisch: Schwarm lindert Gift und Abbaulähmung",
+    "Bunte Schuppen: lässt Farbstoff seiner Grundfarbe fallen"
+  ],
+  "sounds": [],
+  "id": "living_tropical_fish_large",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}

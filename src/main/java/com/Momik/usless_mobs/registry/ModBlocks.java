@@ -4,6 +4,7 @@ import com.Momik.usless_mobs.allegiance.AllegiancePath;
 import com.Momik.usless_mobs.block.AllegianceAltarBlock;
 import com.Momik.usless_mobs.block.BlueSlimeBlock;
 import com.Momik.usless_mobs.block.CelestialAetherBlock;
+import com.Momik.usless_mobs.block.GlowSquidLightBlock;
 import com.Momik.usless_mobs.block.GoldenSlimeBlock;
 import com.Momik.usless_mobs.block.KingSlimeTrophyBlock;
 import com.Momik.usless_mobs.block.LivingCrystalBlock;
@@ -13,6 +14,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.PushReaction;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -55,4 +57,10 @@ public final class ModBlocks {
     public static final RegistryObject<Block> CELESTIAL_AETHER_BLOCK = BLOCKS.register("celestial_aether_block",
             () -> new CelestialAetherBlock(BlockBehaviour.Properties.copy(Blocks.AMETHYST_BLOCK)
                     .strength(2.0F, 4.0F).sound(SoundType.AMETHYST).lightLevel(state -> 12).noOcclusion()));
+
+    /** Light a Living Glow Squid leaves in the water; removes itself (see GlowSquidLightBlock). */
+    public static final RegistryObject<Block> GLOW_SQUID_LIGHT = BLOCKS.register("glow_squid_light",
+            () -> new GlowSquidLightBlock(BlockBehaviour.Properties.of().replaceable().noCollission().noLootTable()
+                    .strength(-1.0F, 3600000.8F).pushReaction(PushReaction.DESTROY)
+                    .lightLevel(state -> state.getValue(GlowSquidLightBlock.LIGHT))));
 }

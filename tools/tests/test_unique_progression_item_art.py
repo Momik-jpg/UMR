@@ -67,6 +67,10 @@ def test_major_progression_items_have_unique_named_textures():
         assert texture_path.is_file(), (item_id, "missing unique texture")
         with Image.open(texture_path) as source:
             image = source.convert("RGBA")
+            if texture_path.with_suffix(".png.mcmeta").is_file():
+                # animated icon: vertical strip of square frames, frame 0 is the still
+                assert image.height % image.width == 0
+                image = image.crop((0, 0, image.width, image.width))
             assert image.width == image.height
             assert image.width in {16, 32, 64, 128, 256}
             assert image.getchannel("A").getbbox() is not None

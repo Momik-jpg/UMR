@@ -15,7 +15,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
-public class NetheriteSlimeCoreSwordItem extends SwordItem {
+public class NetheriteSlimeCoreSwordItem extends SwordItem implements com.Momik.usless_mobs.item.weapon.UmrWeapon {
     public static final Tier NETHERITE_SLIME_TIER = new Tier() {
         @Override public int getUses() { return 3200; }
         @Override public float getSpeed() { return 9.0F; }
@@ -50,11 +50,27 @@ public class NetheriteSlimeCoreSwordItem extends SwordItem {
 
     @Override
     public boolean isFoil(ItemStack stack) {
-        return true;
+        // Glint only when really enchanted: a forced glint smeared purple over the painted 3D model.
+        return super.isFoil(stack);
     }
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("item.usless_mobs.netherite_slime_core_sword.tooltip").withStyle(ChatFormatting.GOLD));
+    }
+
+    @Override
+    public com.Momik.usless_mobs.item.weapon.WeaponKind weaponKind() {
+        return com.Momik.usless_mobs.item.weapon.WeaponKind.BLADE;
+    }
+
+    @Override
+    public com.Momik.usless_mobs.item.weapon.WeaponFx weaponFx() {
+        return com.Momik.usless_mobs.item.weapon.WeaponFx.NETHERITE;
+    }
+
+    @Override
+    public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
+        consumer.accept(com.Momik.usless_mobs.client.weapon.WeaponClientExtensions.of(this));
     }
 }

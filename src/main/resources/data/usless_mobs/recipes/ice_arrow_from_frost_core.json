@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "AAA",
+    "ACA",
+    "AAA"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:arrow"
+    },
+    "C": {
+      "item": "usless_mobs:frost_core"
+    }
+  },
+  "result": {
+    "item": "usless_mobs:ice_arrow",
+    "count": 8
+  }
+}

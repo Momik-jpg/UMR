@@ -38,6 +38,20 @@ public class ScytheCombatHandler {
         // Passive Heilung: 0.5 HP pro Kill
         killer.heal(0.5F);
 
+        // Sith scythe: every kill feeds the sleeping eye; the 30th wakes it
+        if (net.mysith.item.ScytheItem.hasEye(weapon)
+                && net.mysith.item.ScytheItem.addEyeKill(weapon, killer.level().getGameTime())
+                && killer.level() instanceof net.minecraft.server.level.ServerLevel sl) {
+            killer.displayClientMessage(net.minecraft.network.chat.Component.translatable("item.usless_mobs.sith_scythe.eye_open")
+                    .withStyle(net.minecraft.ChatFormatting.DARK_RED, net.minecraft.ChatFormatting.ITALIC), true);
+            sl.playSound(null, killer.blockPosition(), net.minecraft.sounds.SoundEvents.WARDEN_HEARTBEAT,
+                    net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 0.6F);
+            sl.playSound(null, killer.blockPosition(), net.minecraft.sounds.SoundEvents.ENDER_EYE_DEATH,
+                    net.minecraft.sounds.SoundSource.PLAYERS, 0.8F, 0.5F);
+            sl.sendParticles(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.75F, 0.05F, 0.08F), 1.4F),
+                    killer.getX(), killer.getY(1.0D), killer.getZ(), 40, 0.9D, 0.7D, 0.9D, 0.02D);
+        }
+
         // Soul-Stack erhöhen (max 10)
         CompoundTag data = killer.getPersistentData();
         int stacks = data.getInt(SOUL_STACKS_KEY);

@@ -1,0 +1,29 @@
+{
+  "name": "Parrotfish",
+  "name_de": "Papageifisch",
+  "faction": "Living",
+  "summary": "Grosser türkisgrüner Papageifisch mit rosa gesäumten Schuppen, hellem Schnabel, rosa Gesichtslinien und Sichelschwanz.",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
+  "sounds": [],
+  "id": "reef_parrotfish",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}

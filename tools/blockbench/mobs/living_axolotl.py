@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import math
 
-from surface import hexc, surface_material
+from surface import hash01, hexc, surface_material
 from umr_mob import Bone, box, clip, cycle, death_topple, hurt_flinch, kf, mirror, strike, wave
 
 # skin ramp (leucistic pink), light -> dark
@@ -123,9 +123,22 @@ def _fin(p, n, axis_y: float):
     return hexc(FIN_RAY if ray else FIN)
 
 
+def _freckle(p, n) -> bool:
+    """Leucistic axolotls carry a few faint pigment freckles: sparse, never touching (2 texels per pixel)."""
+    x, y, z = p
+    k = (int(math.floor(x * 2)), int(math.floor(y * 2)), int(math.floor(z * 2)))
+    face = (n[0] > 0) - (n[0] < 0), (n[1] > 0) - (n[1] < 0), (n[2] > 0) - (n[2] < 0)
+    if hash01(*k, *face, 71) > 0.055:
+        return False
+    # keep them apart: no freckle if the texel to the left/below already has one
+    return hash01(k[0] - 1, k[1], k[2], *face, 71) > 0.055 and hash01(k[0], k[1] - 1, k[2] - 1, *face, 71) > 0.055
+
+
 def _skin(p, n, lo, hi, grooves: bool = False, x_half: float = 3.5):
     """Body skin: light from above, darker flanks downward, belly in shadow, a darker dorsal band."""
     x, y, z = p
+    if n[1] >= 0 and _freckle(p, n):
+        return hexc(SHADE if n[1] > 0 else DEEP if (y - lo) / max(1e-6, hi - lo) < 0.5 else SHADE)
     if n[1] < 0:
         return hexc(BELLY)
     if n[1] > 0:
@@ -140,6 +153,8 @@ def _skin(p, n, lo, hi, grooves: bool = False, x_half: float = 3.5):
         return hexc(SHADE)
     if grooves and t < 0.75 and int(math.floor(z)) % 2 == 0:
         return hexc(MID)  # costal grooves: vertical folds along the flank
+    if t > 0.85:
+        return hexc(HI)  # the upper edge of the flank catches the light
     return hexc(SKIN)
 
 
@@ -160,7 +175,7 @@ def _head(p, n):
     if n[2] < 0:  # front: snout face (x within 3.5) and the cranium corners
         if ax > 3.5:  # cranium corner: eye on top, mouth corner below
             if y > 5.0:
-                return hexc(EYE)
+                return hexc(EYE)  # one glint on the side face only; a second one in front read as a googly eye
             if 3.5 < y < 4.0:
                 return hexc(LIP)
             return hexc(SKIN if y > 4.0 else MID)
@@ -234,8 +249,15 @@ def _foot(bone: str, p, n):
         if dist < best:
             best = dist
             tip = math.hypot(ax - tx, z - tz) < 0.45
-    palm = math.hypot(ax - wx, z - wz) < 0.75
-    if not palm and best > 0.3:
+    palm = math.hypot(ax - wx, z - wz) < 0.8
+    # stubby salamander toes: a slim finger ending in a round, lighter toe pad
+    bulb = False
+    for a in angles:
+        r = math.radians(a)
+        tx, tz = wx + math.sin(r) * length, wz - math.cos(r) * length
+        bulb = bulb or math.hypot(ax - tx, z - tz) < 0.36
+    tip = tip or bulb
+    if not palm and not bulb and best > 0.24:
         return None
     if colour:
         return hexc(colour)
@@ -280,6 +302,8 @@ def _paint(bone: str, p, n):
             return hexc(SHADE)
         # tail muscle with faint myomere folds
         lo, hi = 3, 5
+        if _freckle(p, n):
+            return hexc(SHADE)
         return hexc(MID if (y - lo) / (hi - lo) < 0.5 else SKIN)
     if bone.endswith("_fronds"):
         return _fronds(bone, p, n)
@@ -373,7 +397,19 @@ def clips() -> dict:
         for side, s in (("left", 1), ("right", -1)):
             bubble[f"gill_{side}_{k}"] = {"rotation": track(0.7, lambda t, k=k, s=s: [
                 -6 * flare_(t), s * (14 + 4 * k) * flare_(t) + s * 4 * flare_(t) * math.sin(2 * math.pi * (t / 0.2 - 0.12 * k)), 0])}
-    hurt = hurt_flinch("body", 12)
+    # hurt (0.35 s): the whole body jerks into a C-curve away from the hit, gills flatten back, the
+    # mouth gapes, the tail whips and springs back (was a single body flinch)
+    hurt = {"body": {"rotation": track(0.35, venv([(0, [0, 0, 0]), (0.06, [-8, 10, 0], "out"), (0.18, [3, -5, 0]), (0.35, [0, 0, 0])]))},
+            "head": {"rotation": track(0.35, venv([(0, [0, 0, 0]), (0.06, [-10, 12, 0], "out"), (0.2, [4, -4, 0]), (0.35, [0, 0, 0])]))},
+            "jaw": {"rotation": track(0.35, venv([(0, [0, 0, 0]), (0.06, [24, 0, 0], "out"), (0.2, [4, 0, 0]), (0.35, [0, 0, 0])]))},
+            "hips": {"rotation": track(0.35, venv([(0, [0, 0, 0]), (0.08, [0, 12, 0], "out"), (0.22, [0, -6, 0]), (0.35, [0, 0, 0])]))},
+            "tail": {"rotation": track(0.35, venv([(0, [0, 0, 0]), (0.1, [0, 18, 0], "out"), (0.24, [0, -10, 0]), (0.35, [0, 0, 0])]))},
+            "tail_2": {"rotation": track(0.35, venv([(0, [0, 0, 0]), (0.12, [0, 26, 0], "out"), (0.26, [0, -14, 0]), (0.35, [0, 0, 0])]))}}
+    for k in range(3):
+        for side, s in (("left", 1), ("right", -1)):
+            hurt[f"gill_{side}_{k}"] = {"rotation": track(0.35, venv([(0, [0, 0, 0]), (0.06, [8, s * -(18 + 4 * k), 0], "out"),
+                                                                       (0.22, [0, s * 4, 0]), (0.35, [0, 0, 0])]))}
+    hurt = clip(0.35, hurt)
     death = death_topple("root", lift=0, roll=180, length=1.0)
     for name in GILL_NAMES:  # the rami go limp and lie back
         s = 1 if "_left" in name else -1
@@ -479,7 +515,9 @@ _FINE |= {f"paw_{l}_{s}:{f}" for l in ("front", "back") for s in ("left", "right
 
 
 def _face_density() -> dict:
-    return {f"{b.name}:{f}": (2 if f"{b.name}:{f}" in _FINE else 1) for b in bones() for f in _FACES}
+    # since the 12.12.2026 pass the whole skin is painted at 2 texels per pixel (freckles, highlights)
+    return {f"{b.name}:{f}": (4 if b.name.startswith("paw_") and f"{b.name}:{f}" in _FINE else 2)
+            for b in bones() for f in _FACES}
 
 
 SPEC = {
@@ -490,4 +528,5 @@ SPEC = {
     "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 1),
     "density": 2, "face_density": _face_density(),
     "materials": [("*", surface_material(_paint))],
+    "contact_shadow": {"radius": 2.0},  # contact shadow of the cubes baked into the texture
 }

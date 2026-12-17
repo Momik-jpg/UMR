@@ -30,30 +30,23 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class AllegianceAltarBlock extends Block {
-    /** Boxes follow the element boxes of models/block/<path>_altar.json (tools/item_art/build_altar_blocks.py). */
-    private static final VoxelShape VOID_SHAPE = Shapes.or(
-            box(0.0D, 0.0D, 0.0D, 16.0D, 2.0D, 16.0D),
-            box(2.0D, 2.0D, 2.0D, 14.0D, 10.0D, 14.0D),
-            box(1.0D, 10.0D, 1.0D, 15.0D, 12.0D, 15.0D),
-            box(1.0D, 12.0D, 1.0D, 3.0D, 14.0D, 3.0D),
-            box(13.0D, 12.0D, 1.0D, 15.0D, 14.0D, 3.0D),
-            box(1.0D, 12.0D, 13.0D, 3.0D, 14.0D, 15.0D),
-            box(13.0D, 12.0D, 13.0D, 15.0D, 14.0D, 15.0D),
-            box(6.0D, 12.5D, 6.0D, 10.0D, 16.0D, 10.0D));
-    private static final VoxelShape CELESTIAL_SHAPE = Shapes.or(
-            box(0.0D, 0.0D, 0.0D, 16.0D, 2.0D, 16.0D),
-            box(2.0D, 2.0D, 2.0D, 14.0D, 4.0D, 14.0D),
-            box(4.0D, 4.0D, 4.0D, 12.0D, 10.0D, 12.0D),
-            box(2.0D, 10.0D, 2.0D, 14.0D, 13.0D, 14.0D),
-            box(6.0D, 13.0D, 6.0D, 10.0D, 16.0D, 10.0D));
-    private static final VoxelShape LIVING_SHAPE = Shapes.or(
-            box(2.0D, 0.0D, 2.0D, 14.0D, 11.0D, 14.0D),
-            box(1.0D, 8.0D, 1.0D, 15.0D, 10.0D, 15.0D),
-            box(6.0D, 0.0D, 0.0D, 9.0D, 2.0D, 2.0D),
-            box(7.0D, 0.0D, 14.0D, 10.0D, 2.0D, 16.0D),
-            box(0.0D, 0.0D, 7.0D, 2.0D, 2.0D, 10.0D),
-            box(14.0D, 0.0D, 5.0D, 16.0D, 2.0D, 8.0D),
-            box(3.0D, 11.0D, 3.0D, 13.0D, 16.0D, 13.0D));
+    /** Boxes follow the element boxes of models/block/<path>_altar.json (tools/item_art/build_blocks_varianten.py). */
+    private static final VoxelShape VOID_SHAPE = Shapes.or(        // portal shrine
+            box(0.5D, 0.0D, 0.5D, 15.5D, 3.0D, 15.5D),
+            box(1.0D, 3.0D, 1.0D, 4.0D, 13.0D, 4.0D),
+            box(12.0D, 3.0D, 1.0D, 15.0D, 13.0D, 4.0D),
+            box(1.0D, 3.0D, 12.0D, 4.0D, 13.0D, 15.0D),
+            box(12.0D, 3.0D, 12.0D, 15.0D, 13.0D, 15.0D),
+            box(6.0D, 7.0D, 6.0D, 10.0D, 11.0D, 10.0D));
+    private static final VoxelShape CELESTIAL_SHAPE = Shapes.or(   // armillary sphere
+            box(0.5D, 0.0D, 0.5D, 15.5D, 2.2D, 15.5D),
+            box(5.5D, 2.2D, 5.5D, 10.5D, 6.0D, 10.5D),
+            box(2.0D, 6.0D, 2.0D, 14.0D, 16.0D, 14.0D));
+    private static final VoxelShape LIVING_SHAPE = Shapes.or(      // crystal bonsai
+            box(1.5D, 0.0D, 1.5D, 14.5D, 4.0D, 14.5D),
+            box(6.5D, 4.0D, 6.5D, 9.5D, 10.0D, 9.5D),
+            box(2.5D, 10.0D, 3.0D, 13.5D, 14.0D, 13.0D),
+            box(4.5D, 14.0D, 5.0D, 11.5D, 16.0D, 11.0D));
 
     private final AllegiancePath path;
     private final VoxelShape shape;
@@ -116,6 +109,20 @@ public class AllegianceAltarBlock extends Block {
         sendChoiceParticles(serverLevel, pos);
         clearNearbyAltars(serverLevel, pos);
         return InteractionResult.CONSUME;
+    }
+
+    /** Ambient particles around the floating crystal so a placed altar reads as active. */
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, net.minecraft.util.RandomSource random) {
+        if (random.nextInt(3) != 0) return;
+        double x = pos.getX() + 0.5D + (random.nextDouble() - 0.5D) * 0.5D;
+        double y = pos.getY() + 0.95D + random.nextDouble() * 0.3D;
+        double z = pos.getZ() + 0.5D + (random.nextDouble() - 0.5D) * 0.5D;
+        switch (path) {
+            case VOID -> level.addParticle(ParticleTypes.PORTAL, x, y, z, (random.nextDouble() - 0.5D) * 0.4D, -0.15D, (random.nextDouble() - 0.5D) * 0.4D);
+            case CELESTIAL -> level.addParticle(ParticleTypes.END_ROD, x, y, z, 0.0D, 0.015D, 0.0D);
+            default -> level.addParticle(ParticleTypes.COMPOSTER, x, y, z, 0.0D, 0.0D, 0.0D);
+        }
     }
 
     private Item trueTemplateItem() {

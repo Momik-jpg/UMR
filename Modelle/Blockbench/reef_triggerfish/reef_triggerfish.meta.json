@@ -1,0 +1,29 @@
+{
+  "name": "Triggerfish",
+  "name_de": "Picasso-Drückerfisch",
+  "faction": "Living",
+  "summary": "Rautenförmiger Drückerfisch mit langem Gesicht, hohem Auge, Abzugsstachel, blauen Augenlinien und schwarz-weiss gestreiftem Keil.",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
+  "sounds": [],
+  "id": "reef_triggerfish",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}
