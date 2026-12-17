@@ -516,28 +516,30 @@ TIP_SOLID, TIP_ROOF = True, True
 
 def point_solid(els, part, xl, xr, c, rows, name):
     """The point as solid stepped metal (Momik 2026-12-16: "oben einfaerben, keine Luecken"): every row of the point
-    is a stack of untilted boxes, one texel narrower per side and thicker towards the centre (the diamond
-    cross-section in whole texels). All their faces carry the row's own blade pixels, so from the tip and from above
-    the point shows coloured steps and nowhere a hollow between plates."""
+    is two untilted boxes, a wide thin one and a narrow thick one in the middle (the diamond cross-section). Their
+    tops are calm (Momik 2026-12-17 "besser passen", the per-texel stack read as a checkerboard): the wide box
+    carries the blade's edge colour, the middle one the colour of the blade's centre, so from above the point shows
+    a bright rim around a dark core like the blade seen from the front, and no hollow anywhere."""
     cv = part.canvas
     sn = np.sin(np.radians(BEVEL))
+    px = lambda x, y: tuple(int(v) for v in cv.rgb[cv.y1 - y - 1, int(x) - cv.x0])
     for y, tt in rows:
         sp = _row_span(cv, y, xl, xr)
         if not sp:
             continue
         L, R = max(xl, sp[0]), min(xr, sp[1])
-        j = 0
-        while R - L >= 1:
-            far = max(c - L, R - c)
-            b = max(0.12, tt - far * sn)
-            if j and b <= prev_b + 0.02:
-                L, R, j = L + 1, R - 1, j + 1
-                continue
-            lift = 0.004 * j                     # inner boxes a hair higher: their tops never z-fight
-            els.append(El(part, (L, y, -b), (R, y + 1 + lift, b), faces=("north", "south", "east", "west", "up"),
-                          name=f"{name}_point{y}_{j}"))
-            prev_b = b
-            L, R, j = L + 1, R - 1, j + 1
+        far = max(c - L, R - c)
+        b0 = max(0.12, tt - far * sn)
+        els.append(El(part, (L, y, -b0), (R, y + 1, b0), faces=("north", "south", "east", "west", "up"),
+                      side_tone={"up": px(L, y)}, name=f"{name}_point{y}_0"))
+        k = max(1, int(round((R - L) * 0.3)))
+        Li, Ri = L + k, R - k
+        if Ri - Li < 1:
+            continue
+        bi = max(b0 + 0.1, tt - max(c - Li, Ri - c) * sn)
+        mid = int(np.floor((Li + Ri) / 2))
+        els.append(El(part, (Li, y, -bi), (Ri, y + 1.004, bi), faces=("north", "south", "east", "west", "up"),
+                      side_tone={"up": px(mid, y)}, name=f"{name}_point{y}_1"))
 
 
 def tip_caps(els, part, xl, xr, c, rows, name):
