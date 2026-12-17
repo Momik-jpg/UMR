@@ -55,6 +55,16 @@ Drehrichtungen in GeckoLib (X-Achse beim Laden gespiegelt; das Bestiarium rechne
 - Positives X senkt ein nach vorne zeigendes Glied.
 - Die rechte Seite bekommt jeweils das umgekehrte Vorzeichen.
 
+### Angriffsanimationen des Sensenmanns prüfen
+
+Für die Animationsprüfung des Sensenmanns brauchst du die vollständige Ausgabe von UMR und einen separaten Entwicklungs-Checkout. Setze `JAVA_HOME` auf den Installationsordner eines Java-17-JDKs und verwende eine bestehende Einzelspieler-Testwelt in `run/saves` mit aktivem Repath-Datenpaket. Das Skript verwendet den lokalen Gradle-Cache, kopiert die Testwelt und ersetzt bei weiteren Läufen die bisherige QA-Welt und die Screenshots des Sensenmanns.
+
+```powershell
+.\tools\visual_qa\run-blockbench-mob-qa.ps1 -Mob void_reaper -SourceWorld 'QA-Testwelt' -JavaHome $env:JAVA_HOME -Actions 'cleave,rift_cast,death_mark,snare,siphon,shadow_step'
+```
+
+Ersetze `QA-Testwelt` durch den Ordnernamen deiner Testwelt. Die Screenshots liegen in `run/screenshots/` und heissen zum Beispiel `umr-bbqa-void_reaper-cleave_a.png`. Prüfe beide Bilder je Clip. Der QA-Client spielt die Clips gezielt ab. Für Treffer, Schaden und andere Effekte braucht es weiterhin einen Spieltest.
+
 ## 6. Reihenfolge
 
 1. Schleime auf freigegebene Kunst zurück (erledigt 27.11.2026).
@@ -167,4 +177,3 @@ Bei Husk und Streuner sind Axt und Bogen Teil des Modells.
 **Offen:**
 - Andrins Hörprobe der Sounds.
 - Oktopus-Schwimmen im Wasser im Client prüfen.
-- QA-Hinweis zum Sensenmann: Seine Angriffe laufen über den eigenen Controller `main`. Der QA-Trigger `action` erreicht sie nicht, im Spiel laufen sie normal.
