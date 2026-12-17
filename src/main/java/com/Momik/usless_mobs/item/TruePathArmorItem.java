@@ -151,7 +151,8 @@ public class TruePathArmorItem extends ArmorItem {
 
     @Override
     public boolean isFoil(ItemStack stack) {
-        return true;
+        // Glint only when really enchanted: a forced glint smeared purple over the painted 3D model.
+        return super.isFoil(stack);
     }
 
     @Override
@@ -326,8 +327,16 @@ public class TruePathArmorItem extends ArmorItem {
             case LIVING -> ParticleTypes.COMPOSTER;
         };
         int count = path == Path.LIVING ? 8 : path == Path.CELESTIAL ? 7 : 6;
-        serverLevel.sendParticles(particle, player.getX(), player.getY(1.05D), player.getZ(),
-                count, 0.45D, 0.45D, 0.45D, 0.025D);
+        // Others see the full cloud; the wearer only gets a low ring so nothing drifts in front of the camera.
+        for (net.minecraft.server.level.ServerPlayer viewer : serverLevel.players()) {
+            if (viewer == player) {
+                serverLevel.sendParticles(viewer, particle, false, player.getX(), player.getY(0.35D), player.getZ(),
+                        Math.max(2, count / 2), 0.5D, 0.12D, 0.5D, 0.01D);
+            } else if (viewer.distanceToSqr(player) < 48.0D * 48.0D) {
+                serverLevel.sendParticles(viewer, particle, false, player.getX(), player.getY(1.05D), player.getZ(),
+                        count, 0.45D, 0.45D, 0.45D, 0.025D);
+            }
+        }
         if (path == Path.LIVING && player.tickCount % 42 == 0) {
             serverLevel.sendParticles(ParticleTypes.HEART, player.getX(), player.getY(1.35D), player.getZ(),
                     1, 0.15D, 0.15D, 0.15D, 0.0D);

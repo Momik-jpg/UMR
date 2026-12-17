@@ -42,6 +42,14 @@ public class ModParticles {
             PARTICLES.register("echo_ring", () -> new SimpleParticleType(false));
     public static final RegistryObject<SimpleParticleType> SILK_STRAND =
             PARTICLES.register("silk_strand", () -> new SimpleParticleType(false));
+    /** Weapon effects (UMR weapons): tinted slash crescent and glint, data = WeaponFxOptions. */
+    public static final RegistryObject<com.Momik.usless_mobs.item.weapon.WeaponFxOptions.Type> WEAPON_SLASH =
+            PARTICLES.register("weapon_slash", com.Momik.usless_mobs.item.weapon.WeaponFxOptions.Type::new);
+    public static final RegistryObject<com.Momik.usless_mobs.item.weapon.WeaponFxOptions.Type> WEAPON_GLINT =
+            PARTICLES.register("weapon_glint", com.Momik.usless_mobs.item.weapon.WeaponFxOptions.Type::new);
+    /** Blood dripping from the Sith scythe and spraying from its hits (opaque, falls and lands). */
+    public static final RegistryObject<SimpleParticleType> WEAPON_BLOOD =
+            PARTICLES.register("weapon_blood", () -> new SimpleParticleType(false));
     public static final RegistryObject<SimpleParticleType> FUR_TUFT =
             PARTICLES.register("fur_tuft", () -> new SimpleParticleType(false));
 }

@@ -27,9 +27,8 @@ import material_kit as MK  # noqa: E402
 PIXEL_RAMPS = [(PA.BARK5, "bark"), (PA.MOSS5, "moss"), (PA.LIFE5, None), (PA.OBSIDIAN5, "obsidian"),
                (PA.AMETHYST5, "crystal"), (PA.IRON5, "steel"), (PA.BRASS5, "gold"), (PA.SLIME5, "gel"),
                (PA.CHITIN5, "stone"), (PA.CORRUPT5, None)]
-CROWN_MATERIAL = {"king_slime_krone": (CR.GOLD, "gold"), "netherite_kings_krone": (CR.NETH, "netherite"),
-                  "royal_void_crown": (CR.VOID, "obsidian"), "royal_celestial_crown": (CR.CELESTIAL, "silver"),
-                  "royal_living_crown": (CR.LIVING, "bark")}
+# the royal path crowns have their own model and textures now: tools/item_art/build_royal_crowns.py
+CROWN_MATERIAL = {"king_slime_krone": (CR.GOLD, "gold"), "netherite_kings_krone": (CR.NETH, "netherite")}
 
 
 def crown_ramps(P: dict, material: str) -> list:

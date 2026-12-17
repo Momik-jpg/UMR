@@ -9,10 +9,10 @@ import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 
 /**
- * Draws the scythe's "portal" bone (only the Voidbound scythe has one: inner blade panels and staff panels,
- * written by tools/item_art/build_scythes.py) with the vanilla end portal shader, so those panels look and move
- * exactly like the End portal block: a screen-space starfield, not a painted texture. The magenta edge, spikes,
- * rings and head stay normal textured geometry around them.
+ * Draws the scythe's "portal" bone (only the Voidbound scythe has one: its blade body,
+ * written by tools/item_art/build_reaper_scythes.py) with the vanilla end portal shader, so those panels look and move
+ * exactly like the End portal block: a screen-space starfield, not a painted texture. The magenta cutting edge,
+ * the spine line, the staff and the socket with its glowing crystal stay normal geometry around them.
  */
 public class ScythePortalLayer extends GeoRenderLayer<ScytheItem> {
     public ScythePortalLayer(ScytheRenderer renderer) {

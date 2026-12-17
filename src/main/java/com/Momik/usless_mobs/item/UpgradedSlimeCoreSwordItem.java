@@ -16,7 +16,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
-public class UpgradedSlimeCoreSwordItem extends SwordItem {
+public class UpgradedSlimeCoreSwordItem extends SwordItem implements com.Momik.usless_mobs.item.weapon.UmrWeapon {
     public enum Path {
         VOID("item.usless_mobs.void_slime_core_sword.tooltip", ChatFormatting.DARK_PURPLE, ParticleTypes.SCULK_SOUL),
         CELESTIAL("item.usless_mobs.celestial_slime_core_sword.tooltip", ChatFormatting.AQUA, ParticleTypes.END_ROD),
@@ -113,7 +113,8 @@ public class UpgradedSlimeCoreSwordItem extends SwordItem {
 
     @Override
     public boolean isFoil(ItemStack stack) {
-        return true;
+        // Glint only when really enchanted: a forced glint smeared purple over the painted 3D model.
+        return super.isFoil(stack);
     }
 
     @Override
@@ -125,5 +126,26 @@ public class UpgradedSlimeCoreSwordItem extends SwordItem {
                     : "item.usless_mobs.balance_slime_core_sword.next_light").withStyle(ChatFormatting.GRAY));
         }
         tooltip.add(Component.translatable("item.usless_mobs.upgraded_slime_core_sword.tooltip.no_knockback").withStyle(ChatFormatting.GRAY));
+    }
+
+    @Override
+    public com.Momik.usless_mobs.item.weapon.WeaponKind weaponKind() {
+        return com.Momik.usless_mobs.item.weapon.WeaponKind.BLADE;
+    }
+
+    @Override
+    public com.Momik.usless_mobs.item.weapon.WeaponFx weaponFx() {
+        return switch (path) { case VOID -> com.Momik.usless_mobs.item.weapon.WeaponFx.VOID; case CELESTIAL -> com.Momik.usless_mobs.item.weapon.WeaponFx.CELESTIAL; case BALANCE -> com.Momik.usless_mobs.item.weapon.WeaponFx.BALANCE; };
+    }
+
+    @Override
+    public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
+        consumer.accept(com.Momik.usless_mobs.client.weapon.WeaponClientExtensions.of(this));
+    }
+
+    /** Balance: the trail shows the side of the next hit (light or shadow). */
+    @Override
+    public com.Momik.usless_mobs.item.weapon.WeaponFx weaponFx(ItemStack stack) {
+        return path == Path.BALANCE && nextIsShadow(stack) ? com.Momik.usless_mobs.item.weapon.WeaponFx.BALANCE_SHADOW : weaponFx();
     }
 }

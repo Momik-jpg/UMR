@@ -338,10 +338,8 @@ public final class ModItems {
             () -> new TruePathArmorItem(TruePathArmorItem.Path.LIVING, ArmorItem.Type.BOOTS, new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC)));
 
     public static final RegistryObject<Item> VOIDBOUND_AXE = ITEMS.register("voidbound_axe",
-            () -> new AxeItem(CrystalToolTier.VOID, 7.5F, -2.9F, crystalToolProperties()) {
-                @Override public boolean isFoil(ItemStack stack) { return true; }
-                @Override public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) { addCrystalToolTooltip(tooltip, "item.usless_mobs.voidbound_tool.tooltip", ChatFormatting.DARK_PURPLE); }
-            });
+            () -> new com.Momik.usless_mobs.item.CrystalAxeItem(CrystalToolTier.VOID, 7.5F, -2.9F, crystalToolProperties(),
+                    com.Momik.usless_mobs.item.weapon.WeaponFx.VOID, "item.usless_mobs.voidbound_tool.tooltip", ChatFormatting.DARK_PURPLE));
 
     public static final RegistryObject<Item> VOIDBOUND_PICKAXE = ITEMS.register("voidbound_pickaxe",
             () -> new PickaxeItem(CrystalToolTier.VOID, 3, -2.7F, crystalToolProperties()) {
@@ -368,10 +366,8 @@ public final class ModItems {
             });
 
     public static final RegistryObject<Item> CELESTIAL_AXE = ITEMS.register("celestial_axe",
-            () -> new AxeItem(CrystalToolTier.CELESTIAL, 7.0F, -2.85F, crystalToolProperties()) {
-                @Override public boolean isFoil(ItemStack stack) { return true; }
-                @Override public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) { addCrystalToolTooltip(tooltip, "item.usless_mobs.celestial_tool.tooltip", ChatFormatting.AQUA); }
-            });
+            () -> new com.Momik.usless_mobs.item.CrystalAxeItem(CrystalToolTier.CELESTIAL, 7.0F, -2.85F, crystalToolProperties(),
+                    com.Momik.usless_mobs.item.weapon.WeaponFx.CELESTIAL, "item.usless_mobs.celestial_tool.tooltip", ChatFormatting.AQUA));
 
     public static final RegistryObject<Item> CELESTIAL_PICKAXE = ITEMS.register("celestial_pickaxe",
             () -> new PickaxeItem(CrystalToolTier.CELESTIAL, 3, -2.65F, crystalToolProperties()) {
@@ -398,10 +394,8 @@ public final class ModItems {
             });
 
     public static final RegistryObject<Item> LIVING_AXE = ITEMS.register("living_axe",
-            () -> new AxeItem(CrystalToolTier.LIVING, 7.0F, -3.0F, crystalToolProperties()) {
-                @Override public boolean isFoil(ItemStack stack) { return true; }
-                @Override public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) { addCrystalToolTooltip(tooltip, "item.usless_mobs.living_tool.tooltip", ChatFormatting.GREEN); }
-            });
+            () -> new com.Momik.usless_mobs.item.CrystalAxeItem(CrystalToolTier.LIVING, 7.0F, -3.0F, crystalToolProperties(),
+                    com.Momik.usless_mobs.item.weapon.WeaponFx.LIVING, "item.usless_mobs.living_tool.tooltip", ChatFormatting.GREEN));
 
     public static final RegistryObject<Item> LIVING_PICKAXE = ITEMS.register("living_pickaxe",
             () -> new PickaxeItem(CrystalToolTier.LIVING, 3, -2.75F, crystalToolProperties()) {
@@ -428,10 +422,8 @@ public final class ModItems {
             });
 
     public static final RegistryObject<Item> BALANCE_AXE = ITEMS.register("balance_axe",
-            () -> new AxeItem(CrystalToolTier.BALANCE, 6.0F, -3.0F, crystalToolProperties()) {
-                @Override public boolean isFoil(ItemStack stack) { return true; }
-                @Override public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) { addCrystalToolTooltip(tooltip, "item.usless_mobs.balance_tool.tooltip", ChatFormatting.GOLD); }
-            });
+            () -> new com.Momik.usless_mobs.item.CrystalAxeItem(CrystalToolTier.BALANCE, 6.0F, -3.0F, crystalToolProperties(),
+                    com.Momik.usless_mobs.item.weapon.WeaponFx.BALANCE, "item.usless_mobs.balance_tool.tooltip", ChatFormatting.GOLD));
 
     public static final RegistryObject<Item> BALANCE_PICKAXE = ITEMS.register("balance_pickaxe",
             () -> new PickaxeItem(CrystalToolTier.BALANCE, 3, -2.8F, crystalToolProperties()) {

@@ -162,6 +162,8 @@ public final class ClientModEvents {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         com.Momik.usless_mobs.registry.ModCreativeTabs.repathVisible = ClientRepathState::isEnabled;
+        // custom arm poses extend an enum: create them before HumanoidModel first switches over it
+        event.enqueueWork(com.Momik.usless_mobs.client.weapon.WeaponArmPoses::init);
         event.enqueueWork(() -> {
             if (EditionRegister.has(ModItems.SLIME_KOMPASS)) {
                 ItemProperties.register(ModItems.SLIME_KOMPASS.get(),

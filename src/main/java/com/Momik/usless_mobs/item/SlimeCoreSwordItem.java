@@ -8,7 +8,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tier;
 
-public class SlimeCoreSwordItem extends SwordItem {
+public class SlimeCoreSwordItem extends SwordItem implements com.Momik.usless_mobs.item.weapon.UmrWeapon {
 
     // Tier stats — was weaker than diamond; now between Diamond and Netherite,
     // plus the on-hit slowing pressure makes it elite-tier without annoying knockback.
@@ -59,6 +59,22 @@ public class SlimeCoreSwordItem extends SwordItem {
 
     @Override
     public boolean isFoil(ItemStack stack) {
-        return true;
+        // Glint only when really enchanted: a forced glint smeared purple over the painted 3D model.
+        return super.isFoil(stack);
+    }
+
+    @Override
+    public com.Momik.usless_mobs.item.weapon.WeaponKind weaponKind() {
+        return com.Momik.usless_mobs.item.weapon.WeaponKind.BLADE;
+    }
+
+    @Override
+    public com.Momik.usless_mobs.item.weapon.WeaponFx weaponFx() {
+        return com.Momik.usless_mobs.item.weapon.WeaponFx.SLIME;
+    }
+
+    @Override
+    public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
+        consumer.accept(com.Momik.usless_mobs.client.weapon.WeaponClientExtensions.of(this));
     }
 }

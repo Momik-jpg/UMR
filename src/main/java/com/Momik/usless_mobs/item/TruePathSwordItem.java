@@ -20,7 +20,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public class TruePathSwordItem extends SwordItem {
+public class TruePathSwordItem extends SwordItem implements com.Momik.usless_mobs.item.weapon.UmrWeapon {
 
     public enum Path {
         VOID(ChatFormatting.DARK_PURPLE, AllegiancePath.VOID, "item.usless_mobs.true_void_sword.tooltip"),
@@ -99,12 +99,30 @@ public class TruePathSwordItem extends SwordItem {
     }
 
     @Override
-    public boolean isFoil(ItemStack stack) { return true; }
+    public boolean isFoil(ItemStack stack) {
+        // Glint only when really enchanted: a forced glint smeared purple over the painted 3D model.
+        return super.isFoil(stack);
+    }
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable(path.tooltipKey).withStyle(path.color));
         tooltip.add(Component.translatable("item.usless_mobs.path_talisman.requirement")
                 .withStyle(ChatFormatting.DARK_GRAY));
+    }
+
+    @Override
+    public com.Momik.usless_mobs.item.weapon.WeaponKind weaponKind() {
+        return com.Momik.usless_mobs.item.weapon.WeaponKind.GREATSWORD;
+    }
+
+    @Override
+    public com.Momik.usless_mobs.item.weapon.WeaponFx weaponFx() {
+        return path == Path.VOID ? com.Momik.usless_mobs.item.weapon.WeaponFx.VOID : com.Momik.usless_mobs.item.weapon.WeaponFx.CELESTIAL;
+    }
+
+    @Override
+    public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
+        consumer.accept(com.Momik.usless_mobs.client.weapon.WeaponClientExtensions.of(this));
     }
 }

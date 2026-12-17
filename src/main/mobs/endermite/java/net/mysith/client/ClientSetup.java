@@ -43,6 +43,9 @@ public class ClientSetup {
         event.registerSpriteSet(ModParticles.ALLAY_MOTE.get(), sprites -> new net.mysith.client.particle.UmrMaterialParticle.Provider(sprites, net.mysith.client.particle.UmrMaterialParticle.Kind.ALLAY_MOTE));
         event.registerSpriteSet(ModParticles.ECHO_RING.get(), sprites -> new net.mysith.client.particle.UmrMaterialParticle.Provider(sprites, net.mysith.client.particle.UmrMaterialParticle.Kind.ECHO_RING));
         event.registerSpriteSet(ModParticles.SILK_STRAND.get(), sprites -> new net.mysith.client.particle.UmrMaterialParticle.Provider(sprites, net.mysith.client.particle.UmrMaterialParticle.Kind.SILK_STRAND));
+        event.registerSpriteSet(ModParticles.WEAPON_SLASH.get(), com.Momik.usless_mobs.client.weapon.WeaponFxParticle::slash);
+        event.registerSpriteSet(ModParticles.WEAPON_GLINT.get(), com.Momik.usless_mobs.client.weapon.WeaponFxParticle::glint);
+        event.registerSpriteSet(ModParticles.WEAPON_BLOOD.get(), com.Momik.usless_mobs.client.weapon.BloodDripParticle.Provider::new);
         event.registerSpriteSet(ModParticles.FUR_TUFT.get(), sprites -> new net.mysith.client.particle.UmrMaterialParticle.Provider(sprites, net.mysith.client.particle.UmrMaterialParticle.Kind.FUR_TUFT));
     }
 }
