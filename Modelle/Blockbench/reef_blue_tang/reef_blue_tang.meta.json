@@ -1,0 +1,29 @@
+{
+  "name": "Blue Tang",
+  "name_de": "Paletten-Doktorfisch",
+  "faction": "Living",
+  "summary": "Königsblauer Doktorfisch mit schwarzer Palettenzeichnung, gelbem Schwanzdreieck und gelber Brustflosse.",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
+  "sounds": [],
+  "id": "reef_blue_tang",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}

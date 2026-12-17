@@ -1,0 +1,26 @@
+{
+  "name": "Living Pufferfish",
+  "name_de": "Stachel-Kugelfisch",
+  "faction": "Living",
+  "summary": "Kugelfisch in Vanilla-Gelb: runde Stirn, grosse Glupschaugen, Schnabelmaul mit Zahnplatte, olivgrüne Sattelbänder und Punkte, weisser Bauch, türkise Flossen weit hinten. Bläht sich in zwei Stufen auf und stellt sechs Gruppen Stacheln mit dunklen Spitzen auf.",
+  "abilities": [
+    "Bläht sich gegen Monster auf (Stachelstoss)",
+    "Verschont Spieler, die ihn nicht angreifen",
+    "Giftstacheln (Schere oder Jagd) als Wurfwaffe"
+  ],
+  "sounds": [],
+  "id": "living_pufferfish",
+  "scale": 0.6,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "half",
+    "hurt",
+    "idle",
+    "puff",
+    "walk"
+  ],
+  "triggers": []
+}

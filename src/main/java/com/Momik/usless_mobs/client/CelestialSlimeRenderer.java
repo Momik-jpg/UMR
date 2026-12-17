@@ -8,7 +8,6 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.MultiBufferSource;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 public class CelestialSlimeRenderer extends GeoEntityRenderer<CelestialSlimeEntity> {
 
@@ -16,7 +15,7 @@ public class CelestialSlimeRenderer extends GeoEntityRenderer<CelestialSlimeEnti
         super(context, new CelestialSlimeModel());
         this.shadowRadius = 0.7F;
         // glowing stars on the outer jelly (celestial_slime_glowmask.png)
-        this.addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        this.addRenderLayer(new UmrEyesGlowLayer<>(this));
     }
 
     public static EntityRenderer<CelestialSlimeEntity> createRenderer(EntityRendererProvider.Context context) {

@@ -69,7 +69,7 @@ class WebCaveSpiderGeckoLibContract(unittest.TestCase):
             self.assertIn(f'.triggerableAnim("{trigger}"', entity)
             self.assertIn(f'this.triggerAnim("action", "{trigger}")', entity)
         self.assertIn("extends GeoEntityRenderer<WebCaveSpiderEntity>", renderer)
-        self.assertIn("new AutoGlowingGeoLayer<>(this)", renderer)
+        self.assertIn("new UmrEyesGlowLayer<>(this)", renderer)
         self.assertIn("MODEL_SCALE = 0.7F", renderer)
         self.assertNotIn("ExactWeightedRig", renderer)
         self.assertFalse((ASSETS / "meshes/entity/custom3d/weighted/web_cave_spider.skinmesh").exists())

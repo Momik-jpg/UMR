@@ -49,10 +49,6 @@ public final class LivingMobReworkHandler {
     private static final String NEXT_ATTACK_KEY = "UmrNatureNextAttack";
     private static final String POLAR_CHARGE_KEY = "UmrPolarCharge";
     private static final String POLAR_CHARGE_UNTIL_KEY = "UmrPolarChargeUntil";
-    private static final String OCELOT_OWNER_KEY = "UmrOcelotOwner";
-    private static final String OCELOT_NEXT_POUNCE_KEY = "UmrOcelotNextPounce";
-    private static final String OCELOT_MARK_OWNER_KEY = "UmrOcelotMarkOwner";
-    private static final String OCELOT_MARK_UNTIL_KEY = "UmrOcelotMarkUntil";
     private static final String SQUID_INK_BURST_KEY = "UmrSquidInkBurstUntil";
     private static final String GLOW_SQUID_NEXT_GIFT_KEY = "UmrGlowSquidNextGift";
     private static final String GLOW_SQUID_FLASH_COOLDOWN_KEY = "UmrGlowSquidFlashCooldown";
@@ -86,12 +82,13 @@ public final class LivingMobReworkHandler {
             tickDrowned(drowned, serverLevel);
         } else if (entity instanceof GlowSquid glowSquid) {
             tickGlowSquid(glowSquid, serverLevel);
-        } else if (entity instanceof Squid squid && !(entity instanceof OctopusEntity)) {
+        } else if (entity instanceof Squid squid && !(entity instanceof OctopusEntity)
+                && !(entity instanceof com.Momik.usless_mobs.entity.LivingSquidEntity)) {
             tickSquid(squid, serverLevel);
         } else if (entity instanceof PolarBear polarBear) {
             tickPolarBear(polarBear, serverLevel);
         } else if (entity instanceof LivingOcelotEntity ocelot) {
-            tickOcelot(ocelot, serverLevel);
+            OcelotCompanion.tick(ocelot, serverLevel);
         }
     }
 
@@ -115,14 +112,18 @@ public final class LivingMobReworkHandler {
         LivingEntity hurtEntity = event.getEntity();
         if (hurtEntity.level() instanceof ServerLevel serverLevel) {
             if (source instanceof Player owner && hurtEntity instanceof Monster monster) {
-                markOcelotTarget(serverLevel, owner, monster);
+                OcelotCompanion.markTarget(serverLevel, owner, monster);
             } else if (hurtEntity instanceof Player owner && source instanceof Monster monster) {
-                markOcelotTarget(serverLevel, owner, monster);
+                OcelotCompanion.markTarget(serverLevel, owner, monster);
             }
+            OcelotCompanion.onHurt(hurtEntity, source, serverLevel);
 
-            if (hurtEntity instanceof GlowSquid glowSquid && source instanceof LivingEntity attacker) {
+            if (hurtEntity instanceof com.Momik.usless_mobs.entity.LivingGlowSquidEntity) {
+                // flashes on its own (LivingGlowSquidEntity#flash): bystanders and its friend are spared
+            } else if (hurtEntity instanceof GlowSquid glowSquid && source instanceof LivingEntity attacker) {
                 glowSquidFlash(glowSquid, attacker, serverLevel);
-            } else if (hurtEntity instanceof Squid squid && !(hurtEntity instanceof OctopusEntity) && source instanceof LivingEntity attacker) {
+            } else if (hurtEntity instanceof Squid squid && !(hurtEntity instanceof OctopusEntity)
+                    && !(hurtEntity instanceof com.Momik.usless_mobs.entity.LivingSquidEntity) && source instanceof LivingEntity attacker) {
                 squidInkBurst(squid, attacker, serverLevel);
             }
         }
@@ -170,38 +171,31 @@ public final class LivingMobReworkHandler {
         event.setCanceled(true);
     }
 
+    /**
+     * Heilblase: an axolotl that is not hunting heals the players and animals in the water around it.
+     * (An older ranged "bubble" attack here read Mob#getTarget, which axolotls never set: their brain keeps
+     * the target in a memory. The Living Axolotl has its real water bolt in LivingAxolotlEntity.)
+     */
     private static void tickAxolotl(Axolotl axolotl, ServerLevel level) {
-        LivingEntity target = axolotl.getTarget();
-        if ((target == null || !target.isAlive()) && axolotl.isInWaterOrBubble() && cooldownReady(axolotl, 95)) {
-            AABB area = axolotl.getBoundingBox().inflate(4.0D);
-            int healed = 0;
-            for (LivingEntity living : level.getEntitiesOfClass(LivingEntity.class, area,
-                    living -> living.isAlive() && living != axolotl && !(living instanceof Monster))) {
-                if ((living instanceof Player || living instanceof Animal) && living.isInWaterOrBubble() && living.getHealth() < living.getMaxHealth()) {
-                    living.heal(2.0F);
-                    healed++;
-                }
-            }
-            if (healed > 0) {
-                level.sendParticles(ParticleTypes.BUBBLE_POP,
-                        axolotl.getX(), axolotl.getY(0.6D), axolotl.getZ(),
-                        18, 0.45D, 0.25D, 0.45D, 0.03D);
-                level.playSound(null, axolotl.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_AXOLOTL_HEAL.get(), SoundSource.NEUTRAL, 0.9F, 1.0F);
-            }
+        if (axolotl.getBrain().hasMemoryValue(net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET)
+                || axolotl.isPlayingDead() || !axolotl.isInWaterOrBubble() || !cooldownReady(axolotl, 95)) {
             return;
         }
-
-        if (target == null || !target.isAlive() || axolotl.distanceToSqr(target) > 8.0D * 8.0D
-                || !cooldownReady(axolotl, 60)) {
-            return;
+        AABB area = axolotl.getBoundingBox().inflate(4.0D);
+        int healed = 0;
+        for (LivingEntity living : level.getEntitiesOfClass(LivingEntity.class, area,
+                living -> living.isAlive() && living != axolotl && !(living instanceof Monster))) {
+            if ((living instanceof Player || living instanceof Animal) && living.isInWaterOrBubble() && living.getHealth() < living.getMaxHealth()) {
+                living.heal(2.0F);
+                healed++;
+            }
         }
-        target.hurt(axolotl.damageSources().mobAttack(axolotl), 2.5F);
-        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 65, 0));
-        pushAway(axolotl, target, 0.42D);
-        level.sendParticles(ParticleTypes.BUBBLE,
-                target.getX(), target.getY(0.55D), target.getZ(),
-                20, 0.35D, 0.25D, 0.35D, 0.04D);
-        level.playSound(null, target.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_AXOLOTL_BUBBLE.get(), SoundSource.NEUTRAL, 0.8F, 1.1F);
+        if (healed > 0) {
+            level.sendParticles(ParticleTypes.BUBBLE_POP,
+                    axolotl.getX(), axolotl.getY(0.6D), axolotl.getZ(),
+                    18, 0.45D, 0.25D, 0.45D, 0.03D);
+            level.playSound(null, axolotl.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_AXOLOTL_HEAL.get(), SoundSource.NEUTRAL, 0.9F, 1.0F);
+        }
     }
 
     // Hinweis: Das alte PDC-basierte "Pseudo-Coral-Drowned"-System (Custom Name + Persistenz
@@ -256,6 +250,9 @@ public final class LivingMobReworkHandler {
         if (bear.getHealth() <= bear.getMaxHealth() * 0.4F && bear.tickCount % 35 == 0) {
             bear.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 60, 0));
         }
+        if (bear instanceof com.Momik.usless_mobs.entity.LivingPolarBearEntity) {
+            return; // the Living Polar Bear has its own announced charge (ChargeGoal); a second one stacked on top
+        }
         long now = level.getGameTime();
         if (bear.getPersistentData().getBoolean(POLAR_CHARGE_KEY)) {
             if (bear.getPersistentData().getLong(POLAR_CHARGE_UNTIL_KEY) <= now) {
@@ -284,55 +281,6 @@ public final class LivingMobReworkHandler {
         level.playSound(null, bear.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.POLAR_BEAR_CHARGE.get(), SoundSource.HOSTILE, 1.1F, 0.75F);
     }
 
-    private static void tickOcelot(Ocelot ocelot, ServerLevel level) {
-        if (!ocelot.getPersistentData().hasUUID(OCELOT_OWNER_KEY)) {
-            return;
-        }
-        UUID ownerId = ocelot.getPersistentData().getUUID(OCELOT_OWNER_KEY);
-        Player owner = level.getPlayerByUUID(ownerId);
-        if (owner == null || !owner.isAlive()) {
-            return;
-        }
-        if (ocelot.distanceToSqr(owner) > 28.0D * 28.0D) {
-            ocelot.teleportTo(owner.getX(), owner.getY(), owner.getZ());
-            return;
-        }
-        if (ocelot.distanceToSqr(owner) > 8.0D * 8.0D) {
-            ocelot.getNavigation().moveTo(owner, 1.35D);
-        }
-        long now = level.getGameTime();
-        if (ocelot.getPersistentData().getLong(OCELOT_NEXT_POUNCE_KEY) > now) {
-            return;
-        }
-        Monster target = level.getEntitiesOfClass(Monster.class, owner.getBoundingBox().inflate(9.0D),
-                        monster -> monster.isAlive()
-                                && monster.getPersistentData().hasUUID(OCELOT_MARK_OWNER_KEY)
-                                && monster.getPersistentData().getUUID(OCELOT_MARK_OWNER_KEY).equals(ownerId)
-                                && monster.getPersistentData().getLong(OCELOT_MARK_UNTIL_KEY) > now)
-                .stream()
-                .min(Comparator.comparingDouble(owner::distanceToSqr))
-                .orElse(null);
-        if (target == null) {
-            target = level.getEntitiesOfClass(Monster.class, owner.getBoundingBox().inflate(7.0D),
-                            monster -> monster.isAlive() && monster.hasLineOfSight(owner))
-                    .stream()
-                    .min(Comparator.comparingDouble(owner::distanceToSqr))
-                    .orElse(null);
-        }
-        if (target == null) {
-            return;
-        }
-        ocelot.getNavigation().moveTo(target, 1.65D);
-        pushAway(ocelot, target, 0.35D);
-        target.hurt(ocelot.damageSources().mobAttack(ocelot), 4.5F);
-        target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 65, 0));
-        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 45, 0));
-        ocelot.getPersistentData().putLong(OCELOT_NEXT_POUNCE_KEY, now + 55L);
-        level.sendParticles(ParticleTypes.CRIT,
-                target.getX(), target.getY(0.55D), target.getZ(),
-                8, 0.25D, 0.25D, 0.25D, 0.02D);
-    }
-
     /**
      * A recruited vanilla ocelot becomes the reworked Living Ocelot (model, gaits, sounds). convertTo keeps
      * name, health and equipment; the persistent data (owner, pounce timers) is copied over.
@@ -351,39 +299,7 @@ public final class LivingMobReworkHandler {
     }
 
     private static void bindOcelot(PlayerInteractEvent.EntityInteract event, ServerLevel serverLevel, ServerPlayer player, Ocelot ocelot) {
-        ItemStack stack = event.getItemStack();
-        if (!stack.is(Items.COD) && !stack.is(Items.SALMON) && !EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL)) {
-            return;
-        }
-
-        if (ocelot.getPersistentData().hasUUID(OCELOT_OWNER_KEY)
-                && !ocelot.getPersistentData().getUUID(OCELOT_OWNER_KEY).equals(player.getUUID())) {
-            // already hunts with another player: no takeover, and the fish is not eaten by the vanilla taming
-            player.displayClientMessage(Component.translatable("entity.usless_mobs.raid_ocelot.taken")
-                    .withStyle(ChatFormatting.GRAY), true);
-            event.setCancellationResult(InteractionResult.FAIL);
-            event.setCanceled(true);
-            return;
-        }
-
-        ocelot = becomeLivingOcelot(ocelot);
-        ocelot.getPersistentData().putUUID(OCELOT_OWNER_KEY, player.getUUID());
-        ocelot.setPersistenceRequired();
-        ocelot.setCustomName(Component.translatable("entity.usless_mobs.raid_ocelot"));
-        if (ocelot.getAttribute(Attributes.MOVEMENT_SPEED) != null) {
-            ocelot.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.42D);
-        }
-        if (!player.getAbilities().instabuild && !EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL)) {
-            stack.shrink(1);
-        }
-        serverLevel.sendParticles(ParticleTypes.HEART,
-                ocelot.getX(), ocelot.getY(0.7D), ocelot.getZ(),
-                8, 0.3D, 0.25D, 0.3D, 0.02D);
-        serverLevel.playSound(null, ocelot.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_OCELOT_PURR.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
-        player.displayClientMessage(Component.translatable("entity.usless_mobs.raid_ocelot.recruited")
-                .withStyle(ChatFormatting.GREEN), true);
-        event.setCancellationResult(InteractionResult.SUCCESS);
-        event.setCanceled(true);
+        OcelotCompanion.interact(event, serverLevel, player, ocelot);
     }
 
     private static void feedGlowSquid(PlayerInteractEvent.EntityInteract event, ServerLevel serverLevel, ServerPlayer player, GlowSquid glowSquid) {
@@ -408,25 +324,9 @@ public final class LivingMobReworkHandler {
                 glowSquid.getX(), glowSquid.getY(0.6D), glowSquid.getZ(),
                 28, 0.45D, 0.35D, 0.45D, 0.03D);
         serverLevel.playSound(null, glowSquid.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_GLOW_SQUID_FEED.get(), SoundSource.NEUTRAL, 0.9F, 1.0F);
+        CoreAdvancements.grant(player, CoreAdvancements.FEED_GLOW_SQUID);
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
-    }
-
-    private static void markOcelotTarget(ServerLevel level, Player owner, Monster monster) {
-        boolean hasBoundOcelot = !level.getEntitiesOfClass(LivingOcelotEntity.class, owner.getBoundingBox().inflate(12.0D),
-                ocelot -> ocelot.isAlive()
-                        && ocelot.getPersistentData().hasUUID(OCELOT_OWNER_KEY)
-                        && ocelot.getPersistentData().getUUID(OCELOT_OWNER_KEY).equals(owner.getUUID())).isEmpty();
-        if (!hasBoundOcelot) {
-            return;
-        }
-
-        monster.getPersistentData().putUUID(OCELOT_MARK_OWNER_KEY, owner.getUUID());
-        monster.getPersistentData().putLong(OCELOT_MARK_UNTIL_KEY, level.getGameTime() + 120L);
-        monster.addEffect(new MobEffectInstance(MobEffects.GLOWING, 50, 0));
-        level.sendParticles(ParticleTypes.CRIT,
-                monster.getX(), monster.getY(0.75D), monster.getZ(),
-                5, 0.2D, 0.25D, 0.2D, 0.02D);
     }
 
     private static void squidInkBurst(Squid squid, LivingEntity attacker, ServerLevel level) {
@@ -464,10 +364,6 @@ public final class LivingMobReworkHandler {
                 living -> living.isAlive() && living != squid)) {
             living.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 45, 0));
             living.addEffect(new MobEffectInstance(MobEffects.GLOWING, 90, 0));
-        }
-        if (squid instanceof com.Momik.usless_mobs.entity.LivingGlowSquidEntity && attacker.isAlive()) {
-            // the Living Glow Squid's flash also burns its attacker: it fights back instead of only blinding
-            attacker.hurt(squid.damageSources().mobAttack(squid), 2.0F);
         }
         pushAway(squid, attacker, 0.65D);
         Vec3 flee = squid.position().subtract(attacker.position()).normalize().scale(0.52D);

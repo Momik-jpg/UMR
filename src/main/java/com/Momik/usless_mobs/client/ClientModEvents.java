@@ -32,11 +32,15 @@ public final class ClientModEvents {
 
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(ModEntities.BLAUER_SCHLEIM.get(), BlueSlimeRenderer::createRenderer);
+        if (EditionRegister.has(ModEntities.BLAUER_SCHLEIM)) {
+            event.registerEntityRenderer(ModEntities.BLAUER_SCHLEIM.get(), BlueSlimeRenderer::createRenderer);
+        }
         if (EditionRegister.has(ModEntities.KING_SCHLEIM)) {
             event.registerEntityRenderer(ModEntities.KING_SCHLEIM.get(), KingSlimeRenderer::createRenderer);
         }
-        event.registerEntityRenderer(ModEntities.ENDER_SCHLEIM.get(), EnderSlimeRenderer::createRenderer);
+        if (EditionRegister.has(ModEntities.ENDER_SCHLEIM)) {
+            event.registerEntityRenderer(ModEntities.ENDER_SCHLEIM.get(), EnderSlimeRenderer::createRenderer);
+        }
         if (EditionRegister.has(ModEntities.CELESTIAL_SLIME)) {
             event.registerEntityRenderer(ModEntities.CELESTIAL_SLIME.get(), CelestialSlimeRenderer::createRenderer);
         }
@@ -82,7 +86,22 @@ public final class ClientModEvents {
                 context -> new BlockbenchMobRenderer<>(context, "living_bat", 1.0F, 0.3F));
         event.registerEntityRenderer(ModEntities.ROOTED_HUSK.get(),
                 context -> new BlockbenchMobRenderer<>(context, "rooted_husk", 1.0F, 0.5F));
-        event.registerEntityRenderer(ModEntities.SLIME_SPIKE.get(), ThrownItemRenderer::new);
+        if (EditionRegister.has(ModEntities.SLIME_SPIKE)) {
+            event.registerEntityRenderer(ModEntities.SLIME_SPIKE.get(), ThrownItemRenderer::new);
+        }
+        // vanilla model and textures for now; own Blockbench models can replace them later
+        event.registerEntityRenderer(ModEntities.LIVING_LLAMA.get(), LivingLlamaRenderer::new);
+        event.registerEntityRenderer(ModEntities.LIVING_COD.get(),
+                context -> new BlockbenchMobRenderer<>(context, "living_cod", 0.62F, 0.35F));
+        event.registerEntityRenderer(ModEntities.LIVING_SALMON.get(),
+                context -> new BlockbenchMobRenderer<>(context, "living_salmon", 0.68F, 0.4F));
+        event.registerEntityRenderer(ModEntities.LIVING_PUFFERFISH.get(),
+                context -> new BlockbenchMobRenderer<>(context, "living_pufferfish", 0.6F, 0.25F));
+        event.registerEntityRenderer(ModEntities.LIVING_TROPICAL_FISH.get(), LivingTropicalFishRenderer::new);
+        event.registerEntityRenderer(ModEntities.PUFFER_SPINE.get(), ThrownItemRenderer::new);
+        event.registerEntityRenderer(ModEntities.LIVING_STRIDER.get(),
+                context -> new BlockbenchMobRenderer<>(context, "living_strider", 1.0F, 0.5F).withBabyScale(0.5F));
+        event.registerEntityRenderer(ModEntities.LIVING_PANDA.get(), LivingPandaRenderer::new);
         event.registerEntityRenderer(ModEntities.WATER_SHOT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
     }
 
@@ -144,10 +163,12 @@ public final class ClientModEvents {
     public static void onClientSetup(FMLClientSetupEvent event) {
         com.Momik.usless_mobs.registry.ModCreativeTabs.repathVisible = ClientRepathState::isEnabled;
         event.enqueueWork(() -> {
-            ItemProperties.register(ModItems.SLIME_KOMPASS.get(),
-                    ResourceLocation.tryBuild(Usless_mobs.MODID, "slime_kompass_angle"), ClientModEvents::targetAngle);
-            ItemProperties.register(ModItems.SITE_COMPASS.get(),
-                    ResourceLocation.tryBuild(Usless_mobs.MODID, "site_compass_angle"), ClientModEvents::targetAngle);
+            if (EditionRegister.has(ModItems.SLIME_KOMPASS)) {
+                ItemProperties.register(ModItems.SLIME_KOMPASS.get(),
+                        ResourceLocation.tryBuild(Usless_mobs.MODID, "slime_kompass_angle"), ClientModEvents::targetAngle);
+                ItemProperties.register(ModItems.SITE_COMPASS.get(),
+                        ResourceLocation.tryBuild(Usless_mobs.MODID, "site_compass_angle"), ClientModEvents::targetAngle);
+            }
         });
         // Glowbait fishing rod: vanilla "cast" property, so the glowbait_fishing_rod_cast model shows while fishing.
         event.enqueueWork(() -> ItemProperties.register(ModItems.GLOWBAIT_FISHING_ROD.get(),

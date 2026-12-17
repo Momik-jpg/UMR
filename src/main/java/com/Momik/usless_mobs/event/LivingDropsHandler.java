@@ -50,7 +50,9 @@ public final class LivingDropsHandler {
         }
 
         int looting = Math.max(0, Math.min(5, event.getLootingLevel()));
-        if (entity instanceof FrostStrayEntity || entity instanceof WebCaveSpiderEntity || entity instanceof CoralDrownedEntity) {
+        // these roll their own drops in dropCustomDeathLoot; the Rooted Husk would otherwise also get the husk branch
+        if (entity instanceof FrostStrayEntity || entity instanceof WebCaveSpiderEntity || entity instanceof CoralDrownedEntity
+                || entity instanceof com.Momik.usless_mobs.entity.RootedHuskEntity) {
             return;
         }
         if (entity instanceof Bat) {
@@ -68,6 +70,9 @@ public final class LivingDropsHandler {
             maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.SHADOWTOOTH.get()), 0.20F + 0.045F * looting);
             maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.LIVING_TISSUE.get()), 0.28F + 0.055F * looting);
             return;
+        }
+        if (entity instanceof com.Momik.usless_mobs.entity.CoralDrownedEntity) {
+            return; // rolls its own scales, coral and shells (CoralDrownedEntity#dropCustomDeathLoot)
         }
         if (entity instanceof Drowned) {
             maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.CORAL_SCALE.get(), 1 + entity.getRandom().nextInt(1 + Math.max(1, looting + 1))), 0.42F + 0.08F * looting);

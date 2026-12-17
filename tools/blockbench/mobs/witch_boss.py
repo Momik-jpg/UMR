@@ -82,17 +82,18 @@ def bones() -> list[Bone]:
             K("cranium", -4, 25, -4, 8, 8, 8), K("brow", -3, 29, -5, 6, 1, 1)]),
         Bone("jaw", "head", (0, 25, 3), cubes=[K("jaw", -4, 23, -4, 8, 2, 8)]),
         Bone("nose", "head", (0, 27, -4), cubes=[K("nose", -1, 23, -6, 2, 4, 2), K("wart", 1, 24, -6, 1, 1, 1)]),
-        Bone("hair_back_mid", "head", (0, 32, 4.5), cubes=[K("hair", -2, 21, 4, 4, 11, 1)]),
-        Bone("hair_back_mid_tip", "hair_back_mid", (0, 21, 4.5), cubes=[K("hair_tip", -1.5, 17, 4, 3, 4, 1)]),
+        Bone("hair_back_mid", "head", (0, 32, 4.5), cubes=[K("hair", -2, 21, 4, 4, 11, 2)]),
+        Bone("hair_back_mid_tip", "hair_back_mid", (0, 21, 4.5), cubes=[K("hair_tip", -1.5, 17, 4.5, 3, 4, 1)]),
         # hat: brim, banded crown, four ever smaller drooping segments
         Bone("hat", "head", (0, 33, 0), cubes=[
-            K("brim", -7, 33, -7, 14, 1, 14), K("crown", -4.5, 34, -4.5, 9, 4, 9), K("band", -5, 34, -5, 10, 1, 10),
+            K("brim", -7, 33, -7, 14, 1, 14), K("crown", -4.5, 34, -4.5, 9, 2, 9), K("crown", -4, 36, -4, 8, 2, 8),
+            K("band", -5, 34, -5, 10, 1, 10),
             K("buckle", -1, 34, -5.5, 2, 2, 1)]),
-        Bone("hat_mid", "hat", (0, 38, 0), rotation=(-12, 0, 6), cubes=[K("crown", -3.5, 37.5, -3.5, 7, 4, 7)]),
-        Bone("hat_upper", "hat_mid", (0, 41.5, 0), rotation=(-14, 0, 7), cubes=[K("crown", -2.5, 41, -2.5, 5, 3, 5)]),
+        Bone("hat_mid", "hat", (0, 38, 0), rotation=(-12, 0, 6), cubes=[K("crown", -3.5, 37.5, -3.5, 7, 2, 7), K("crown", -3, 39.5, -3, 6, 2, 6)]),
+        Bone("hat_upper", "hat_mid", (0, 41.5, 0), rotation=(-14, 0, 7), cubes=[K("crown", -2.5, 41, -2.5, 5, 2, 5), K("crown", -2, 43, -2, 4, 1, 4)]),
         Bone("hat_tip", "hat_upper", (0, 44, 0), rotation=(-22, 0, 9), cubes=[K("crown", -1.5, 43.5, -1.5, 3, 3, 3)]),
         Bone("hat_point", "hat_tip", (0, 46.5, 0), rotation=(-34, 0, 12), cubes=[
-            K("crown", -1, 46, -1, 2, 2, 2), K("point", -0.5, 48, -0.5, 1, 2, 1)]),
+            K("crown", -1, 46, -1, 2, 1, 2), K("point", -0.5, 47, -0.5, 1, 2, 1)]),
         Bone("charm_back", "hat", (0, 33, 6.5), cubes=[K("charm", -1, 28, 6.5, 2, 5, 0)]),
     ]
     left = [
@@ -1286,6 +1287,18 @@ def _hair(c):
         return _r(HAIR, 1)                                       # the side facing the head
     if c.face in ("west", "east") and c.bone.startswith("hair_back"):
         return _r(HAIR, 2)
+    if c.face == "south" and c.bone.startswith("hair_back"):
+        # back strands: a dark parting at both edges, a lit centre and a sheen band under the
+        # hat, so the three strands read as separate locks and not as one grey plate
+        edge = c.i == 0 or c.i == c.w - 1
+        k = 1 if edge else 3
+        if not edge and c.kind == "hair" and 2 <= c.j <= 3:
+            k = 4                                                # sheen
+        if c.kind == "hair" and c.j == 0:
+            k -= 1                                               # brim shade
+        if c.kind == "hair_tip" and c.j >= c.h - 1 and not edge:
+            k = 4                                                # lighter frayed ends
+        return _r(HAIR, k)
     col = c.i + (5 if "left" in c.bone else 9 if "right" in c.bone else 0)
     k = STRAND[col % 16]
     if c.face == "south" or (c.face in ("west", "east") and not c.outer):
@@ -1447,4 +1460,5 @@ SPEC = {
     "density": 1, "post_geo": post_geo, "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 3.5),
     "materials": [("*", _material)],
     "texture_variants": {suffix: [("*", _phase_material(suffix))] for suffix in PHASE_STYLES},
+    "contact_shadow": {"radius": 4.0},  # contact shadow of the cubes baked into the texture
 }

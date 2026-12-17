@@ -1,0 +1,29 @@
+{
+  "name": "Cichlid",
+  "name_de": "Buntbarsch",
+  "faction": "Living",
+  "summary": "Blauer Barsch mit dunklen Querbinden, hellem Gesicht, langer stacheliger Rückenflosse und rundem Schwanz.",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
+  "sounds": [],
+  "id": "reef_cichlid",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}

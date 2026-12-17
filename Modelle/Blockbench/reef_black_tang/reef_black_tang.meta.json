@@ -1,0 +1,29 @@
+{
+  "name": "Black Tang",
+  "name_de": "Schwarzer Segelflossendoktor",
+  "faction": "Living",
+  "summary": "Samtschwarze, hohe Scheibe mit langer Schnauze, feinen bläulichen Linien und weissem Skalpelldorn.",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
+  "sounds": [],
+  "id": "reef_black_tang",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}

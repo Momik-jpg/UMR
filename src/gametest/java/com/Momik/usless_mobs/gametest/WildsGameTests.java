@@ -12,11 +12,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
-/** The UMR core advancement tab (usless_mobs:wilds/*) and the Giant Ink Heart, which used to be a drop without a use. */
+/** The UMR core advancements (usless_mobs:wilds/*, in the vanilla tabs) and the Giant Ink Heart, which used to be a drop without a use. */
 @GameTestHolder("usless_mobs")
 @PrefixGameTestTemplate(false)
 public final class WildsGameTests {
-    private static final String[] WILDS = {"root", "blue_slime", "golden_slime", "nature_relic", "all_relics", "bear_claw",
+    // blue_slime and golden_slime exist only in UMR Complete (UMR Core has no slimes)
+    private static final String[] WILDS = {"nature_relic", "all_relics", "bear_claw",
             "bearclaw_necklace", "web_cave_spider", "frost_stray", "rooted_husk", "coral_drowned", "tentacle",
             "kraken_call", "giant_squid", "giant_glow_squid", "lord_of_the_deep"};
 

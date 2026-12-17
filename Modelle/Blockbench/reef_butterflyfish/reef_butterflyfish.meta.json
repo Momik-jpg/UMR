@@ -1,0 +1,29 @@
+{
+  "name": "Butterflyfish",
+  "name_de": "Falterfisch",
+  "faction": "Living",
+  "summary": "Weisse, hohe Scheibe mit grauen Winkellinien, schwarzem Augenbalken und gelb-orangem Hinterende.",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
+  "sounds": [],
+  "id": "reef_butterflyfish",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}

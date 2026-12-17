@@ -1,0 +1,28 @@
+{
+  "parent": "usless_mobs:wilds/caravan_llama",
+  "display": {
+    "icon": {
+      "item": "minecraft:red_carpet"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.living_llama.ride.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.living_llama.ride.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "trigger": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "trigger"
+    ]
+  ]
+}

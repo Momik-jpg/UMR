@@ -1,0 +1,29 @@
+{
+  "name": "Living Tropical Fish",
+  "name_de": "Riff-Fisch",
+  "faction": "Living",
+  "summary": "Kleiner Rifffisch (Vanilla-Form A): runder Körper mit Rückengrat und Bauchkiel, stumpfer Kopf, lange niedrige Rückenflosse, Fächerschwanz. Alle 16 × 16 Vanilla-Farben und die sechs Muster bleiben erhalten. Führt als Riff-Lotse zu vergrabenen Schätzen und putzt Taucher.",
+  "abilities": [
+    "Riff-Lotse: führt mit Seegras zum nächsten vergrabenen Schatz",
+    "Putzerfisch: Schwarm lindert Gift und Abbaulähmung",
+    "Bunte Schuppen: lässt Farbstoff seiner Grundfarbe fallen"
+  ],
+  "sounds": [],
+  "id": "living_tropical_fish",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}

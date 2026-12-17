@@ -1,0 +1,40 @@
+{
+  "parent": "usless_mobs:wilds/frost_stray",
+  "display": {
+    "icon": {
+      "item": "minecraft:blue_ice"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.wilds.frost_captain.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.wilds.frost_captain.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "kill": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "usless_mobs:frost_stray",
+              "nbt": "{FrostCaptain:1b}"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "kill"
+    ]
+  ]
+}

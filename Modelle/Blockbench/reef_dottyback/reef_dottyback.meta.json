@@ -1,0 +1,29 @@
+{
+  "name": "Dottyback",
+  "name_de": "Zwergbarsch",
+  "faction": "Living",
+  "summary": "Schlanker kleiner Barsch: vorne leuchtend violett, hinten knallgelb, mit schräger, sauberer Trennlinie.",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
+  "sounds": [],
+  "id": "reef_dottyback",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}

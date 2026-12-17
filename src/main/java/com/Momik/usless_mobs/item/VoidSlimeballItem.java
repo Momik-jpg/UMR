@@ -38,6 +38,7 @@ public class VoidSlimeballItem extends Item {
             level.playSound(null, player.blockPosition(), SoundEvents.ENDERMAN_TELEPORT,
                     SoundSource.PLAYERS, 0.8F, 1.2F);
             player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
+            com.Momik.usless_mobs.event.CoreAdvancements.grant(player, com.Momik.usless_mobs.event.CoreAdvancements.VOID_TELEPORT);
             if (!player.getAbilities().instabuild) stack.shrink(1);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);

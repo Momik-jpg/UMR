@@ -1481,6 +1481,190 @@ def giant_glow_squid_mine(v):  # a light orb bursts: a muffled whoomph and a bri
 
 
 # ---------------------------------------------------------------- registry: key -> (category, recipe, variants)
+
+# ---------------------------------------------------------------- Core animals: llama, panda, strider, fish
+def nasal_hum(dur, f0, seed, open_=900.0, breath_=0.5):
+    """A closed-mouth nasal hum (llama 'mmm'): low formant, strong nasal anti-brightness, soft breath."""
+    return voice(f0, [(280, 160, 1.0), (open_, 380, 0.35), (2300, 700, 0.08)], seed, breath=max(breath_, 0.8),
+                 fry=0.45, rough=0.55, jitter=0.18, shimmer=0.45, wander=0.14, tilt=-7)
+
+
+def llama_ambient(v):  # llamas hum through the nose: a soft wavering 'mmm', sometimes two
+    dur = 0.95
+    f0 = curve([(0, 205 * jitter(v)), (0.4, 240), (1, 190)], 0.55)
+    out = place(dur, nasal_hum(0.55, f0, 1600 + v) * env(0.55, 0.06, 0.25), 0.0)
+    if v != 2:
+        f1 = curve([(0, 230 * jitter(v + 3)), (1, 205)], 0.3)
+        out += place(dur, nasal_hum(0.3, f1, 1603 + v) * env(0.3, 0.04, 0.15), 0.6, 0.7)
+    out += place(dur, breath(0.2, 1605 + v, 800, 600) * 0.15, 0.55)
+    return reverb(out, 0.3, 0.15, 1601 + v, 3000)
+
+
+def llama_hurt(v):  # a startled, nasal bleat-grunt
+    dur = 0.38
+    f0 = curve([(0, 330 * jitter(v)), (0.25, 410), (1, 260)], dur)
+    bleat = voice(f0, [(700, 300, 1.0), (1500, 500, 0.6), (2600, 800, 0.2)], 1610 + v, breath=0.7, fry=0.3, rough=0.55,
+                  jitter=0.16, shimmer=0.5, wander=0.12)
+    return reverb(bleat * env(dur, 0.008, 0.18) + huff(dur, 1612 + v, 700) * 0.25, 0.25, 0.15, 1611 + v, 3000)
+
+
+def llama_death(v):  # the bleat sinks and runs out of breath, the long legs fold
+    dur = 1.0
+    f0 = curve([(0, 340), (0.3, 300 * jitter(v)), (1, 140)], 0.8)
+    bleat = voice(f0, [(curve([(0, 750), (1, 420)], 0.8), 300, 1.0), (1400, 500, 0.4)], 1620 + v, breath=0.72,
+                  fry=0.35, rough=0.5, jitter=0.15, shimmer=0.45, wander=0.12) * env(0.8, 0.02, 0.45)
+    fall = place(dur, thud(0.25, 1622 + v, 180, 12), 0.78, 0.55)
+    return reverb(place(dur, bleat, 0.0) + fall, 0.45, 0.2, 1621 + v, 2600)
+
+
+def llama_spit(v):  # a sharp intake, then a wet 'ptoo'
+    dur = 0.42
+    intake = breath(0.12, 1630 + v, 1400, 900, inhale=True) * 0.35
+    burst = moving_band(0.18, curve([(0, 1800), (1, 700)], 0.18), 1200, 1631 + v) * decay(0.18, 22, 0.002)
+    wet = squelch(0.14, 1632 + v, 1300 * jitter(v), 500, 0.9) * 0.6
+    out = place(dur, intake, 0.0) + place(dur, burst, 0.13) + place(dur, wet, 0.15)
+    return reverb(out, 0.2, 0.12, 1633 + v, 4000)
+
+
+def panda_ambient(v):  # a panda bleats softly through a mouthful, often with a little chew
+    dur = 0.9
+    f0 = curve([(0, 260 * jitter(v)), (0.3, 300), (1, 220)], 0.4)
+    bleat = voice(f0, [(650, 320, 1.0), (1300, 500, 0.45), (2500, 800, 0.12)], 1700 + v, breath=0.72, fry=0.3, rough=0.45,
+                  jitter=0.16, shimmer=0.5, wander=0.12, tilt=-4) * env(0.4, 0.03, 0.2)
+    out = place(dur, bleat, 0.0)
+    if v != 1:
+        out += place(dur, panda_chew(0.4, 1702 + v) * 0.6, 0.45)
+    return reverb(out, 0.3, 0.16, 1701 + v, 2800)
+
+
+def panda_chew(dur, seed):
+    """Bamboo being crunched: dry fibrous cracks at a chewing rhythm."""
+    times = [0.03 + 0.13 * k for k in range(int(dur / 0.13))]
+    return ticks(dur, times, 1800, 1200, seed, rate=180) * 0.8 + crackle(dur, seed + 1, 260, 2600, 1400) * 0.25
+
+
+def panda_eat(v):  # crunching through a bamboo stalk
+    dur = 0.75
+    snap = place(dur, wood_crack(0.2, 1710 + v, size=0.6), 0.0, 0.8)
+    return reverb(snap + place(dur, panda_chew(0.6, 1711 + v), 0.12), 0.2, 0.1, 1712 + v, 3500)
+
+
+def panda_hurt(v):  # a squealing bleat
+    dur = 0.35
+    f0 = curve([(0, 420 * jitter(v)), (0.3, 520), (1, 330)], dur)
+    sq = voice(f0, [(900, 380, 1.0), (1900, 600, 0.5), (3000, 900, 0.15)], 1720 + v, breath=0.55, rough=0.45,
+               jitter=0.15, shimmer=0.5)
+    return reverb(sq * env(dur, 0.006, 0.17), 0.25, 0.15, 1721 + v, 3000)
+
+
+def panda_death(v):  # a long sinking bleat and a heavy, furry flop
+    dur = 1.1
+    f0 = curve([(0, 380), (0.25, 330 * jitter(v)), (1, 150)], 0.85)
+    bleat = voice(f0, [(curve([(0, 800), (1, 450)], 0.85), 330, 1.0), (1500, 550, 0.4)], 1730 + v, breath=0.72,
+                  fry=0.35, rough=0.5, jitter=0.15, shimmer=0.45, wander=0.12) * env(0.85, 0.02, 0.5)
+    flop = place(dur, thud(0.3, 1732 + v, 150, 9), 0.82, 0.7)
+    return reverb(place(dur, bleat, 0.0) + flop, 0.45, 0.22, 1731 + v, 2400)
+
+
+def panda_sneeze(v):  # a tickly 'ah...' and a wet little 'tchoo'
+    dur = 0.7
+    ah = breath(0.3, 1740 + v, 1100, 700, inhale=True) * curve([(0, 0.2), (1, 0.7)], 0.3)
+    f0 = curve([(0, 520 * jitter(v)), (1, 330)], 0.16)
+    tchoo = voice(f0, [(1200, 600, 1.0), (2600, 900, 0.4)], 1741 + v, breath=0.85, rough=0.4) * decay(0.16, 18, 0.002)
+    spray = moving_band(0.2, curve([(0, 4000), (1, 1800)], 0.2), 2400, 1742 + v) * decay(0.2, 20, 0.002) * 0.6
+    out = place(dur, ah, 0.0) + place(dur, tchoo, 0.36) + place(dur, spray, 0.36)
+    return reverb(out, 0.2, 0.12, 1743 + v, 4000)
+
+
+def lava_blub(dur, seed, density=7.0):
+    """Thick lava bubbling: low, slow, heavy pops with a little sizzle."""
+    r = rng(seed)
+    times = sorted(r.uniform(0.02, max(0.03, dur - 0.08), max(1, int(dur * density))))
+    pops = bubbles(dur, times, seed + 1, 140, 380, (0.5, 1.0))
+    return lowpass(pops, 1400) + crackle(dur, seed + 2, 120, 4200, 1800) * 0.08
+
+
+def strider_warble(dur, f_start, f_end, seed, rate=11.0, depth=0.18):
+    """The strider's warbling trill: a hollow throat voice with a fast tremolo, like a gurgling coo."""
+    f0 = curve([(0, f_start), (1, f_end)], dur)
+    t = np.arange(len(f0)) / RATE
+    # an unsteady flutter (the rate wanders), so the trill gurgles instead of vibrating like a siren
+    phase = 2 * math.pi * np.cumsum(rate * (1 + 0.3 * np.clip(smooth_noise(dur, seed + 7, 4.0)[:len(t)], -1.5, 1.5))) / RATE
+    f0 = f0 * (1 + depth * np.sin(phase))
+    return voice(f0, [(500, 300, 1.0), (1100, 450, 0.4), (2200, 750, 0.1)], seed, breath=0.74, fry=0.4, rough=0.5,
+                 jitter=0.14, shimmer=0.45, wander=0.1, tilt=-5) * (0.7 + 0.3 * np.sin(phase))
+
+
+def strider_ambient(v):  # a low warbling coo over bubbling lava
+    dur = 1.0
+    w = strider_warble(0.6, 210 * jitter(v), 170, 1800 + v) * env(0.6, 0.05, 0.3)
+    return reverb(place(dur, w, 0.05) + 0.35 * lava_blub(dur, 1801 + v), 0.35, 0.2, 1802 + v, 2600)
+
+
+def strider_happy(v):  # a bright, rising, bubbly trill
+    dur = 0.8
+    w = strider_warble(0.55, 220 * jitter(v), 330, 1810 + v, rate=14, depth=0.22) * env(0.55, 0.03, 0.2)
+    return reverb(place(dur, w, 0.0) + 0.25 * lava_blub(dur, 1811 + v, 10), 0.3, 0.18, 1812 + v, 3000)
+
+
+def strider_hurt(v):  # a squeezed warble and a hiss of cooling skin
+    dur = 0.4
+    w = strider_warble(0.3, 340 * jitter(v), 230, 1820 + v, rate=18, depth=0.25) * env(0.3, 0.006, 0.15)
+    sizzle = hiss(0.3, 1821 + v, 4500, 2000) * decay(0.3, 9, 0.004) * 0.25
+    return reverb(place(dur, w, 0.0) + place(dur, sizzle, 0.02), 0.25, 0.15, 1822 + v, 3000)
+
+
+def strider_death(v):  # the warble slows and sinks, a last heavy lava blub
+    dur = 1.1
+    w = strider_warble(0.8, 300, 110 * jitter(v), 1830 + v, rate=7, depth=0.2) * env(0.8, 0.02, 0.45)
+    out = place(dur, w, 0.0) + place(dur, lava_blub(0.35, 1831 + v, 9) * 0.8, 0.7)
+    return reverb(out, 0.45, 0.22, 1832 + v, 2400)
+
+
+def fish_slap(dur, seed, size=1.0):
+    """A wet fish body slapping on the ground: a soft thud with a smack of wet skin."""
+    smack = moving_band(0.06, 1800 / size, 1500, seed) * decay(0.06, 70, 0.001)
+    return place(dur, thud(0.12, seed + 1, 260 / size, 26), 0.0, 0.7) + place(dur, smack, 0.0, 0.8)
+
+
+def fish_flop(v, size=1.0, seed=1900):  # two or three quick wet slaps
+    dur = 0.32 * size
+    out = sum(place(dur, fish_slap(0.12, seed + v * 7 + k, size), k * 0.09 * size, 1.0 - 0.25 * k)
+              for k in range(2 + v % 2))
+    return out + squelch(dur, seed + 3 + v, 900 / size, 400 / size, 0.6) * 0.35
+
+
+def fish_hurt(v, size=1.0, seed=1920):  # a squeezed wet squish and a bubble
+    dur = 0.28
+    sq = squelch(0.2, seed + v, 1100 * jitter(v) / size, 420 / size, 0.9)
+    return place(dur, sq, 0.0) + bubbles(dur, [0.12], seed + 1 + v, 500 / size, 1200 / size) * 0.4
+
+
+def fish_death(v, size=1.0, seed=1940):  # a last squish and one weak slap
+    dur = 0.6
+    sq = squelch(0.25, seed + v, 900 * jitter(v) / size, 300 / size, 0.9) * env(0.25, 0.005, 0.15)
+    return place(dur, sq, 0.0) + place(dur, fish_slap(0.15, seed + 2 + v, size), 0.3, 0.45)
+
+
+def puffer_puff(v):  # a big gulp of water: the body swells with a rising, rubbery stretch
+    dur = 0.45
+    gulp = moving_band(dur, curve([(0, 250), (0.7, 900 * jitter(v)), (1, 1000)], dur), 350, 1960 + v) * env(dur, 0.01, 0.12)
+    stretch = creak(dur, 1961 + v, curve([(0, 40), (1, 90)], dur)) * 0.12 if v == 1 else 0
+    pops = bubbles(dur, [0.03, 0.08], 1962 + v, 500, 1000) * 0.4
+    return underwater(gulp + stretch + pops, 1963 + v)
+
+
+def puffer_deflate(v):  # the water squirts back out, the skin settles
+    dur = 0.55
+    out = moving_band(dur, curve([(0, 1000), (1, 300)], dur), 500, 1970 + v) * env(dur, 0.005, 0.35)
+    pops = bubbles(dur, [0.1, 0.2, 0.28, 0.35], 1971 + v, 400, 1100) * 0.5
+    return underwater(out + pops, 1972 + v)
+
+
+def puffer_sting(v):  # a spine pricks: a tiny sharp tick and a squish
+    dur = 0.25
+    return place(dur, tick(4500, 2500, 1980 + v, 0.02), 0.0, 0.9) + place(dur, squelch(0.15, 1981 + v, 1400, 700, 0.6), 0.03, 0.5)
+
 RECIPES = {
     "living_bat_ambient": ("neutral", bat_ambient, 3), "living_bat_hurt": ("neutral", bat_hurt, 2),
     "living_bat_death": ("neutral", bat_death, 1), "living_bat_bite": ("hostile", bat_bite, 2),
@@ -1571,11 +1755,34 @@ RECIPES = {
     "giant_squid_sweep": ("hostile", giant_squid_sweep, 2), "giant_squid_abyss": ("hostile", giant_squid_abyss, 1),
     "giant_squid_breach": ("hostile", giant_squid_breach, 2), "giant_squid_flop": ("hostile", giant_squid_flop, 3),
     "giant_glow_squid_lure": ("hostile", giant_glow_squid_lure, 1), "giant_glow_squid_mine": ("hostile", giant_glow_squid_mine, 2),
+    # Core animals: own voices instead of the vanilla llama/panda/strider/fish sounds
+    "living_llama_ambient": ("neutral", llama_ambient, 3), "living_llama_hurt": ("neutral", llama_hurt, 2),
+    "living_llama_death": ("neutral", llama_death, 1), "living_llama_spit": ("neutral", llama_spit, 2),
+    "living_panda_ambient": ("neutral", panda_ambient, 3), "living_panda_hurt": ("neutral", panda_hurt, 2),
+    "living_panda_death": ("neutral", panda_death, 1), "living_panda_eat": ("neutral", panda_eat, 2),
+    "living_panda_sneeze": ("neutral", panda_sneeze, 2),
+    "living_strider_ambient": ("neutral", strider_ambient, 3), "living_strider_happy": ("neutral", strider_happy, 2),
+    "living_strider_hurt": ("neutral", strider_hurt, 2), "living_strider_death": ("neutral", strider_death, 1),
+    "living_cod_flop": ("neutral", lambda v: fish_flop(v, 1.0, 1900), 3),
+    "living_cod_hurt": ("neutral", lambda v: fish_hurt(v, 1.0, 1920), 2),
+    "living_cod_death": ("neutral", lambda v: fish_death(v, 1.0, 1940), 1),
+    "living_salmon_flop": ("neutral", lambda v: fish_flop(v, 1.25, 1903), 3),
+    "living_salmon_hurt": ("neutral", lambda v: fish_hurt(v, 1.25, 1923), 2),
+    "living_salmon_death": ("neutral", lambda v: fish_death(v, 1.25, 1943), 1),
+    "living_tropical_fish_flop": ("neutral", lambda v: fish_flop(v, 0.8, 1906), 3),
+    "living_tropical_fish_hurt": ("neutral", lambda v: fish_hurt(v, 0.8, 1926), 2),
+    "living_tropical_fish_death": ("neutral", lambda v: fish_death(v, 0.8, 1946), 1),
+    "living_pufferfish_flop": ("neutral", lambda v: fish_flop(v, 0.9, 1909), 3),
+    "living_pufferfish_hurt": ("neutral", lambda v: fish_hurt(v, 0.9, 1929), 2),
+    "living_pufferfish_death": ("neutral", lambda v: fish_death(v, 0.9, 1949), 1),
+    "living_pufferfish_puff": ("neutral", puffer_puff, 2), "living_pufferfish_deflate": ("neutral", puffer_deflate, 2),
+    "living_pufferfish_sting": ("neutral", puffer_sting, 2),
 }
 
 
 def folder_and_event(key: str) -> tuple[str, str]:
-    for mob in ("living_glow_squid", "giant_glow_squid", "living_squid", "living_bat", "living_ocelot", "living_axolotl", "polar_bear",
+    for mob in ("living_tropical_fish", "living_pufferfish", "living_salmon", "living_cod", "living_llama",
+                "living_panda", "living_strider", "living_glow_squid", "giant_glow_squid", "living_squid", "living_bat", "living_ocelot", "living_axolotl", "polar_bear",
                 "giant_squid", "rooted_husk", "frost_stray", "coral_drowned", "helping_allay", "web_cave_spider",
                 "soul_endermite", "void_reaper", "living_boss", "witch_boss", "king_slime", "celestial_slime",
                 "ender_slime", "root_spirit", "witch_hound", "witch_decoy", "blue_slime", "octopus", "water_shot"):

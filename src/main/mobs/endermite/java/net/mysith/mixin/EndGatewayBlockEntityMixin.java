@@ -27,6 +27,7 @@ public class EndGatewayBlockEntityMixin {
         if (!(level instanceof ServerLevel serverLevel)) return;
         if (gateway.isCoolingDown()) return;
         if (!(entity instanceof ThrownEnderpearl pearl)) return;
+        if (com.Momik.usless_mobs.item.PhasePearlItem.isPhasePearl(pearl)) return; // a phase pearl brings no mite along
 
         Entity owner = pearl.getOwner();
         if (!(owner instanceof Player player)) {

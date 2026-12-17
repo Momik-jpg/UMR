@@ -29,6 +29,15 @@ EXACT = set(_java_list("EXACT = Set.of"))
 ENTITIES = set(_java_list("ENTITIES = Set.of"))
 
 
+CORE_EXCLUDED_PREFIXES = _java_list("CORE_EXCLUDED_PREFIXES = List.of")
+
+
+def is_complete_only(item_id: str) -> bool:
+    """Not registered in UMR Core: Repath content plus the slimes Core leaves out (RepathContent.isCompleteOnly)."""
+    ns, _, path = item_id.partition(":")
+    return is_repath(item_id) or (ns == "usless_mobs" and any(path.startswith(p) for p in CORE_EXCLUDED_PREFIXES))
+
+
 def is_repath(item_id: str) -> bool:
     ns, _, path = item_id.partition(":")
     if ns != "usless_mobs":

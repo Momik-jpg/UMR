@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:panda",
+    "usless_mobs:living_panda"
+  ]
+}

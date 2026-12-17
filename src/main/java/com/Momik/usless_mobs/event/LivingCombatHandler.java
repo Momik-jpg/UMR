@@ -32,7 +32,8 @@ public class LivingCombatHandler {
             }
         }
 
-        if (source instanceof Stray) {
+        // the Frost-Stray freezes with its own arrows and blows; a second freeze here would double it
+        if (source instanceof Stray && !(source instanceof com.Momik.usless_mobs.entity.FrostStrayEntity)) {
             target.setTicksFrozen(Math.max(target.getTicksFrozen(), 120));
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 1));
         }

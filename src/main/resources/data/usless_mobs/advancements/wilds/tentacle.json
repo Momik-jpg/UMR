@@ -1,5 +1,5 @@
 {
-  "parent": "usless_mobs:wilds/coral_drowned",
+  "parent": "minecraft:husbandry/fishy_business",
   "display": {
     "icon": {
       "item": "usless_mobs:tentacle"

@@ -161,6 +161,11 @@ public final class WornGearGameTests {
 
     @GameTest(template = "umr_combat_empty", timeoutTicks = 20)
     public static void brewingRecipesMakeTheOwnPotions(GameTestHelper helper) {
+        if (!com.Momik.usless_mobs.registry.EditionRegister.has(ModItems.BLAUER_SCHLEIMBALL)) {
+            // UMR Core has no slimes, so no slimeball potions
+            helper.succeed();
+            return;
+        }
         brews(helper, Potions.AWKWARD, ModItems.BLAUER_SCHLEIMBALL.get(), ModPotions.ELASTICITY_POTION.get(), ModEffects.ELASTICITY.get());
         brews(helper, ModPotions.ELASTICITY_POTION.get(), Items.REDSTONE, ModPotions.LONG_ELASTICITY_POTION.get(), ModEffects.ELASTICITY.get());
         brews(helper, Potions.AWKWARD, ModItems.GOLDENER_SCHLEIMBALL.get(), ModPotions.GOLDEN_FLOW_POTION.get(), ModEffects.GOLDEN_FLOW.get());

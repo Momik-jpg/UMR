@@ -171,7 +171,7 @@ def bones() -> list[Bone]:
         # hinged jaw: the vanilla lower face strip, hinge at the back; positive X drops it open
         Bone("jaw", "skull", (0, 26, 3), cubes=[K("skull", -4, 24, -4, 8, 2, 8, part="head")]),
         # the hood's peak rises from the back of the crown in three tapering steps and leans back
-        Bone("hood_peak", "head", (0, 32.5, 2.5), rotation=(PK, 0, 0), cubes=[
+        Bone("hood_peak", "head", (0, 32.5, -0.5), rotation=(PK, 0, 0), cubes=[
             K("peak", -3, 32.5, -0.5, 6, 2, 5), K("peak", -2, 34.5, 0.5, 4, 2, 3), K("peak", -1, 36.5, 1, 2, 2, 2)]),
         *_arm(1),
         *_arm(-1),
@@ -737,7 +737,7 @@ def _hood(face, i, j, w, h, p):
     if face == "north":
         if abs(p[0]) < 3 and 24 <= p[1] < 31:
             return None                                                       # the face opening
-        return _c(CLOTH["deep"])
+        return _c(CLOTH["shade"])  # hood lining round the face: dark cloth, not a black hole
     if face == "up":
         return _c(CLOTH["shade"] if -1 < p[0] < 0 else CLOTH["top"])          # seam over the crown
     if face == "down":
@@ -772,7 +772,7 @@ def _cheek(face, i, j, w, h, p):
     if face == "north":
         return _c(TRIM["dark"] if j < h - 1 else CLOTH["shade"])
     if inner:
-        return _c(CLOTH["deep"])
+        return _c(CLOTH["shade"])
     return _cloth(face, i, j, w, h, seed=4, start=0.2)
 
 
@@ -1053,4 +1053,5 @@ SPEC = {
     "sounds": [], "triggers": ["cleave", "rift_cast", "death_mark", "snare", "siphon", "shadow_step"],
     "density": DEN, "post_geo": post_geo, "bones": bones, "clips": clips, "clips_absolute": True, "scale": 1.0,
     "bounds": (2, 3), "materials": [("*", _material)],
+    "contact_shadow": {"radius": 4.0},  # contact shadow of the cubes baked into the texture
 }

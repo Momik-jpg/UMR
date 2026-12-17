@@ -13,7 +13,7 @@ MOB_FILES = [
     "entity/BlueSlimeEntity.java", "entity/CelestialSlimeEntity.java", "entity/CoralDrownedEntity.java",
     "entity/EnderSlimeEntity.java", "entity/FrostStrayEntity.java", "entity/GiantSquidEntity.java", "entity/GiantGlowSquidEntity.java",
     "entity/HelpingAllayEntity.java", "entity/KingSlimeEntity.java", "entity/LivingAxolotlEntity.java",
-    "entity/LivingBatEntity.java", "entity/LivingBossEntity.java", "entity/LivingGlowSquidEntity.java",
+    "entity/LivingBatEntity.java", "entity/LivingBossEntity.java", "entity/LivingGlowSquidEntity.java", "entity/LivingLlamaEntity.java",
     "entity/LivingOcelotEntity.java", "entity/LivingPolarBearEntity.java", "entity/LivingSquidEntity.java",
     "entity/OctopusEntity.java", "entity/RootedHuskEntity.java", "entity/WaterShotProjectile.java",
     "entity/WebCaveSpiderEntity.java", "entity/WitchBossEntity.java", "entity/WitchDecoyEntity.java",

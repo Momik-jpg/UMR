@@ -1,0 +1,41 @@
+{
+  "parent": "usless_mobs:wilds/befriend_polar_bear",
+  "display": {
+    "icon": {
+      "item": "minecraft:snowball"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.wilds.ride_polar_bear.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.wilds.ride_polar_bear.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "ride": {
+      "trigger": "minecraft:started_riding",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "vehicle": {
+                "type": "usless_mobs:living_polar_bear"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "ride"
+    ]
+  ]
+}

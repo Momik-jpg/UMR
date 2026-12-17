@@ -45,6 +45,8 @@ public final class BlockbenchMobQa {
     private static final boolean EXIT = Boolean.getBoolean("umr.qa.exit");
     private static final double DISTANCE = Double.parseDouble(System.getProperty("umr.qa.bbdistance", "2.0"));
     private static final double HEIGHT = Double.parseDouble(System.getProperty("umr.qa.bbheight", "0.9"));
+    /** Height above the stage the camera aims at (small mobs such as fish need it lower). */
+    private static final double AIM = Double.parseDouble(System.getProperty("umr.qa.bbaim", "0.3"));
 
     private static int ticks;
     private static int setupTick = -1;
@@ -80,10 +82,35 @@ public final class BlockbenchMobQa {
         return !FMLEnvironment.production && !MOB.isEmpty() && !BlockbenchItemQa.handles(MOB); // armor_stand/player: item QA
     }
 
+    /** -Dumr.qa.bbcreate=true: open a fresh flat QA world from the title screen (no source world needed, e.g. CI). */
+    private static final boolean CREATE_WORLD = Boolean.getBoolean("umr.qa.bbcreate");
+    private static boolean worldOpened;
+
+    private static void createFlatWorld(Minecraft minecraft) {
+        worldOpened = true;
+        String name = "umr-bbqa-" + MOB.replace(':', '_') + "-" + (System.currentTimeMillis() / 1000L);
+        net.minecraft.world.level.GameRules rules = new net.minecraft.world.level.GameRules();
+        rules.getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(false, null);
+        rules.getRule(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING).set(false, null);
+        net.minecraft.world.level.LevelSettings settings = new net.minecraft.world.level.LevelSettings(name, GameType.CREATIVE, false,
+                net.minecraft.world.Difficulty.PEACEFUL, true, rules, net.minecraft.world.level.WorldDataConfiguration.DEFAULT);
+        LOGGER.info("BBQA_CREATE world={}", name);
+        minecraft.createWorldOpenFlows().createFreshLevel(name, settings,
+                new net.minecraft.world.level.levelgen.WorldOptions(20261210L, false, false),
+                access -> access.registryOrThrow(net.minecraft.core.registries.Registries.WORLD_PRESET)
+                        .getHolderOrThrow(net.minecraft.world.level.levelgen.presets.WorldPresets.FLAT).value().createWorldDimensions());
+    }
+
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (!enabled() || event.phase != TickEvent.Phase.END) return;
+        if (FMLEnvironment.production || MOB.isEmpty() || event.phase != TickEvent.Phase.END) return;
         Minecraft minecraft = Minecraft.getInstance();
+        // the fresh flat world also serves the worn/held item QA (armor_stand/player)
+        if (CREATE_WORLD && !worldOpened && minecraft.screen instanceof net.minecraft.client.gui.screens.TitleScreen && minecraft.level == null) {
+            createFlatWorld(minecraft);
+            return;
+        }
+        if (!enabled()) return;
         MinecraftServer server = minecraft.getSingleplayerServer();
         if (minecraft.player == null || server == null) return;
         ticks++;
@@ -230,6 +257,9 @@ public final class BlockbenchMobQa {
             if ("water".equals(STAGE)) stage = stage.add(0, 1.5, 0);
             if ("ocean".equals(STAGE)) stage = stage.add(0, 4.0, 0);
             if ("ceiling".equals(STAGE)) stage = stage.add(0, 2.0 - 0.65, 0); // hitbox top touches the roof
+            // the QA world is created on peaceful, which removes monsters at once: they need easy
+            // (the subject has no AI and the camera player is a spectator, so nothing attacks)
+            server.setDifficulty(net.minecraft.world.Difficulty.EASY, true);
             ResourceLocation id = MOB.contains(":") ? ResourceLocation.tryParse(MOB) : ResourceLocation.tryBuild(Usless_mobs.MODID, MOB);
             // getValue falls back to the default entry (a pig) for unknown ids, so check membership.
             if (id == null || !ForgeRegistries.ENTITY_TYPES.containsKey(id)) throw new IllegalStateException("unknown entity " + MOB);
@@ -271,7 +301,7 @@ public final class BlockbenchMobQa {
         subject.setYHeadRot(subjectYaw);
         double a = Math.toRadians(degrees);
         Vec3 eye = stage.add(-DISTANCE * Math.sin(a), HEIGHT, -DISTANCE * Math.cos(a));
-        Vec3 look = stage.add(0, 0.3, 0).subtract(eye);
+        Vec3 look = stage.add(0, AIM, 0).subtract(eye);
         float yaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));
         float pitch = (float) Math.toDegrees(-Math.atan2(look.y, Math.hypot(look.x, look.z)));
         ServerPlayer player = server.getPlayerList().getPlayers().get(0);

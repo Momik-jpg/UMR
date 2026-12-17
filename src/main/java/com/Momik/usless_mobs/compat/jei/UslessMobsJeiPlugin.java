@@ -54,13 +54,13 @@ public class UslessMobsJeiPlugin implements IModPlugin {
                 Component.translatable("jei.usless_mobs.king_slime_trophy"));
         addInfo(registration, com.Momik.usless_mobs.registry.ModItems.CORRUPTED_SHARD,
                 Component.translatable("jei.usless_mobs.corrupted_shard_drop"));
-        registration.addItemStackInfo(new ItemStack(com.Momik.usless_mobs.registry.ModItems.BLAUER_SCHLEIMBALL.get()),
+        addInfo(registration, com.Momik.usless_mobs.registry.ModItems.BLAUER_SCHLEIMBALL,
                 Component.translatable("jei.usless_mobs.blue_slime_lore"));
-        registration.addItemStackInfo(new ItemStack(com.Momik.usless_mobs.registry.ModItems.GOLDENER_SCHLEIMBALL.get()),
+        addInfo(registration, com.Momik.usless_mobs.registry.ModItems.GOLDENER_SCHLEIMBALL,
                 Component.translatable("jei.usless_mobs.golden_slime_lore"));
-        registration.addItemStackInfo(new ItemStack(com.Momik.usless_mobs.registry.ModItems.VOID_SCHLEIMBALL.get()),
+        addInfo(registration, com.Momik.usless_mobs.registry.ModItems.VOID_SCHLEIMBALL,
                 Component.translatable("jei.usless_mobs.void_slime_lore"));
-        registration.addItemStackInfo(new ItemStack(com.Momik.usless_mobs.registry.ModItems.ENDER_SCHLEIM_SPAWN_EGG.get()),
+        addInfo(registration, com.Momik.usless_mobs.registry.ModItems.ENDER_SCHLEIM_SPAWN_EGG,
                 Component.translatable("jei.usless_mobs.ender_slime_lore"));
         addInfo(registration, com.Momik.usless_mobs.registry.ModItems.CELESTIAL_SLIME_SPAWN_EGG,
                 Component.translatable("jei.usless_mobs.celestial_slime_lore"));

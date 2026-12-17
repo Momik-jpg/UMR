@@ -1,0 +1,28 @@
+{
+  "parent": "usless_mobs:wilds/ender_slime",
+  "display": {
+    "icon": {
+      "item": "usless_mobs:void_schleimball"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.wilds.void_teleport.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.wilds.void_teleport.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "trigger": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "trigger"
+    ]
+  ]
+}

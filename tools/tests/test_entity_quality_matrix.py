@@ -12,7 +12,7 @@ MOB_ASSETS = ROOT / "src/main/mobs/endermite/resources/assets/usless_mobs"
 SITH_JAVA = ROOT / "src/main/mobs/endermite/java/net/mysith"
 
 
-PROJECTILES = {"SLIME_SPIKE", "WATER_SHOT"}  # thrown things: no spawn egg, no attributes
+PROJECTILES = {"SLIME_SPIKE", "WATER_SHOT", "PUFFER_SPINE"}  # thrown things: no spawn egg, no attributes
 
 
 def _entity_registry():
@@ -102,6 +102,13 @@ def test_hostile_and_boss_entities_have_explicit_combat_implementation():
         "LIVING_POLAR_BEAR",
         "LIVING_AXOLOTL",
         "LIVING_OCELOT",
+        "LIVING_LLAMA",
+        "LIVING_PANDA",
+        "LIVING_STRIDER",
+        "LIVING_COD",
+        "LIVING_SALMON",
+        "LIVING_PUFFERFISH",
+        "LIVING_TROPICAL_FISH",
     }
 
     registered = {entity["constant"] for entity in _entity_registry() if entity["constant"] not in PROJECTILES}

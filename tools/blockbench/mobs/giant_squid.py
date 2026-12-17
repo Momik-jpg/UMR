@@ -30,15 +30,28 @@ SEGMENTS = (("", 9, 3), ("_b", 9, 2), ("_c", 8, 2), ("_d", 7, 1))  # suffix, len
 COMMON_SEGMENTS = (("", 10, 3), ("_b", 10, 2), ("_c", 9, 2), ("_d", 8, 1))
 
 
+def _rings(z: float, rings) -> list:
+    """Mantle segment as rings (length, width, height) that narrow one pixel at a time, centred on
+    y = 10: a smooth cone instead of a few big boxes. Each ring is a plus shape: the main box and a
+    1 px wider, 4 px lower flank band (bevelled edges), as long as the ring is at least 6 high."""
+    out = []
+    for length, w, h in rings:
+        out.append(box(-w / 2, 10 - h / 2, z, w, h, length))
+        if h - 4 >= 2:
+            out.append(box(-w / 2 - 1, 10 - h / 2 + 2, z, w + 2, h - 4, length))
+        z += length
+    return out
+
+
 def bones(common: bool = False) -> list[Bone]:
     b = [Bone("root", None, (0, 0, 0)),
          Bone("body", "root", (0, 10, 0), cubes=[box(-6, 5, -5, 12, 10, 9), box(-7, 7, -5, 14, 6, 9)]),
          Bone("beak", "body", (0, 10, -5), cubes=[box(-1.5, 8.5, -6, 3, 3, 1)]),
          Bone("siphon", "body", (0, 5, 3), rotation=(-15, 0, 0), cubes=[box(-2, 3, 2, 4, 2, 5)]),
-         Bone("mantle", "body", (0, 10, 4), cubes=[box(-7, 4, 4, 14, 12, 14), box(-8, 6, 4, 16, 8, 14)]),
-         Bone("mantle_2", "mantle", (0, 10, 18), cubes=[box(-6, 5, 18, 12, 10, 14), box(-7, 7, 18, 14, 6, 14)]),
-         Bone("mantle_3", "mantle_2", (0, 10, 32), cubes=[box(-4, 6, 32, 8, 8, 12), box(-5, 8, 32, 10, 4, 12)]),
-         Bone("mantle_tip", "mantle_3", (0, 10, 44), cubes=[box(-2, 8, 44, 4, 4, 6), box(-1, 9, 50, 2, 2, 2)]),
+         Bone("mantle", "body", (0, 10, 4), cubes=_rings(4, [(14, 14, 12)])),
+         Bone("mantle_2", "mantle", (0, 10, 18), cubes=_rings(18, [(5, 13, 11), (5, 12, 10), (4, 11, 9)])),
+         Bone("mantle_3", "mantle_2", (0, 10, 32), cubes=_rings(32, [(4, 10, 8), (4, 9, 7), (4, 8, 6)])),
+         Bone("mantle_tip", "mantle_3", (0, 10, 44), cubes=_rings(44, [(3, 6, 5), (3, 4, 4), (2, 2, 2)])),
          # rhomboid terminal fin: stepped diamond, widest behind its middle, root along mantle_3
          Bone("fin_left", "mantle_3", (5, 10, 38), cubes=[box(x0, 10, z0, x1 - x0, 0, z1 - z0) for x0, x1, z0, z1 in FIN_RECTS]),
          Bone("eye_left", "body", (7, 10, -1), cubes=[box(7, 7, -4, 1, 6, 6)]),
@@ -760,6 +773,7 @@ SPEC = {
     "materials": squid_materials("giant_squid"),
     # Leuchtender Riesenkalmar: 25 % of giant squids spawn as this bioluminescent variant
     "texture_variants": {"_glow": squid_materials("giant_squid_glow")},
+    "contact_shadow": {"radius": 4.0},  # contact shadow of the cubes baked into the texture
 }
 
 

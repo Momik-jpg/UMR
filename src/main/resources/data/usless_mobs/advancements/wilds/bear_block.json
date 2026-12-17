@@ -1,0 +1,48 @@
+{
+  "parent": "usless_mobs:wilds/bear_claw",
+  "display": {
+    "icon": {
+      "item": "minecraft:shield"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.wilds.bear_block.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.wilds.bear_block.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "living": {
+      "trigger": "minecraft:entity_hurt_player",
+      "conditions": {
+        "damage": {
+          "blocked": true,
+          "source_entity": {
+            "type": "usless_mobs:living_polar_bear"
+          }
+        }
+      }
+    },
+    "vanilla": {
+      "trigger": "minecraft:entity_hurt_player",
+      "conditions": {
+        "damage": {
+          "blocked": true,
+          "source_entity": {
+            "type": "minecraft:polar_bear"
+          }
+        }
+      }
+    }
+  },
+  "requirements": [
+    [
+      "living",
+      "vanilla"
+    ]
+  ]
+}

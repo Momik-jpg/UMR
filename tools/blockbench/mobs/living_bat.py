@@ -68,7 +68,9 @@ def bones() -> list[Bone]:
     return b + left + mirror(left)
 
 
-FACE_DENSITY = {"head:north": 2, "snout:north": 4, "snout:up": 4, "snout:down": 2, "jaw:north": 4, "jaw:up": 2, "ear_left:north": 2, "ear_right:north": 2}
+FACE_DENSITY = {**{f"leg_{s}:{f}": 2 for s in ("left", "right")    # feet: two hooked toes with pale claws
+                   for f in ("north", "south", "east", "west", "up", "down")},
+                "head:north": 2, "snout:north": 4, "snout:up": 4, "snout:down": 2, "jaw:north": 4, "jaw:up": 2, "ear_left:north": 2, "ear_right:north": 2}
 
 
 def _post_geo(geo: dict) -> None:
@@ -276,8 +278,17 @@ def _tail(p, n):
 
 def _leg(p, n) -> tuple:
     x, y, z = p
-    if z > 6:  # foot: pale claw tips on the toes
-        return hexc(CLAW_TIP) if n[2] > 0 or (n[1] < 0 and z > 6.5) else hexc(CLAW)
+    if z > 6:  # foot: two hooked toes (2 texels per pixel), pale claw tips curling down at the back
+        row = _i((9.5 - y) * 2)                      # 0 top, 1 bottom
+        if n[1] > 0:
+            return _fur(3) if z < 6.5 else hexc(CLAW)   # furred ankle, the toe knuckles behind it
+        if n[2] > 0:                                 # toe ends: claw tips hooking down
+            return hexc(CLAW_TIP) if row == 1 else hexc(CLAW)
+        if n[1] < 0:
+            return hexc(CLAW_TIP) if z > 6.5 else hexc(SKIN)
+        if n[0] != 0:
+            return hexc(CLAW_TIP) if z > 6.5 and row == 1 else hexc(CLAW)
+        return hexc(CLAW)
     if z < 3:
         return _fur(3 if n[1] >= 0 else 5)  # furred thigh
     return hexc(SKIN if n[1] >= 0 else BONE_SIDE)
@@ -495,4 +506,5 @@ SPEC = {
     "density": 1, "face_density": FACE_DENSITY, "post_geo": _post_geo,
     "materials": [("*", surface_material(_paint))],
     "min_contrast": (52.5, "dark cave bat: vanilla bat.png itself measures p5-p95 = 52.5; this one must not be flatter"),
+    "contact_shadow": {"radius": 2.0},  # contact shadow of the cubes baked into the texture
 }

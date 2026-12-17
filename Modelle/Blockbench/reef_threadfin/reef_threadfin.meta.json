@@ -1,0 +1,29 @@
+{
+  "name": "Threadfin",
+  "name_de": "Fähnchen-Falterfisch",
+  "faction": "Living",
+  "summary": "Weisse Scheibe mit gekreuzten Linien, gelbem Hinterteil, falschem Auge auf der Rückenflosse und langem Flossenfaden.",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
+  "sounds": [],
+  "id": "reef_threadfin",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}

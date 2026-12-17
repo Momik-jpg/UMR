@@ -554,4 +554,5 @@ SPEC = {
     "post_geo": _post_geo,
     "materials": [("*", painter(NORMAL))],
     "texture_variants": {"_camo": [("*", painter(CAMO))]},
+    "contact_shadow": {"radius": 4.0},  # contact shadow of the cubes baked into the texture
 }

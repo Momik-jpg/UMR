@@ -24,6 +24,7 @@ BLOCKBENCH_MOBS = {
     "living_ocelot",
     "living_polar_bear",
     "living_squid",
+    "living_strider",
     "octopus",
     "rooted_husk",
     "web_cave_spider",

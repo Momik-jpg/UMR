@@ -9,7 +9,6 @@ import net.minecraft.world.entity.Mob;
 import software.bernie.geckolib.core.object.Color;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /**
  * Shared renderer for Blockbench cuboid mobs: {@code geo/<id>.geo.json},
@@ -28,8 +27,8 @@ public class BlockbenchMobRenderer<T extends Mob & UmrBlockbenchMob> extends Geo
         this.addRenderLayer(new HeldItemLayer<>(this));
     }
 
-    /** GeckoLib's emissive glowmask layer with the mob's {@link UmrBlockbenchMob#umrGlowAlpha} (default 1). */
-    private static final class PulsingGlowLayer<T extends Mob & UmrBlockbenchMob> extends AutoGlowingGeoLayer<T> {
+    /** Additive glowmask layer (see {@link UmrEyesGlowLayer}) with the mob's {@link UmrBlockbenchMob#umrGlowAlpha} (default 1). */
+    private static final class PulsingGlowLayer<T extends Mob & UmrBlockbenchMob> extends UmrEyesGlowLayer<T> {
         PulsingGlowLayer(GeoEntityRenderer<T> renderer) {
             super(renderer);
         }
@@ -49,7 +48,7 @@ public class BlockbenchMobRenderer<T extends Mob & UmrBlockbenchMob> extends Geo
             RenderType emissive = getRenderType(animatable);
             getRenderer().reRender(bakedModel, poseStack, bufferSource, animatable, emissive,
                     bufferSource.getBuffer(emissive), partialTick, net.minecraft.client.renderer.LightTexture.FULL_SKY,
-                    net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, 1, 1, 1, alpha);
+                    net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, alpha, alpha, alpha, 1);
         }
     }
 
@@ -95,6 +94,24 @@ public class BlockbenchMobRenderer<T extends Mob & UmrBlockbenchMob> extends Geo
             pose.scale(a.scale(), a.scale(), a.scale());
             super.renderStackForBone(pose, bone, stack, animatable, buffers, partialTick, light, overlay);
         }
+    }
+
+    private float babyScale = 1.0F;
+
+    /** Babies render at this fraction of the adult size (GeckoLib draws them full size). */
+    public BlockbenchMobRenderer<T> withBabyScale(float scale) {
+        this.babyScale = scale;
+        return this;
+    }
+
+    @Override
+    public void preRender(com.mojang.blaze3d.vertex.PoseStack poseStack, T animatable, software.bernie.geckolib.cache.object.BakedGeoModel model,
+                          MultiBufferSource bufferSource, com.mojang.blaze3d.vertex.VertexConsumer buffer, boolean isReRender,
+                          float partialTick, int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
+        if (!isReRender && this.babyScale != 1.0F && animatable.isBaby()) {
+            poseStack.scale(this.babyScale, this.babyScale, this.babyScale);
+        }
+        super.preRender(poseStack, animatable, model, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, red, green, blue, alpha);
     }
 
     @Override

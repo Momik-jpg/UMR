@@ -1,0 +1,29 @@
+{
+  "name": "Emperor Red Snapper",
+  "name_de": "Kaiserschnapper",
+  "faction": "Living",
+  "summary": "Hochrückiger weisser Schnapper mit drei breiten, schrägen roten Bändern und leicht gegabeltem Schwanz.",
+  "abilities": [
+    "Riff-Lotse",
+    "Putzerfisch",
+    "Bunte Schuppen"
+  ],
+  "sounds": [],
+  "id": "reef_emperor_red_snapper",
+  "scale": 0.45,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "flop",
+    "guide",
+    "hurt",
+    "idle",
+    "nibble",
+    "walk"
+  ],
+  "triggers": [
+    "guide",
+    "nibble"
+  ]
+}
