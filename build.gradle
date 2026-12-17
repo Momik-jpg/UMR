@@ -161,6 +161,10 @@ minecraft {
                 property 'umr.qa.worldgenCount', project.findProperty('umrQaWorldgenCount') ?: '2'
             }
             // UI QA (UmrUiQa): Repath pack availability and the three creative tabs.
+            // Icon/block QA (UmrIconQa): inventory grid of all UMR items, placed blocks day/night, hand views.
+            if (project.hasProperty('umrQaIcons')) {
+                property 'umr.qa.icons', project.property('umrQaIcons')
+            }
             if (project.hasProperty('umrQaUi')) {
                 property 'umr.qa.ui', project.property('umrQaUi')
             }

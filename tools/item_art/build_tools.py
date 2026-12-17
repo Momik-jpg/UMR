@@ -107,8 +107,7 @@ def build_true_living_axe():
 
 def build_glowbait_rod():
     item = "glowbait_fishing_rod"
-    save_png(item)
-    save_png(item + "_cast", G.glowbait_cast_rows())
+    # textures (rod + _cast) come from Momik's chosen design in icons_alle.py --install --hd64
     write_json(ASSETS / f"models/item/{item}.json", {
         "parent": "minecraft:item/handheld_rod",
         "textures": {"layer0": f"{NS}:item/{item}"},

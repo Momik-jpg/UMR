@@ -1,129 +1,94 @@
 {
-  "credit": "Flat King Slime portrait trophy \u2014 pedestal, gold frame, blue boss portrait",
+  "credit": "King Slime trophy C: gold cup with the crowned slime inside",
   "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
   "textures": {
-    "particle": "usless_mobs:block/trophy_king_slime_portrait",
-    "marble": "usless_mobs:block/king_slime_trophy_pedestal",
-    "deepslate": "usless_mobs:block/king_slime_trophy_backing",
+    "particle": "usless_mobs:block/king_slime_trophy_gold",
     "gold": "usless_mobs:block/king_slime_trophy_gold",
-    "portrait": "usless_mobs:block/trophy_king_slime_portrait"
+    "base": "usless_mobs:block/king_slime_trophy_base",
+    "jelly": "usless_mobs:block/king_slime_trophy_jelly",
+    "face": "usless_mobs:block/king_slime_trophy_face"
   },
   "elements": [
     {
-      "name": "base_bottom",
-      "from": [
-        2,
-        0,
-        2
-      ],
-      "to": [
-        14,
-        1.5,
-        14
-      ],
-      "faces": {
-        "down": {
-          "texture": "#deepslate"
-        },
-        "up": {
-          "texture": "#marble"
-        },
-        "north": {
-          "texture": "#marble"
-        },
-        "south": {
-          "texture": "#marble"
-        },
-        "west": {
-          "texture": "#marble"
-        },
-        "east": {
-          "texture": "#marble"
-        }
-      }
-    },
-    {
-      "name": "base_top",
+      "name": "base",
       "from": [
         3,
-        1.5,
+        0,
         3
       ],
       "to": [
         13,
-        3,
+        2,
         13
       ],
       "faces": {
-        "up": {
-          "texture": "#marble"
-        },
         "north": {
-          "texture": "#marble"
+          "texture": "#base"
         },
         "south": {
-          "texture": "#marble"
+          "texture": "#base"
         },
         "west": {
-          "texture": "#marble"
+          "texture": "#base"
         },
         "east": {
-          "texture": "#marble"
+          "texture": "#base"
+        },
+        "up": {
+          "texture": "#base"
+        },
+        "down": {
+          "texture": "#base"
         }
       }
     },
     {
-      "name": "quartz_connector",
+      "name": "foot",
       "from": [
         5.5,
-        3,
-        6.75
+        2,
+        5.5
       ],
       "to": [
         10.5,
-        4.25,
-        9.25
+        3,
+        10.5
       ],
       "faces": {
-        "down": {
-          "texture": "#marble"
-        },
-        "up": {
-          "texture": "#marble"
-        },
         "north": {
-          "texture": "#marble"
+          "texture": "#gold"
         },
         "south": {
-          "texture": "#marble"
+          "texture": "#gold"
         },
         "west": {
-          "texture": "#marble"
+          "texture": "#gold"
         },
         "east": {
-          "texture": "#marble"
+          "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
+        },
+        "down": {
+          "texture": "#gold"
         }
       }
     },
     {
-      "name": "portrait_stand",
+      "name": "stem",
       "from": [
-        6,
-        4.2,
-        6.6
+        7,
+        3,
+        7
       ],
       "to": [
-        10,
-        5.25,
-        9.4
+        9,
+        6,
+        9
       ],
       "faces": {
-        "down": {
-          "texture": "#gold"
-        },
-        "up": {
-          "texture": "#gold"
-        },
         "north": {
           "texture": "#gold"
         },
@@ -135,28 +100,289 @@
         },
         "east": {
           "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
+        },
+        "down": {
+          "texture": "#gold"
         }
       }
     },
     {
-      "name": "gold_frame",
+      "name": "cup_low",
+      "from": [
+        4.5,
+        6,
+        4.5
+      ],
+      "to": [
+        11.5,
+        7,
+        11.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gold"
+        },
+        "south": {
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
+        },
+        "down": {
+          "texture": "#gold"
+        }
+      }
+    },
+    {
+      "name": "cup_n",
+      "from": [
+        3,
+        7,
+        3
+      ],
+      "to": [
+        13,
+        11,
+        4
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gold"
+        },
+        "south": {
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
+        },
+        "down": {
+          "texture": "#gold"
+        }
+      }
+    },
+    {
+      "name": "cup_s",
+      "from": [
+        3,
+        7,
+        12
+      ],
+      "to": [
+        13,
+        11,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gold"
+        },
+        "south": {
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
+        },
+        "down": {
+          "texture": "#gold"
+        }
+      }
+    },
+    {
+      "name": "cup_w",
+      "from": [
+        3,
+        7,
+        4
+      ],
+      "to": [
+        4,
+        11,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gold"
+        },
+        "south": {
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
+        },
+        "down": {
+          "texture": "#gold"
+        }
+      }
+    },
+    {
+      "name": "cup_e",
+      "from": [
+        12,
+        7,
+        4
+      ],
+      "to": [
+        13,
+        11,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gold"
+        },
+        "south": {
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
+        },
+        "down": {
+          "texture": "#gold"
+        }
+      }
+    },
+    {
+      "name": "handle_l",
       "from": [
         1,
-        4.5,
-        6.3
+        7.5,
+        7
+      ],
+      "to": [
+        3,
+        10.5,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gold"
+        },
+        "south": {
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
+        },
+        "down": {
+          "texture": "#gold"
+        }
+      }
+    },
+    {
+      "name": "handle_r",
+      "from": [
+        13,
+        7.5,
+        7
       ],
       "to": [
         15,
-        16,
-        9.7
+        10.5,
+        9
       ],
       "faces": {
+        "north": {
+          "texture": "#gold"
+        },
+        "south": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        },
         "up": {
           "texture": "#gold"
         },
         "down": {
           "texture": "#gold"
+        }
+      }
+    },
+    {
+      "name": "slime",
+      "from": [
+        5,
+        9,
+        5
+      ],
+      "to": [
+        11,
+        14,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#face",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
         },
+        "south": {
+          "texture": "#jelly"
+        },
+        "west": {
+          "texture": "#jelly"
+        },
+        "east": {
+          "texture": "#jelly"
+        },
+        "up": {
+          "texture": "#jelly"
+        }
+      }
+    },
+    {
+      "name": "crown",
+      "from": [
+        5.5,
+        14,
+        5.5
+      ],
+      "to": [
+        10.5,
+        14.8,
+        10.5
+      ],
+      "faces": {
         "north": {
           "texture": "#gold"
         },
@@ -168,108 +394,143 @@
         },
         "east": {
           "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
         }
       }
     },
     {
-      "name": "front_portrait",
+      "name": "crown_spike_0",
       "from": [
-        1.4,
-        4.9,
-        6.05
+        5.5,
+        14.8,
+        5.5
       ],
       "to": [
-        14.6,
-        15.65,
-        6.35
+        6.5,
+        16,
+        6.5
       ],
       "faces": {
         "north": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#portrait"
-        }
-      }
-    },
-    {
-      "name": "back_portrait",
-      "from": [
-        1.4,
-        4.9,
-        9.65
-      ],
-      "to": [
-        14.6,
-        15.65,
-        9.95
-      ],
-      "faces": {
-        "south": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#portrait"
-        }
-      }
-    },
-    {
-      "name": "inner_shadow",
-      "from": [
-        1.25,
-        4.75,
-        6.55
-      ],
-      "to": [
-        14.75,
-        15.75,
-        9.45
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            1,
-            1,
-            15,
-            15
-          ],
-          "texture": "#deepslate"
+          "texture": "#gold"
         },
         "south": {
-          "uv": [
-            1,
-            1,
-            15,
-            15
-          ],
-          "texture": "#deepslate"
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
+        },
+        "down": {
+          "texture": "#gold"
+        }
+      }
+    },
+    {
+      "name": "crown_spike_1",
+      "from": [
+        9.5,
+        14.8,
+        5.5
+      ],
+      "to": [
+        10.5,
+        16,
+        6.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gold"
+        },
+        "south": {
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
+        },
+        "down": {
+          "texture": "#gold"
+        }
+      }
+    },
+    {
+      "name": "crown_spike_2",
+      "from": [
+        5.5,
+        14.8,
+        9.5
+      ],
+      "to": [
+        6.5,
+        16,
+        10.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gold"
+        },
+        "south": {
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
+        },
+        "down": {
+          "texture": "#gold"
+        }
+      }
+    },
+    {
+      "name": "crown_spike_3",
+      "from": [
+        9.5,
+        14.8,
+        9.5
+      ],
+      "to": [
+        10.5,
+        16,
+        10.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gold"
+        },
+        "south": {
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
+        },
+        "down": {
+          "texture": "#gold"
         }
       }
     }
-  ],
-  "display": {
-    "gui": {
-      "rotation": [
-        30,
-        45,
-        0
-      ],
-      "translation": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        0.75,
-        0.75,
-        0.75
-      ]
-    }
-  }
+  ]
 }
