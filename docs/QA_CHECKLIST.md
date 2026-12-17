@@ -52,3 +52,22 @@ Diese Matrix trennt automatische Prüfungen von manueller Laufzeit- und Sichtpr�
 - [ ] mit Curios 5.10+
 - [ ] ohne JEI
 - [ ] mit JEI 15.20+
+
+## Protokoll für manuelle Spieltests
+
+Erstelle für jeden Durchlauf einen eigenen Bericht im zugehörigen GitHub-Issue.
+Trage nur Beobachtungen aus der getesteten Version ein.
+
+- Commit oder Release-Tag sowie Name der tatsächlich verwendeten JAR
+- Minecraft-, Forge-, GeckoLib- und TerraBlender-Version
+- Client oder Dedicated Server, Einzelspieler oder Mehrspieler
+- Neue Testwelt oder Kopie einer vorhandenen Welt, optional mit Seed
+- Aktivierte optionale Mods und Ressourcenpakete
+- Geprüfter Abschnitt dieser Checkliste und Ausgangszustand
+- Kurze Schritte zur Wiederholung
+- Erwartetes und beobachtetes Ergebnis
+- Status je Prüfschritt: bestanden, fehlgeschlagen oder nicht geprüft
+- Bei einem Fehler: relevante Logs oder ein Screenshot ohne persönliche Daten
+
+Die automatischen Prüfungen werden im Bericht separat verlinkt. Ein bestandener
+Build ersetzt keinen Spieltest; offene Punkte bleiben bis zur Wiederholung sichtbar.
