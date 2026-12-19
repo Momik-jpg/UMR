@@ -22,7 +22,7 @@ def views(sheet_path, layout=LAYOUT):
     nach Lage im Raster (Zeilen nach y, dann x)."""
     im = np.asarray(Image.open(sheet_path).convert("RGB")).astype(np.int16)
     sat = im.max(2) - im.min(2)
-    fg = (sat > 40) | (im.max(2) < 150)
+    fg = (sat > 40) | (im.max(2) < 150) | (im[..., 0] - im[..., 2] >= 15)   # helles Creme (Glanz) ist kein Hintergrund
     fg = ndimage.binary_opening(fg, iterations=1)
     lab, n = ndimage.label(ndimage.binary_dilation(fg, iterations=4))
     sizes = ndimage.sum(fg, lab, range(1, n + 1))
