@@ -43,3 +43,22 @@ Licht und Bodenschatten; `b2m_blender.py` braucht `pip install bpy`. `b2m_bogen.
 setzt die sechs Ansichten zu einem Bogen wie die Referenz zusammen. Der Generator gibt jedem Knochen weiches
 Licht über das ganze Teil (`SOFT=1`, Ellipsoid je Knochen) statt nur je Fläche. Versuch verworfen: runde Teile aus
 1-px-Schichten (`VOX=1`), im Viewer streifig.
+
+## 1:1 direkt aus dem Bild (`b2m_hull.py`)
+
+Schnitzt das Modell aus den vier Seitenansichten (vorne, links, rechts, hinten) als Visual Hull mit 0.5 px
+Voxeln und bemalt jede sichtbare Fläche mit der Farbe der Ansicht, die sie sieht (Tiefentest, Kanten mit dem
+nächsten Pixel innerhalb des Umrisses, damit kein Hintergrundweiss einfliesst).
+
+    python3 b2m_hull.py referenz3.png out --kalib beispiel_glutdrache/kalib_4ansichten.json \
+      --fluegel beispiel_glutdrache/fluegel_hull.json --vorlage <teile>/intern.json --dil 1.5
+
+- `--vorlage`: ein Teile-Modell (intern.json) begrenzt den Hull, sonst wachsen in schrägen Ansichten Klötze
+  zwischen Geweih, Zacken und Flügeln. Zacken/Geweih (Material horn/glut) bleiben dünn, orange Bildpixel nur dort.
+- `--fluegel`: Flughaut als dünne Fläche x = f(y, z), aus Gelenkpunkten ausgeglichen, belegt genau dort, wo die
+  Seitenansicht Flügel zeigt; der Hull-Klotz in den Flügelzonen fällt weg.
+- Rendern mit `FLAT=0.85 WSTR=0.1 SUN=0.5 TRANSP=1 FIT=1 b2m_blender.py`, weil die Texturen das Licht des Bildes
+  schon enthalten.
+
+Grenze: Der Glutdrachen-Bogen zeigt die Flughaut von der Seite UND von vorne flach. Eine Fläche kann nicht beide
+Ansichten treffen; das Werkzeug richtet sie nach der Seitenansicht aus, von vorne wirken die Flügel dann schmaler.
