@@ -135,7 +135,7 @@ def rund_box(bn, lo, hi, mat, ax, b=None, **o):
     lo = np.array(lo, float); hi = np.array(hi, float)
     p, q = [i for i in range(3) if i != ax]
     if b is None:
-        b = float(np.clip(min(hi[p] - lo[p], hi[q] - lo[q]) * 0.22, 0.6, 2.0))
+        b = float(np.clip(min(hi[p] - lo[p], hi[q] - lo[q]) * float(os.environ.get('RUNDB', '0.3')), 0.6, 2.6))
     for sh in (p, q):
         a0, a1 = lo.copy(), hi.copy(); a0[sh] += b; a1[sh] -= b
         box(bn, list(a0), list(a1 - a0), mat, **o)
@@ -151,7 +151,34 @@ def rund_box(bn, lo, hi, mat, ax, b=None, **o):
             box(bn, list(frm), list(size), mat, rot=rot, pivot=list(c), bevel=True, **o2)
 
 
-def blk(bn, x0, x1, y0, y1, z0, z1, mat="schuppe", r=None, **o):
+VOX = os.environ.get("VOX", "0") == "1"    # runde Teile aus 1-px-Schichten (wie die Mini-Blöcke im Bild)
+
+
+def vox_part(bn, lo, hi, mat, ax, ell=0.0, **o):
+    """Ellipsen-Zylinder entlang ax aus 1-px-Schichten; je Schicht 3 Quader (gestufter Kreis).
+    ell > 0: Enden zum Ellipsoid gerundet (0..1 = wie stark)."""
+    lo = np.array(lo, float); hi = np.array(hi, float)
+    p, q = [i for i in range(3) if i != ax]
+    c = (lo + hi) / 2; ra0 = (hi[p] - lo[p]) / 2; rb0 = (hi[q] - lo[q]) / 2
+    L = hi[ax] - lo[ax]; n = max(1, int(math.ceil(L - 1e-6)))
+    o2 = {k: v for k, v in o.items() if k not in ("lip", "vplates", "face", "snout")}
+    for k in range(n):
+        a0 = lo[ax] + k * L / n; a1 = lo[ax] + (k + 1) * L / n
+        t = ((a0 + a1) / 2 - lo[ax]) / L * 2 - 1
+        f = 1.0 if ell <= 0 else (1 - ell) + ell * math.sqrt(max(0.0, 1 - t * t)) ** 0.7
+        ra, rb = ra0 * max(f, 0.45), rb0 * max(f, 0.45)
+        for fa, fb in ((0.97, 0.5), (0.8, 0.8), (0.5, 0.97)):
+            wa, wb = max(0.5, round(2 * ra * fa * 2) / 2), max(0.5, round(2 * rb * fb * 2) / 2)
+            frm = np.zeros(3); sz = np.zeros(3)
+            frm[ax] = a0; sz[ax] = a1 - a0
+            frm[p] = c[p] - wa / 2; sz[p] = wa; frm[q] = c[q] - wb / 2; sz[q] = wb
+            box(bn, list(frm), list(sz), mat, **(o if k == 0 and fa == 0.97 else o2))
+
+
+def blk(bn, x0, x1, y0, y1, z0, z1, mat="schuppe", r=None, ell=0.0, **o):
+    if VOX and r is not None and mat == "schuppe" and min(x1 - x0, y1 - y0, z1 - z0) >= 2.5:
+        vox_part(bn, [x0, y0, z0], [x1, y1, z1], mat, "xyz".index(r), ell=ell, **o)
+        return
     if RUND and r is not None:
         rund_box(bn, [x0, y0, z0], [x1, y1, z1], mat, "xyz".index(r), **o)
         return
@@ -174,9 +201,9 @@ bone("root", None, [0, 0, 0])
 bone("body", "root", [0, 14, 20])
 B_ = "body"
 # Rumpf (Referenz 3): Seite z 10.5..31, Rücken y 19, Bauch y 9.5; Vorne x ±7
-blk(B_, -6, 6, 11, 19.5, 10.0, 19, r="z", belly=True)              # Brust
+blk(B_, -6, 6, 11, 19.5, 10.0, 19, r="z", belly=True, ell=0.35)              # Brust
 blk(B_, -6.5, 6.5, 10.6, 19.5, 18, 25, r="z", belly=True)                   # Mitte
-blk(B_, -6, 6, 10.6, 17.5, 24, 30.6, r="z", belly=True)                  # Becken
+blk(B_, -6, 6, 10.6, 17.5, 24, 30.6, r="z", belly=True, ell=0.35)                  # Becken
 blk(B_, -4.5, 4.5, 18.5, 20, 12, 28) if not RUND else None                          # Rückenwölbung
 blk(B_, -3, 3, 10, 11, 13, 27, "bauch")                        # Bauchplatten unten
 for k, z in enumerate(range(12, 27, 2)):                         # Bauch-Schindeln, seitlich sichtbar (wie im Bild)
@@ -265,7 +292,7 @@ sym(geweih)
 def bein_vorn(s, sd):
     bn = f"vbein_{sd}"
     bone(bn, B_, [5.5 * s, 14, 14.5])
-    rbox(bn, [xbox(s, 3, 8.5)[0], 9, 11.0], [5.5, 6.5, 6.3], "schuppe", r="y", leg=True)       # Schulter/Oberarm
+    rbox(bn, [xbox(s, 3, 8.5)[0], 9, 11.0], [5.5, 6.5, 6.3], "schuppe", r="y", leg=True, ell=0.6)       # Schulter/Oberarm
     rbox(bn, [xbox(s, 3.6, 7.9)[0], 6, 12.2], [4.3, 3.4, 4.6], "schuppe", r="y", leg=True)     # Ellbogen
     bone(bn + "_u", bn, [5.5 * s, 7.5, 14.5])
     rbox(bn + "_u", [xbox(s, 4, 7.5)[0], 2, 12.3], [3.5, 6, 3.8], "schuppe", r="y", leg=True)   # Unterarm schmal
@@ -283,7 +310,7 @@ sym(bein_vorn)
 def bein_hinten(s, sd):
     bn = f"hbein_{sd}"
     bone(bn, B_, [5.75 * s, 14, 27])
-    rbox(bn, [xbox(s, 3, 8.5)[0], 7.0, 23.2], [5.5, 10, 8.5], "schuppe", r="y", leg=True)
+    rbox(bn, [xbox(s, 3, 8.5)[0], 7.0, 23.2], [5.5, 10, 8.5], "schuppe", r="y", leg=True, ell=0.8)
     box(bn, [xbox(s, 8.5, 9)[0], 9.5, 24.9], [0.5, 6, 5], "schuppe", leg=True)          # Schenkelmuskel
     bone(bn + "_u", bn, [6 * s, 8, 28.5])
     rbox(bn + "_u", [xbox(s, 4, 8)[0], 2, 25.3], [4, 6.5, 3.8], "schuppe", r="y", leg=True)      # Unterschenkel schmal
@@ -550,8 +577,9 @@ def seg_dist(px, py, A, B):
 def paint_haut_bild(o, x, y):
     """Haut wie im Originalbild: Treppenrand unten zwischen den Fingern, Verlauf dunkelorange oben -> hellorange unten,
     gemalte 2x2-Blöcke."""
-    if not in_poly(x, y, o["poly"]):
-        return None
+    P = o["poly"]
+    if not in_poly(x, y, P) and min(seg_dist(x, y, P[k], P[(k + 1) % len(P)]) for k in range(len(P))) > 0.8:
+        return None                       # 0.8 px Überlapp: keine hellen Fugen zwischen den Hautdreiecken
     bots = sorted(o["bots"], key=lambda p_: p_[0])
     # Unterkante zwischen zwei Fingern: Bogen nach oben, in 2-px-Stufen (Treppe)
     for A, B in zip(bots, bots[1:]):
@@ -718,6 +746,39 @@ if AO > 0:
         occ = hit.reshape(len(Pw), -1).mean(1).reshape(h, w)
         fac = 1 - AO * np.clip(occ * 1.6, 0, 1)
         img[..., :3] = np.clip(img[..., :3] * fac[..., None] * np.array([1, 1, 1.0]) + 0 , 0, 255).astype(np.uint8)
+
+# Weiches Licht über ganze Körperteile (wie im Bild): je Knochen ein Ellipsoid um seine Schuppen-Würfel,
+# Normale = Richtung vom Ellipsoid-Mitte zum Texel; Licht von oben vorne, beide Seiten gleich hell, Glanzfleck.
+SOFT = float(os.environ.get("SOFT", "1"))
+if SOFT > 0:
+    XF2 = [cube_xf(c) for c in CUBES]
+    grp = {}
+    for ci, c in enumerate(CUBES):
+        if c["mat"] != "schuppe" or c["opts"].get("bone_bar"): continue
+        M, T = XF2[ci]; lo = np.array(c["frm"], float); sz = np.array(c["size"], float)
+        q = np.array([lo + sz * np.array([i, j, k]) for i in (0, 1) for j in (0, 1) for k in (0, 1)]) @ M.T + T
+        g = grp.setdefault(c["bone"], [np.full(3, 1e9), np.full(3, -1e9)])
+        g[0] = np.minimum(g[0], q.min(0)); g[1] = np.maximum(g[1], q.max(0))
+    HL = np.array([60, 205, 205], float)
+    for k, (ci, f, w, h, img) in enumerate(tiles):
+        c = CUBES[ci]
+        if c["bone"] not in grp or c["mat"] != "schuppe" or c["opts"].get("bone_bar"): continue
+        lo, hi = grp[c["bone"]]; ctr = (lo + hi) / 2; ext = np.maximum((hi - lo) / 2, 1.0)
+        if c["bone"] == "body": ctr = ctr.copy(); ext = ext.copy(); ext[1] *= 0.8      # Rumpf: Licht oben an der Flanke
+        Pl, nl = TILE_P[k]; M, T = XF2[ci]
+        Pw = Pl.reshape(-1, 3) @ M.T + T
+        qn = (Pw - ctr) / ext; qn = qn / ext * 1.0
+        nw = M @ nl
+        qn = qn / np.maximum(np.linalg.norm(qn, axis=1, keepdims=True), 1e-6) * 0.75 + nw * 0.25
+        qn /= np.maximum(np.linalg.norm(qn, axis=1, keepdims=True), 1e-6)
+        L = np.stack([np.sign(qn[:, 0]) * 0.55, np.full(len(qn), 0.85), np.full(len(qn), -0.35)], 1)
+        L /= np.linalg.norm(L, axis=1, keepdims=True)
+        d = (qn * L).sum(1)
+        fac = (0.78 + 0.42 * np.clip(d, -0.4, 1)).reshape(h, w)
+        spec = (np.clip((d - 0.82) / 0.18, 0, 1) ** 1.5 * 0.55 * SOFT).reshape(h, w)
+        col = img[..., :3].astype(float) * (1 + (fac[..., None] - 1) * SOFT)
+        col = col * (1 - spec[..., None]) + HL * spec[..., None]
+        img[..., :3] = np.clip(col, 0, 255).astype(np.uint8)
 
 # Regal-Packen (gross zuerst), 1 px Abstand gegen Ausbluten
 TEXW = 256

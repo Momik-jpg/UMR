@@ -35,3 +35,11 @@ Texel den Bildpixel samt Schatten und Kantenlinie übernimmt. Für den Glutdrach
 Generators (Grundton je Material, Licht je Fläche) sauberer; `bau_glutdrache.sh` projiziert nur noch mit `PROJ=1`.
 Von der Seite zählt mehr als der Umriss: gefächerte Zehen (4 Krallen sichtbar), schmale Unterbeine mit Gelenk,
 Schuppenringe am Hals.
+
+
+Aussehen wie die Referenz (Blender): `b2m_blender.py <ordner> <präfix> front,side,right,back,top,iso 24` mit
+`BEVEL=0.2 WSTR=0.25 SUN=1.5 TRANSP=1 FIT=1` rendert die Würfel mit weich abgerundeten Kanten (Bevel 0.2 px), weichem
+Licht und Bodenschatten; `b2m_blender.py` braucht `pip install bpy`. `b2m_bogen.py <ordner> <präfix> bogen.png`
+setzt die sechs Ansichten zu einem Bogen wie die Referenz zusammen. Der Generator gibt jedem Knochen weiches
+Licht über das ganze Teil (`SOFT=1`, Ellipsoid je Knochen) statt nur je Fläche. Versuch verworfen: runde Teile aus
+1-px-Schichten (`VOX=1`), im Viewer streifig.
