@@ -26,6 +26,12 @@ Ohne Kalibrierung wird die Modell-Box auf die Masken-Box gelegt.
 Abhängigkeiten: numpy, scipy, pillow, trimesh (Schritt 3).
 
 Erfahrung Glutdrache (Referenz 3): TripoSR trifft die Seitenansicht gut, rät aber die Flügelspannweite und das Geweih
-von vorne falsch (nur eine Ansicht als Eingabe). Das Teile-Modell mit projizierten Bildfarben bleibt klar besser;
+von vorne falsch (nur eine Ansicht als Eingabe). Das Teile-Modell bleibt klar besser;
 das KI-Netz taugt als Massvorlage für Rumpf, Hals und Schwanz. TripoSR braucht torch (PyPI), omegaconf, einops,
 transformers<4.50 und den Klon von VAST-AI-Research/TripoSR (torchmcubes durch skimage ersetzt, rembg optional).
+
+Bemalung: Die Projektion der Bildfarben (`b2m_paint.py`) macht Schuppen im Viewer dunkel und fleckig, weil jeder
+Texel den Bildpixel samt Schatten und Kantenlinie übernimmt. Für den Glutdrachen ist die eigene Bemalung des
+Generators (Grundton je Material, Licht je Fläche) sauberer; `bau_glutdrache.sh` projiziert nur noch mit `PROJ=1`.
+Von der Seite zählt mehr als der Umriss: gefächerte Zehen (4 Krallen sichtbar), schmale Unterbeine mit Gelenk,
+Schuppenringe am Hals.

@@ -24,7 +24,7 @@ C = lambda *v: np.array(v, np.float32)
 TEAL = [C(8, 40, 42), C(4, 62, 66), C(10, 88, 88), C(6, 112, 116), C(20, 150, 155), C(48, 185, 188)]      # Referenz 3
 CREME = [C(190, 165, 122), C(222, 196, 156), C(245, 222, 188), C(252, 236, 208), C(255, 248, 225)]
 HORN = [C(140, 48, 6), C(200, 72, 6), C(240, 100, 8), C(252, 128, 16), C(255, 160, 30)]
-HAUT = [C(205, 68, 5), C(238, 98, 8), C(252, 126, 14), C(255, 150, 14), C(255, 176, 22)]
+HAUT = [C(232, 92, 8), C(250, 120, 12), C(255, 146, 16), C(255, 172, 24), C(255, 196, 40)]
 GLUT = [C(170, 60, 16), C(214, 96, 22), C(240, 140, 40), C(252, 184, 80), C(255, 220, 140)]
 DUNKEL = C(18, 14, 14)
 MAUL = [C(70, 22, 24), C(104, 34, 34), C(140, 52, 48)]
@@ -56,17 +56,18 @@ def xbox(s, x0, x1):
     return a, b - a
 
 
-def bar(bn, A, B, t, mat, plane_z=0.0, **opts):
-    """Stab von A nach B (x,y in der Bone-Ebene), Dicke t, nur um z gedreht (Minecraft-tauglich)."""
+def bar(bn, A, B, t, mat, plane_z=0.0, cut=0.0, **opts):
+    """Stab von A nach B (x,y in der Bone-Ebene), Dicke t, nur um z gedreht (Minecraft-tauglich).
+    cut: so viel kürzer (Finger enden knapp unter der Hautkante statt als Stecken darunter)."""
     dx, dy = B[0] - A[0], B[1] - A[1]
-    ln = round(math.hypot(dx, dy) + t * 0.5)
+    ln = max(1, round(math.hypot(dx, dy) + t * 0.5 - cut))
     rz = -math.degrees(math.atan2(dx, dy))
     box(bn, [A[0] - t / 2, A[1] - t / 4, plane_z - t / 2], [t, ln, t], mat, rot=[0, 0, rz],
         pivot=[A[0], A[1], plane_z], **opts)
 
 
-def zacke(bn, y, z, h, d=3):
-    box(bn, [-1.25, y, z], [2.5, h, d], "horn", spike=True, rot=[35, 0, 0], pivot=[0, y, z + d / 2])
+def zacke(bn, y, z, h, d=3, rx=35):
+    box(bn, [-1.25, y, z], [2.5, h, d], "horn", spike=True, rot=[rx, 0, 0], pivot=[0, y, z + d / 2])
 
 
 def glied(bn, cx, y0, z0, w, h, L, b=1.5, unten=True, oben=True, vo=False, vu=False, ho=False, mat="schuppe", **opts):
@@ -203,9 +204,10 @@ for i, (y0, y1, z0, z1, hw) in enumerate(HSEG):
     hh = (y1 + 0.3 - y0)
     for k2 in range(2):                                                              # Kehl-Schindeln
         yt = y1 + 0.3 - k2 * hh / 2
-        box(bn, [-2.4, yt - hh / 2 - 0.25, z0 - 0.1], [4.8, hh / 2 + 0.25, 1.1], "bauch", shingle=True,
+        box(bn, [-2.6, yt - hh / 2 - 0.25, z0 - 1.3], [5.2, hh / 2 + 0.25, 2.3], "bauch", shingle=True,
             rot=[-14, 0, 0], pivot=[0, yt, z0 + 1])
-    zacke(bn, y1 - 2.0, z1 - 0.9, 2.2, 2.4)                                          # Rückenzacke
+    blk(bn, -hw - 0.4, hw + 0.4, y1 - 0.9, y1 + 0.3, z0 + 2.0, z1 + 0.4, ridge=True)                 # Schuppenring
+    zacke(bn, y1 - 2.2, z1 - 1.0, 2.4, 3.4, rx=55)                                          # Rückenzacke
     prev = bn
 HALS_ENDE = 9
 
@@ -258,14 +260,17 @@ sym(geweih)
 def bein_vorn(s, sd):
     bn = f"vbein_{sd}"
     bone(bn, B_, [5.5 * s, 14, 14.5])
-    rbox(bn, [xbox(s, 3, 8.5)[0], 6, 11.3], [5.5, 9, 6], "schuppe", r="y", leg=True)
+    rbox(bn, [xbox(s, 3, 8.5)[0], 9, 11.0], [5.5, 6.5, 6.3], "schuppe", r="y", leg=True)       # Schulter/Oberarm
+    rbox(bn, [xbox(s, 3.6, 7.9)[0], 6, 12.2], [4.3, 3.4, 4.6], "schuppe", r="y", leg=True)     # Ellbogen
     bone(bn + "_u", bn, [5.5 * s, 7.5, 14.5])
-    rbox(bn + "_u", [xbox(s, 3.5, 8)[0], 2, 12], [4.5, 6, 4.6], "schuppe", r="y", leg=True)
+    rbox(bn + "_u", [xbox(s, 4, 7.5)[0], 2, 12.3], [3.5, 6, 3.8], "schuppe", r="y", leg=True)   # Unterarm schmal
     box(bn + "_u", [xbox(s, 4, 7.5)[0], 6, 11.1], [3.5, 3.5, 1], "schuppe", leg=True)       # Knie vorn
-    box(bn + "_u", [xbox(s, 2, 8.5)[0], 0, 9.8], [6.5, 2.5, 6.6], "schuppe", foot=True)
-    for xo in (2.1, 3.7, 5.3, 6.9):
-        box(bn + "_u", [xbox(s, xo, xo + 1.5)[0], 0, 8.9], [1.5, 2, 1], "schuppe", foot=True)
-        box(bn + "_u", [xbox(s, xo + 0.05, xo + 1.45)[0], 0, 7.3], [1.4, 1.9, 1.7], "kralle")
+    box(bn + "_u", [xbox(s, 2, 8.5)[0], 0, 12.0], [6.5, 2.5, 4.4], "schuppe", foot=True)
+    for k, xo in enumerate((2.1, 3.7, 5.3, 6.9)):
+        dz = (0.0, 1.1, 2.2, 3.3)[k]                                   # Zehen gefächert: von der Seite 4 Krallen
+        box(bn + "_u", [xbox(s, xo, xo + 1.5)[0], 0, 8.9 + dz], [1.5, 2.2, 12.2 - 8.9 - dz], "schuppe", foot=True)
+        box(bn + "_u", [xbox(s, xo + 0.05, xo + 1.45)[0], 0, 7.3 + dz], [1.4, 1.9, 1.7], "kralle")
+    rbox(bn, [xbox(s, 8.3, 9.3)[0], 9.5, 12.0], [1.0, 5.5, 4.8], "schuppe", leg=True, bulge=True)   # Schulterwulst
 sym(bein_vorn)
 
 
@@ -276,12 +281,14 @@ def bein_hinten(s, sd):
     rbox(bn, [xbox(s, 3, 8.5)[0], 7.0, 23.2], [5.5, 10, 8.5], "schuppe", r="y", leg=True)
     box(bn, [xbox(s, 8.5, 9)[0], 9.5, 24.9], [0.5, 6, 5], "schuppe", leg=True)          # Schenkelmuskel
     bone(bn + "_u", bn, [6 * s, 8, 28.5])
-    rbox(bn + "_u", [xbox(s, 3.5, 8.5)[0], 2, 24.6], [5, 6.5, 5], "schuppe", r="y", leg=True)
+    rbox(bn + "_u", [xbox(s, 4, 8)[0], 2, 25.3], [4, 6.5, 3.8], "schuppe", r="y", leg=True)      # Unterschenkel schmal
+    box(bn + "_u", [xbox(s, 4.3, 7.7)[0], 6.5, 28.9], [3.4, 2.5, 1.2], "schuppe", leg=True)          # Ferse/Sprunggelenk
     bone(bn + "_f", bn + "_u", [6 * s, 2, 28])
-    box(bn + "_f", [xbox(s, 3, 9)[0], 0, 23.2], [6, 2.6, 8.5], "schuppe", foot=True)
-    for xo in (3.0, 4.55, 6.1, 7.65):
-        box(bn + "_f", [xbox(s, xo, xo + 1.4)[0], 0, 22.3], [1.4, 2, 1], "schuppe", foot=True)
-        box(bn + "_f", [xbox(s, xo + 0.05, xo + 1.35)[0], 0, 20.8], [1.3, 1.8, 1.6], "kralle")
+    box(bn + "_f", [xbox(s, 3, 9)[0], 0, 25.6], [6, 2.6, 6.1], "schuppe", foot=True)
+    for k, xo in enumerate((3.0, 4.55, 6.1, 7.65)):
+        dz = (0.0, 1.1, 2.2, 3.3)[k]
+        box(bn + "_f", [xbox(s, xo, xo + 1.4)[0], 0, 22.3 + dz], [1.4, 2.2, 25.8 - 22.3 - dz], "schuppe", foot=True)
+        box(bn + "_f", [xbox(s, xo + 0.05, xo + 1.35)[0], 0, 20.8 + dz], [1.3, 1.8, 1.6], "kralle")
 sym(bein_hinten)
 
 # --- Schwanz: z 30..57, oben y 13 -> 9.7, unten y 9 -> 7.6, Breite 6 -> 2.4 ---
@@ -296,7 +303,7 @@ for i in range(N):
     bn = f"schwanz{i + 1}"
     bone(bn, prev, [0, (top + bot) / 2, z0])
     blk(bn, -w / 2, w / 2, bot, top, z0 - 0.3, z1 + 0.2, r="z" if w > 3 else None, tail=True)
-    blk(bn, -max(w / 2 - 0.4, 0.8), max(w / 2 - 0.4, 0.8), bot - 0.8, bot + 0.5, z0, z1 + 0.1, "bauch", shingle=True)
+    blk(bn, -max(w / 2 - 0.15, 0.9), max(w / 2 - 0.15, 0.9), bot - 1.0, bot + 0.6, z0, z1 + 0.1, "bauch", shingle=True)
     if i < N - 1:
         zacke(bn, top - 0.8, z0 + 0.6, 1.8 if i < 5 else 1.5, 2.0)
     prev = bn
@@ -357,7 +364,7 @@ def haut_panel(bn, hb, s, piv, pts, poly_keys, fingers, bots_keys, bars, exakt=F
     L = {k: loc(k) for k in pts}
     pz = Pv[2]
     for A, B_k, t in bars:
-        bar(hb, L[A], L[B_k], t, "schuppe", plane_z=pz, bone_bar=True)
+        bar(hb, L[A], L[B_k], t, "schuppe", plane_z=pz, bone_bar=True, cut=1.5 if B_k.startswith("F") else 0.0)
     poly = [L[k] for k in poly_keys]
     xs = [p_[0] for p_ in poly]; ys = [p_[1] for p_ in poly]
     x0, x1 = math.floor(min(xs)) - 1, math.ceil(max(xs)) + 1
@@ -380,8 +387,8 @@ def fluegel(s, sd):
                F3=WS["F"][2], B0=WS["B0"])
     if WTRI:   # Haut als Dreiecksfächer vom Knöchel: jede Ecke 3D-genau aus Vorder- und Seitenansicht gemessen
         tris = [("C", "T", [], [("Kn", "C", 1.8), ("C", "T", 1.4)]),
-                ("T", "F2", ["F2", "T"], []),
-                ("F2", "F1", ["F1", "F2"], [("Kn", "F2", 1.0), ("Kn", "F1", 1.0)]),
+                ("T", "F2", ["F2", "T"], [("Kn", "F3", 1.2)]),
+                ("F2", "F1", ["F1", "F2"], [("Kn", "F2", 1.2), ("Kn", "F1", 1.2)]),
                 ("F1", "E", [], [])]
         for i, (A, B, bots, bars) in enumerate(tris):
             haut_panel(bn, f"fhaut{i}_{sd}", s, "Kn", pts, ["Kn", A, B], [], bots, bars, exakt=True)
@@ -443,7 +450,8 @@ def paint_texel(cube, face, i, j, w, h, p):
         if o.get("belly") and face == "up": t -= 0.3
         if o.get("foot") and face != "up": t -= 0.4
         if o.get("bevel"): t += 0.3
-        t += (h2(math.floor(x * 1.0), math.floor(y * 1.0), math.floor(z * 1.0) + ord(face[0])) - 0.5) * 1.1
+        if o.get("bulge") or (o.get("leg") and face in ("east", "west") and min(w, h) >= 5): t += 0.5 * (1 - r2)
+        t += (h2(math.floor(x * 1.0), math.floor(y * 1.0), math.floor(z * 1.0) + ord(face[0])) - 0.5) * 0.6 + 0.4
         return tonef(TEAL, t)
     if m == "bauch" and o.get("shingle"):
         if face == "north" or face == "south":
