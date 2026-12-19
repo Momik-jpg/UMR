@@ -51,10 +51,12 @@ Voxeln und bemalt jede sichtbare Fläche mit der Farbe der Ansicht, die sie sieh
 nächsten Pixel innerhalb des Umrisses, damit kein Hintergrundweiss einfliesst).
 
     python3 b2m_hull.py referenz3.png out --kalib beispiel_glutdrache/kalib_4ansichten.json \
-      --fluegel beispiel_glutdrache/fluegel_hull.json --vorlage <teile>/intern.json --dil 1.5
+      --fluegel beispiel_glutdrache/fluegel_hull.json --vorlage <teile>/intern.json --dil 1.5 --seitenzone 53.5
 
 - `--vorlage`: ein Teile-Modell (intern.json) begrenzt den Hull, sonst wachsen in schrägen Ansichten Klötze
   zwischen Geweih, Zacken und Flügeln. Zacken/Geweih (Material horn/glut) bleiben dünn, orange Bildpixel nur dort.
+- `--seitenzone`: ab diesem z zählen nur die Seitenansichten (Schwanzzange öffnet von der Seite senkrecht, hinten seitlich;
+  sonst schneidet der Hull sie weg).
 - `--fluegel`: Flughaut als dünne Fläche x = f(y, z), aus Gelenkpunkten ausgeglichen, belegt genau dort, wo die
   Seitenansicht Flügel zeigt; der Hull-Klotz in den Flügelzonen fällt weg.
 - Rendern mit `FLAT=0.85 WSTR=0.1 SUN=0.5 TRANSP=1 FIT=1 b2m_blender.py`, weil die Texturen das Licht des Bildes

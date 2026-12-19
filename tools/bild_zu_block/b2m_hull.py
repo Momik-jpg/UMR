@@ -29,6 +29,8 @@ ap.add_argument("--box", default="-26,26,0,50,-4,66", help="x0,x1,y0,y1,z0,z1 in
 ap.add_argument("--vorlage", help="intern.json eines Teile-Modells: Hull nur innerhalb dieses Volumens (+ --dil)")
 ap.add_argument("--nur-horn", action="store_true", help="Vorlage nur gegen Zacken-Bretter (orange im Seitenbild), sonst reiner Hull")
 ap.add_argument("--dil", type=float, default=2.0, help="Vorlage um so viele Modellpx aufblasen")
+ap.add_argument("--seitenzone", type=float, help="ab diesem z (Schwanzspitze, Zange) zählen nur die Seitenansichten: "
+                "vorne/hinten zeigen dort oft etwas anderes (Zange seitlich statt senkrecht offen)")
 ap.add_argument("--rund", type=float, default=2.5, help="Superellipsen-Exponent je Schicht (0 = eckig lassen)")
 a = ap.parse_args()
 os.makedirs(a.out, exist_ok=True)
@@ -73,8 +75,12 @@ gx = x0 + (np.arange(nx) + 0.5) * p; gy = y0 + (np.arange(ny) + 0.5) * p; gz = z
 X, Y, Z = np.meshgrid(gx, gy, gz, indexing="ij")
 P = np.stack([X.ravel(), Y.ravel(), Z.ravel()], 1)
 occ = np.ones(len(P), bool)
+SZ = np.zeros(len(P), bool) if a.seitenzone is None else (P[:, 2] >= a.seitenzone)
 for v in VIEWS:
-    occ &= inmask(v, P)
+    if v in ("front", "back"):
+        occ &= inmask(v, P) | SZ
+    else:
+        occ &= inmask(v, P)
 occ = occ.reshape(nx, ny, nz)
 print("Hull", int(occ.sum()), "Voxel", file=sys.stderr)
 
