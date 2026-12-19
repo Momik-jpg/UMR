@@ -11,6 +11,13 @@ für Blockbench/GeckoLib und blockforge machen.
 | 3 | `b2m_vox.py` | Netz (.glb/.obj) -> 1-px-Voxel -> gierige Würfel -> `voxel.geo.json` + Textur; `--carve bogen --kalib k.json` schnitzt alles weg, was in Vorne/Seite/Hinten ausserhalb des Umrisses liegt |
 | 4 | `b2m_paint.py` | Bildfarben auf jede Würfelfläche projizieren (Tiefenpuffer je Ansicht, beste Ansicht je Texel, Farbklasse muss zum Material passen, je Material 5 Töne) |
 
+| Prüfen | `b2m_diff.py` | Umriss-IoU je Ansicht + Differenzbild (blau fehlt, rot zu viel), Flughaut nur an deckenden Texeln |
+| Feinabgleich | `b2m_opt.py` | verschiebt ganze Knochen-Äste (Kopf, Beine, Schwanz, Flügel) per Koordinatenabstieg auf die beste IoU; `--sym` spiegelt _r/_l. Ergebnis als JSON, der Generator wendet es an (`off_ref3.json`) |
+
+Regeln aus dem Glutdrachen: Flughaut als Dreiecksfächer, jede Ecke 3D aus Vorne (x, y) und Seite (z, y) gemessen,
+statt einer Ausgleichsebene; Beine im Feinabgleich nie in y verschieben (Füsse bleiben am Boden) und den Abstand
+zwischen den Beinen von Auge prüfen (die IoU belohnt zusammengeklebte Beine).
+
 Beispiel: `./bau_glutdrache.sh` baut den Glutdrachen eckig und rund aus Referenz 3 und importiert ihn in blockforge.
 
 Kalibrierung (`kalib_*.json`): je Ansicht `su` = Bildpixel je Modellpixel, `ou`/`ov` = Bildpunkt des Modell-Ursprungs.

@@ -173,20 +173,20 @@ bone("root", None, [0, 0, 0])
 bone("body", "root", [0, 14, 20])
 B_ = "body"
 # Rumpf (Referenz 3): Seite z 10.5..31, Rücken y 19, Bauch y 9.5; Vorne x ±7
-blk(B_, -6.5, 6.5, 10, 19, 10.5, 19, r="z", belly=True)              # Brust
-blk(B_, -7, 7, 9.5, 19, 18, 25, r="z", belly=True)                   # Mitte
-blk(B_, -6, 6, 10, 17.5, 24, 30.6, r="z", belly=True)                  # Becken
+blk(B_, -6, 6, 11, 19.5, 10.0, 19, r="z", belly=True)              # Brust
+blk(B_, -6.5, 6.5, 10.6, 19.5, 18, 25, r="z", belly=True)                   # Mitte
+blk(B_, -6, 6, 10.6, 17.5, 24, 30.6, r="z", belly=True)                  # Becken
 blk(B_, -4.5, 4.5, 18.5, 20, 12, 28) if not RUND else None                          # Rückenwölbung
-blk(B_, -3, 3, 9, 10, 13, 27, "bauch")                        # Bauchplatten unten
+blk(B_, -3, 3, 10, 11, 13, 27, "bauch")                        # Bauchplatten unten
 for k, z in enumerate(range(12, 27, 2)):                         # Bauch-Schindeln, seitlich sichtbar (wie im Bild)
     ww = 5.2 if 15 <= z <= 24 else 4.4
-    box(B_, [-ww, 9.0, z], [2 * ww, 1.4, 2.2], "bauch", shingle=True, rot=[12, 0, 0], pivot=[0, 10.4, z])
+    box(B_, [-ww, 10.0, z], [2 * ww, 1.4, 2.2], "bauch", shingle=True, rot=[12, 0, 0], pivot=[0, 11.4, z])
 blk(B_, -2.3, 2.3, 9, 20, 10.2, 10.8, "bauch")                 # Brustband Unterlage
 for k, yt in enumerate((20, 18.2, 16.4, 14.6, 12.8, 11.0)):      # Brust-Schindeln: untere Kante steht vor
     ww = 2.7 - 0.06 * k
     box(B_, [-ww, yt - 2.1, 9.2 - 0.12 * k], [2 * ww, 2.1, 1.3], "bauch", shingle=True,
         rot=[-14, 0, 0], pivot=[0, yt, 9.2 - 0.12 * k + 1.3])
-blk(B_, -2, 2, 7.5, 9, 10, 14, "bauch", vplates=True)         # Spitze zwischen den Vorderbeinen
+blk(B_, -2, 2, 9, 10.6, 10, 14, "bauch", vplates=True)         # Spitze zwischen den Vorderbeinen
 for z in (11.5, 15.5, 19.5, 23.5, 27.5):
     blk(B_, -1.4, 1.4, 19.5 if z < 27 else 18.5, 20.8, z, z + 2.4, "horn", plate=True)   # Rückenplatten
 blk(B_, -1, 1, 17, 18.5, 29.5, 31.5, "horn", plate=True)
@@ -205,7 +205,7 @@ for i, (y0, y1, z0, z1, hw) in enumerate(HSEG):
         yt = y1 + 0.3 - k2 * hh / 2
         box(bn, [-2.4, yt - hh / 2 - 0.25, z0 - 0.1], [4.8, hh / 2 + 0.25, 1.1], "bauch", shingle=True,
             rot=[-14, 0, 0], pivot=[0, yt, z0 + 1])
-    zacke(bn, y1 - 2.2, z1 - 0.8, 3, 3)                                            # Rückenzacke
+    zacke(bn, y1 - 2.0, z1 - 0.9, 2.2, 2.4)                                          # Rückenzacke
     prev = bn
 HALS_ENDE = 9
 
@@ -258,14 +258,14 @@ sym(geweih)
 def bein_vorn(s, sd):
     bn = f"vbein_{sd}"
     bone(bn, B_, [5.5 * s, 14, 14.5])
-    rbox(bn, [xbox(s, 3, 8.5)[0], 7, 11.5], [5.5, 8, 6], "schuppe", r="y", leg=True)
+    rbox(bn, [xbox(s, 3, 8.5)[0], 6, 11.3], [5.5, 9, 6], "schuppe", r="y", leg=True)
     bone(bn + "_u", bn, [5.5 * s, 7.5, 14.5])
-    rbox(bn + "_u", [xbox(s, 3.5, 8)[0], 2, 12], [4.5, 6, 5], "schuppe", r="y", leg=True)
-    box(bn + "_u", [xbox(s, 4, 7.5)[0], 6, 11], [3.5, 3.5, 1], "schuppe", leg=True)       # Knie vorn
-    box(bn + "_u", [xbox(s, 2, 8.5)[0], 0, 10], [6.5, 2.5, 6.5], "schuppe", foot=True)
+    rbox(bn + "_u", [xbox(s, 3.5, 8)[0], 2, 12], [4.5, 6, 4.6], "schuppe", r="y", leg=True)
+    box(bn + "_u", [xbox(s, 4, 7.5)[0], 6, 11.1], [3.5, 3.5, 1], "schuppe", leg=True)       # Knie vorn
+    box(bn + "_u", [xbox(s, 2, 8.5)[0], 0, 9.8], [6.5, 2.5, 6.6], "schuppe", foot=True)
     for xo in (2.1, 3.7, 5.3, 6.9):
-        box(bn + "_u", [xbox(s, xo, xo + 1.5)[0], 0, 9.1], [1.5, 2, 1], "schuppe", foot=True)
-        box(bn + "_u", [xbox(s, xo + 0.05, xo + 1.45)[0], 0, 7.5], [1.4, 1.9, 1.7], "kralle")
+        box(bn + "_u", [xbox(s, xo, xo + 1.5)[0], 0, 8.9], [1.5, 2, 1], "schuppe", foot=True)
+        box(bn + "_u", [xbox(s, xo + 0.05, xo + 1.45)[0], 0, 7.3], [1.4, 1.9, 1.7], "kralle")
 sym(bein_vorn)
 
 
@@ -273,15 +273,15 @@ sym(bein_vorn)
 def bein_hinten(s, sd):
     bn = f"hbein_{sd}"
     bone(bn, B_, [5.75 * s, 14, 27])
-    rbox(bn, [xbox(s, 3, 8.5)[0], 7.5, 23], [5.5, 9.5, 8], "schuppe", r="y", leg=True)
-    box(bn, [xbox(s, 8.5, 9)[0], 9.5, 24.5], [0.5, 6, 5], "schuppe", leg=True)          # Schenkelmuskel
+    rbox(bn, [xbox(s, 3, 8.5)[0], 7.0, 23.2], [5.5, 10, 8.5], "schuppe", r="y", leg=True)
+    box(bn, [xbox(s, 8.5, 9)[0], 9.5, 24.9], [0.5, 6, 5], "schuppe", leg=True)          # Schenkelmuskel
     bone(bn + "_u", bn, [6 * s, 8, 28.5])
-    rbox(bn + "_u", [xbox(s, 3.5, 8.5)[0], 2, 26], [5, 6.5, 4.5], "schuppe", r="y", leg=True)
+    rbox(bn + "_u", [xbox(s, 3.5, 8.5)[0], 2, 24.6], [5, 6.5, 5], "schuppe", r="y", leg=True)
     bone(bn + "_f", bn + "_u", [6 * s, 2, 28])
-    box(bn + "_f", [xbox(s, 3, 9)[0], 0, 24.5], [6, 3, 7.5], "schuppe", foot=True)
+    box(bn + "_f", [xbox(s, 3, 9)[0], 0, 23.2], [6, 2.6, 8.5], "schuppe", foot=True)
     for xo in (3.0, 4.55, 6.1, 7.65):
-        box(bn + "_f", [xbox(s, xo, xo + 1.4)[0], 0, 23.6], [1.4, 2, 1], "schuppe", foot=True)
-        box(bn + "_f", [xbox(s, xo + 0.05, xo + 1.35)[0], 0, 22.1], [1.3, 1.8, 1.6], "kralle")
+        box(bn + "_f", [xbox(s, xo, xo + 1.4)[0], 0, 22.3], [1.4, 2, 1], "schuppe", foot=True)
+        box(bn + "_f", [xbox(s, xo + 0.05, xo + 1.35)[0], 0, 20.8], [1.3, 1.8, 1.6], "kralle")
 sym(bein_hinten)
 
 # --- Schwanz: z 30..57, oben y 13 -> 9.7, unten y 9 -> 7.6, Breite 6 -> 2.4 ---
@@ -291,14 +291,14 @@ for i in range(N):
     t0, t1 = i / N, (i + 1) / N
     z0, z1 = 30 + 27 * t0, 30 + 27 * t1
     top = 13.2 - 3.5 * t0
-    bot = 8.8 - 1.2 * t0
+    bot = 8.1 - 0.9 * t0
     w = 6.5 - 4 * t0
     bn = f"schwanz{i + 1}"
     bone(bn, prev, [0, (top + bot) / 2, z0])
     blk(bn, -w / 2, w / 2, bot, top, z0 - 0.3, z1 + 0.2, r="z" if w > 3 else None, tail=True)
     blk(bn, -max(w / 2 - 0.4, 0.8), max(w / 2 - 0.4, 0.8), bot - 0.8, bot + 0.5, z0, z1 + 0.1, "bauch", shingle=True)
     if i < N - 1:
-        zacke(bn, top - 0.8, z0 + 0.5, 2.4 if i < 5 else 2, 2.4)
+        zacke(bn, top - 0.8, z0 + 0.6, 1.8 if i < 5 else 1.5, 2.0)
     prev = bn
 # Zange (Seite: senkrechte C-Zange z 56.5..62.5, oben y 10..11.7, unten y 5.3..7)
 bone("zange", prev, [0, 8.6, 57])
@@ -313,6 +313,10 @@ blk("zange", -0.7, 0.7, 6.4, 7.3, 61, 62.5, "glut", tip=True)
 # --- Flügel (Referenz 3): Schulter S -> Ellbogen E -> Knöchel Kn, Haut in der besten Ebene durch Kn, C, T, Finger ---
 WS = dict(S=(4.5, 19, 17), E=(7.5, 26, 25.5), Kn=(11.3, 33.5, 23.3), C=(17.5, 27.5, 38), T=(19, 17.5, 43),
           F=[(12, 17, 30), (15.5, 17.5, 35.5), (17.5, 18, 40)], B0=(6, 18.5, 21))
+WTRI = int(os.environ.get("WTRI", "1"))
+if WTRI:   # gemessen: x aus Vorderansicht, z aus Seitenansicht, y gemittelt (Bild widerspricht sich um ~3 px)
+    WS = dict(S=(3.8, 20.5, 17.5), E=(6.3, 25, 23.5), Kn=(10, 33.8, 22.2), C=(13.5, 30, 37.5), T=(18.7, 17, 43.2),
+              F=[(10.2, 16.7, 28.8), (14.5, 17, 34.6), (16.6, 17, 39)], B0=(4.8, 19.2, 21))
 _P = np.array([WS["Kn"], WS["C"], WS["T"]] + WS["F"], float)
 _n = np.linalg.svd(_P - _P.mean(0))[2][2]
 if _n[0] < 0: _n = -_n
@@ -335,11 +339,13 @@ def _plane_rot(pts):
     return [math.degrees(math.asin(-n[1])), math.degrees(math.atan2(n[0], n[2])), 0]
 
 
-def haut_panel(bn, hb, s, piv, pts, poly_keys, fingers, bots_keys, bars):
-    """Ebene Hautfläche: eigener Knochen in der Ausgleichsebene der Punkte, Umriss + Finger in Ebenen-Koordinaten."""
+def haut_panel(bn, hb, s, piv, pts, poly_keys, fingers, bots_keys, bars, exakt=False):
+    """Ebene Hautfläche: eigener Knochen in der Ausgleichsebene der Punkte, Umriss + Finger in Ebenen-Koordinaten.
+    exakt=True: Dreieck, Ebene genau durch die 3 Punkte (jede Ecke sitzt in Vorder- UND Seitenansicht richtig)."""
     M = lambda p: (p[0] * s, p[1], p[2])
     r = _plane_rot([pts[k] for k in poly_keys])
-    r[1] = float(os.environ.get("WTH", "130"))      # Ebene mehr zur Vorderansicht drehen (Bild-Widerspruch)
+    if not exakt:
+        r[1] = float(os.environ.get("WTH", "130"))      # Ebene mehr zur Vorderansicht drehen (Bild-Widerspruch)
     rot = [r[0], r[1] * s, 0]
     Pv = M(pts[piv])
     bone(hb, bn, list(Pv), rot)
@@ -372,6 +378,17 @@ def fluegel(s, sd):
     box(bn, [Kn[0] - 1.75, Kn[1] - 1.5, Kn[2] - 2.25], [3.5, 3, 4.5], "schuppe", ridge=True)   # Knöchelwürfel
     pts = dict(S=WS["S"], E=WS["E"], Kn=WS["Kn"], C=WS["C"], T=WS["T"], F1=WS["F"][0], F2=WS["F"][1],
                F3=WS["F"][2], B0=WS["B0"])
+    if WTRI:   # Haut als Dreiecksfächer vom Knöchel: jede Ecke 3D-genau aus Vorder- und Seitenansicht gemessen
+        tris = [("C", "T", [], [("Kn", "C", 1.8), ("C", "T", 1.4)]),
+                ("T", "F2", ["F2", "T"], []),
+                ("F2", "F1", ["F1", "F2"], [("Kn", "F2", 1.0), ("Kn", "F1", 1.0)]),
+                ("F1", "E", [], [])]
+        for i, (A, B, bots, bars) in enumerate(tris):
+            haut_panel(bn, f"fhaut{i}_{sd}", s, "Kn", pts, ["Kn", A, B], [], bots, bars, exakt=True)
+        # Armhaut zwischen Ellbogen, erstem Finger, Körper und Schulter (nicht vom Knöchel aus, sonst Haut vor dem Arm)
+        haut_panel(bn, f"fhaut8_{sd}", s, "E", pts, ["E", "F1", "B0"], [], ["B0", "F1"], [], exakt=True)
+        haut_panel(bn, f"fhaut9_{sd}", s, "E", pts, ["E", "B0", "S"], [], [], [], exakt=True)
+        return
     # aussen: Vorderkante Kn-C-T, Finger F1..F3
     r1 = haut_panel(bn, f"fhaut_{sd}", s, "Kn", pts, ["Kn", "C", "T", "F3", "F2", "F1"],
                     [("Kn", "F2"), ("Kn", "F3")], ["F1", "F2", "F3", "T"],
@@ -527,7 +544,7 @@ def paint_haut_bild(o, x, y):
     for A, B in zip(bots, bots[1:]):
         if A[0] <= x <= B[0]:
             tt = (x - A[0]) / (B[0] - A[0] + 1e-9)
-            lift = 3.5 * math.sin(math.pi * tt)
+            lift = 2.0 * math.sin(math.pi * tt)
             lift = math.floor(lift / 1.5) * 1.5                  # Treppenstufen
             base = A[1] + (B[1] - A[1]) * tt
             if y < base + lift:
@@ -578,6 +595,30 @@ def paint_haut(cube, x, y):
         t += 0 if h2(math.floor(x / 2), math.floor(y / 2)) < 0.6 else 1
     return np.append(tone(HAUT, t), 255)
 
+
+# ================================================================== Feinabgleich: Knochen-Äste verschieben
+# (b2m_opt.py misst die beste Lage jedes Asts gegen den Bogen; Datei {knochen: [dx, dy, dz]})
+OFFF = os.environ.get("OFF", os.path.join(os.path.dirname(os.path.abspath(__file__)), "off_ref3.json"))
+if os.path.exists(OFFF):
+    _off = json.load(open(OFFF))
+    _kids = {}
+    for b in BONES: _kids.setdefault(b["parent"], []).append(b["name"])
+
+    def _sub(n):
+        r = [n]
+        for k in _kids.get(n, []): r += _sub(k)
+        return r
+    _sh = {b["name"]: np.zeros(3) for b in BONES}
+    for b, d in _off.items():
+        if b in _sh:
+            for k in _sub(b): _sh[k] = _sh[k] + np.array(d, float)
+    for b in BONES:
+        b["pivot"] = [float(v) for v in np.array(b["pivot"], float) + _sh[b["name"]]]
+    for c in CUBES:
+        d = _sh[c["bone"]]
+        c["frm"] = [float(v) for v in np.array(c["frm"], float) + d]
+        if c.get("pivot") is not None: c["pivot"] = [float(v) for v in np.array(c["pivot"], float) + d]
+    print("Feinabgleich", OFFF, file=sys.stderr)
 
 # ================================================================== Würfel-Flächen, Atlas
 CORN = {  # tl, tr, bl in Würfelkoordinaten (x0/x1 ...), wie blender_drache.py
