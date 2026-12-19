@@ -183,10 +183,13 @@ for k, z in enumerate(range(12, 27, 2)):                         # Bauch-Schinde
     ww = 5.2 if 15 <= z <= 24 else 4.4
     box(B_, [-ww, 10.0, z], [2 * ww, 1.4, 2.2], "bauch", shingle=True, rot=[12, 0, 0], pivot=[0, 11.4, z])
 blk(B_, -2.3, 2.3, 9, 20, 10.2, 10.8, "bauch")                 # Brustband Unterlage
+blk(B_, -4.8, 4.8, 12.5, 18, 8.6, 10.4, r="y", belly=True)    # Brustwölbung (Brust steht vor wie im Bild)
+blk(B_, -2.6, 2.6, 12.5, 18.5, 8.1, 8.7, "bauch")               # Brustband vorn
 for k, yt in enumerate((20, 18.2, 16.4, 14.6, 12.8, 11.0)):      # Brust-Schindeln: untere Kante steht vor
     ww = 2.7 - 0.06 * k
-    box(B_, [-ww, yt - 2.1, 9.2 - 0.12 * k], [2 * ww, 2.1, 1.3], "bauch", shingle=True,
-        rot=[-14, 0, 0], pivot=[0, yt, 9.2 - 0.12 * k + 1.3])
+    zf = {20: 9.2, 18.2: 7.6, 16.4: 7.5, 14.6: 7.7, 12.8: 8.6, 11.0: 9.4}[yt] - 0.12 * k
+    box(B_, [-ww, yt - 2.1, zf], [2 * ww, 2.1, 1.3], "bauch", shingle=True,
+        rot=[-14, 0, 0], pivot=[0, yt, zf + 1.3])
 blk(B_, -2, 2, 9, 10.6, 10, 14, "bauch", vplates=True)         # Spitze zwischen den Vorderbeinen
 for z in (11.5, 15.5, 19.5, 23.5, 27.5):
     blk(B_, -1.4, 1.4, 19.5 if z < 27 else 18.5, 20.8, z, z + 2.4, "horn", plate=True)   # Rückenplatten
@@ -204,7 +207,7 @@ for i, (y0, y1, z0, z1, hw) in enumerate(HSEG):
     hh = (y1 + 0.3 - y0)
     for k2 in range(2):                                                              # Kehl-Schindeln
         yt = y1 + 0.3 - k2 * hh / 2
-        box(bn, [-2.6, yt - hh / 2 - 0.25, z0 - 1.3], [5.2, hh / 2 + 0.25, 2.3], "bauch", shingle=True,
+        box(bn, [-2.6, yt - hh / 2 - 0.25, z0 - 1.3 + (0.7 if i >= 2 else 0.2)], [5.2, hh / 2 + 0.25, 2.3], "bauch", shingle=True,
             rot=[-14, 0, 0], pivot=[0, yt, z0 + 1])
     blk(bn, -hw - 0.4, hw + 0.4, y1 - 0.9, y1 + 0.3, z0 + 2.0, z1 + 0.4, ridge=True)                 # Schuppenring
     zacke(bn, y1 - 2.2, z1 - 1.0, 2.4, 3.4, rx=55)                                          # Rückenzacke
@@ -214,11 +217,13 @@ HALS_ENDE = 9
 # --- Kopf: Schnauze z 0..4 (y 30..32), Schädel z 3.5..11.5 (y 30..34.5), Kiefer creme y 28.5..30.3 ---
 bone("kopf", "hals5", [0, 30, 12], [float(os.environ.get("KOPFX", "0")), 0, 0])
 K = "kopf"
-blk(K, -4.5, 4.5, 30, 34.5, 3.5, 11.5, r="z", face=True)                                 # Schädel
-blk(K, -4.8, 4.8, 33, 34.6, 4, 7, ridge=True)                                      # Stirnwulst
-sym(lambda s, sd: box(K, [xbox(s, 1, 4.5)[0], 34.3, 3.8], [3.5, 0.8, 2.6], "schuppe", brow=True,
-                      rot=[0, 0, 12 * s], pivot=[1 * s, 34.7, 5]))                # Brauen schräg
-blk(K, -1, 1, 34.5, 35.5, 5, 10.5, ridge=True)                                      # Scheitelkamm
+# Schädel gestuft wie im Bild (Seite): Stirn steigt von z 3.5 (y 32) bis z 6.3 (y 34), Hinterkopf fällt zum Hals
+blk(K, -4.5, 4.5, 30, 32.2, 3.5, 12.5, r="z", face=True)                                 # Schädel unten
+blk(K, -4.3, 4.3, 32, 33.3, 4.0, 10.5, face=True)                                        # Schädel Mitte
+blk(K, -3.5, 3.5, 33.1, 34.4, 5.8, 9.2, face=True)                                       # Schädeldach
+sym(lambda s, sd: box(K, [xbox(s, 1, 4.4)[0], 33.0, 4.0], [3.4, 0.8, 2.4], "schuppe", brow=True,
+                      rot=[0, 0, 12 * s], pivot=[1 * s, 33.4, 5]))                # Brauen schräg
+blk(K, -1, 1, 34.3, 35.2, 6.5, 9.0, ridge=True)                                      # Scheitelkamm
 blk(K, -2.5, 2.5, 30.2, 32, 0, 4, r="z", b=0.6, face=True, snout=True, lip=True)                 # Schnauze
 blk(K, -2, 2, 32, 32.6, 0.5, 4.5, ridge=True)                                      # Nasenrücken
 sym(lambda s, sd: box(K, [xbox(s, 0.6, 1.6)[0], 31, -0.1], [1, 0.6, 0.2], "nuester"))
