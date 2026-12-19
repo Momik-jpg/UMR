@@ -19,6 +19,10 @@ ap.add_argument("mesh"); ap.add_argument("out")
 ap.add_argument("--pitch", type=float, default=1.0)
 ap.add_argument("--farben", type=int, default=0, help="Palette auf N Farben (0 = aus)")
 ap.add_argument("--name", default="b2m")
+ap.add_argument("--carve", help="Bogen: Voxel ausserhalb der Umrisse (Ansichten aus --carve-views) wegschnitzen")
+ap.add_argument("--kalib", help="Kalibrierung je Ansicht (wie b2m_paint)")
+ap.add_argument("--carve-views", default="front,left,back")
+ap.add_argument("--tol", type=int, default=6, help="Toleranz in Bildpixeln (Maske wird so weit vergrössert)")
 a = ap.parse_args()
 os.makedirs(a.out, exist_ok=True)
 
@@ -36,6 +40,25 @@ T = vf.transform                    # Index -> Welt (Mitte der Zelle)
 origin = T[:3, 3] - a.pitch / 2     # Ecke der Zelle (0,0,0)
 nx, ny, nz = occ.shape
 print("Voxel", occ.shape, int(occ.sum()))
+if a.carve:   # Visual Hull: KI-Netz an den echten Umrissen beschneiden
+    import sys as _s; _s.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import b2m_ref as R
+    from scipy import ndimage as _nd
+    Vw = R.views(a.carve); kal = json.load(open(a.kalib)) if a.kalib else {}
+    ii = np.argwhere(occ); C = T[:3, 3] + ii * a.pitch
+    keep = np.ones(len(ii), bool)
+    for n in a.carve_views.split(","):
+        v = Vw[n]; X0, Y0 = v["off"]
+        A = dict(su=kal[n]["su"], sv=kal[n]["su"], ou=kal[n]["ou"] - X0, ov=kal[n]["ov"] - Y0) if n in kal else R.affine(n, C, v)
+        u, w = R.to_img(n, C, A)
+        mk = _nd.binary_dilation(v["mask"], iterations=a.tol)
+        ui = np.round(u).astype(int); wi = np.round(w).astype(int)
+        inb = (ui >= 0) & (ui < mk.shape[1]) & (wi >= 0) & (wi < mk.shape[0])
+        k = np.zeros(len(ii), bool); k[inb] = mk[wi[inb], ui[inb]]
+        print(f"  schnitzen {n}: weg {int((keep & ~k).sum())}")
+        keep &= k
+    occ[tuple(ii[~keep].T)] = False
+    print("nach Schnitzen", int(occ.sum()))
 
 # --- Farben der Oberflächen-Voxel aus dem Netz ------------------------------------------------------
 pad = np.pad(occ, 1)
@@ -61,7 +84,8 @@ def sample_colors(mesh, pts):
             f = getattr(vis.material, "baseColorFactor", None)
             if f is not None: col *= np.array(f[:3], np.float32) / (255.0 if np.max(f) > 1 else 1.0)
             return col
-    vc = mesh.visual.to_color().vertex_colors[:, :3].astype(np.float32)
+    vis2 = mesh.visual if hasattr(mesh.visual, "vertex_colors") else mesh.visual.to_color()
+    vc = vis2.vertex_colors[:, :3].astype(np.float32)
     return vc[mesh.faces[tri]].mean(1)
 
 
