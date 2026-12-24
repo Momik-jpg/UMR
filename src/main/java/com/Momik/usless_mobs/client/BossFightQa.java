@@ -45,7 +45,7 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * Development-only boss fight QA (-PumrQaBoss=witch_boss|giant_squid|giant_glow_squid): the boss keeps its
+ * Development-only boss fight QA (-PumrQaBoss=&lt;entity id&gt;, e.g. witch_boss, void_reaper, living_boss, giant_squid): the boss keeps its
  * full AI against the real QA player (survival, takes real hits) for a scripted fight. The player is moved
  * between positions to provoke the boss's movement and position-bound attacks (breach needs prey at the
  * surface, vortex needs prey in the water); the boss loses a fixed share of its health on a timer so the fight
@@ -59,7 +59,7 @@ public final class BossFightQa {
     private static final String BOSS = System.getProperty("umr.qa.boss", "");
     private static final boolean EXIT = Boolean.parseBoolean(System.getProperty("umr.qa.exit", "false"));
     private static final int MAX_FIGHT = Integer.parseInt(System.getProperty("umr.qa.bossTicks", "3600"));
-    private static final int SHOT_EVERY = 50;
+    private static final int SHOT_EVERY = 25;
     private static final int DAMAGE_EVERY = 60;
     private static final float DAMAGE_SHARE = 0.04F;
     private static final int STRANDED_TICKS = 240;
@@ -115,7 +115,7 @@ public final class BossFightQa {
         }
         double speed = mc.player.getDeltaMovement().length();
         if (speed > 0.6D) LOGGER.info("BOSSQA_PLAYER_FAST t={} speed={} vel={}", fightTick(), fmt(speed), mc.player.getDeltaMovement());
-        if (ticks % SHOT_EVERY == 0) shot(mc, "t" + String.format("%05d", Math.max(0, fightTick())));
+        if (ticks % SHOT_EVERY == 0) shot(mc, "t" + String.format("%05d", Math.max(0, fightTick())) + attackSuffix());
     }
 
     /** Fight time in server ticks (the client tick counter stalls while the arena is built). */
@@ -339,9 +339,24 @@ public final class BossFightQa {
         }
     }
 
+    /** "-cleave" while the boss runs that attack, so a screenshot names what it shows. */
+    private static String attackSuffix() {
+        Object attack = read("currentAttack");
+        return attack instanceof Enum<?> move ? "-" + move.name().toLowerCase(java.util.Locale.ROOT) : "";
+    }
+
+    private static boolean isOwnClass(Class<?> type) {
+        return type.getName().startsWith("com.Momik") || type.getName().startsWith("net.mysith");
+    }
+
     private static Object phase() {
+        return read("phase");
+    }
+
+    /** Result of a public method without parameters, "?" for bosses that do not have it. */
+    private static Object read(String method) {
         try {
-            return boss.getClass().getMethod("phase").invoke(boss);
+            return boss.getClass().getMethod(method).invoke(boss);
         } catch (ReflectiveOperationException e) {
             return "?";
         }
@@ -355,7 +370,10 @@ public final class BossFightQa {
         }
         lastBossPos = pos;
         List<String> changes = new ArrayList<>();
-        for (Class<?> c = boss.getClass(); c != null && c.getName().startsWith("com.Momik"); c = c.getSuperclass()) {
+        Object attack = read("currentAttack");
+        Object oldAttack = lastState.put("currentAttack", String.valueOf(attack));
+        if (!String.valueOf(attack).equals(oldAttack)) changes.add("ATTACK=" + attack);
+        for (Class<?> c = boss.getClass(); c != null && isOwnClass(c); c = c.getSuperclass()) {
             for (Field f : c.getDeclaredFields()) {
                 if (Modifier.isStatic(f.getModifiers())) continue;
                 String name = c.getSimpleName() + "." + f.getName();
