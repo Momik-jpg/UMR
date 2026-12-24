@@ -1,10 +1,10 @@
 package com.Momik.usless_mobs.item;
 
-import com.Momik.usless_mobs.registry.EditionRegister;
-
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 import com.Momik.usless_mobs.effect.SlimePowerToggle;
+import com.Momik.usless_mobs.registry.EditionRegister;
+import com.Momik.usless_mobs.registry.ModItems;
 import com.Momik.usless_mobs.Usless_mobs;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -80,7 +80,7 @@ public class LivingCrystalHelmetItem extends ArmorItem {
     }
 
     private static boolean isWearingLivingBoots(Player player) {
-        return EditionRegister.is(player.getItemBySlot(EquipmentSlot.FEET), com.Momik.usless_mobs.registry.ModItems.LIVING_ROOT_BOOTS);
+        return EditionRegister.is(player.getItemBySlot(EquipmentSlot.FEET), ModItems.LIVING_ROOT_BOOTS);
     }
 
     @Override

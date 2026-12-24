@@ -5,14 +5,15 @@ import com.Momik.usless_mobs.event.CoreAdvancements;
 import com.Momik.usless_mobs.registry.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
@@ -46,7 +47,7 @@ public class SalmonRoeItem extends Item {
         if (level instanceof ServerLevel server) {
             int crowd = server.getEntitiesOfClass(LivingSalmonEntity.class, new AABB(water).inflate(CROWD_RANGE)).size();
             if (crowd >= CROWD_LIMIT) {
-                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.usless_mobs.salmon_roe.crowded"), true);
+                player.displayClientMessage(Component.translatable("message.usless_mobs.salmon_roe.crowded"), true);
                 return InteractionResultHolder.fail(stack);
             }
             if (hatch(server, water) > 0) {

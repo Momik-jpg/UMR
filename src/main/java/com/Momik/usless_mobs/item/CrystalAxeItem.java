@@ -1,8 +1,11 @@
 package com.Momik.usless_mobs.item;
 
+import com.Momik.usless_mobs.client.weapon.WeaponClientExtensions;
 import com.Momik.usless_mobs.item.weapon.UmrWeapon;
 import com.Momik.usless_mobs.item.weapon.WeaponFx;
 import com.Momik.usless_mobs.item.weapon.WeaponKind;
+import java.util.function.Consumer;
+import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.AxeItem;
@@ -12,9 +15,6 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
-import java.util.function.Consumer;
 
 /** Crystal path axe (void, celestial, living, balance): a tool and a one-handed weapon with the UMR chop and trail. */
 public class CrystalAxeItem extends AxeItem implements UmrWeapon {
@@ -52,6 +52,6 @@ public class CrystalAxeItem extends AxeItem implements UmrWeapon {
 
     @Override
     public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-        consumer.accept(com.Momik.usless_mobs.client.weapon.WeaponClientExtensions.of(this));
+        consumer.accept(WeaponClientExtensions.of(this));
     }
 }

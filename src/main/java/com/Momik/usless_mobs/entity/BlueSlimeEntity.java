@@ -1,9 +1,12 @@
 package com.Momik.usless_mobs.entity;
 
 import com.Momik.usless_mobs.registry.EditionRegister;
-
+import com.Momik.usless_mobs.registry.ModEntities;
+import com.Momik.usless_mobs.registry.ModItems;
+import com.Momik.usless_mobs.registry.ModSounds;
 import com.Momik.usless_mobs.Usless_mobs;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -16,6 +19,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
@@ -37,6 +41,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
+import org.joml.Vector3f;
 
 public class BlueSlimeEntity extends Slime {
 
@@ -101,7 +106,7 @@ public class BlueSlimeEntity extends Slime {
 
     @Override
     protected ParticleOptions getParticleType() {
-        return new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(this.isGolden() ? com.Momik.usless_mobs.registry.ModItems.GOLDENER_SCHLEIMBALL.get() : com.Momik.usless_mobs.registry.ModItems.BLAUER_SCHLEIMBALL.get()));
+        return new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(this.isGolden() ? ModItems.GOLDENER_SCHLEIMBALL.get() : ModItems.BLAUER_SCHLEIMBALL.get()));
     }
 
     @Override
@@ -148,7 +153,7 @@ public class BlueSlimeEntity extends Slime {
     protected void dropCustomDeathLoot(DamageSource damageSource, int looting, boolean recentlyHit) {
         if (this.getSize() == MIN_SIZE) {
             int safeLooting = Math.min(5, Math.max(0, looting));
-            ItemStack dropStack = new ItemStack(this.isGolden() ? com.Momik.usless_mobs.registry.ModItems.GOLDENER_SCHLEIMBALL.get() : com.Momik.usless_mobs.registry.ModItems.BLAUER_SCHLEIMBALL.get(),
+            ItemStack dropStack = new ItemStack(this.isGolden() ? ModItems.GOLDENER_SCHLEIMBALL.get() : ModItems.BLAUER_SCHLEIMBALL.get(),
                     1 + this.random.nextInt(this.isGolden() ? 3 : 2) + this.random.nextInt(safeLooting + 1));
             this.spawnAtLocation(dropStack);
 
@@ -157,7 +162,7 @@ public class BlueSlimeEntity extends Slime {
             }
 
             if (this.isGolden() && this.random.nextFloat() < 0.05F) {
-                this.spawnAtLocation(EditionRegister.stack(com.Momik.usless_mobs.registry.ModItems.SCHLEIMKERN));
+                this.spawnAtLocation(EditionRegister.stack(ModItems.SCHLEIMKERN));
             }
         }
     }
@@ -233,7 +238,7 @@ public class BlueSlimeEntity extends Slime {
         spike.setPos(this.getX(), startY, this.getZ());
         spike.shoot(dx, dy + dist * 0.12D, dz, 1.3F, 6.0F);
         this.level().addFreshEntity(spike);
-        this.playSound(com.Momik.usless_mobs.registry.ModSounds.BLUE_SLIME_SPIT.get(), 0.9F, 1.0F);
+        this.playSound(ModSounds.BLUE_SLIME_SPIT.get(), 0.9F, 1.0F);
     }
 
     @Override
@@ -253,7 +258,7 @@ public class BlueSlimeEntity extends Slime {
             return;
         }
 
-        this.playSound(com.Momik.usless_mobs.registry.ModSounds.BLUE_SLIME_ATTACK.get(), 1.0F, (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 1.0F);
+        this.playSound(ModSounds.BLUE_SLIME_ATTACK.get(), 1.0F, (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 1.0F);
         this.doEnchantDamageEffects(this, target);
         target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40 + size * 20, size >= 4 ? 1 : 0));
 
@@ -343,15 +348,15 @@ public class BlueSlimeEntity extends Slime {
 
         if (this.level() instanceof ServerLevel serverLevel) {
             // Golden aura — explicit gold-RGB dust + nectar droplets + golden slimeball sparkles.
-            net.minecraft.core.particles.DustParticleOptions goldDust =
-                    new net.minecraft.core.particles.DustParticleOptions(
-                            new org.joml.Vector3f(1.0F, 0.84F, 0.05F), 1.6F);
+            DustParticleOptions goldDust =
+                    new DustParticleOptions(
+                            new Vector3f(1.0F, 0.84F, 0.05F), 1.6F);
             serverLevel.sendParticles(goldDust,
                     this.getX(), this.getY(0.6D), this.getZ(), 18, 0.55D, 0.4D, 0.55D, 0.05D);
             serverLevel.sendParticles(ParticleTypes.FALLING_NECTAR,
                     this.getX(), this.getY(0.6D), this.getZ(), 8, 0.5D, 0.4D, 0.5D, 0.02D);
             serverLevel.sendParticles(
-                    new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(com.Momik.usless_mobs.registry.ModItems.GOLDENER_SCHLEIMBALL.get())),
+                    new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(ModItems.GOLDENER_SCHLEIMBALL.get())),
                     this.getX(), this.getY(0.5D), this.getZ(), 6, 0.45D, 0.35D, 0.45D, 0.05D);
         }
     }
@@ -392,7 +397,7 @@ public class BlueSlimeEntity extends Slime {
         for (int index = 0; index < childCount; index++) {
             float xOffset = ((index % 2) - 0.5F) * this.getSize() / 4.0F;
             float zOffset = ((index / 2) - 0.5F) * this.getSize() / 4.0F;
-            BlueSlimeEntity child = com.Momik.usless_mobs.registry.ModEntities.BLAUER_SCHLEIM.get().create(this.level());
+            BlueSlimeEntity child = ModEntities.BLAUER_SCHLEIM.get().create(this.level());
 
             if (child == null) {
                 continue;
@@ -427,22 +432,22 @@ public class BlueSlimeEntity extends Slime {
 
     // own slime voice instead of the vanilla slime sounds (tools/sounds/generate_umr_sounds.py)
     @Override
-    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
-        return com.Momik.usless_mobs.registry.ModSounds.BLUE_SLIME_HURT.get();
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return ModSounds.BLUE_SLIME_HURT.get();
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getDeathSound() {
-        return com.Momik.usless_mobs.registry.ModSounds.BLUE_SLIME_DEATH.get();
+    protected SoundEvent getDeathSound() {
+        return ModSounds.BLUE_SLIME_DEATH.get();
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getSquishSound() {
-        return com.Momik.usless_mobs.registry.ModSounds.BLUE_SLIME_SQUISH.get();
+    protected SoundEvent getSquishSound() {
+        return ModSounds.BLUE_SLIME_SQUISH.get();
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getJumpSound() {
-        return com.Momik.usless_mobs.registry.ModSounds.BLUE_SLIME_JUMP.get();
+    protected SoundEvent getJumpSound() {
+        return ModSounds.BLUE_SLIME_JUMP.get();
     }
 }

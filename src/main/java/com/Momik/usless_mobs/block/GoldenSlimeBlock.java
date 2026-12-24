@@ -1,10 +1,12 @@
 package com.Momik.usless_mobs.block;
 
 import com.Momik.usless_mobs.effect.SlimePowerToggle;
+import com.Momik.usless_mobs.registry.ModEffects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlimeBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.BlockGetter;
@@ -29,7 +31,7 @@ public class GoldenSlimeBlock extends SlimeBlock {
         if (!level.isClientSide && entity instanceof LivingEntity livingEntity) {
             livingEntity.heal(1.0F);
             if (entity instanceof Player player) {
-                SlimePowerToggle.applyFiltered(player, com.Momik.usless_mobs.registry.ModEffects.GOLDEN_FLOW.get(), 120, 0);
+                SlimePowerToggle.applyFiltered(player, ModEffects.GOLDEN_FLOW.get(), 120, 0);
             }
         }
     }
@@ -52,7 +54,7 @@ public class GoldenSlimeBlock extends SlimeBlock {
     @Override
     public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
         if (!level.isClientSide && entity instanceof Player player) {
-            SlimePowerToggle.applyFiltered(player, com.Momik.usless_mobs.registry.ModEffects.GOLDEN_FLOW.get(), 100, 0);
+            SlimePowerToggle.applyFiltered(player, ModEffects.GOLDEN_FLOW.get(), 100, 0);
         }
 
         super.stepOn(level, pos, state, entity);
@@ -70,7 +72,7 @@ public class GoldenSlimeBlock extends SlimeBlock {
 
     @Override
     public boolean canStickTo(BlockState state, BlockState other) {
-        if (other.is(net.minecraft.world.level.block.Blocks.HONEY_BLOCK)) {
+        if (other.is(Blocks.HONEY_BLOCK)) {
             return false;
         }
         return true;

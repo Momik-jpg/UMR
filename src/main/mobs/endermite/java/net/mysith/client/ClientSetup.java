@@ -1,23 +1,28 @@
 package net.mysith.client;
 
+import com.Momik.usless_mobs.client.weapon.BloodDripParticle;
+import com.Momik.usless_mobs.client.weapon.WeaponFxParticle;
+import com.Momik.usless_mobs.registry.EditionRegister;
+import com.Momik.usless_mobs.Usless_mobs;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
-import net.mysith.client.particle.SoulSlashParticle;
 import net.mysith.client.particle.SilverfishCrystalParticle;
+import net.mysith.client.particle.SoulSlashParticle;
+import net.mysith.client.particle.UmrMaterialParticle;
 import net.mysith.registry.ModEntities;
 import net.mysith.registry.ModParticles;
 
-@Mod.EventBusSubscriber(modid = com.Momik.usless_mobs.Usless_mobs.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
+@Mod.EventBusSubscriber(modid = Usless_mobs.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class ClientSetup {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         EntityRenderers.register(ModEntities.SOUL_ENDERMITE.get(), SoulEndermiteRenderer::new);
-        if (com.Momik.usless_mobs.registry.EditionRegister.has(ModEntities.VOID_REAPER)) {
+        if (EditionRegister.has(ModEntities.VOID_REAPER)) {
             EntityRenderers.register(ModEntities.VOID_REAPER.get(), VoidReaperRenderer::createRenderer);
         }
         // Custom ScytheItemEntity nutzt den Vanilla-ItemEntityRenderer.
@@ -33,19 +38,19 @@ public class ClientSetup {
         event.registerSpriteSet(ModParticles.SILVERFISH_SPARK.get(), sprites -> new SilverfishCrystalParticle.Provider(sprites, SilverfishCrystalParticle.Kind.SPARK));
         event.registerSpriteSet(ModParticles.SILVERFISH_RUNE.get(), sprites -> new SilverfishCrystalParticle.Provider(sprites, SilverfishCrystalParticle.Kind.RUNE));
         event.registerSpriteSet(ModParticles.SILVERFISH_PULSE.get(), sprites -> new SilverfishCrystalParticle.Provider(sprites, SilverfishCrystalParticle.Kind.PULSE));
-        event.registerSpriteSet(ModParticles.ROOT_SPLINTER.get(), sprites -> new net.mysith.client.particle.UmrMaterialParticle.Provider(sprites, net.mysith.client.particle.UmrMaterialParticle.Kind.ROOT_SPLINTER));
-        event.registerSpriteSet(ModParticles.MOSS_SPORE.get(), sprites -> new net.mysith.client.particle.UmrMaterialParticle.Provider(sprites, net.mysith.client.particle.UmrMaterialParticle.Kind.MOSS_SPORE));
-        event.registerSpriteSet(ModParticles.FROST_SHARD.get(), sprites -> new net.mysith.client.particle.UmrMaterialParticle.Provider(sprites, net.mysith.client.particle.UmrMaterialParticle.Kind.FROST_SHARD));
-        event.registerSpriteSet(ModParticles.FROST_MIST.get(), sprites -> new net.mysith.client.particle.UmrMaterialParticle.Provider(sprites, net.mysith.client.particle.UmrMaterialParticle.Kind.FROST_MIST));
-        event.registerSpriteSet(ModParticles.CRIMSON_MOTE.get(), sprites -> new net.mysith.client.particle.UmrMaterialParticle.Provider(sprites, net.mysith.client.particle.UmrMaterialParticle.Kind.CRIMSON_MOTE));
-        event.registerSpriteSet(ModParticles.VOID_WISP.get(), sprites -> new net.mysith.client.particle.UmrMaterialParticle.Provider(sprites, net.mysith.client.particle.UmrMaterialParticle.Kind.VOID_WISP));
-        event.registerSpriteSet(ModParticles.CORAL_FLECK.get(), sprites -> new net.mysith.client.particle.UmrMaterialParticle.Provider(sprites, net.mysith.client.particle.UmrMaterialParticle.Kind.CORAL_FLECK));
-        event.registerSpriteSet(ModParticles.ALLAY_MOTE.get(), sprites -> new net.mysith.client.particle.UmrMaterialParticle.Provider(sprites, net.mysith.client.particle.UmrMaterialParticle.Kind.ALLAY_MOTE));
-        event.registerSpriteSet(ModParticles.ECHO_RING.get(), sprites -> new net.mysith.client.particle.UmrMaterialParticle.Provider(sprites, net.mysith.client.particle.UmrMaterialParticle.Kind.ECHO_RING));
-        event.registerSpriteSet(ModParticles.SILK_STRAND.get(), sprites -> new net.mysith.client.particle.UmrMaterialParticle.Provider(sprites, net.mysith.client.particle.UmrMaterialParticle.Kind.SILK_STRAND));
-        event.registerSpriteSet(ModParticles.WEAPON_SLASH.get(), com.Momik.usless_mobs.client.weapon.WeaponFxParticle::slash);
-        event.registerSpriteSet(ModParticles.WEAPON_GLINT.get(), com.Momik.usless_mobs.client.weapon.WeaponFxParticle::glint);
-        event.registerSpriteSet(ModParticles.WEAPON_BLOOD.get(), com.Momik.usless_mobs.client.weapon.BloodDripParticle.Provider::new);
-        event.registerSpriteSet(ModParticles.FUR_TUFT.get(), sprites -> new net.mysith.client.particle.UmrMaterialParticle.Provider(sprites, net.mysith.client.particle.UmrMaterialParticle.Kind.FUR_TUFT));
+        event.registerSpriteSet(ModParticles.ROOT_SPLINTER.get(), sprites -> new UmrMaterialParticle.Provider(sprites, UmrMaterialParticle.Kind.ROOT_SPLINTER));
+        event.registerSpriteSet(ModParticles.MOSS_SPORE.get(), sprites -> new UmrMaterialParticle.Provider(sprites, UmrMaterialParticle.Kind.MOSS_SPORE));
+        event.registerSpriteSet(ModParticles.FROST_SHARD.get(), sprites -> new UmrMaterialParticle.Provider(sprites, UmrMaterialParticle.Kind.FROST_SHARD));
+        event.registerSpriteSet(ModParticles.FROST_MIST.get(), sprites -> new UmrMaterialParticle.Provider(sprites, UmrMaterialParticle.Kind.FROST_MIST));
+        event.registerSpriteSet(ModParticles.CRIMSON_MOTE.get(), sprites -> new UmrMaterialParticle.Provider(sprites, UmrMaterialParticle.Kind.CRIMSON_MOTE));
+        event.registerSpriteSet(ModParticles.VOID_WISP.get(), sprites -> new UmrMaterialParticle.Provider(sprites, UmrMaterialParticle.Kind.VOID_WISP));
+        event.registerSpriteSet(ModParticles.CORAL_FLECK.get(), sprites -> new UmrMaterialParticle.Provider(sprites, UmrMaterialParticle.Kind.CORAL_FLECK));
+        event.registerSpriteSet(ModParticles.ALLAY_MOTE.get(), sprites -> new UmrMaterialParticle.Provider(sprites, UmrMaterialParticle.Kind.ALLAY_MOTE));
+        event.registerSpriteSet(ModParticles.ECHO_RING.get(), sprites -> new UmrMaterialParticle.Provider(sprites, UmrMaterialParticle.Kind.ECHO_RING));
+        event.registerSpriteSet(ModParticles.SILK_STRAND.get(), sprites -> new UmrMaterialParticle.Provider(sprites, UmrMaterialParticle.Kind.SILK_STRAND));
+        event.registerSpriteSet(ModParticles.WEAPON_SLASH.get(), WeaponFxParticle::slash);
+        event.registerSpriteSet(ModParticles.WEAPON_GLINT.get(), WeaponFxParticle::glint);
+        event.registerSpriteSet(ModParticles.WEAPON_BLOOD.get(), BloodDripParticle.Provider::new);
+        event.registerSpriteSet(ModParticles.FUR_TUFT.get(), sprites -> new UmrMaterialParticle.Provider(sprites, UmrMaterialParticle.Kind.FUR_TUFT));
     }
 }

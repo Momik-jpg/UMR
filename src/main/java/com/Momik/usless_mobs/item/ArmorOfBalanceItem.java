@@ -1,14 +1,14 @@
 package com.Momik.usless_mobs.item;
 
-import com.Momik.usless_mobs.registry.EditionRegister;
-
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 import com.Momik.usless_mobs.client.WornTruePathArmorModel;
 import com.Momik.usless_mobs.effect.SlimePowerToggle;
+import com.Momik.usless_mobs.registry.EditionRegister;
+import com.Momik.usless_mobs.registry.ModItems;
 import com.Momik.usless_mobs.Usless_mobs;
-import java.util.List;
 import java.util.function.Consumer;
+import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.network.chat.Component;
@@ -99,10 +99,10 @@ public class ArmorOfBalanceItem extends ArmorItem {
     }
 
     private static boolean hasFullBalanceSet(Player player) {
-        return EditionRegister.is(player.getItemBySlot(EquipmentSlot.HEAD), com.Momik.usless_mobs.registry.ModItems.ARMOR_OF_BALANCE_HELMET)
-                && EditionRegister.is(player.getItemBySlot(EquipmentSlot.CHEST), com.Momik.usless_mobs.registry.ModItems.ARMOR_OF_BALANCE_CHESTPLATE)
-                && EditionRegister.is(player.getItemBySlot(EquipmentSlot.LEGS), com.Momik.usless_mobs.registry.ModItems.ARMOR_OF_BALANCE_LEGGINGS)
-                && EditionRegister.is(player.getItemBySlot(EquipmentSlot.FEET), com.Momik.usless_mobs.registry.ModItems.ARMOR_OF_BALANCE_BOOTS);
+        return EditionRegister.is(player.getItemBySlot(EquipmentSlot.HEAD), ModItems.ARMOR_OF_BALANCE_HELMET)
+                && EditionRegister.is(player.getItemBySlot(EquipmentSlot.CHEST), ModItems.ARMOR_OF_BALANCE_CHESTPLATE)
+                && EditionRegister.is(player.getItemBySlot(EquipmentSlot.LEGS), ModItems.ARMOR_OF_BALANCE_LEGGINGS)
+                && EditionRegister.is(player.getItemBySlot(EquipmentSlot.FEET), ModItems.ARMOR_OF_BALANCE_BOOTS);
     }
 
     @Override

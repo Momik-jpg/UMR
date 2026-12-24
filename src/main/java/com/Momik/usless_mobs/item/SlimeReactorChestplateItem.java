@@ -1,11 +1,12 @@
 package com.Momik.usless_mobs.item;
 
-import com.Momik.usless_mobs.registry.EditionRegister;
-
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 import com.Momik.usless_mobs.effect.KingSlimeCrownEffects;
 import com.Momik.usless_mobs.effect.SlimePowerToggle;
+import com.Momik.usless_mobs.registry.EditionRegister;
+import com.Momik.usless_mobs.registry.ModEffects;
+import com.Momik.usless_mobs.registry.ModItems;
 import com.Momik.usless_mobs.Usless_mobs;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -70,8 +71,8 @@ public class SlimeReactorChestplateItem extends ArmorItem {
         }
 
         player.fallDistance = Math.min(player.fallDistance, 1.0F);
-        SlimePowerToggle.applyFiltered(player, com.Momik.usless_mobs.registry.ModEffects.ELASTICITY.get(), 60, 0);
-        SlimePowerToggle.applyFiltered(player, com.Momik.usless_mobs.registry.ModEffects.GOLDEN_FLOW.get(), 60, 0);
+        SlimePowerToggle.applyFiltered(player, ModEffects.ELASTICITY.get(), 60, 0);
+        SlimePowerToggle.applyFiltered(player, ModEffects.GOLDEN_FLOW.get(), 60, 0);
 
         if (player.isOnFire() || player.isInLava()) {
             SlimePowerToggle.applyFiltered(player, MobEffects.FIRE_RESISTANCE, 100, 0);
@@ -108,8 +109,8 @@ public class SlimeReactorChestplateItem extends ArmorItem {
 
     private static boolean hasRoyalReactorSetBonus(Player player) {
         ItemStack head = player.getItemBySlot(EquipmentSlot.HEAD);
-        return EditionRegister.is(head, com.Momik.usless_mobs.registry.ModItems.KING_SLIME_KRONE)
-                || EditionRegister.is(head, com.Momik.usless_mobs.registry.ModItems.NETHERITE_KINGS_KRONE)
+        return EditionRegister.is(head, ModItems.KING_SLIME_KRONE)
+                || EditionRegister.is(head, ModItems.NETHERITE_KINGS_KRONE)
                 || KingSlimeCrownEffects.isCrownActive(player);
     }
 

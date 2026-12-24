@@ -2,6 +2,7 @@ package com.Momik.usless_mobs.item;
 
 import com.Momik.usless_mobs.effect.GuardCooldown;
 import com.Momik.usless_mobs.registry.EditionRegister;
+import com.Momik.usless_mobs.registry.ModItems;
 import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -34,7 +35,7 @@ public class BearclawNecklaceItem extends Item {
         if (player.level().isClientSide) {
             return false;
         }
-        boolean awakened = EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.AWAKENED_BEARCLAW_NECKLACE);
+        boolean awakened = EditionRegister.is(stack, ModItems.AWAKENED_BEARCLAW_NECKLACE);
         float threshold = awakened ? 0.40F : 0.30F;
         if (player.getHealth() > player.getMaxHealth() * threshold) {
             return false;

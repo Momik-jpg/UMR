@@ -1,5 +1,6 @@
 package net.mysith.event;
 
+import com.Momik.usless_mobs.Usless_mobs;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -10,7 +11,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.mysith.MySithMod;
 import net.mysith.world.ScytheTracker;
 
-@Mod.EventBusSubscriber(modid = com.Momik.usless_mobs.Usless_mobs.MODID)
+@Mod.EventBusSubscriber(modid = Usless_mobs.MODID)
 public class ScytheLoginHandler {
 
     @SubscribeEvent

@@ -1,10 +1,12 @@
 package com.Momik.usless_mobs.event;
 
-import com.Momik.usless_mobs.registry.EditionRegister;
-
 import com.Momik.usless_mobs.entity.FrostStrayEntity;
+import com.Momik.usless_mobs.registry.EditionRegister;
+import com.Momik.usless_mobs.registry.ModEntities;
+import com.Momik.usless_mobs.registry.ModItems;
 import com.Momik.usless_mobs.Usless_mobs;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
@@ -21,6 +23,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
@@ -49,14 +52,14 @@ public class LivingRaidHandler {
         int requestedCount = level.getDifficulty() == Difficulty.HARD ? 8 : 6;
         int spawnedCount = 0;
         for (int i = 0; i < requestedCount; i++) {
-            FrostStrayEntity stray = com.Momik.usless_mobs.registry.ModEntities.FROST_STRAY.get().create(level);
+            FrostStrayEntity stray = ModEntities.FROST_STRAY.get().create(level);
             if (stray == null) {
                 continue;
             }
             double angle = (i / (double) requestedCount) * Math.PI * 2.0D;
             double radius = 7.0D + level.random.nextDouble() * 4.0D;
             BlockPos spawnPos = center.offset((int) Math.round(Math.cos(angle) * radius), 0, (int) Math.round(Math.sin(angle) * radius));
-            spawnPos = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, spawnPos);
+            spawnPos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, spawnPos);
             stray.moveTo(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D, level.random.nextFloat() * 360.0F, 0.0F);
             stray.setTarget(player);
             stray.setPersistenceRequired();
@@ -168,7 +171,7 @@ public class LivingRaidHandler {
             return;
         }
 
-        ItemStack reward = EditionRegister.stack(com.Momik.usless_mobs.registry.ModItems.AWAKENED_LIVING_CRYSTAL);
+        ItemStack reward = EditionRegister.stack(ModItems.AWAKENED_LIVING_CRYSTAL);
         if (!player.getInventory().add(reward)) {
             player.drop(reward, false);
         }
@@ -259,7 +262,7 @@ public class LivingRaidHandler {
             return removed;
         }
 
-        public java.util.List<UUID> expired(long now) {
+        public List<UUID> expired(long now) {
             return raids.entrySet().stream()
                     .filter(entry -> entry.getValue().timeout() <= now)
                     .map(Map.Entry::getKey)

@@ -1,13 +1,17 @@
 package net.mysith.event;
 
+import com.Momik.usless_mobs.Usless_mobs;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.mysith.registry.ModItems;
 import net.mysith.world.ScytheTracker;
 
-@Mod.EventBusSubscriber(modid = com.Momik.usless_mobs.Usless_mobs.MODID)
+@Mod.EventBusSubscriber(modid = Usless_mobs.MODID)
 public class ScytheTrackerTicker {
 
     @SubscribeEvent
@@ -25,8 +29,8 @@ public class ScytheTrackerTicker {
             normalizeScytheStacks(p.getInventory());
             normalizeScytheStacks(p.getEnderChestInventory());
             if (p.containerMenu != null) {
-                net.minecraft.world.item.ItemStack carried = p.containerMenu.getCarried();
-                if (net.mysith.registry.ModItems.isReaperScythe(carried) && carried.getCount() > 1) {
+                ItemStack carried = p.containerMenu.getCarried();
+                if (ModItems.isReaperScythe(carried) && carried.getCount() > 1) {
                     carried.setCount(1);
                 }
             }
@@ -40,10 +44,10 @@ public class ScytheTrackerTicker {
         tracker.updateHolder(holder);
     }
 
-    private static void normalizeScytheStacks(net.minecraft.world.Container container) {
+    private static void normalizeScytheStacks(Container container) {
         for (int i = 0; i < container.getContainerSize(); i++) {
-            net.minecraft.world.item.ItemStack stack = container.getItem(i);
-            if (net.mysith.registry.ModItems.isReaperScythe(stack) && stack.getCount() > 1) {
+            ItemStack stack = container.getItem(i);
+            if (ModItems.isReaperScythe(stack) && stack.getCount() > 1) {
                 stack.setCount(1);
                 container.setChanged();
             }

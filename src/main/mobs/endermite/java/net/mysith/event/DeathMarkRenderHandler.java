@@ -2,6 +2,7 @@ package net.mysith.event;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.Momik.usless_mobs.Usless_mobs;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
@@ -21,7 +22,7 @@ import net.mysith.registry.ModEffects;
  * Renders the original floating Minecraft skeleton skull above Death-Marked mobs.
  * Client-only — registered on the Forge bus via @EventBusSubscriber(value = Dist.CLIENT).
  */
-@Mod.EventBusSubscriber(modid = com.Momik.usless_mobs.Usless_mobs.MODID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = Usless_mobs.MODID, value = Dist.CLIENT)
 public class DeathMarkRenderHandler {
 
     private static final Map<Integer, Long> syncedMarkedEntities = new HashMap<>();

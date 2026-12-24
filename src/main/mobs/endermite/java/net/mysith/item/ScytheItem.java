@@ -2,23 +2,37 @@ package net.mysith.item;
 
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
+import com.Momik.usless_mobs.client.weapon.WeaponClientExtensions;
 import com.Momik.usless_mobs.item.UmrAttributes;
+import com.Momik.usless_mobs.item.weapon.UmrWeapon;
+import com.Momik.usless_mobs.item.weapon.WeaponFx;
+import com.Momik.usless_mobs.item.weapon.WeaponFxOptions;
+import com.Momik.usless_mobs.item.weapon.WeaponKind;
 import java.util.function.Consumer;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -30,12 +44,23 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import net.minecraftforge.common.ForgeMod;
+import net.minecraftforge.common.ToolAction;
+import net.minecraftforge.common.ToolActions;
 import net.mysith.client.ScytheRenderer;
+import net.mysith.entity.ScytheItemEntity;
+import net.mysith.event.CombatPolishHandler;
 import net.mysith.event.EnchantmentHandlers;
+import net.mysith.event.ScytheCombatHandler;
+import net.mysith.event.ScytheCraftHandler;
+import net.mysith.registry.ModEffects;
+import net.mysith.registry.ModEnchantments;
+import net.mysith.registry.ModEntities;
 import net.mysith.registry.ModParticles;
 import net.mysith.registry.ModSounds;
+import net.mysith.world.ScytheTracker;
 import software.bernie.geckolib.animatable.GeoItem;
 import software.bernie.geckolib.animatable.SingletonGeoAnimatable;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
@@ -45,7 +70,7 @@ import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
-public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_mobs.item.weapon.UmrWeapon {
+public class ScytheItem extends SwordItem implements GeoItem, UmrWeapon {
 
     /** Cached Soul-Stacks of the holding player, written by inventoryTick so isFoil() (client) can read it. */
     public static final String DISPLAY_STACKS_TAG = "MysithDisplayStacks";
@@ -61,11 +86,11 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
 
     /** True for the scythe that carries the eye (the Sith scythe, not the path scythes). */
     public static boolean hasEye(ItemStack stack) {
-        return stack.getItem() instanceof ScytheItem s && s.weaponFx() == com.Momik.usless_mobs.item.weapon.WeaponFx.SITH;
+        return stack.getItem() instanceof ScytheItem s && s.weaponFx() == WeaponFx.SITH;
     }
 
     public static int eyeKills(ItemStack stack) {
-        net.minecraft.nbt.CompoundTag tag = stack.getTag();
+        CompoundTag tag = stack.getTag();
         return tag == null ? 0 : tag.getInt(EYE_KILLS_TAG);
     }
 
@@ -75,7 +100,7 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
         if (kills >= EYE_OPEN_KILLS) {
             return false;
         }
-        net.minecraft.nbt.CompoundTag tag = stack.getOrCreateTag();
+        CompoundTag tag = stack.getOrCreateTag();
         tag.putInt(EYE_KILLS_TAG, kills + 1);
         if (kills + 1 >= EYE_OPEN_KILLS) {
             tag.putLong(EYE_OPEN_AT_TAG, gameTime);
@@ -89,13 +114,13 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
         if (eyeKills(stack) < EYE_OPEN_KILLS) {
             return 1F;
         }
-        net.minecraft.nbt.CompoundTag tag = stack.getTag();
+        CompoundTag tag = stack.getTag();
         float since = time - (tag == null ? 0L : tag.getLong(EYE_OPEN_AT_TAG));
         if (since >= 0F && since < EYE_OPEN_TICKS) {
             float u = since / EYE_OPEN_TICKS;
             // opens slowly, half-way it shuts once more as if waking up, then opens fully
             float open = u < 0.45F ? u / 0.45F * 0.6F : u < 0.6F ? 0.6F - (u - 0.45F) / 0.15F * 0.5F : 0.1F + (u - 0.6F) / 0.4F * 0.9F;
-            return 1F - net.minecraft.util.Mth.clamp(open, 0F, 1F);
+            return 1F - Mth.clamp(open, 0F, 1F);
         }
         float p = time % 70F;
         if (p < 2F) return p / 2F;
@@ -137,15 +162,15 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
     }
 
     /** True if the entity is a tamed pet owned by the given player — those should NOT be hit. */
-    private static boolean isOwnPet(net.minecraft.world.entity.Entity e, Player player) {
-        if (e instanceof net.minecraft.world.entity.TamableAnimal ta) {
+    private static boolean isOwnPet(Entity e, Player player) {
+        if (e instanceof TamableAnimal ta) {
             return ta.isTame() && player.getUUID().equals(ta.getOwnerUUID());
         }
         return false;
     }
 
     /** Predicate shared by Whirlwind + Air-Slash: hostile/neutral living, alive, not the player, not their pet. */
-    private static java.util.function.Predicate<net.minecraft.world.entity.LivingEntity> validTargetPredicate(Player player) {
+    private static java.util.function.Predicate<LivingEntity> validTargetPredicate(Player player) {
         return e -> e != player && e.isAlive() && e.isPickable() && !isOwnPet(e, player);
     }
 
@@ -194,12 +219,12 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
 
     @Override
     public Entity createEntity(Level level, Entity oldEntity, ItemStack itemstack) {
-        net.mysith.entity.ScytheItemEntity custom = new net.mysith.entity.ScytheItemEntity(
-                net.mysith.registry.ModEntities.SCYTHE_ITEM.get(), level);
+        ScytheItemEntity custom = new ScytheItemEntity(
+                ModEntities.SCYTHE_ITEM.get(), level);
         custom.setItem(itemstack);
         custom.setPos(oldEntity.position());
         custom.setDeltaMovement(oldEntity.getDeltaMovement());
-        if (oldEntity instanceof net.minecraft.world.entity.item.ItemEntity) {
+        if (oldEntity instanceof ItemEntity) {
             custom.setPickUpDelay(40);
         }
         return custom;
@@ -207,8 +232,8 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
 
     /** No vanilla sweep (the white sweep cloud): the scythe hits with its own coloured crescents. */
     @Override
-    public boolean canPerformAction(ItemStack stack, net.minecraftforge.common.ToolAction toolAction) {
-        return toolAction != net.minecraftforge.common.ToolActions.SWORD_SWEEP && super.canPerformAction(stack, toolAction);
+    public boolean canPerformAction(ItemStack stack, ToolAction toolAction) {
+        return toolAction != ToolActions.SWORD_SWEEP && super.canPerformAction(stack, toolAction);
     }
 
     @Override
@@ -224,10 +249,10 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
 
         // Holder-Position kontinuierlich tracken (für Soul Compass).
         // KEIN Auto-Delete mehr: Sense bleibt im Spieler-Inventar, auch wenn Gen wechselt.
-        if (level instanceof ServerLevel sl && entity instanceof net.minecraft.server.level.ServerPlayer sp) {
-            net.mysith.world.ScytheTracker tracker = net.mysith.world.ScytheTracker.get(sl);
+        if (level instanceof ServerLevel sl && entity instanceof ServerPlayer sp) {
+            ScytheTracker tracker = ScytheTracker.get(sl);
             int worldGen = tracker.getGeneration();
-            int stackGen = stack.getOrCreateTag().getInt(net.mysith.event.ScytheCraftHandler.SCYTHE_GEN_TAG);
+            int stackGen = stack.getOrCreateTag().getInt(ScytheCraftHandler.SCYTHE_GEN_TAG);
             if (worldGen > 0 && stackGen == worldGen && sp.getUUID().equals(tracker.getHolderUuid())) {
                 if (sl.getGameTime() % 20 == 0) {
                     tracker.updateHolder(sp);
@@ -249,7 +274,7 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
         if (!(entity instanceof Player player) || !(level instanceof ServerLevel serverLevel)) return;
 
         // idle: now and then a small soft glint in the scythe's colour (chest height and below, out of view)
-        com.Momik.usless_mobs.item.weapon.WeaponFx fx = weaponFx();
+        WeaponFx fx = weaponFx();
         if (level.getRandom().nextFloat() < 0.12F) {
             double dx = (level.getRandom().nextDouble() - 0.5) * 0.4;
             double dz = (level.getRandom().nextDouble() - 0.5) * 0.4;
@@ -258,7 +283,7 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
         }
 
         // Soul-Aura skaliert mit Soul-Stacks (Crimson rote Dust-Partikel)
-        int stacks = net.mysith.event.ScytheCombatHandler.getSoulStacks(player);
+        int stacks = ScytheCombatHandler.getSoulStacks(player);
 
         // Display-Stacks ins ItemStack-NBT syncen, damit isFoil() (client-side) den Glint anpasst.
         // Nur bei Wertänderung schreiben um unnötige Network-Packets zu vermeiden.
@@ -282,7 +307,7 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
 
         // Curse Mode visualisieren: rote Funken wenn HP < 30%
         if (player.getHealth() / player.getMaxHealth() < 0.3F && level.getRandom().nextFloat() < 0.2F) {
-            serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.DAMAGE_INDICATOR,
+            serverLevel.sendParticles(ParticleTypes.DAMAGE_INDICATOR,
                     entity.getX(), entity.getY() + 1.0, entity.getZ(),
                     1, 0.4, 0.4, 0.4, 0.05);
         }
@@ -303,15 +328,15 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
             }
             // Soul-Slash-Partikel oben am Kopf zur Verstärkung des Glints
             if (level.getRandom().nextFloat() < 0.35F) {
-                serverLevel.sendParticles(net.mysith.registry.ModParticles.SOUL_SLASH.get(),
+                serverLevel.sendParticles(ModParticles.SOUL_SLASH.get(),
                         entity.getX(), entity.getY() + entity.getBbHeight() + 0.3, entity.getZ(),
                         1, 0.2, 0.1, 0.2, 0.0);
             }
             // Sound-Tick: "hungry whisper" alle 60 Ticks
             if (t % 60 == 0) {
                 level.playSound(null, entity.getX(), entity.getY(), entity.getZ(),
-                        net.mysith.registry.ModSounds.SCYTHE_CHARGED.get(),
-                        net.minecraft.sounds.SoundSource.PLAYERS, 0.4F, 0.6F);
+                        ModSounds.SCYTHE_CHARGED.get(),
+                        SoundSource.PLAYERS, 0.4F, 0.6F);
             }
         }
     }
@@ -361,10 +386,10 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
         double range = 10.0 * radiusMult(tier);
 
         // Volle Blick-Richtung (3D) - Yaw + Pitch
-        net.minecraft.world.phys.Vec3 look = player.getLookAngle();
+        Vec3 look = player.getLookAngle();
 
         // Origin: rechte Hand des Spielers (rechts versetzt + Brusthöhe)
-        net.minecraft.world.phys.Vec3 right = new net.minecraft.world.phys.Vec3(look.z, 0, -look.x).normalize();
+        Vec3 right = new Vec3(look.z, 0, -look.x).normalize();
         double originX = player.getX() + right.x * 0.4;
         double originY = player.getY() + player.getEyeHeight() - 0.3;
         double originZ = player.getZ() + right.z * 0.4;
@@ -396,10 +421,10 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
 
         // End Crystals: keine LivingEntities, separat targeten (für End-Dragon-Kämpfe).
         // Einfacher Beam-Check ist hier nicht nötig: Crystal hat sehr wenig HP, jede Berührung reicht.
-        List<net.minecraft.world.entity.boss.enderdragon.EndCrystal> crystals =
-                level.getEntitiesOfClass(net.minecraft.world.entity.boss.enderdragon.EndCrystal.class, beam,
+        List<EndCrystal> crystals =
+                level.getEntitiesOfClass(EndCrystal.class, beam,
                         e -> e.isAlive());
-        for (net.minecraft.world.entity.boss.enderdragon.EndCrystal crystal : crystals) {
+        for (EndCrystal crystal : crystals) {
             crystal.hurt(src, damage);
         }
 
@@ -425,8 +450,8 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
                 EnchantmentHandlers.applyDeathMark(stack, target);
             }
             if (tier == 3) {
-                target.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                        net.mysith.registry.ModEffects.REAPERS_MARK.get(),
+                target.addEffect(new MobEffectInstance(
+                        ModEffects.REAPERS_MARK.get(),
                         REAPER_MARK_DURATION_TICKS, 0, false, true, true));
             }
         }
@@ -447,7 +472,7 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
         if (!(attacker.level() instanceof ServerLevel serverLevel)) return;
         // One cut on the target and a short arc beside it, in the scythe's own colours. The old arc sat halfway
         // between player and target (about one block from the camera) and filled the first-person view.
-        com.Momik.usless_mobs.item.weapon.WeaponFx fx = weaponFx();
+        WeaponFx fx = weaponFx();
         double dx = target.getX() - attacker.getX();
         double dz = target.getZ() - attacker.getZ();
         double len = Math.max(0.5, Math.sqrt(dx * dx + dz * dz));
@@ -459,12 +484,12 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
         }
     }
 
-    private static void slash(ServerLevel level, com.Momik.usless_mobs.item.weapon.WeaponFx fx, double x, double y, double z, float size) {
-        if (fx == com.Momik.usless_mobs.item.weapon.WeaponFx.SITH) {
-            level.sendParticles(net.mysith.registry.ModParticles.SOUL_SLASH.get(), x, y, z, 1, 0.0, 0.0, 0.0, 0.0);
+    private static void slash(ServerLevel level, WeaponFx fx, double x, double y, double z, float size) {
+        if (fx == WeaponFx.SITH) {
+            level.sendParticles(ModParticles.SOUL_SLASH.get(), x, y, z, 1, 0.0, 0.0, 0.0, 0.0);
         } else {
-            level.sendParticles(new com.Momik.usless_mobs.item.weapon.WeaponFxOptions(
-                    net.mysith.registry.ModParticles.WEAPON_SLASH.get(), fx.light,
+            level.sendParticles(new WeaponFxOptions(
+                    ModParticles.WEAPON_SLASH.get(), fx.light,
                     level.getRandom().nextFloat() * 360F, size, level.getRandom().nextBoolean()), x, y, z, 0, 0, 0, 0, 1);
         }
     }
@@ -499,8 +524,8 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
 
         // Slowness während Aufladen (vanilla Bow-Feel). Kurze Dauer, jede Tick refreshen.
         if (!level.isClientSide()) {
-            player.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                    net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 4, 2,
+            player.addEffect(new MobEffectInstance(
+                    MobEffects.MOVEMENT_SLOWDOWN, 4, 2,
                     false, false, false));
         }
 
@@ -533,7 +558,7 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
         int particlesPerTick = tier == 3 ? 3 : tier == 2 ? 2 : 1;
         double ringRadius = tier == 3 ? 1.2 : tier == 2 ? 0.9 : 0.6;
         // charge dust in the scythe's own colours (sith crimson, void violet, celestial sky, ...): dark -> light by tier
-        com.Momik.usless_mobs.item.weapon.WeaponFx fx = weaponFx();
+        WeaponFx fx = weaponFx();
         int rgb = tier == 3 ? fx.light : tier == 2 ? mixRgb(fx.light, fx.dark) : fx.dark;
         for (int i = 0; i < particlesPerTick; i++) {
             double angle = (ticksUsed * 0.4 + i * (Math.PI * 2.0 / particlesPerTick)) % (Math.PI * 2.0);
@@ -550,11 +575,11 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
             double a = sl.getRandom().nextDouble() * Math.PI * 2.0;
             double sx = player.getX() + Math.cos(a) * 0.9, sz = player.getZ() + Math.sin(a) * 0.9;
             double sy = player.getY() + 0.7 + sl.getRandom().nextDouble() * 0.3;
-            net.minecraft.core.particles.ParticleOptions pulse = fx == com.Momik.usless_mobs.item.weapon.WeaponFx.SITH
-                    ? net.mysith.registry.ModParticles.SOUL_SLASH.get()
-                    : new com.Momik.usless_mobs.item.weapon.WeaponFxOptions(net.mysith.registry.ModParticles.WEAPON_SLASH.get(),
+            ParticleOptions pulse = fx == WeaponFx.SITH
+                    ? ModParticles.SOUL_SLASH.get()
+                    : new WeaponFxOptions(ModParticles.WEAPON_SLASH.get(),
                             fx.light, sl.getRandom().nextFloat() * 360F, 0.35F, sl.getRandom().nextBoolean());
-            for (net.minecraft.server.level.ServerPlayer viewer : sl.players()) {
+            for (ServerPlayer viewer : sl.players()) {
                 if (viewer != player && viewer.distanceToSqr(player) < 48.0 * 48.0) {
                     sl.sendParticles(viewer, pulse, false, sx, sy, sz, 1, 0.0, 0.0, 0.0, 0.0);
                 }
@@ -582,7 +607,7 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
             }
 
             // Whirlwind Master reduziert Cooldown; Tier 2/3 erhöhen ihn dafür.
-            int wmLevel = stack.getEnchantmentLevel(net.mysith.registry.ModEnchantments.WHIRLWIND_MASTER.get());
+            int wmLevel = stack.getEnchantmentLevel(ModEnchantments.WHIRLWIND_MASTER.get());
             int cooldown = WHIRLWIND_COOLDOWN_TICKS + (tier - 1) * 20 - (wmLevel * 20);
             player.getCooldowns().addCooldown(this, Math.max(20, cooldown));
             stack.hurtAndBreak(2 + tier, player, p -> p.broadcastBreakEvent(player.getUsedItemHand()));
@@ -623,10 +648,10 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
         DamageSource source = player.damageSources().playerAttack(player);
 
         // End Crystals im Radius zerstören (für End-Dragon-Kämpfe)
-        List<net.minecraft.world.entity.boss.enderdragon.EndCrystal> crystals =
-                level.getEntitiesOfClass(net.minecraft.world.entity.boss.enderdragon.EndCrystal.class, area,
+        List<EndCrystal> crystals =
+                level.getEntitiesOfClass(EndCrystal.class, area,
                         e -> e.isAlive());
-        for (net.minecraft.world.entity.boss.enderdragon.EndCrystal crystal : crystals) {
+        for (EndCrystal crystal : crystals) {
             crystal.hurt(source, WHIRLWIND_BASE_DAMAGE * damageMult(tier));
         }
 
@@ -641,11 +666,11 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
             if (target.hurt(source, damage)) {
                 EnchantmentHandlers.applyDeathMark(stack, target);
             }
-            target.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                    net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 40, 1));
+            target.addEffect(new MobEffectInstance(
+                    MobEffects.MOVEMENT_SLOWDOWN, 40, 1));
             if (tier == 3) {
-                target.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                        net.mysith.registry.ModEffects.REAPERS_MARK.get(),
+                target.addEffect(new MobEffectInstance(
+                        ModEffects.REAPERS_MARK.get(),
                         REAPER_MARK_DURATION_TICKS, 0, false, true, true));
             }
             double dx = target.getX() - player.getX();
@@ -692,13 +717,13 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
                 double radius = 2.5 + serverLevel.getRandom().nextDouble() * 1.5;
                 double px = player.getX() + Math.cos(angle) * radius;
                 double pz = player.getZ() + Math.sin(angle) * radius;
-                serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE,
+                serverLevel.sendParticles(ParticleTypes.LARGE_SMOKE,
                         px, player.getY() + 0.1, pz,
                         1, 0.05, 0.05, 0.05, 0.02);
             }
 
             // Rote Crit-Funken für extra Drama
-            serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT,
+            serverLevel.sendParticles(ParticleTypes.CRIT,
                     player.getX(), player.getY() + 1.0, player.getZ(),
                     30, 1.8, 0.6, 1.8, 0.3);
         }
@@ -717,7 +742,7 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
         }
 
         // Soul Imprint: zeigt den vorherigen Holder wenn die Sense gestorben ist
-        String imprint = stack.getOrCreateTag().getString(net.mysith.event.CombatPolishHandler.SOUL_IMPRINT_KEY);
+        String imprint = stack.getOrCreateTag().getString(CombatPolishHandler.SOUL_IMPRINT_KEY);
         if (!imprint.isEmpty()) {
             tooltip.add(Component.literal(""));
             tooltip.add(Component.translatable("item.usless_mobs.sith_scythe.imprint", imprint)
@@ -728,18 +753,18 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
     @Override
     public void initializeClient(Consumer<IClientItemExtensions> consumer) {
         // GeckoLib renderer + the UMR weapon hand animation and two-handed arm pose
-        consumer.accept(com.Momik.usless_mobs.client.weapon.WeaponClientExtensions.of(this, ScytheRenderer::new));
+        consumer.accept(WeaponClientExtensions.of(this, ScytheRenderer::new));
     }
 
     @Override
-    public com.Momik.usless_mobs.item.weapon.WeaponKind weaponKind() {
-        return com.Momik.usless_mobs.item.weapon.WeaponKind.SCYTHE;
+    public WeaponKind weaponKind() {
+        return WeaponKind.SCYTHE;
     }
 
     /** Sith scythe: crimson; the path scythes override this. */
     @Override
-    public com.Momik.usless_mobs.item.weapon.WeaponFx weaponFx() {
-        return com.Momik.usless_mobs.item.weapon.WeaponFx.SITH;
+    public WeaponFx weaponFx() {
+        return WeaponFx.SITH;
     }
 
     @Override
@@ -757,8 +782,8 @@ public class ScytheItem extends SwordItem implements GeoItem, com.Momik.usless_m
 
     /** One soft glint (additive, path colour) rising slowly; sent to every client in range. */
     private static void glint(ServerLevel level, int rgb, double x, double y, double z, double vy, float size) {
-        level.sendParticles(new com.Momik.usless_mobs.item.weapon.WeaponFxOptions(
-                net.mysith.registry.ModParticles.WEAPON_GLINT.get(), rgb, 0F, size, false), x, y, z, 0, 0.0, vy, 0.0, 1.0);
+        level.sendParticles(new WeaponFxOptions(
+                ModParticles.WEAPON_GLINT.get(), rgb, 0F, size, false), x, y, z, 0, 0.0, vy, 0.0, 1.0);
     }
 
     private static int mixRgb(int a, int b) {

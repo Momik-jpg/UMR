@@ -2,7 +2,15 @@ package com.Momik.usless_mobs.item;
 
 import com.Momik.usless_mobs.allegiance.AllegiancePath;
 import com.Momik.usless_mobs.allegiance.AllegianceUtil;
+import com.Momik.usless_mobs.client.weapon.WeaponClientExtensions;
+import com.Momik.usless_mobs.item.weapon.UmrWeapon;
+import com.Momik.usless_mobs.item.weapon.WeaponFx;
+import com.Momik.usless_mobs.item.weapon.WeaponKind;
+import java.util.function.Consumer;
+import java.util.List;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -16,11 +24,11 @@ import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 
-import java.util.List;
-
-public class TruePathSwordItem extends SwordItem implements com.Momik.usless_mobs.item.weapon.UmrWeapon {
+public class TruePathSwordItem extends SwordItem implements UmrWeapon {
 
     public enum Path {
         VOID(ChatFormatting.DARK_PURPLE, AllegiancePath.VOID, "item.usless_mobs.true_void_sword.tooltip"),
@@ -70,15 +78,15 @@ public class TruePathSwordItem extends SwordItem implements com.Momik.usless_mob
 
         if (attacker.level() instanceof ServerLevel srv) {
             var particle = path == Path.VOID ?
-                    net.minecraft.core.particles.ParticleTypes.SCULK_SOUL :
-                    net.minecraft.core.particles.ParticleTypes.END_ROD;
+                    ParticleTypes.SCULK_SOUL :
+                    ParticleTypes.END_ROD;
             srv.sendParticles(particle, target.getX(), target.getY(0.7), target.getZ(), 12, 0.3, 0.3, 0.3, 0.04);
             if (path == Path.VOID) {   // the constellation in the blade: void sparks drawn back into the rift
-                srv.sendParticles(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL,
+                srv.sendParticles(ParticleTypes.REVERSE_PORTAL,
                         target.getX(), target.getY(0.7), target.getZ(), 10, 0.3, 0.35, 0.3, 0.05);
             } else {                   // the sun rays on the blade: golden dust
-                srv.sendParticles(new net.minecraft.core.particles.DustParticleOptions(
-                                new org.joml.Vector3f(1.0F, 0.85F, 0.35F), 1.0F),
+                srv.sendParticles(new DustParticleOptions(
+                                new Vector3f(1.0F, 0.85F, 0.35F), 1.0F),
                         target.getX(), target.getY(0.7), target.getZ(), 10, 0.35, 0.35, 0.35, 0.0);
             }
 
@@ -112,17 +120,17 @@ public class TruePathSwordItem extends SwordItem implements com.Momik.usless_mob
     }
 
     @Override
-    public com.Momik.usless_mobs.item.weapon.WeaponKind weaponKind() {
-        return com.Momik.usless_mobs.item.weapon.WeaponKind.GREATSWORD;
+    public WeaponKind weaponKind() {
+        return WeaponKind.GREATSWORD;
     }
 
     @Override
-    public com.Momik.usless_mobs.item.weapon.WeaponFx weaponFx() {
-        return path == Path.VOID ? com.Momik.usless_mobs.item.weapon.WeaponFx.VOID : com.Momik.usless_mobs.item.weapon.WeaponFx.CELESTIAL;
+    public WeaponFx weaponFx() {
+        return path == Path.VOID ? WeaponFx.VOID : WeaponFx.CELESTIAL;
     }
 
     @Override
-    public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
-        consumer.accept(com.Momik.usless_mobs.client.weapon.WeaponClientExtensions.of(this));
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(WeaponClientExtensions.of(this));
     }
 }

@@ -2,6 +2,7 @@ package com.Momik.usless_mobs.item;
 
 import java.util.List;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -97,7 +98,7 @@ public class NatureRelicItem extends Item {
         }
     }
 
-    private static void emit(ServerLevel level, Player player, net.minecraft.core.particles.ParticleOptions particle,
+    private static void emit(ServerLevel level, Player player, ParticleOptions particle,
                              SoundEvent sound, float volume, float pitch) {
         level.sendParticles(particle, player.getX(), player.getY(0.65D), player.getZ(),
                 18, 0.35D, 0.35D, 0.35D, 0.03D);

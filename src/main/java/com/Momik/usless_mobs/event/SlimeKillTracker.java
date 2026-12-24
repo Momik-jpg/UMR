@@ -3,6 +3,9 @@ package com.Momik.usless_mobs.event;
 import com.Momik.usless_mobs.Config;
 import com.Momik.usless_mobs.entity.BlueSlimeEntity;
 import com.Momik.usless_mobs.entity.KingSlimeEntity;
+import com.Momik.usless_mobs.registry.ModEntities;
+import com.Momik.usless_mobs.registry.ModSounds;
+import com.Momik.usless_mobs.repath.RepathPack;
 import com.Momik.usless_mobs.Usless_mobs;
 import java.util.ArrayList;
 import java.util.List;
@@ -10,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -33,7 +37,7 @@ public class SlimeKillTracker {
     @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
         LivingEntity killed = event.getEntity();
-        if (killed.level().isClientSide || !com.Momik.usless_mobs.repath.RepathPack.isEnabled(killed.getServer())) {
+        if (killed.level().isClientSide || !RepathPack.isEnabled(killed.getServer())) {
             return;  // the King Slime boss is UMR Repath content
         }
 
@@ -52,10 +56,10 @@ public class SlimeKillTracker {
         if (kills == Config.slimeKillThreshold) {
             KingSlimeAdvancements.grant(player, KingSlimeAdvancements.SLIME_HUNTER);
             player.displayClientMessage(
-                net.minecraft.network.chat.Component.translatable("usless_mobs.message.king_unlocked"),
+                Component.translatable("usless_mobs.message.king_unlocked"),
                 false
             );
-            player.level().playSound(null, player.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.KING_SLIME_HERALD.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
+            player.level().playSound(null, player.blockPosition(), ModSounds.KING_SLIME_HERALD.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
         }
     }
 
@@ -64,7 +68,7 @@ public class SlimeKillTracker {
         if (event.phase != TickEvent.Phase.END) return;
         if (event.level.isClientSide) return;
         if (event.level.dimension() != Level.OVERWORLD) return;
-        if (!com.Momik.usless_mobs.repath.RepathPack.isEnabled(event.level.getServer())) return;
+        if (!RepathPack.isEnabled(event.level.getServer())) return;
         if (!(event.level instanceof ServerLevel serverLevel)) return;
 
         long dayTime = serverLevel.getDayTime();
@@ -91,10 +95,10 @@ public class SlimeKillTracker {
         if (trySpawnKingSomewhere(serverLevel, target)) {
             KingSlimeAdvancements.grant(target, KingSlimeAdvancements.SUMMON_KING_SLIME);
             target.displayClientMessage(
-                net.minecraft.network.chat.Component.translatable("usless_mobs.message.king_arrived"),
+                Component.translatable("usless_mobs.message.king_arrived"),
                 true
             );
-            serverLevel.playSound(null, target.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.KING_SLIME_HERALD.get(), SoundSource.HOSTILE, 1.5F, 0.9F);
+            serverLevel.playSound(null, target.blockPosition(), ModSounds.KING_SLIME_HERALD.get(), SoundSource.HOSTILE, 1.5F, 0.9F);
         }
     }
 
@@ -124,7 +128,7 @@ public class SlimeKillTracker {
     }
 
     private static void spawnKingAt(ServerLevel level, BlockPos pos) {
-        KingSlimeEntity king = com.Momik.usless_mobs.registry.ModEntities.KING_SCHLEIM.get().create(level);
+        KingSlimeEntity king = ModEntities.KING_SCHLEIM.get().create(level);
         if (king == null) return;
         king.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, level.getRandom().nextFloat() * 360.0F, 0.0F);
         king.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.NATURAL, null, null);

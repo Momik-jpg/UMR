@@ -1,16 +1,16 @@
 package com.Momik.usless_mobs.compat.jei;
 
-import com.Momik.usless_mobs.registry.EditionRegister;
-
-import com.Momik.usless_mobs.recipe.NetherOnlyShapedRecipe;
-import com.Momik.usless_mobs.Usless_mobs;
 import com.Momik.usless_mobs.client.ClientRepathState;
 import com.Momik.usless_mobs.client.ItemHintTooltips;
+import com.Momik.usless_mobs.recipe.NetherOnlyShapedRecipe;
+import com.Momik.usless_mobs.registry.EditionRegister;
+import com.Momik.usless_mobs.registry.ModItems;
 import com.Momik.usless_mobs.repath.RepathContent;
+import com.Momik.usless_mobs.Usless_mobs;
 import java.util.List;
 import java.util.Set;
-import net.minecraft.world.item.Item;
-import net.minecraftforge.registries.ForgeRegistries;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.IModPlugin;
@@ -23,7 +23,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
 
 @JeiPlugin
 public class UslessMobsJeiPlugin implements IModPlugin {
@@ -49,40 +52,40 @@ public class UslessMobsJeiPlugin implements IModPlugin {
                 .toList();
 
         registration.addRecipes(RecipeTypes.CRAFTING, netherOnlyRecipes);
-        addInfo(registration, com.Momik.usless_mobs.registry.ModItems.SCHLEIMKERN,
+        addInfo(registration, ModItems.SCHLEIMKERN,
                 Component.translatable("jei.usless_mobs.slime_core_drop"));
-        addInfo(registration, com.Momik.usless_mobs.registry.ModItems.KING_SLIME_KRONE,
+        addInfo(registration, ModItems.KING_SLIME_KRONE,
                 Component.translatable("jei.usless_mobs.king_slime_crown_drop"));
-        addInfo(registration, com.Momik.usless_mobs.registry.ModItems.KING_SLIME_SPAWNER,
+        addInfo(registration, ModItems.KING_SLIME_SPAWNER,
                 Component.translatable("jei.usless_mobs.nether_only"));
-        addInfo(registration, com.Momik.usless_mobs.registry.ModItems.KING_SLIME_TROPHY,
+        addInfo(registration, ModItems.KING_SLIME_TROPHY,
                 Component.translatable("jei.usless_mobs.king_slime_trophy"));
-        addInfo(registration, com.Momik.usless_mobs.registry.ModItems.CORRUPTED_SHARD,
+        addInfo(registration, ModItems.CORRUPTED_SHARD,
                 Component.translatable("jei.usless_mobs.corrupted_shard_drop"));
-        addInfo(registration, com.Momik.usless_mobs.registry.ModItems.BLAUER_SCHLEIMBALL,
+        addInfo(registration, ModItems.BLAUER_SCHLEIMBALL,
                 Component.translatable("jei.usless_mobs.blue_slime_lore"));
-        addInfo(registration, com.Momik.usless_mobs.registry.ModItems.GOLDENER_SCHLEIMBALL,
+        addInfo(registration, ModItems.GOLDENER_SCHLEIMBALL,
                 Component.translatable("jei.usless_mobs.golden_slime_lore"));
-        addInfo(registration, com.Momik.usless_mobs.registry.ModItems.VOID_SCHLEIMBALL,
+        addInfo(registration, ModItems.VOID_SCHLEIMBALL,
                 Component.translatable("jei.usless_mobs.void_slime_lore"));
-        addInfo(registration, com.Momik.usless_mobs.registry.ModItems.ENDER_SCHLEIM_SPAWN_EGG,
+        addInfo(registration, ModItems.ENDER_SCHLEIM_SPAWN_EGG,
                 Component.translatable("jei.usless_mobs.ender_slime_lore"));
-        addInfo(registration, com.Momik.usless_mobs.registry.ModItems.CELESTIAL_SLIME_SPAWN_EGG,
+        addInfo(registration, ModItems.CELESTIAL_SLIME_SPAWN_EGG,
                 Component.translatable("jei.usless_mobs.celestial_slime_lore"));
-        addInfo(registration, com.Momik.usless_mobs.registry.ModItems.SCHLEIMREAKTOR_BRUSTPANZER,
+        addInfo(registration, ModItems.SCHLEIMREAKTOR_BRUSTPANZER,
                 Component.translatable("jei.usless_mobs.slime_reactor_lore"));
-        addInfo(registration, com.Momik.usless_mobs.registry.ModItems.NETHERITE_KINGS_KRONE,
+        addInfo(registration, ModItems.NETHERITE_KINGS_KRONE,
                 Component.translatable("jei.usless_mobs.netherite_crown_lore"));
-        addInfo(registration, com.Momik.usless_mobs.registry.ModItems.LORE_TOME,
+        addInfo(registration, ModItems.LORE_TOME,
                 Component.translatable("jei.usless_mobs.lore_tome.info"));
 
         // Source-and-use hints (also shown in the tooltip with Shift); items above keep their own info page.
-        Set<Item> ownInfo = java.util.stream.Stream.of(com.Momik.usless_mobs.registry.ModItems.SCHLEIMKERN,
-                        com.Momik.usless_mobs.registry.ModItems.BLAUER_SCHLEIMBALL,
-                        com.Momik.usless_mobs.registry.ModItems.GOLDENER_SCHLEIMBALL,
-                        com.Momik.usless_mobs.registry.ModItems.CORRUPTED_SHARD)
-                .filter(EditionRegister::has).map(net.minecraftforge.registries.RegistryObject::get)
-                .collect(java.util.stream.Collectors.toSet());
+        Set<Item> ownInfo = Stream.of(ModItems.SCHLEIMKERN,
+                        ModItems.BLAUER_SCHLEIMBALL,
+                        ModItems.GOLDENER_SCHLEIMBALL,
+                        ModItems.CORRUPTED_SHARD)
+                .filter(EditionRegister::has).map(RegistryObject::get)
+                .collect(Collectors.toSet());
         for (Item item : ForgeRegistries.ITEMS.getValues()) {
             ItemStack stack = new ItemStack(item);
             if (!ownInfo.contains(item) && ItemHintTooltips.hasHint(stack)) {
@@ -108,7 +111,7 @@ public class UslessMobsJeiPlugin implements IModPlugin {
 
     /** Info page for an item, skipped for Repath items that the core edition does not register. */
     private static void addInfo(IRecipeRegistration registration,
-                                net.minecraftforge.registries.RegistryObject<? extends Item> item, Component... text) {
+                                RegistryObject<? extends Item> item, Component... text) {
         if (EditionRegister.has(item)) {
             registration.addItemStackInfo(new ItemStack(item.get()), text);
         }

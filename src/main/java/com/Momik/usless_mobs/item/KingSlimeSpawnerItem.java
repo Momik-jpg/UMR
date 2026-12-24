@@ -2,8 +2,11 @@ package com.Momik.usless_mobs.item;
 
 import com.Momik.usless_mobs.entity.KingSlimeEntity;
 import com.Momik.usless_mobs.event.KingSlimeAdvancements;
+import com.Momik.usless_mobs.registry.ModBlocks;
+import com.Momik.usless_mobs.registry.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -17,6 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import org.jetbrains.annotations.Nullable;
 
 public class KingSlimeSpawnerItem extends Item {
 
@@ -39,19 +43,19 @@ public class KingSlimeSpawnerItem extends Item {
 
         ServerLevel serverLevel = (ServerLevel) level;
         if (player instanceof ServerPlayer serverPlayer && !KingSlimeAdvancements.hasEnteredNether(serverPlayer)) {
-            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("item.usless_mobs.king_slime_spawner.locked"), true);
+            player.displayClientMessage(Component.translatable("item.usless_mobs.king_slime_spawner.locked"), true);
             return InteractionResultHolder.fail(stack);
         }
 
         HitResult ray = player.pick(8.0D, 0.0F, false);
         if (!(ray instanceof BlockHitResult blockHit) || ray.getType() != HitResult.Type.BLOCK) {
-            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("item.usless_mobs.king_slime_spawner.ritual"), true);
+            player.displayClientMessage(Component.translatable("item.usless_mobs.king_slime_spawner.ritual"), true);
             return InteractionResultHolder.fail(stack);
         }
 
         BlockPos ritualPos = blockHit.getBlockPos();
-        if (!serverLevel.getBlockState(ritualPos).is(com.Momik.usless_mobs.registry.ModBlocks.GOLDENER_SCHLEIMBLOCK.get())) {
-            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("item.usless_mobs.king_slime_spawner.ritual"), true);
+        if (!serverLevel.getBlockState(ritualPos).is(ModBlocks.GOLDENER_SCHLEIMBLOCK.get())) {
+            player.displayClientMessage(Component.translatable("item.usless_mobs.king_slime_spawner.ritual"), true);
             return InteractionResultHolder.fail(stack);
         }
         if (summonOn(serverLevel, ritualPos) == null) {
@@ -70,13 +74,13 @@ public class KingSlimeSpawnerItem extends Item {
     }
 
     /** The ritual itself: the King Slime rises from the golden slime block at {@code ritualPos}. */
-    @org.jetbrains.annotations.Nullable
+    @Nullable
     public static KingSlimeEntity summonOn(ServerLevel serverLevel, BlockPos ritualPos) {
-        if (!serverLevel.getBlockState(ritualPos).is(com.Momik.usless_mobs.registry.ModBlocks.GOLDENER_SCHLEIMBLOCK.get())) {
+        if (!serverLevel.getBlockState(ritualPos).is(ModBlocks.GOLDENER_SCHLEIMBLOCK.get())) {
             return null;
         }
         BlockPos spawnPos = ritualPos.above();
-        KingSlimeEntity king = com.Momik.usless_mobs.registry.ModEntities.KING_SCHLEIM.get().create(serverLevel);
+        KingSlimeEntity king = ModEntities.KING_SCHLEIM.get().create(serverLevel);
         if (king == null) {
             return null;
         }

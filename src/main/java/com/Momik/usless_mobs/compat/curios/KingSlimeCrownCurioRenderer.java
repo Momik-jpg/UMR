@@ -1,9 +1,9 @@
 package com.Momik.usless_mobs.compat.curios;
 
-import com.Momik.usless_mobs.registry.EditionRegister;
-
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.Momik.usless_mobs.registry.EditionRegister;
+import com.Momik.usless_mobs.registry.ModItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
@@ -40,8 +40,8 @@ public class KingSlimeCrownCurioRenderer implements ICurioRenderer {
 
         ItemStack helmet = entity.getItemBySlot(EquipmentSlot.HEAD);
         boolean hasHelmetUnderCrown = !helmet.isEmpty()
-                && !EditionRegister.is(helmet, com.Momik.usless_mobs.registry.ModItems.KING_SLIME_KRONE)
-                && !EditionRegister.is(helmet, com.Momik.usless_mobs.registry.ModItems.NETHERITE_KINGS_KRONE);
+                && !EditionRegister.is(helmet, ModItems.KING_SLIME_KRONE)
+                && !EditionRegister.is(helmet, ModItems.NETHERITE_KINGS_KRONE);
         // -0.385 sits directly on the head. With a helmet underneath, lift by ~2 px (-0.25).
         double yOffset = hasHelmetUnderCrown ? -0.25D : -0.385D;
         // the living helm's leaf canopy (up to 17 px) would swallow the crown: it sits on top of the canopy

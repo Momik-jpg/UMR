@@ -1,6 +1,5 @@
 package com.Momik.usless_mobs.event;
 
-import com.Momik.usless_mobs.Usless_mobs;
 import com.Momik.usless_mobs.allegiance.AllegiancePath;
 import com.Momik.usless_mobs.allegiance.AllegianceStage;
 import com.Momik.usless_mobs.allegiance.AllegianceUtil;
@@ -12,6 +11,8 @@ import com.Momik.usless_mobs.item.PathTalismanItem;
 import com.Momik.usless_mobs.item.TruePathArmorItem;
 import com.Momik.usless_mobs.registry.ModEntities;
 import com.Momik.usless_mobs.registry.ModItems;
+import com.Momik.usless_mobs.repath.RepathPack;
+import com.Momik.usless_mobs.Usless_mobs;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -20,12 +21,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.registries.RegistryObject;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.RegistryObject;
 
 @Mod.EventBusSubscriber(modid = Usless_mobs.MODID)
 public final class AllegianceQuestHandler {
@@ -39,7 +40,7 @@ public final class AllegianceQuestHandler {
     @SubscribeEvent
     public static void onKill(LivingDeathEvent event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer player)) return;
-        if (!com.Momik.usless_mobs.repath.RepathPack.isEnabled(player.server)) return;
+        if (!RepathPack.isEnabled(player.server)) return;
         AllegianceStage stage = AllegianceUtil.getStage(player);
 
         // Stage NONE → INITIATED: Kill King Slime for the first time
@@ -133,7 +134,7 @@ public final class AllegianceQuestHandler {
     @SubscribeEvent
     public static void onEquipmentChange(LivingEquipmentChangeEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        if (!com.Momik.usless_mobs.repath.RepathPack.isEnabled(player.server)) return;
+        if (!RepathPack.isEnabled(player.server)) return;
         if (AllegianceUtil.getStage(player) != AllegianceStage.PATH_TRIAL) return;
 
         TruePathArmorItem.Path armorPath = TruePathArmorItem.getWornFullSetPath(player);
@@ -171,7 +172,7 @@ public final class AllegianceQuestHandler {
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         if (!(event.player instanceof ServerPlayer player)) return;
-        if (!com.Momik.usless_mobs.repath.RepathPack.isEnabled(player.server)) return;
+        if (!RepathPack.isEnabled(player.server)) return;
         if (player.tickCount % 100 != 0) return;
 
         AllegianceStage stage = AllegianceUtil.getStage(player);

@@ -1,7 +1,14 @@
 package com.Momik.usless_mobs.item;
 
+import com.Momik.usless_mobs.client.weapon.WeaponClientExtensions;
+import com.Momik.usless_mobs.item.weapon.UmrWeapon;
+import com.Momik.usless_mobs.item.weapon.WeaponFx;
+import com.Momik.usless_mobs.item.weapon.WeaponKind;
+import com.Momik.usless_mobs.registry.ModItems;
+import java.util.function.Consumer;
 import java.util.List;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -13,9 +20,10 @@ import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import org.jetbrains.annotations.Nullable;
 
-public class NetheriteSlimeCoreSwordItem extends SwordItem implements com.Momik.usless_mobs.item.weapon.UmrWeapon {
+public class NetheriteSlimeCoreSwordItem extends SwordItem implements UmrWeapon {
     public static final Tier NETHERITE_SLIME_TIER = new Tier() {
         @Override public int getUses() { return 3200; }
         @Override public float getSpeed() { return 9.0F; }
@@ -23,7 +31,7 @@ public class NetheriteSlimeCoreSwordItem extends SwordItem implements com.Momik.
         @SuppressWarnings("deprecation")
         @Override public int getLevel() { return 4; }
         @Override public int getEnchantmentValue() { return 28; }
-        @Override public Ingredient getRepairIngredient() { return Ingredient.of(com.Momik.usless_mobs.registry.ModItems.NETHERITE_SCHLEIMKERN.get()); }
+        @Override public Ingredient getRepairIngredient() { return Ingredient.of(ModItems.NETHERITE_SCHLEIMKERN.get()); }
     };
 
     public NetheriteSlimeCoreSwordItem(Properties properties) {
@@ -37,11 +45,11 @@ public class NetheriteSlimeCoreSwordItem extends SwordItem implements com.Momik.
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 70, 2));
             target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 1));
             if (attacker.level() instanceof ServerLevel serverLevel) {
-                serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.ITEM_SLIME,
+                serverLevel.sendParticles(ParticleTypes.ITEM_SLIME,
                         target.getX(), target.getY(0.7D), target.getZ(),
                         14, 0.35D, 0.35D, 0.35D, 0.04D);
                 // folded netherite: a few forge sparks fly off the damascus blade
-                serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.SMALL_FLAME,
+                serverLevel.sendParticles(ParticleTypes.SMALL_FLAME,
                         target.getX(), target.getY(0.7D), target.getZ(), 5, 0.25D, 0.25D, 0.25D, 0.03D);
             }
         }
@@ -60,17 +68,17 @@ public class NetheriteSlimeCoreSwordItem extends SwordItem implements com.Momik.
     }
 
     @Override
-    public com.Momik.usless_mobs.item.weapon.WeaponKind weaponKind() {
-        return com.Momik.usless_mobs.item.weapon.WeaponKind.BLADE;
+    public WeaponKind weaponKind() {
+        return WeaponKind.BLADE;
     }
 
     @Override
-    public com.Momik.usless_mobs.item.weapon.WeaponFx weaponFx() {
-        return com.Momik.usless_mobs.item.weapon.WeaponFx.NETHERITE;
+    public WeaponFx weaponFx() {
+        return WeaponFx.NETHERITE;
     }
 
     @Override
-    public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
-        consumer.accept(com.Momik.usless_mobs.client.weapon.WeaponClientExtensions.of(this));
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(WeaponClientExtensions.of(this));
     }
 }

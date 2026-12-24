@@ -1,5 +1,6 @@
 package com.Momik.usless_mobs.item;
 
+import com.Momik.usless_mobs.registry.ModItems;
 import java.util.List;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -41,7 +42,7 @@ public class IceArrowItem extends ArrowItem {
 
             @Override
             protected ItemStack getPickupItem() {
-                return new ItemStack(com.Momik.usless_mobs.registry.ModItems.ICE_ARROW.get());
+                return new ItemStack(ModItems.ICE_ARROW.get());
             }
         };
         arrow.setBaseDamage(arrow.getBaseDamage() + 0.5D);

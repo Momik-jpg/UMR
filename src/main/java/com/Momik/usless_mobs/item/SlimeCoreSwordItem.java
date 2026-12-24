@@ -1,5 +1,13 @@
 package com.Momik.usless_mobs.item;
 
+import com.Momik.usless_mobs.client.weapon.WeaponClientExtensions;
+import com.Momik.usless_mobs.item.weapon.UmrWeapon;
+import com.Momik.usless_mobs.item.weapon.WeaponFx;
+import com.Momik.usless_mobs.item.weapon.WeaponKind;
+import com.Momik.usless_mobs.registry.ModItems;
+import java.util.function.Consumer;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -7,8 +15,9 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tier;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 
-public class SlimeCoreSwordItem extends SwordItem implements com.Momik.usless_mobs.item.weapon.UmrWeapon {
+public class SlimeCoreSwordItem extends SwordItem implements UmrWeapon {
 
     // Tier stats — was weaker than diamond; now between Diamond and Netherite,
     // plus the on-hit slowing pressure makes it elite-tier without annoying knockback.
@@ -31,7 +40,7 @@ public class SlimeCoreSwordItem extends SwordItem implements com.Momik.usless_mo
 
         @Override
         public Ingredient getRepairIngredient() {
-            return Ingredient.of(com.Momik.usless_mobs.registry.ModItems.SCHLEIMKERN.get());
+            return Ingredient.of(ModItems.SCHLEIMKERN.get());
         }
     };
 
@@ -49,8 +58,8 @@ public class SlimeCoreSwordItem extends SwordItem implements com.Momik.usless_mo
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1));
             target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 0));
             // the blade is coated in living slime (Alpha 1 look): the hit splashes gel
-            if (attacker.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-                serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.ITEM_SLIME,
+            if (attacker.level() instanceof ServerLevel serverLevel) {
+                serverLevel.sendParticles(ParticleTypes.ITEM_SLIME,
                         target.getX(), target.getY(0.7D), target.getZ(), 10, 0.3D, 0.3D, 0.3D, 0.04D);
             }
         }
@@ -64,17 +73,17 @@ public class SlimeCoreSwordItem extends SwordItem implements com.Momik.usless_mo
     }
 
     @Override
-    public com.Momik.usless_mobs.item.weapon.WeaponKind weaponKind() {
-        return com.Momik.usless_mobs.item.weapon.WeaponKind.BLADE;
+    public WeaponKind weaponKind() {
+        return WeaponKind.BLADE;
     }
 
     @Override
-    public com.Momik.usless_mobs.item.weapon.WeaponFx weaponFx() {
-        return com.Momik.usless_mobs.item.weapon.WeaponFx.SLIME;
+    public WeaponFx weaponFx() {
+        return WeaponFx.SLIME;
     }
 
     @Override
-    public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
-        consumer.accept(com.Momik.usless_mobs.client.weapon.WeaponClientExtensions.of(this));
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(WeaponClientExtensions.of(this));
     }
 }

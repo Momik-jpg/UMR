@@ -1,6 +1,7 @@
 package com.Momik.usless_mobs.block;
 
 import com.Momik.usless_mobs.effect.SlimePowerToggle;
+import com.Momik.usless_mobs.registry.ModEffects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -27,7 +28,7 @@ public class BlueSlimeBlock extends SlimeBlock {
         entity.causeFallDamage(fallDistance, 0.0F, level.damageSources().fall());
 
         if (!level.isClientSide && entity instanceof Player player) {
-            SlimePowerToggle.applyFiltered(player, com.Momik.usless_mobs.registry.ModEffects.ELASTICITY.get(), 120, 0);
+            SlimePowerToggle.applyFiltered(player, ModEffects.ELASTICITY.get(), 120, 0);
         }
     }
 
@@ -49,7 +50,7 @@ public class BlueSlimeBlock extends SlimeBlock {
     @Override
     public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
         if (!level.isClientSide && entity instanceof Player player) {
-            SlimePowerToggle.applyFiltered(player, com.Momik.usless_mobs.registry.ModEffects.ELASTICITY.get(), 80, 0);
+            SlimePowerToggle.applyFiltered(player, ModEffects.ELASTICITY.get(), 80, 0);
         }
 
         super.stepOn(level, pos, state, entity);

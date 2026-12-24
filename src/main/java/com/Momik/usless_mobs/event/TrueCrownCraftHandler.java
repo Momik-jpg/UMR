@@ -1,5 +1,8 @@
 package com.Momik.usless_mobs.event;
 
+import com.Momik.usless_mobs.registry.ModBlocks;
+import com.Momik.usless_mobs.registry.ModItems;
+import com.Momik.usless_mobs.UmrEdition;
 import com.Momik.usless_mobs.Usless_mobs;
 import com.Momik.usless_mobs.world.TrueCrownTracker;
 import net.minecraft.ChatFormatting;
@@ -27,11 +30,11 @@ public class TrueCrownCraftHandler {
 
     @SubscribeEvent
     public static void onCraft(PlayerEvent.ItemCraftedEvent event) {
-        if (!com.Momik.usless_mobs.UmrEdition.COMPLETE) {
+        if (!UmrEdition.COMPLETE) {
             return; // The core edition has no True Crown (Repath), so nothing here applies.
         }
         ItemStack crafted = event.getCrafting();
-        if (!crafted.is(com.Momik.usless_mobs.registry.ModItems.TRUE_CROWN.get())) {
+        if (!crafted.is(ModItems.TRUE_CROWN.get())) {
             return;
         }
         if (isBalanceCrownConversion(crafted, event.getInventory())) {
@@ -60,11 +63,11 @@ public class TrueCrownCraftHandler {
     }
 
     static boolean isBalanceCrownConversion(ItemStack crafted, Container inventory) {
-        if (!crafted.is(com.Momik.usless_mobs.registry.ModItems.TRUE_CROWN.get())) {
+        if (!crafted.is(ModItems.TRUE_CROWN.get())) {
             return false;
         }
         for (int i = 0; i < inventory.getContainerSize(); i++) {
-            if (inventory.getItem(i).is(com.Momik.usless_mobs.registry.ModItems.ROYAL_BALANCE_CROWN.get())) {
+            if (inventory.getItem(i).is(ModItems.ROYAL_BALANCE_CROWN.get())) {
                 return true;
             }
         }
@@ -74,9 +77,9 @@ public class TrueCrownCraftHandler {
     private static void spawnAllegianceAltars(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         BlockPos center = player.blockPosition();
-        placeAltar(level, center.offset(3, 0, 0), com.Momik.usless_mobs.registry.ModBlocks.VOID_ALTAR.get());
-        placeAltar(level, center.offset(-3, 0, 0), com.Momik.usless_mobs.registry.ModBlocks.CELESTIAL_ALTAR.get());
-        placeAltar(level, center.offset(0, 0, 3), com.Momik.usless_mobs.registry.ModBlocks.LIVING_ALTAR.get());
+        placeAltar(level, center.offset(3, 0, 0), ModBlocks.VOID_ALTAR.get());
+        placeAltar(level, center.offset(-3, 0, 0), ModBlocks.CELESTIAL_ALTAR.get());
+        placeAltar(level, center.offset(0, 0, 3), ModBlocks.LIVING_ALTAR.get());
         level.playSound(null, center, SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.PLAYERS, 1.0F, 0.7F);
         level.sendParticles(ParticleTypes.WAX_ON, player.getX(), player.getY(1.0D), player.getZ(),
                 45, 1.3D, 0.75D, 1.3D, 0.04D);
@@ -144,7 +147,7 @@ public class TrueCrownCraftHandler {
     }
 
     private static boolean isCrown(ItemStack stack) {
-        return stack.is(com.Momik.usless_mobs.registry.ModItems.TRUE_CROWN.get())
-                || stack.is(com.Momik.usless_mobs.registry.ModItems.ROYAL_BALANCE_CROWN.get());
+        return stack.is(ModItems.TRUE_CROWN.get())
+                || stack.is(ModItems.ROYAL_BALANCE_CROWN.get());
     }
 }

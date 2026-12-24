@@ -9,8 +9,8 @@ import com.Momik.usless_mobs.effect.GuardCooldown;
 import com.Momik.usless_mobs.effect.SlimePowerToggle;
 import com.Momik.usless_mobs.Usless_mobs;
 import com.Momik.usless_mobs.world.TrueCrownTracker;
-import java.util.List;
 import java.util.function.Consumer;
+import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.core.particles.ParticleOptions;
@@ -328,7 +328,7 @@ public class TruePathArmorItem extends ArmorItem {
         };
         int count = path == Path.LIVING ? 8 : path == Path.CELESTIAL ? 7 : 6;
         // Others see the full cloud; the wearer only gets a low ring so nothing drifts in front of the camera.
-        for (net.minecraft.server.level.ServerPlayer viewer : serverLevel.players()) {
+        for (ServerPlayer viewer : serverLevel.players()) {
             if (viewer == player) {
                 serverLevel.sendParticles(viewer, particle, false, player.getX(), player.getY(0.35D), player.getZ(),
                         Math.max(2, count / 2), 0.5D, 0.12D, 0.5D, 0.01D);

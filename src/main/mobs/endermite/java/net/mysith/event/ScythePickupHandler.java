@@ -1,5 +1,6 @@
 package net.mysith.event;
 
+import com.Momik.usless_mobs.Usless_mobs;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -16,7 +17,7 @@ import net.mysith.registry.ModItems;
  * Verhindert dass ein Spieler eine zweite Sense aufhebt wenn er schon eine hat.
  * Damit ist garantiert: max 1 Sense pro Spieler-Inventar.
  */
-@Mod.EventBusSubscriber(modid = com.Momik.usless_mobs.Usless_mobs.MODID)
+@Mod.EventBusSubscriber(modid = Usless_mobs.MODID)
 public class ScythePickupHandler {
 
     private static final Map<UUID, Long> lastWarning = new HashMap<>();

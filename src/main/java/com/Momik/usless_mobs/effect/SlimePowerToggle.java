@@ -1,5 +1,6 @@
 package com.Momik.usless_mobs.effect;
 
+import com.Momik.usless_mobs.registry.ModEffects;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -143,8 +144,8 @@ public final class SlimePowerToggle {
 
     /** Removes all crown/chestplate-managed effects right now so the HUD updates immediately. */
     private static void clearAllManagedEffects(Player player) {
-        player.removeEffect(com.Momik.usless_mobs.registry.ModEffects.ELASTICITY.get());
-        player.removeEffect(com.Momik.usless_mobs.registry.ModEffects.GOLDEN_FLOW.get());
+        player.removeEffect(ModEffects.ELASTICITY.get());
+        player.removeEffect(ModEffects.GOLDEN_FLOW.get());
         player.removeEffect(MobEffects.FIRE_RESISTANCE);
         player.removeEffect(MobEffects.ABSORPTION);
         player.removeEffect(MobEffects.REGENERATION);

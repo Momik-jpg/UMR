@@ -1,9 +1,11 @@
 package com.Momik.usless_mobs.effect;
 
 import com.Momik.usless_mobs.entity.KingSlimeEntity;
+import com.Momik.usless_mobs.registry.ModEffects;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -91,7 +93,7 @@ public final class KingSlimeCrownEffects {
         apply(player, STANDARD);
     }
 
-    private static void applyFiltered(Player player, net.minecraft.world.effect.MobEffect effect, int duration, int amplifier) {
+    private static void applyFiltered(Player player, MobEffect effect, int duration, int amplifier) {
         SlimePowerToggle.applyFiltered(player, effect, duration, amplifier);
     }
 
@@ -121,7 +123,7 @@ public final class KingSlimeCrownEffects {
             player.clearFire();
         }
 
-        applyFiltered(player, com.Momik.usless_mobs.registry.ModEffects.GOLDEN_FLOW.get(), 60, 0);
+        applyFiltered(player, ModEffects.GOLDEN_FLOW.get(), 60, 0);
         if (tier.amp_jump >= 0) {
             applyFiltered(player, MobEffects.JUMP, 60, tier.amp_jump);
         }

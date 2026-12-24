@@ -1,5 +1,6 @@
 package com.Momik.usless_mobs.block;
 
+import com.Momik.usless_mobs.registry.ModBlockEntities;
 import java.time.format.DateTimeFormatter;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -19,7 +20,7 @@ public class KingSlimeTrophyBlockEntity extends BlockEntity {
     private int victories = 1;
 
     public KingSlimeTrophyBlockEntity(BlockPos pos, BlockState state) {
-        super(com.Momik.usless_mobs.registry.ModBlockEntities.KING_SLIME_TROPHY_BLOCK_ENTITY.get(), pos, state);
+        super(ModBlockEntities.KING_SLIME_TROPHY_BLOCK_ENTITY.get(), pos, state);
     }
 
     @Override

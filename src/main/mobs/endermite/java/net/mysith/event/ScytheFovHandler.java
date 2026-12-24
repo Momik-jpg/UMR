@@ -1,5 +1,6 @@
 package net.mysith.event;
 
+import com.Momik.usless_mobs.Usless_mobs;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
@@ -15,7 +16,7 @@ import net.mysith.registry.ModItems;
  * Hold (Tier 2+, 5+ ticks): FOV gradually narrows, capping at Tier 3.
  * Client-only — registered on the Forge bus.
  */
-@Mod.EventBusSubscriber(modid = com.Momik.usless_mobs.Usless_mobs.MODID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = Usless_mobs.MODID, value = Dist.CLIENT)
 public class ScytheFovHandler {
 
     /** FOV multiplier at Tier 3 cap (smaller = more zoom). */

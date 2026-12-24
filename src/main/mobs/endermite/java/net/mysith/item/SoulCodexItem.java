@@ -13,6 +13,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.mysith.client.SoulCodexClient;
+import net.mysith.registry.ModSounds;
 
 public class SoulCodexItem extends Item {
 
@@ -30,14 +32,14 @@ public class SoulCodexItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         if (level.isClientSide()) {
             // Öffnet das Vanilla-Buch-GUI mit unseren Seiten (nur Client-Side)
-            net.mysith.client.SoulCodexClient.openBook();
+            SoulCodexClient.openBook();
         }
         // Custom Codex-Sounds (stumm bis .ogg vorhanden) + Vanilla-Fallback mit Pitch-Layern
         float openPitch = 0.85F + level.getRandom().nextFloat() * 0.1F;
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                net.mysith.registry.ModSounds.CODEX_OPEN.get(), SoundSource.PLAYERS, 1.0F, openPitch);
+                ModSounds.CODEX_OPEN.get(), SoundSource.PLAYERS, 1.0F, openPitch);
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                net.mysith.registry.ModSounds.CODEX_PAGE.get(), SoundSource.PLAYERS, 0.8F, 1.0F);
+                ModSounds.CODEX_PAGE.get(), SoundSource.PLAYERS, 0.8F, 1.0F);
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1.0F, openPitch);
         level.playSound(null, player.getX(), player.getY(), player.getZ(),

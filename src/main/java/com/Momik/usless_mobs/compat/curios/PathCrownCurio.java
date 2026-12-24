@@ -1,12 +1,13 @@
 package com.Momik.usless_mobs.compat.curios;
 
-import com.Momik.usless_mobs.effect.GuardCooldown;
 import com.Momik.usless_mobs.allegiance.AllegianceUtil;
+import com.Momik.usless_mobs.effect.GuardCooldown;
 import com.Momik.usless_mobs.effect.SlimePowerToggle;
 import com.Momik.usless_mobs.item.PathCrownItem;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -120,7 +121,7 @@ public class PathCrownCurio implements ICurio {
     }
 
     @Override
-    public DropRule getDropRule(SlotContext slotContext, net.minecraft.world.damagesource.DamageSource source,
+    public DropRule getDropRule(SlotContext slotContext, DamageSource source,
                                 int lootingLevel, boolean recentlyHit) {
         return DropRule.DEFAULT;
     }

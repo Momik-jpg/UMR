@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.item;
 
+import com.Momik.usless_mobs.registry.ModEffects;
+import com.Momik.usless_mobs.registry.ModItems;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -45,8 +47,8 @@ public class NetheriteSlimeCoreItem extends Item {
         player.push(lookDirection.x * horizontalBoost, verticalBoost, lookDirection.z * horizontalBoost);
         player.hasImpulse = true;
         player.fallDistance = 0.0F;
-        player.addEffect(new MobEffectInstance(com.Momik.usless_mobs.registry.ModEffects.ELASTICITY.get(), 360, 1));
-        player.addEffect(new MobEffectInstance(com.Momik.usless_mobs.registry.ModEffects.GOLDEN_FLOW.get(), 240, 0));
+        player.addEffect(new MobEffectInstance(ModEffects.ELASTICITY.get(), 360, 1));
+        player.addEffect(new MobEffectInstance(ModEffects.GOLDEN_FLOW.get(), 240, 0));
         player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 140, 0));
         player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 200, 0));
         player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
@@ -78,7 +80,7 @@ public class NetheriteSlimeCoreItem extends Item {
             livingEntity.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
         }
 
-        level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(com.Momik.usless_mobs.registry.ModItems.GOLDENER_SCHLEIMBALL.get())),
+        level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(ModItems.GOLDENER_SCHLEIMBALL.get())),
                 player.getX(), player.getY(0.8D), player.getZ(), verticalBurst ? 48 : 32, 1.2D, 0.5D, 1.2D, 0.08D);
         level.sendParticles(ParticleTypes.CRIT,
                 player.getX(), player.getY(0.8D), player.getZ(), verticalBurst ? 30 : 18, 0.8D, 0.35D, 0.8D, 0.08D);

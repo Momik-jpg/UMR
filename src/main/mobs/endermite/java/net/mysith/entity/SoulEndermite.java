@@ -1,24 +1,44 @@
 package net.mysith.entity;
 
+import com.Momik.usless_mobs.entity.UmrGait;
 import com.Momik.usless_mobs.registry.EditionRegister;
-
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.monster.Endermite;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.phys.Vec3;
+import net.mysith.MySithMod;
 import net.mysith.registry.ModItems;
+import net.mysith.registry.ModParticles;
 import net.mysith.registry.ModSounds;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
@@ -30,9 +50,9 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 public class SoulEndermite extends Endermite implements GeoEntity {
 
-    private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> ELDER =
-            net.minecraft.network.syncher.SynchedEntityData.defineId(
-                    SoulEndermite.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> ELDER =
+            SynchedEntityData.defineId(
+                    SoulEndermite.class, EntityDataSerializers.BOOLEAN);
 
 
     private static final RawAnimation IDLE_ANIM = RawAnimation.begin().thenLoop("animation.soul_endermite.idle");
@@ -84,7 +104,7 @@ public class SoulEndermite extends Endermite implements GeoEntity {
     public void setElder(boolean v) { this.entityData.set(ELDER, v); }
 
     @Override
-    public void onSyncedDataUpdated(net.minecraft.network.syncher.EntityDataAccessor<?> key) {
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (ELDER.equals(key)) {
             this.refreshDimensions(); // the client hitbox follows the Elder size too
@@ -92,7 +112,7 @@ public class SoulEndermite extends Endermite implements GeoEntity {
     }
 
     @Override
-    public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+    public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("Elder", isElder());
         tag.putBoolean("Brood", this.brood);
@@ -100,7 +120,7 @@ public class SoulEndermite extends Endermite implements GeoEntity {
     }
 
     @Override
-    public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+    public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         setElder(tag.getBoolean("Elder"));
         this.brood = tag.getBoolean("Brood");
@@ -125,12 +145,12 @@ public class SoulEndermite extends Endermite implements GeoEntity {
 
     @Override
     @SuppressWarnings("deprecation")
-    public net.minecraft.world.entity.SpawnGroupData finalizeSpawn(
-            net.minecraft.world.level.ServerLevelAccessor world,
-            net.minecraft.world.DifficultyInstance difficulty,
-            net.minecraft.world.entity.MobSpawnType reason,
-            net.minecraft.world.entity.SpawnGroupData data,
-            net.minecraft.nbt.CompoundTag tag) {
+    public SpawnGroupData finalizeSpawn(
+            ServerLevelAccessor world,
+            DifficultyInstance difficulty,
+            MobSpawnType reason,
+            SpawnGroupData data,
+            CompoundTag tag) {
         if (!world.getLevel().dimension().equals(Level.END)) {
             // overworld mites (pearl, spawn egg) are a step up from the vanilla 8/2 mite, not an End threat; no Elders here
             applyStats(OVERWORLD_HEALTH, OVERWORLD_DAMAGE);
@@ -169,15 +189,15 @@ public class SoulEndermite extends Endermite implements GeoEntity {
 
     /** The Elder has its own name (death messages, the advancement hunt), so players know which mite they face. */
     @Override
-    protected net.minecraft.network.chat.Component getTypeName() {
-        return isElder() ? net.minecraft.network.chat.Component.translatable("entity.usless_mobs.soul_endermite.elder")
+    protected Component getTypeName() {
+        return isElder() ? Component.translatable("entity.usless_mobs.soul_endermite.elder")
                 : super.getTypeName();
     }
 
     /** Bigger if Elder, normal otherwise. */
     @Override
-    public net.minecraft.world.entity.EntityDimensions getDimensions(net.minecraft.world.entity.Pose pose) {
-        net.minecraft.world.entity.EntityDimensions base = super.getDimensions(pose);
+    public EntityDimensions getDimensions(Pose pose) {
+        EntityDimensions base = super.getDimensions(pose);
         return isElder() ? base.scale(1.6F) : base;
     }
 
@@ -191,7 +211,7 @@ public class SoulEndermite extends Endermite implements GeoEntity {
     }
 
     @Override
-    public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
+    public boolean doHurtTarget(Entity target) {
         boolean hit = super.doHurtTarget(target);
         if (hit && target instanceof Player player && inEnd() && !this.brood) {
             // a short wither bite (2 hearts at most); only the Elder also weakens you
@@ -234,10 +254,10 @@ public class SoulEndermite extends Endermite implements GeoEntity {
 
     private boolean tryDodgeProjectile(DamageSource source) {
         if (this.dodgeCooldown > 0 || this.brood) return false;
-        if (!(source.getEntity() instanceof net.minecraft.world.entity.LivingEntity shooter) || shooter == this) return false;
+        if (!(source.getEntity() instanceof LivingEntity shooter) || shooter == this) return false;
         if (this.distanceToSqr(shooter) > DODGE_RANGE * DODGE_RANGE) return false;
         if (this.getRandom().nextFloat() >= (isElder() ? 0.6F : 0.4F)) return false;
-        net.minecraft.world.phys.Vec3 behind = shooter.position().subtract(shooter.getLookAngle().multiply(1.0, 0.0, 1.0).normalize().scale(1.5));
+        Vec3 behind = shooter.position().subtract(shooter.getLookAngle().multiply(1.0, 0.0, 1.0).normalize().scale(1.5));
         double fromX = this.getX(), fromY = this.getY(), fromZ = this.getZ();
         if (!this.randomTeleport(behind.x, shooter.getY(), behind.z, false)) {
             return false; // no safe spot behind the shooter: the arrow hits
@@ -255,14 +275,14 @@ public class SoulEndermite extends Endermite implements GeoEntity {
     protected void actuallyHurt(DamageSource source, float amount) {
         super.actuallyHurt(source, amount);
         if (isElder() && !this.broodCalled && this.isAlive() && this.getHealth() < this.getMaxHealth() / 2.0F
-                && this.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                && this.level() instanceof ServerLevel serverLevel) {
             this.broodCalled = true;
-            callBrood(serverLevel, source.getEntity() instanceof net.minecraft.world.entity.LivingEntity attacker ? attacker : null);
+            callBrood(serverLevel, source.getEntity() instanceof LivingEntity attacker ? attacker : null);
         }
     }
 
     /** Once per Elder: two small mites crawl out of it when it is badly hurt. They drop nothing. */
-    private void callBrood(net.minecraft.server.level.ServerLevel level, net.minecraft.world.entity.LivingEntity attacker) {
+    private void callBrood(ServerLevel level, LivingEntity attacker) {
         for (int i = 0; i < 2; i++) {
             SoulEndermite mite = (SoulEndermite) this.getType().create(level);
             if (mite == null) continue;
@@ -296,17 +316,17 @@ public class SoulEndermite extends Endermite implements GeoEntity {
     }
 
     private boolean tryRescueFromVoid() {
-        if (!(this.level() instanceof net.minecraft.server.level.ServerLevel)) return false;
-        if (!this.level().dimension().equals(net.minecraft.world.level.Level.END)) return false;
+        if (!(this.level() instanceof ServerLevel)) return false;
+        if (!this.level().dimension().equals(Level.END)) return false;
         if (this.getY() >= VOID_RESCUE_Y) {
             this.loggedVoidRescueFailure = false;
             return false;
         }
 
-        net.minecraft.core.BlockPos landing = findNearestSafeLanding();
+        BlockPos landing = findNearestSafeLanding();
         if (landing == null) {
             if (!this.loggedVoidRescueFailure) {
-                net.mysith.MySithMod.LOGGER.warn("[SoulEndermite] Void rescue failed at ({}, {}, {}): no safe block within {} blocks",
+                MySithMod.LOGGER.warn("[SoulEndermite] Void rescue failed at ({}, {}, {}): no safe block within {} blocks",
                         this.getX(), this.getY(), this.getZ(), VOID_RESCUE_RADIUS);
                 this.loggedVoidRescueFailure = true;
             }
@@ -314,10 +334,10 @@ public class SoulEndermite extends Endermite implements GeoEntity {
         }
 
         this.fallDistance = 0.0F;
-        this.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        this.setDeltaMovement(Vec3.ZERO);
         this.loggedVoidRescueFailure = false;
         spawnTeleportBurst(this.getX(), this.getY(), this.getZ());
-        net.mysith.MySithMod.LOGGER.debug("[SoulEndermite] Void rescue from ({}, {}, {}) to ({}, {}, {})",
+        MySithMod.LOGGER.debug("[SoulEndermite] Void rescue from ({}, {}, {}) to ({}, {}, {})",
                 (int) this.getX(), (int) this.getY(), (int) this.getZ(),
                 landing.getX(), landing.getY() + 1, landing.getZ());
         this.teleportToWithTicket(landing.getX() + 0.5, landing.getY() + 1.0, landing.getZ() + 0.5);
@@ -325,12 +345,12 @@ public class SoulEndermite extends Endermite implements GeoEntity {
         return true;
     }
 
-    private net.minecraft.core.BlockPos findNearestSafeLanding() {
+    private BlockPos findNearestSafeLanding() {
         Level level = this.level();
-        net.minecraft.core.BlockPos origin = this.blockPosition();
-        net.minecraft.core.BlockPos best = null;
+        BlockPos origin = this.blockPosition();
+        BlockPos best = null;
         double bestDistSqr = Double.MAX_VALUE;
-        net.minecraft.core.BlockPos fallback = null;
+        BlockPos fallback = null;
         double fallbackDistSqr = Double.MAX_VALUE;
 
         for (int radius = 0; radius <= VOID_RESCUE_RADIUS; radius += 8) {
@@ -338,10 +358,10 @@ public class SoulEndermite extends Endermite implements GeoEntity {
                 for (int dz = -radius; dz <= radius; dz += 4) {
                     if (radius > 0 && Math.abs(dx) < radius && Math.abs(dz) < radius) continue;
 
-                    net.minecraft.core.BlockPos sample = level.getHeightmapPos(
+                    BlockPos sample = level.getHeightmapPos(
                             Heightmap.Types.MOTION_BLOCKING,
-                            new net.minecraft.core.BlockPos(origin.getX() + dx, 0, origin.getZ() + dz));
-                    net.minecraft.core.BlockPos ground = sample.below();
+                            new BlockPos(origin.getX() + dx, 0, origin.getZ() + dz));
+                    BlockPos ground = sample.below();
 
                     if (!isValidLanding(level, ground)) continue;
 
@@ -362,34 +382,34 @@ public class SoulEndermite extends Endermite implements GeoEntity {
         return best != null ? best : fallback;
     }
 
-    private boolean hasStableFooting(Level level, net.minecraft.core.BlockPos ground) {
+    private boolean hasStableFooting(Level level, BlockPos ground) {
         return isFullCollision(level, ground.north())
                 && isFullCollision(level, ground.south())
                 && isFullCollision(level, ground.east())
                 && isFullCollision(level, ground.west());
     }
 
-    private boolean isFullCollision(Level level, net.minecraft.core.BlockPos pos) {
+    private boolean isFullCollision(Level level, BlockPos pos) {
         return level.getBlockState(pos).isCollisionShapeFullBlock(level, pos);
     }
 
-    private boolean isValidLanding(Level level, net.minecraft.core.BlockPos ground) {
+    private boolean isValidLanding(Level level, BlockPos ground) {
         if (ground.getY() <= (int) VOID_RESCUE_Y) return false;
 
         BlockState groundState = level.getBlockState(ground);
         if (!groundState.isCollisionShapeFullBlock(level, ground)) return false;
         if (groundState.is(Blocks.BEDROCK)) return false;
 
-        net.minecraft.core.BlockPos above = ground.above();
-        net.minecraft.core.BlockPos above2 = ground.above(2);
+        BlockPos above = ground.above();
+        BlockPos above2 = ground.above(2);
         return !level.getBlockState(above).isCollisionShapeFullBlock(level, above)
                 && !level.getBlockState(above2).isCollisionShapeFullBlock(level, above2);
     }
 
     private void spawnTeleportBurst(double x, double y, double z) {
-        if (!(this.level() instanceof net.minecraft.server.level.ServerLevel sl)) return;
-        sl.sendParticles(net.mysith.registry.ModParticles.CRIMSON_MOTE.get(), x, y + 0.3, z, 20, 0.4, 0.4, 0.4, 0.0);
-        sl.sendParticles(net.mysith.registry.ModParticles.VOID_WISP.get(), x, y + 0.3, z, 10, 0.3, 0.3, 0.3, 0.0);
+        if (!(this.level() instanceof ServerLevel sl)) return;
+        sl.sendParticles(ModParticles.CRIMSON_MOTE.get(), x, y + 0.3, z, 20, 0.4, 0.4, 0.4, 0.0);
+        sl.sendParticles(ModParticles.VOID_WISP.get(), x, y + 0.3, z, 10, 0.3, 0.3, 0.3, 0.0);
     }
 
     @Override
@@ -398,7 +418,7 @@ public class SoulEndermite extends Endermite implements GeoEntity {
 
         if (this.level().isClientSide()) {
             if (this.random.nextFloat() < 0.12F) { // a faint trail, not a cloud
-                this.level().addParticle(net.mysith.registry.ModParticles.CRIMSON_MOTE.get(),
+                this.level().addParticle(ModParticles.CRIMSON_MOTE.get(),
                         this.getX() + (this.random.nextDouble() - 0.5) * 0.3,
                         this.getY() - 0.05,
                         this.getZ() + (this.random.nextDouble() - 0.5) * 0.3,
@@ -407,7 +427,7 @@ public class SoulEndermite extends Endermite implements GeoEntity {
                         -this.getDeltaMovement().z * 0.5);
             }
             if (this.random.nextFloat() < 0.03F) {
-                this.level().addParticle(net.mysith.registry.ModParticles.VOID_WISP.get(),
+                this.level().addParticle(ModParticles.VOID_WISP.get(),
                         this.getX() + (this.random.nextDouble() - 0.5) * 0.4,
                         this.getY() + 0.05,
                         this.getZ() + (this.random.nextDouble() - 0.5) * 0.4,
@@ -425,17 +445,17 @@ public class SoulEndermite extends Endermite implements GeoEntity {
             return;
         }
 
-        net.minecraft.world.entity.LivingEntity target = this.getTarget();
+        LivingEntity target = this.getTarget();
         if (target == null || !target.isAlive() || this.distanceToSqr(target) < 4.0D * 4.0D || this.distanceToSqr(target) > 16.0D * 16.0D) {
             this.activeTeleportCooldown = 45 + this.random.nextInt(35);
             return;
         }
 
-        net.minecraft.world.phys.Vec3 side = target.position().subtract(this.position()).normalize();
+        Vec3 side = target.position().subtract(this.position()).normalize();
         if (side.lengthSqr() < 0.01D) {
-            side = new net.minecraft.world.phys.Vec3(1.0D, 0.0D, 0.0D);
+            side = new Vec3(1.0D, 0.0D, 0.0D);
         }
-        net.minecraft.world.phys.Vec3 offset = side.scale(2.0D + this.random.nextDouble() * 2.0D)
+        Vec3 offset = side.scale(2.0D + this.random.nextDouble() * 2.0D)
                 .yRot((this.random.nextFloat() - 0.5F) * 1.6F);
         spawnTeleportBurst(this.getX(), this.getY(), this.getZ());
         if (this.randomTeleport(this.getX() + offset.x, this.getY(), this.getZ() + offset.z, false)) { // no vanilla 128-portal burst: our own crimson burst marks the jump
@@ -453,7 +473,7 @@ public class SoulEndermite extends Endermite implements GeoEntity {
     protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
         super.dropCustomDeathLoot(source, looting, recentlyHit);
         if (this.brood) return; // an Elder's brood drops nothing, so the Elder cannot be farmed
-        net.minecraft.util.RandomSource random = this.getRandom();
+        RandomSource random = this.getRandom();
 
         // Mite chitin: the crafting part of the phase pearl (both editions)
         if (isElder()) {
@@ -469,7 +489,7 @@ public class SoulEndermite extends Endermite implements GeoEntity {
             this.spawnAtLocation(soulDrop());
             // and the End's best loot for a hard fight: a shulker shell now and then
             if (random.nextFloat() < 0.25F + looting * 0.10F) {
-                this.spawnAtLocation(new ItemStack(net.minecraft.world.item.Items.SHULKER_SHELL));
+                this.spawnAtLocation(new ItemStack(Items.SHULKER_SHELL));
             }
         }
         if (random.nextFloat() < chance) {
@@ -478,9 +498,9 @@ public class SoulEndermite extends Endermite implements GeoEntity {
     }
 
     /** The soul fragment; the core edition has no soul fragment and drops the ender pearl the mite came with. */
-    private net.minecraft.world.item.ItemStack soulDrop() {
-        net.minecraft.world.item.ItemStack fragment = EditionRegister.stack(ModItems.SOUL_FRAGMENT);
-        return fragment.isEmpty() ? new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ENDER_PEARL) : fragment;
+    private ItemStack soulDrop() {
+        ItemStack fragment = EditionRegister.stack(ModItems.SOUL_FRAGMENT);
+        return fragment.isEmpty() ? new ItemStack(Items.ENDER_PEARL) : fragment;
     }
 
     // ===== Sounds: Custom screech (stumm bis .ogg vorhanden), Vanilla-Fallback =====
@@ -519,7 +539,7 @@ public class SoulEndermite extends Endermite implements GeoEntity {
                 // Planted claws: the move clip sweeps them back at 5 px / 0.063 s = 79 px/s = 4.96
                 // blocks/s at rate 1.0; it runs at 43.17 * 0.45^2 = 8.74 b/s (x1.76, Elder 0.40: x1.39).
                 state.getController().setAnimationSpeed(
-                        com.Momik.usless_mobs.entity.UmrGait.rate(this, state.getPartialTick(), MOVE_GROUND_SPEED, 0.6D, 2.2D));
+                        UmrGait.rate(this, state.getPartialTick(), MOVE_GROUND_SPEED, 0.6D, 2.2D));
                 state.setAnimation(MOVE_ANIM);
                 return PlayState.CONTINUE;
             } else {

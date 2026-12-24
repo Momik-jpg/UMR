@@ -1,13 +1,16 @@
 package com.Momik.usless_mobs.entity;
 
 import com.Momik.usless_mobs.registry.EditionRegister;
-
+import com.Momik.usless_mobs.registry.ModEntities;
+import com.Momik.usless_mobs.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
@@ -112,10 +115,10 @@ public class EnderSlimeEntity extends Slime {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         // /kill and the void bypass invulnerability: they must not be dodged by the warp (the Celestial Slime inherits this)
-        if (!this.level().isClientSide && this.isAlive() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)
+        if (!this.level().isClientSide && this.isAlive() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 && this.random.nextFloat() < HURT_TELEPORT_CHANCE) {
             if (this.tryRandomTeleport()) {
-                this.playSound(com.Momik.usless_mobs.registry.ModSounds.ENDER_SLIME_WARP.get(), 1.0F, 1.0F);
+                this.playSound(ModSounds.ENDER_SLIME_WARP.get(), 1.0F, 1.0F);
                 return false;
             }
         }
@@ -215,7 +218,7 @@ public class EnderSlimeEntity extends Slime {
         for (int i = 0; i < childCount; i++) {
             float xOff = ((i % 2) - 0.5F) * this.getSize() / 4.0F;
             float zOff = ((i / 2) - 0.5F) * this.getSize() / 4.0F;
-            EnderSlimeEntity child = com.Momik.usless_mobs.registry.ModEntities.ENDER_SCHLEIM.get().create(this.level());
+            EnderSlimeEntity child = ModEntities.ENDER_SCHLEIM.get().create(this.level());
             if (child == null) continue;
             child.setSize(childSize, true);
             child.moveTo(this.getX() + xOff, this.getY() + 0.5D, this.getZ() + zOff, this.random.nextFloat() * 360.0F, 0.0F);
@@ -225,27 +228,27 @@ public class EnderSlimeEntity extends Slime {
 
     // own slime voice instead of the vanilla slime sounds (tools/sounds/generate_umr_sounds.py)
     @Override
-    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
-        return com.Momik.usless_mobs.registry.ModSounds.ENDER_SLIME_HURT.get();
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return ModSounds.ENDER_SLIME_HURT.get();
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getDeathSound() {
-        return com.Momik.usless_mobs.registry.ModSounds.ENDER_SLIME_DEATH.get();
+    protected SoundEvent getDeathSound() {
+        return ModSounds.ENDER_SLIME_DEATH.get();
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getSquishSound() {
-        return com.Momik.usless_mobs.registry.ModSounds.ENDER_SLIME_SQUISH.get();
+    protected SoundEvent getSquishSound() {
+        return ModSounds.ENDER_SLIME_SQUISH.get();
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getJumpSound() {
-        return com.Momik.usless_mobs.registry.ModSounds.ENDER_SLIME_JUMP.get();
+    protected SoundEvent getJumpSound() {
+        return ModSounds.ENDER_SLIME_JUMP.get();
     }
 
     /** The sound of a landed slime hit; the celestial slime overrides it. */
-    protected net.minecraft.sounds.SoundEvent attackSound() {
-        return com.Momik.usless_mobs.registry.ModSounds.ENDER_SLIME_ATTACK.get();
+    protected SoundEvent attackSound() {
+        return ModSounds.ENDER_SLIME_ATTACK.get();
     }
 }

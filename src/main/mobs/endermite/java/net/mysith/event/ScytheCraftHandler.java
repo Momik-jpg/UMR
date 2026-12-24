@@ -1,7 +1,7 @@
 package net.mysith.event;
 
 import com.Momik.usless_mobs.registry.EditionRegister;
-
+import com.Momik.usless_mobs.Usless_mobs;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
@@ -9,13 +9,18 @@ import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.PlayerEnderChestContainer;
@@ -31,6 +36,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.mysith.MySithMod;
 import net.mysith.registry.ModItems;
+import net.mysith.registry.ModSounds;
 import net.mysith.world.ScytheTracker;
 import org.joml.Vector3f;
 
@@ -45,10 +51,10 @@ public class ScytheCraftHandler {
     /** Pending refunds: player UUID -> ticks remaining. Processed by ScytheTrackerTicker. */
     public static final Map<UUID, Integer> PENDING_REFUNDS = new HashMap<>();
 
-    public static final net.minecraft.resources.ResourceKey<net.minecraft.world.damagesource.DamageType> SCYTHE_CURSE_DAMAGE =
-            net.minecraft.resources.ResourceKey.create(
-                    net.minecraft.core.registries.Registries.DAMAGE_TYPE,
-                    net.minecraft.resources.ResourceLocation.tryBuild(MySithMod.MODID, "scythe_curse")
+    public static final ResourceKey<DamageType> SCYTHE_CURSE_DAMAGE =
+            ResourceKey.create(
+                    Registries.DAMAGE_TYPE,
+                    ResourceLocation.tryBuild(MySithMod.MODID, "scythe_curse")
             );
 
     public static void tickPendingRefunds(MinecraftServer server) {
@@ -112,9 +118,9 @@ public class ScytheCraftHandler {
 
         // Custom Rejection-Sounds (stumm bis .ogg vorhanden) + Vanilla-Layer
         sl.playSound(null, px, py, pz,
-                net.mysith.registry.ModSounds.REJECTION_THUNDER.get(), SoundSource.MASTER, 1.5F, 0.8F);
+                ModSounds.REJECTION_THUNDER.get(), SoundSource.MASTER, 1.5F, 0.8F);
         sl.playSound(null, px, py, pz,
-                net.mysith.registry.ModSounds.REJECTION_VOICE.get(), SoundSource.MASTER, 1.2F, 1.0F);
+                ModSounds.REJECTION_VOICE.get(), SoundSource.MASTER, 1.2F, 1.0F);
         sl.playSound(null, px, py, pz,
                 SoundEvents.WITHER_AMBIENT, SoundSource.PLAYERS, 0.7F, 0.6F);
         sl.playSound(null, px, py, pz,
@@ -271,7 +277,7 @@ public class ScytheCraftHandler {
         return removed;
     }
 
-    @Mod.EventBusSubscriber(modid = com.Momik.usless_mobs.Usless_mobs.MODID)
+    @Mod.EventBusSubscriber(modid = Usless_mobs.MODID)
     public static class Forge {
 
         @SubscribeEvent
@@ -415,9 +421,9 @@ public class ScytheCraftHandler {
                     ).withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD),
                     false);
 
-            net.minecraft.world.damagesource.DamageSource damageSource =
-                    new net.minecraft.world.damagesource.DamageSource(
-                            level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE)
+            DamageSource damageSource =
+                    new DamageSource(
+                            level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
                                     .getHolderOrThrow(SCYTHE_CURSE_DAMAGE)
                     );
             player.hurt(damageSource, Float.MAX_VALUE);
@@ -433,7 +439,7 @@ public class ScytheCraftHandler {
             crafted.getOrCreateTag().putInt(SCYTHE_GEN_TAG, tracker.getGeneration());
 
             level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                    net.mysith.registry.ModSounds.SCYTHE_BIND.get(), SoundSource.MASTER, 1.5F, 1.0F);
+                    ModSounds.SCYTHE_BIND.get(), SoundSource.MASTER, 1.5F, 1.0F);
             level.playSound(null, player.getX(), player.getY(), player.getZ(),
                     SoundEvents.WITHER_SPAWN, SoundSource.MASTER, 0.6F, 1.4F);
             level.playSound(null, player.getX(), player.getY(), player.getZ(),

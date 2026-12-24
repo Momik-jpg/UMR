@@ -1,11 +1,12 @@
 package net.mysith.silverfish;
 
-import com.Momik.usless_mobs.effect.GuardCooldown;
-import com.Momik.usless_mobs.registry.EditionRegister;
-
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
+import com.Momik.usless_mobs.effect.GuardCooldown;
 import com.Momik.usless_mobs.effect.SlimePowerToggle;
+import com.Momik.usless_mobs.item.UmrAttributes;
+import com.Momik.usless_mobs.registry.EditionRegister;
+import com.Momik.usless_mobs.registry.ModItems;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -47,10 +48,10 @@ public class CorruptedCrystalLeggingsItem extends ArmorItem {
     private static Multimap<Attribute, AttributeModifier> createAttributes() {
         ImmutableMultimap.Builder<Attribute, AttributeModifier> builder = ImmutableMultimap.builder();
         EquipmentSlot slot = EquipmentSlot.LEGS;
-        builder.put(Attributes.ARMOR,                com.Momik.usless_mobs.item.UmrAttributes.addition("corrupted_crystal", slot, "armor",     "Corrupted crystal armor",               CRYSTAL_ARMOR));
-        builder.put(Attributes.ARMOR_TOUGHNESS,      com.Momik.usless_mobs.item.UmrAttributes.addition("corrupted_crystal", slot, "tough",     "Corrupted crystal toughness",           CRYSTAL_TOUGHNESS));
-        builder.put(Attributes.KNOCKBACK_RESISTANCE, com.Momik.usless_mobs.item.UmrAttributes.addition("corrupted_crystal", slot, "knockback", "Corrupted crystal knockback resistance", CRYSTAL_KNOCKBACK_RESISTANCE));
-        builder.put(Attributes.MOVEMENT_SPEED,       com.Momik.usless_mobs.item.UmrAttributes.multiplyTotal("corrupted_crystal", slot, "speed", "Corrupted crystal crawl speed",          CRYSTAL_MOVEMENT_SPEED));
+        builder.put(Attributes.ARMOR,                UmrAttributes.addition("corrupted_crystal", slot, "armor",     "Corrupted crystal armor",               CRYSTAL_ARMOR));
+        builder.put(Attributes.ARMOR_TOUGHNESS,      UmrAttributes.addition("corrupted_crystal", slot, "tough",     "Corrupted crystal toughness",           CRYSTAL_TOUGHNESS));
+        builder.put(Attributes.KNOCKBACK_RESISTANCE, UmrAttributes.addition("corrupted_crystal", slot, "knockback", "Corrupted crystal knockback resistance", CRYSTAL_KNOCKBACK_RESISTANCE));
+        builder.put(Attributes.MOVEMENT_SPEED,       UmrAttributes.multiplyTotal("corrupted_crystal", slot, "speed", "Corrupted crystal crawl speed",          CRYSTAL_MOVEMENT_SPEED));
         return builder.build();
     }
 
@@ -211,7 +212,7 @@ public class CorruptedCrystalLeggingsItem extends ArmorItem {
     }
 
     private static boolean hasReactorChestplate(Player player) {
-        return EditionRegister.is(player.getItemBySlot(EquipmentSlot.CHEST), com.Momik.usless_mobs.registry.ModItems.SCHLEIMREAKTOR_BRUSTPANZER);
+        return EditionRegister.is(player.getItemBySlot(EquipmentSlot.CHEST), ModItems.SCHLEIMREAKTOR_BRUSTPANZER);
     }
 
     @Override

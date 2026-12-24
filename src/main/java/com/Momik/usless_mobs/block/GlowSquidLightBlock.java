@@ -1,25 +1,26 @@
 package com.Momik.usless_mobs.block;
 
 import com.Momik.usless_mobs.entity.LivingGlowSquidEntity;
+import com.Momik.usless_mobs.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
-import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
-import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -103,7 +104,7 @@ public class GlowSquidLightBlock extends Block implements SimpleWaterloggedBlock
 
     /** Lights {@code pos} if it is still water (or already a weaker squid light there); returns whether it glows now. */
     public static boolean light(ServerLevel level, BlockPos pos, int brightness) {
-        Block self = com.Momik.usless_mobs.registry.ModBlocks.GLOW_SQUID_LIGHT.get();
+        Block self = ModBlocks.GLOW_SQUID_LIGHT.get();
         BlockState here = level.getBlockState(pos);
         if (here.is(self)) {
             if (here.getValue(LIGHT) < brightness) {
