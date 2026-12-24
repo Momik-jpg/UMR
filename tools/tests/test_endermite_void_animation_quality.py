@@ -47,8 +47,8 @@ def test_void_reaper_death_and_hurt_preempt_action_clips():
     assert "animation.void_reaper.hurt" in animations
     assert "animation.void_reaper.death" in animations
     controller = source[source.index("public void registerControllers"):]
-    assert controller.index("this.isDeadOrDying()") < controller.index("ACTION_CLEAVE")
-    assert controller.index("this.hurtTime > 0") < controller.index("ACTION_CLEAVE")
+    assert controller.index("this.isDeadOrDying()") < controller.index("ACTION_ANIMS")
+    assert controller.index("this.hurtTime > 0") < controller.index("ACTION_ANIMS")
     assert animations["animation.void_reaper.death"].get("loop") is False
     assert 1.0 <= animations["animation.void_reaper.death"]["animation_length"] <= 3.0
 

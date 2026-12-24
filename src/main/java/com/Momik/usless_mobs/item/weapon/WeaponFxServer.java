@@ -1,8 +1,10 @@
 package com.Momik.usless_mobs.item.weapon;
 
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.mysith.registry.ModParticles;
 
@@ -19,7 +21,7 @@ public final class WeaponFxServer {
         if (!(attacker.level() instanceof ServerLevel level)) return;
         RandomSource random = level.getRandom();
         double x = target.getX(), y = target.getY(0.6D), z = target.getZ();
-        boolean left = attacker.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT;
+        boolean left = attacker.getMainArm() == HumanoidArm.LEFT;
         float roll = kind.trailRoll + (random.nextFloat() - 0.5F) * 16F;
         // half-extent of the quad: about the target's width
         float size = (float) Mth.clamp(target.getBbWidth() * 0.8F + 0.3F, 0.45F, 1.3F) * (kind.twoHanded ? 1.2F : 1.0F);
@@ -65,7 +67,7 @@ public final class WeaponFxServer {
                     double px = x + Math.cos(a) * r, py = y + Math.sin(a) * r * 0.8D;
                     glint(level, i % 2 == 0 ? fx.light : fx.dark, px, py, z, (x - px) * 0.12D, (y - py) * 0.12D, 0, 0.12F);
                 }
-                level.sendParticles(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, x, y, z, 6, 0.2D, 0.2D, 0.2D, 0.05D);
+                level.sendParticles(ParticleTypes.REVERSE_PORTAL, x, y, z, 6, 0.2D, 0.2D, 0.2D, 0.05D);
             }
             case BALANCE, BALANCE_SHADOW -> {
                 // light and dark: a second crescent crosses the first in the other colour
@@ -84,7 +86,7 @@ public final class WeaponFxServer {
             }
             case LIVING -> {
                 // petals and leaves scatter, green glints rise
-                level.sendParticles(net.minecraft.core.particles.ParticleTypes.CHERRY_LEAVES, x, y + 0.2D, z, 6, 0.35D, 0.25D, 0.35D, 0.02D);
+                level.sendParticles(ParticleTypes.CHERRY_LEAVES, x, y + 0.2D, z, 6, 0.35D, 0.25D, 0.35D, 0.02D);
                 for (int i = 0; i < 5; i++) {
                     glint(level, i % 2 == 0 ? fx.light : fx.dark, x + random.nextGaussian() * 0.3D, y - 0.2D,
                             z + random.nextGaussian() * 0.3D, 0, 0.06D + random.nextDouble() * 0.04D, 0, 0.1F);

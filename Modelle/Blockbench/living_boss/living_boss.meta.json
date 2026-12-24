@@ -7,7 +7,8 @@
     "Wurzelwelle (Aufbäumen und Stampfen)",
     "Erdbruch (Aufbäumen und Aufschlag)",
     "Wurzelkäfig (Röhren)",
-    "Herz- und Wurzelpuls",
+    "Herzpuls mit Wurzelring",
+    "Geweihsturm (prallt er gegen eine Wand, taumelt er)",
     "Ruft Wurzelgeister und lebende Schwärme"
   ],
   "sounds": [],
@@ -16,6 +17,8 @@
   "glow": true,
   "clips": [
     "attack",
+    "charge",
+    "charge_intro",
     "death",
     "hurt",
     "idle",
@@ -24,6 +27,7 @@
     "root_cage",
     "root_wave",
     "rupture",
+    "stagger",
     "walk"
   ],
   "triggers": [
@@ -31,6 +35,9 @@
     "rupture",
     "root_cage",
     "roar",
-    "pulse"
+    "pulse",
+    "charge_intro",
+    "charge",
+    "stagger"
   ]
 }

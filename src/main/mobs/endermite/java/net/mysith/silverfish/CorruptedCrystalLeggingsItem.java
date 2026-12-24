@@ -1,5 +1,6 @@
 package net.mysith.silverfish;
 
+import com.Momik.usless_mobs.effect.GuardCooldown;
 import com.Momik.usless_mobs.effect.SlimePowerToggle;
 import com.Momik.usless_mobs.item.UmrAttributes;
 import com.Momik.usless_mobs.registry.EditionRegister;
@@ -10,7 +11,6 @@ import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -115,9 +115,7 @@ public class CorruptedCrystalLeggingsItem extends ArmorItem {
             return;
         }
 
-        CompoundTag data = player.getPersistentData();
-        int now = player.tickCount;
-        if (data.getInt(NEXT_CRYSTAL_GUARD_TICK_KEY) > now) {
+        if (!GuardCooldown.isReady(player, NEXT_CRYSTAL_GUARD_TICK_KEY)) {
             return;
         }
 
@@ -127,7 +125,7 @@ public class CorruptedCrystalLeggingsItem extends ArmorItem {
         if (player.hasEffect(MobEffects.DARKNESS)) {
             player.removeEffect(MobEffects.DARKNESS);
         }
-        data.putInt(NEXT_CRYSTAL_GUARD_TICK_KEY, now + (reactorChestplate ? 520 : 700));
+        GuardCooldown.start(player, NEXT_CRYSTAL_GUARD_TICK_KEY, reactorChestplate ? 520 : 700);
     }
 
     private static void tickBurrowSprint(Player player, boolean underground, boolean reactorChestplate) {

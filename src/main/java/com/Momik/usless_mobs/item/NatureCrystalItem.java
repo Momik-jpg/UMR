@@ -2,9 +2,12 @@ package com.Momik.usless_mobs.item;
 
 import com.Momik.usless_mobs.entity.LivingBossEntity;
 import com.Momik.usless_mobs.entity.WitchBossEntity;
+import com.Momik.usless_mobs.registry.ModEntities;
+import com.Momik.usless_mobs.registry.ModItems;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -60,13 +63,13 @@ public class NatureCrystalItem extends Item {
             return InteractionResult.PASS;
         }
 
-        if (!hasRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.LIVING_TISSUE.get()) || !hasRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.FROST_CORE.get())) {
+        if (!hasRequiredMaterial(player, ModItems.LIVING_TISSUE.get()) || !hasRequiredMaterial(player, ModItems.FROST_CORE.get())) {
             player.displayClientMessage(Component.translatable("item.usless_mobs.nature_crystal.needs_altar_materials")
                     .withStyle(ChatFormatting.GREEN), true);
             return InteractionResult.FAIL;
         }
 
-        LivingBossEntity boss = com.Momik.usless_mobs.registry.ModEntities.LIVING_BOSS.get().create(serverLevel);
+        LivingBossEntity boss = ModEntities.LIVING_BOSS.get().create(serverLevel);
         if (boss == null) {
             return InteractionResult.FAIL;
         }
@@ -78,12 +81,12 @@ public class NatureCrystalItem extends Item {
         }
 
         if (!player.getAbilities().instabuild) {
-            consumeRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.LIVING_TISSUE.get());
-            consumeRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.FROST_CORE.get());
+            consumeRequiredMaterial(player, ModItems.LIVING_TISSUE.get());
+            consumeRequiredMaterial(player, ModItems.FROST_CORE.get());
             context.getItemInHand().shrink(1);
         }
 
-        serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.COMPOSTER,
+        serverLevel.sendParticles(ParticleTypes.COMPOSTER,
                 pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D,
                 80, 0.9D, 0.6D, 0.9D, 0.08D);
         serverLevel.playSound(null, pos, SoundEvents.AZALEA_PLACE, SoundSource.BLOCKS, 1.5F, 0.65F);
@@ -113,7 +116,7 @@ public class NatureCrystalItem extends Item {
                 stack.shrink(1);
             }
             if (didSomething) {
-                ((ServerLevel) player.level()).sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,
+                ((ServerLevel) player.level()).sendParticles(ParticleTypes.HAPPY_VILLAGER,
                         target.getX(), target.getY(0.8D), target.getZ(),
                         8, 0.35D, 0.25D, 0.35D, 0.02D);
                 return InteractionResult.CONSUME;
@@ -138,15 +141,15 @@ public class NatureCrystalItem extends Item {
         if (!(level instanceof ServerLevel serverLevel) || !(player instanceof ServerPlayer serverPlayer)) {
             return InteractionResult.PASS;
         }
-        if (!hasRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.SHADOWTOOTH.get())
-                || !hasRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.GLOW_FLARE.get())
-                || !hasRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.AXOLOTL_GILLS.get())) {
+        if (!hasRequiredMaterial(player, ModItems.SHADOWTOOTH.get())
+                || !hasRequiredMaterial(player, ModItems.GLOW_FLARE.get())
+                || !hasRequiredMaterial(player, ModItems.AXOLOTL_GILLS.get())) {
             player.displayClientMessage(Component.translatable("item.usless_mobs.nature_crystal.needs_witch_materials")
                     .withStyle(ChatFormatting.LIGHT_PURPLE), true);
             return InteractionResult.FAIL;
         }
 
-        WitchBossEntity boss = com.Momik.usless_mobs.registry.ModEntities.WITCH_BOSS.get().create(serverLevel);
+        WitchBossEntity boss = ModEntities.WITCH_BOSS.get().create(serverLevel);
         if (boss == null) {
             return InteractionResult.FAIL;
         }
@@ -156,12 +159,12 @@ public class NatureCrystalItem extends Item {
             return InteractionResult.FAIL;
         }
         if (!player.getAbilities().instabuild) {
-            consumeRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.SHADOWTOOTH.get());
-            consumeRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.GLOW_FLARE.get());
-            consumeRequiredMaterial(player, com.Momik.usless_mobs.registry.ModItems.AXOLOTL_GILLS.get());
+            consumeRequiredMaterial(player, ModItems.SHADOWTOOTH.get());
+            consumeRequiredMaterial(player, ModItems.GLOW_FLARE.get());
+            consumeRequiredMaterial(player, ModItems.AXOLOTL_GILLS.get());
             context.getItemInHand().shrink(1);
         }
-        serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.WITCH,
+        serverLevel.sendParticles(ParticleTypes.WITCH,
                 pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D,
                 90, 0.75D, 0.65D, 0.75D, 0.08D);
         serverLevel.playSound(null, pos, SoundEvents.WITCH_CELEBRATE, SoundSource.BLOCKS, 1.5F, 0.7F);

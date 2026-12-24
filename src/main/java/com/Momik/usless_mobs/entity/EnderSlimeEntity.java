@@ -1,13 +1,17 @@
 package com.Momik.usless_mobs.entity;
 
 import com.Momik.usless_mobs.registry.EditionRegister;
-
+import com.Momik.usless_mobs.registry.ModEntities;
+import com.Momik.usless_mobs.registry.ModSounds;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
@@ -43,6 +47,8 @@ public class EnderSlimeEntity extends Slime {
     private static final double ATTACK_DAMAGE_PER_SIZE = 1.0D;
     private static final double KNOCKBACK_RESISTANCE = 0.6D;
     private static final double TELEPORT_RANGE = 12.0D;
+    private static final int TELEPORT_ATTEMPTS = 6;
+    private static final int MAX_TELEPORT_DROP = 9;
     private static final float HURT_TELEPORT_CHANCE = 0.55F;
 
     public EnderSlimeEntity(EntityType<? extends Slime> entityType, Level level) {
@@ -112,10 +118,10 @@ public class EnderSlimeEntity extends Slime {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         // /kill and the void bypass invulnerability: they must not be dodged by the warp (the Celestial Slime inherits this)
-        if (!this.level().isClientSide && this.isAlive() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)
+        if (!this.level().isClientSide && this.isAlive() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 && this.random.nextFloat() < HURT_TELEPORT_CHANCE) {
             if (this.tryRandomTeleport()) {
-                this.playSound(com.Momik.usless_mobs.registry.ModSounds.ENDER_SLIME_WARP.get(), 1.0F, 1.0F);
+                this.playSound(ModSounds.ENDER_SLIME_WARP.get(), 1.0F, 1.0F);
                 return false;
             }
         }
@@ -141,11 +147,35 @@ public class EnderSlimeEntity extends Slime {
         }
     }
 
+    /**
+     * Tries a few spots around the slime. randomTeleport falls to the next ground however deep that is, so a spot
+     * without a floor close by is skipped: the slime must not vanish from a tower or the edge of an End island.
+     */
     private boolean tryRandomTeleport() {
+        for (int attempt = 0; attempt < TELEPORT_ATTEMPTS; attempt++) {
+            if (this.tryTeleportOnce()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean hasFloorNear(double x, double y, double z) {
+        int lowest = Mth.floor(this.getY()) - MAX_TELEPORT_DROP;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(Mth.floor(x), Mth.floor(y) - 1, Mth.floor(z));
+        for (; pos.getY() >= lowest; pos.move(Direction.DOWN)) {
+            if (this.level().getBlockState(pos).blocksMotion()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean tryTeleportOnce() {
         double tx = this.getX() + (this.random.nextDouble() - 0.5D) * TELEPORT_RANGE * 2.0D;
         double ty = this.getY() + (this.random.nextInt(16) - 8);
         double tz = this.getZ() + (this.random.nextDouble() - 0.5D) * TELEPORT_RANGE * 2.0D;
-        if (this.randomTeleport(tx, ty, tz, true)) {
+        if (this.hasFloorNear(tx, ty, tz) && this.randomTeleport(tx, ty, tz, true)) {
             if (this.level() instanceof ServerLevel serverLevel) {
                 serverLevel.sendParticles(ParticleTypes.PORTAL, this.getX(), this.getY() + 0.5D, this.getZ(),
                         24, 0.4D, 0.6D, 0.4D, 0.4D);
@@ -215,7 +245,7 @@ public class EnderSlimeEntity extends Slime {
         for (int i = 0; i < childCount; i++) {
             float xOff = ((i % 2) - 0.5F) * this.getSize() / 4.0F;
             float zOff = ((i / 2) - 0.5F) * this.getSize() / 4.0F;
-            EnderSlimeEntity child = com.Momik.usless_mobs.registry.ModEntities.ENDER_SCHLEIM.get().create(this.level());
+            EnderSlimeEntity child = ModEntities.ENDER_SCHLEIM.get().create(this.level());
             if (child == null) continue;
             child.setSize(childSize, true);
             child.moveTo(this.getX() + xOff, this.getY() + 0.5D, this.getZ() + zOff, this.random.nextFloat() * 360.0F, 0.0F);
@@ -225,27 +255,27 @@ public class EnderSlimeEntity extends Slime {
 
     // own slime voice instead of the vanilla slime sounds (tools/sounds/generate_umr_sounds.py)
     @Override
-    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
-        return com.Momik.usless_mobs.registry.ModSounds.ENDER_SLIME_HURT.get();
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return ModSounds.ENDER_SLIME_HURT.get();
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getDeathSound() {
-        return com.Momik.usless_mobs.registry.ModSounds.ENDER_SLIME_DEATH.get();
+    protected SoundEvent getDeathSound() {
+        return ModSounds.ENDER_SLIME_DEATH.get();
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getSquishSound() {
-        return com.Momik.usless_mobs.registry.ModSounds.ENDER_SLIME_SQUISH.get();
+    protected SoundEvent getSquishSound() {
+        return ModSounds.ENDER_SLIME_SQUISH.get();
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getJumpSound() {
-        return com.Momik.usless_mobs.registry.ModSounds.ENDER_SLIME_JUMP.get();
+    protected SoundEvent getJumpSound() {
+        return ModSounds.ENDER_SLIME_JUMP.get();
     }
 
     /** The sound of a landed slime hit; the celestial slime overrides it. */
-    protected net.minecraft.sounds.SoundEvent attackSound() {
-        return com.Momik.usless_mobs.registry.ModSounds.ENDER_SLIME_ATTACK.get();
+    protected SoundEvent attackSound() {
+        return ModSounds.ENDER_SLIME_ATTACK.get();
     }
 }

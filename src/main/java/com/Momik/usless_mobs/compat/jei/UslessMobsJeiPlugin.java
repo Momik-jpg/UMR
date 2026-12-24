@@ -1,10 +1,12 @@
 package com.Momik.usless_mobs.compat.jei;
 
 import com.Momik.usless_mobs.Usless_mobs;
+import com.Momik.usless_mobs.client.ClientRepathState;
 import com.Momik.usless_mobs.client.ItemHintTooltips;
 import com.Momik.usless_mobs.recipe.NetherOnlyShapedRecipe;
 import com.Momik.usless_mobs.registry.EditionRegister;
 import com.Momik.usless_mobs.registry.ModItems;
+import com.Momik.usless_mobs.repath.RepathContent;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -12,7 +14,10 @@ import java.util.stream.Stream;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.RecipeTypes;
+import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.registration.IRecipeRegistration;
+import mezz.jei.api.runtime.IIngredientManager;
+import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -86,6 +91,21 @@ public class UslessMobsJeiPlugin implements IModPlugin {
             if (!ownInfo.contains(item) && ItemHintTooltips.hasHint(stack)) {
                 registration.addItemStackInfo(stack, Component.translatable(ItemHintTooltips.hintKey(stack)));
             }
+        }
+    }
+
+    /** Worlds without the Repath data pack have no recipes for these items. JEI restarts after every data pack change. */
+    @Override
+    public void onRuntimeAvailable(IJeiRuntime runtime) {
+        if (ClientRepathState.isEnabled()) {
+            return;
+        }
+        IIngredientManager ingredients = runtime.getIngredientManager();
+        List<ItemStack> repathStacks = ingredients.getAllIngredients(VanillaTypes.ITEM_STACK).stream()
+                .filter(stack -> RepathContent.isRepath(ForgeRegistries.ITEMS.getKey(stack.getItem())))
+                .toList();
+        if (!repathStacks.isEmpty()) {
+            ingredients.removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, repathStacks);
         }
     }
 

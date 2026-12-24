@@ -2,6 +2,7 @@ package com.Momik.usless_mobs.item;
 
 import java.util.List;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -29,7 +30,7 @@ public class PotionOfLifeItem extends Item {
             player.heal(8.0F);
             player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 12 * 20, 1));
             player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 45 * 20, 1));
-            ((ServerLevel) level).sendParticles(net.minecraft.core.particles.ParticleTypes.HEART,
+            ((ServerLevel) level).sendParticles(ParticleTypes.HEART,
                     player.getX(), player.getY(0.8D), player.getZ(),
                     12, 0.35D, 0.35D, 0.35D, 0.03D);
             level.playSound(null, player.blockPosition(), SoundEvents.BREWING_STAND_BREW, SoundSource.PLAYERS, 0.8F, 1.35F);

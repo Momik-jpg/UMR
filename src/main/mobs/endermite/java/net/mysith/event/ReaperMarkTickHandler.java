@@ -1,19 +1,21 @@
 package net.mysith.event;
 
+import com.Momik.usless_mobs.Usless_mobs;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.mysith.effect.ReaperMarkEffect;
 import net.mysith.registry.ModEffects;
 import org.joml.Vector3f;
 
 /**
  * Spawns the visual layer for Reaper's Mark: a slow swirl of crimson dust around the marked entity.
- * Damage cadence lives in {@link net.mysith.effect.ReaperMarkEffect}; this is purely cosmetic.
+ * Damage cadence lives in {@link ReaperMarkEffect}; this is purely cosmetic.
  */
-@Mod.EventBusSubscriber(modid = com.Momik.usless_mobs.Usless_mobs.MODID)
+@Mod.EventBusSubscriber(modid = Usless_mobs.MODID)
 public class ReaperMarkTickHandler {
 
     private static final DustParticleOptions CRIMSON_BRIGHT =

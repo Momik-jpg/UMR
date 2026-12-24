@@ -5,11 +5,12 @@ import com.google.common.collect.Multimap;
 import com.Momik.usless_mobs.allegiance.AllegiancePath;
 import com.Momik.usless_mobs.allegiance.AllegianceUtil;
 import com.Momik.usless_mobs.client.WornTruePathArmorModel;
+import com.Momik.usless_mobs.effect.GuardCooldown;
 import com.Momik.usless_mobs.effect.SlimePowerToggle;
 import com.Momik.usless_mobs.Usless_mobs;
 import com.Momik.usless_mobs.world.TrueCrownTracker;
-import java.util.List;
 import java.util.function.Consumer;
+import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.core.particles.ParticleOptions;
@@ -291,9 +292,8 @@ public class TruePathArmorItem extends ArmorItem {
     }
 
     private void applyEmergencyGuard(Level level, Player player) {
-        int now = player.tickCount;
-        int nextGuard = player.getPersistentData().getInt(NEXT_GUARD_KEY + "_" + path.name());
-        if (level.isClientSide || player.getHealth() > player.getMaxHealth() * 0.35F || nextGuard > now) {
+        String cooldown = NEXT_GUARD_KEY + "_" + path.name();
+        if (level.isClientSide || player.getHealth() > player.getMaxHealth() * 0.35F || !GuardCooldown.isReady(player, cooldown)) {
             return;
         }
 
@@ -314,7 +314,7 @@ public class TruePathArmorItem extends ArmorItem {
                 SlimePowerToggle.applyFiltered(player, MobEffects.DAMAGE_RESISTANCE, 180, 0);
             }
         }
-        player.getPersistentData().putInt(NEXT_GUARD_KEY + "_" + path.name(), now + 1200);
+        GuardCooldown.start(player, cooldown, 1200);
     }
 
     private void sendCrownParticles(Level level, Player player) {
@@ -328,7 +328,7 @@ public class TruePathArmorItem extends ArmorItem {
         };
         int count = path == Path.LIVING ? 8 : path == Path.CELESTIAL ? 7 : 6;
         // Others see the full cloud; the wearer only gets a low ring so nothing drifts in front of the camera.
-        for (net.minecraft.server.level.ServerPlayer viewer : serverLevel.players()) {
+        for (ServerPlayer viewer : serverLevel.players()) {
             if (viewer == player) {
                 serverLevel.sendParticles(viewer, particle, false, player.getX(), player.getY(0.35D), player.getZ(),
                         Math.max(2, count / 2), 0.5D, 0.12D, 0.5D, 0.01D);

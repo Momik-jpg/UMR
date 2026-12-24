@@ -2,6 +2,7 @@ package net.mysith.item;
 
 import com.Momik.usless_mobs.entity.CelestialSlimeEntity;
 import com.Momik.usless_mobs.entity.EnderSlimeEntity;
+import com.Momik.usless_mobs.registry.ModEntities;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -46,7 +47,7 @@ public class DarkCrystalItem extends Item {
             return InteractionResult.PASS;
         }
 
-        CelestialSlimeEntity celestial = com.Momik.usless_mobs.registry.ModEntities.CELESTIAL_SLIME.get().create(serverLevel);
+        CelestialSlimeEntity celestial = ModEntities.CELESTIAL_SLIME.get().create(serverLevel);
         if (celestial == null) {
             return InteractionResult.PASS;
         }

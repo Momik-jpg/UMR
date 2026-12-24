@@ -4,6 +4,23 @@ Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Da
 
 ## [1.0.0] – Nachtrag 2026-12-24
 
+### UMR Complete: Bosse
+- **Void Reaper, Living Boss und Silberfisch-Königin** haben neue Kämpfe mit Phasen, angekündigten Angriffen, eigenen Animationen und Bossleiste. Jeder Angriff ist am Boden oder an der Pose erkennbar und lässt sich vermeiden.
+- **King Slime und Celestial Slime** warnen vor jedem Angriff. Der King Slime verliert Spieler nicht mehr, die höher oder tiefer stehen, und kritische Treffer zählen voll.
+- Celestial und Ender Slime teleportieren sich beim Ausweichen nicht mehr von Türmen und Inselrändern in die Tiefe.
+- Wer flieht, trifft den Boss später geheilt in der ersten Phase wieder.
+- Die Silberfisch-Königin lässt 9 bis 12 Splitter fallen (vorher 6 bis 9): genug für einen Kristall.
+
+### UMR Complete: Pfade und Ausrüstung
+- **Pfad-Fortschritt überlebt den Tod.** Vorher waren Pfad, Stufe und Prüfungs-Kills danach weg.
+- Der King Slime lässt seine Krone jetzt auch auf «Leicht» fallen (Voreinstellung; vorher war das Endgame dort fast nicht erreichbar). Bestehende Konfigurationen behalten ihren Wert: `kingSlime.easyDropsCrown`.
+- Pfad- und Seelenanzeige funktionieren wieder, sind übersetzt und zeigen Prüfung und Meisterschaft.
+- Die Netzdrüse bindet in einer Menge die nächsten acht Monster statt acht beliebige.
+- Mehrere Talismane im Inventar blockieren sich nicht mehr gegenseitig.
+- Notfall-Effekte von True-Rüstung, Kronen, Bärenklauen-Halskette und Beinschienen funktionieren auch nach dem Neueinloggen.
+- Der Sensen-Fluch wirkt auch nach abgelaufenen Seelenstapeln; das Ausweichen der Void-Rüstung löscht geworfene Dreizacke nicht mehr.
+- Kreativtabs werden nach dem Umschalten von Repath aktualisiert; JEI blendet Repath-Gegenstände aus, wenn Repath aus ist.
+
 ### UMR Core überarbeitet
 - **Laufen ohne Rutschen:** Verwurzelter Husk, Frost-Stray, Korallen-Ertrunkener, Karawanen-Lama, Lava-Strider und Dschungel-Ozelot haben neu berechnete Gangarten. Die Füsse bleiben beim Aufsetzen stehen, und das Tempo der Animation folgt der echten Geschwindigkeit. Der Panda läuft im passenden Takt.
 - **Blickkontakt:** Husk, Stray, Ertrunkener, Ozelot, Eisbär, Panda, Fledermaus und Allay drehen den Kopf zu dem, was sie ansehen.

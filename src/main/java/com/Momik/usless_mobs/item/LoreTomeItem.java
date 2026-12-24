@@ -1,5 +1,6 @@
 package com.Momik.usless_mobs.item;
 
+import com.Momik.usless_mobs.client.LoreTomeClient;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -13,12 +14,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.mysith.item.SoulCodexItem;
 
 /**
  * Die Chronik aller Pfade: ein Buch, das die gesamte Lore des Mods buendelt -
  * die sieben alten Lore-Buecher, die neuen Kapitel (King Slime, Ozean-Hof,
  * lebendige Wildnis, Altar-Wahl) und den kompletten Kodex.
- * Gleiches Muster wie {@link net.mysith.item.SoulCodexItem}.
+ * Gleiches Muster wie {@link SoulCodexItem}.
  */
 public class LoreTomeItem extends Item {
 
@@ -40,7 +42,7 @@ public class LoreTomeItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (level.isClientSide()) {
-            com.Momik.usless_mobs.client.LoreTomeClient.openBook();
+            LoreTomeClient.openBook();
         }
         float openPitch = 0.8F + level.getRandom().nextFloat() * 0.1F;
         level.playSound(null, player.getX(), player.getY(), player.getZ(),

@@ -2,7 +2,8 @@
 reworked; personality pass kept).
 
 Hitbox 0.70 x 2.00. Keeps the entity's clip contract: idle, float_walk, cleave, rift_cast,
-death_mark, snare, siphon, shadow_step, hurt, death (VoidReaperEntity, VoidReaperRenderer).
+death_mark, snare, siphon, shadow_step, reap, harvest, phase, stagger, hurt, death (VoidReaperEntity,
+VoidReaperRenderer).
 
 Character: elegant, ominous, unhurried. It floats, it never runs, and the Void leaks from it.
 Build (faces -Z, model left = +X), vanilla skeleton/illager proportions with shaped parts:
@@ -515,14 +516,110 @@ def clips() -> dict:
         for keys in track.values():
             keys[f"{D:.4g}"] = keys[max(keys, key=float)]
 
+    # ---- reap: the return cut. The cleave's solved two-handed path run backwards, so the scythe comes
+    # back from the right to the left; Java: warning ring for 14 ticks, the cut lands on tick 14
+    # (clip 0.45 s with the 5-tick blend).
+    RP = 0.95
+    back_pts = ((0, 0), (0.14, 0.12), (0.28, 0.32), (0.4, 0.45), (0.52, 0.58), (0.74, 0.8), (C, RP))
+
+    def back(t):
+        t = C - t
+        for (a, wa), (b, wb) in zip(back_pts, back_pts[1:]):
+            if a <= t <= b:
+                return round(wa + (wb - wa) * (t - a) / (b - a), 4)
+        return t
+    reap = {}
+    for name, rest in (("body", Z), ("arm_right", ar), ("arm_left", al), ("scythe", sc)):
+        keys = {0: rest, RP: rest}
+        keys.update({back(t): list(pose[name]) for t, pose in CLEAVE_PATH.items()})
+        reap[name] = keyed(keys)
+    reap["forearm_left"] = keyed({0: fl, 0.06: [-24, 0, 0], 0.12: Z, 0.8: Z, 0.87: [-30, 0, 0], RP: fl})
+    reap["head"] = keyed({0: Z, 0.3: [2, 22, 0], 0.45: [6, 0, 0], 0.6: [4, -20, 0], RP: Z})
+    reap["jaw"] = keyed({0: Z, 0.3: [6, 0, 0], 0.45: [22, 0, 0], 0.65: [8, 0, 0], RP: Z})
+    reap["hood_peak"] = keyed({0: [PK, 0, 0], 0.32: [PK + 4, 0, -8], 0.52: [PK - 8, 0, 12], 0.75: [PK + 2, 0, -4], RP: [PK, 0, 0]})
+    reap["root"] = {"position": kf({0: Z, 0.3: [0, 1.2, 0.8], 0.45: [0, -1, -1.4], 0.62: [0, -0.5, -0.8], RP: Z})}
+    reap.update(cloth_keys({0: [0, 0], 0.28: [-4, -8], 0.47: [10, 10], 0.62: [6, 14], 0.8: [-3, -4], RP: [0, 0]}))
+    reap.update(orbs(RP, -1, r=ORB_R + 1))
+
+    # ---- harvest: the reaper rises with the scythe held level and turns three times on the spot; the
+    # robe and the souls are flung outwards. Java: the ring warns for 24 ticks, the cuts land on ticks
+    # 28, 40 and 52 (one per turn), the pull stops with the last one; the clip settles until 3.3 s.
+    H = 3.3
+    level = CLEAVE_PATH[0.5]
+    spin = {0: Z, 0.35: [0, 30, 0], 0.95: [0, 40, 0], 1.15: [0, -80, 0], 1.75: [0, -440, 0], 2.35: [0, -800, 0],
+            2.7: [0, -1040, 0], 3.0: [0, -1085, 0], 3.2: [0, -1080, 0], H - 0.004: [0, -1080, 0],
+            H: Z}       # three whole turns: back to 0 at the very end, so the blend into the loop does not unwind them
+    harvest = {
+        "root": {"rotation": kf(spin),
+                 "position": kf({0: Z, 0.4: [0, 4, 0], 0.95: [0, 5, 0], 1.15: [0, 2, 0], 2.35: [0, 2, 0], 2.8: [0, -0.5, 0], H: Z})},
+        "body": keyed({0: Z, 0.35: [-8, 0, 0], 0.95: [-10, 0, 0], 1.15: [8, 8, 0], 2.35: [8, 8, 0], 2.8: [16, 0, 0], H: Z}),
+        "arm_right": keyed({0: ar, 0.4: level["arm_right"], 2.4: level["arm_right"], 2.85: add(ar, [-8, 0, 4]), H: ar}),
+        "arm_left": keyed({0: al, 0.4: level["arm_left"], 2.4: level["arm_left"], 2.85: add(al, [8, 0, -10]), H: al}),
+        "forearm_left": keyed({0: fl, 0.4: Z, 2.4: Z, 2.85: [-30, 0, 0], H: fl}),
+        "scythe": keyed({0: sc, 0.4: level["scythe"], 2.4: level["scythe"], H: sc}),
+        "head": keyed({0: Z, 0.4: [-16, 0, 0], 0.95: [-20, 0, 0], 1.15: [8, 0, 0], 2.35: [8, 0, 0], 2.8: [24, 0, 0], H: Z}),
+        "jaw": keyed({0: Z, 0.5: [14, 0, 0], 1.0: [28, 0, 0], 2.3: [26, 0, 0], 2.8: [10, 0, 0], H: Z}),
+        "hood_peak": keyed({0: [PK, 0, 0], 0.5: [PK + 12, 0, 0], 1.2: [PK - 24, 0, 14], 2.35: [PK - 24, 0, 14], 2.8: [PK + 8, 0, -4], H: [PK, 0, 0]}),
+        **orbs(H, 3, steps=48, r=ORB_R + 3),
+    }
+    for bone, swing in (("robe_skirt", [0, 0, 0]), ("panel_left", [-34, 0, -10]), ("panel_right", [-34, 0, 10]),
+                        ("panel_back", [34, 0, 0]), ("tatter_front", [-48, 0, 0]), ("tatter_back", [48, 0, 0]),
+                        ("tatter_side", [0, 0, -46]), ("void_wisp", [0, 0, 0])):
+        harvest[bone] = keyed({0: Z, 0.5: [x * 0.15 for x in swing], 0.95: [x * 0.2 for x in swing], 1.25: swing,
+                               2.35: swing, 2.8: [x * -0.2 for x in swing], H: Z})
+    harvest["robe_skirt"]["scale"] = kf({0: ONE, 0.95: ONE, 1.25: [1.18, 0.96, 1.18], 2.35: [1.18, 0.96, 1.18], 2.8: ONE, H: ONE})
+
+    # ---- phase: a new phase begins. It curls in, then bursts open with the scythe raised and the souls
+    # driven out (Java: shockwave on tick 26 = clip 1.05 s, the action lasts 40 ticks).
+    N = 1.75
+    phase = {
+        "root": {"position": kf({0: Z, 0.45: [0, -3, 0], 0.9: [0, -3.4, 0], 1.05: [0, 5, 0], 1.35: [0, 4.4, 0], N: Z})},
+        "body": keyed({0: Z, 0.45: [28, 0, 0], 0.9: [32, 0, 0], 1.05: [-18, 0, 0], 1.35: [-14, 0, 0], N: Z}),
+        "head": keyed({0: Z, 0.45: [26, 0, 0], 0.9: [30, 0, 0], 1.05: [-30, 0, 0], 1.35: [-26, 0, 0], N: Z}),
+        "jaw": keyed({0: Z, 0.45: [2, 0, 0], 0.9: [4, 0, 0], 1.05: [36, 0, 0], 1.35: [30, 0, 0], N: Z}),
+        "hood_peak": keyed({0: [PK, 0, 0], 0.45: [PK - 12, 0, 0], 0.9: [PK - 14, 0, 0], 1.08: [PK + 26, 0, 0], 1.35: [PK + 16, 0, 0], N: [PK, 0, 0]}),
+        "arm_left": keyed({0: al, 0.45: [-62, 34, 0], 0.9: [-66, 38, 0], 1.05: [-30, 0, -118], 1.35: [-26, 0, -112], N: al}),
+        "forearm_left": keyed({0: fl, 0.45: [-70, 0, 0], 0.9: [-74, 0, 0], 1.05: [-8, 0, 0], 1.35: [-12, 0, 0], N: fl}),
+        "arm_right": keyed({0: ar, 0.45: add(ar, [-10, 0, -4]), 0.9: add(ar, [-14, 0, -6]), 1.05: [-150, 0, -30], 1.35: [-146, 0, -28], N: ar}),
+        "scythe": keyed({0: sc, 0.9: add(sc, [4, 0, 0]), 1.05: [91.1, -64.3, 55.1], 1.35: [88.0, -62.0, 56.0], N: sc}),
+        **cloth_keys({0: [0, 0], 0.45: [6, 2], 0.9: [8, -2], 1.08: [-16, 0], 1.35: [-8, 3], N: [0, 0]}),
+    }
+
+    def burst(ph, k):
+        t = ph * N
+        r = (ORB_R - 6 * min(1, t / 0.9)) if t <= 0.9 else 4 + 14 * min(1, (t - 0.9) / 0.2) - max(0.0, 8 * (t - 1.1) / (N - 1.1))
+        return orbit(ph, k, 2, r, 5 * _m.sin(_m.pi * ph))
+    for k in range(ORB_N):
+        phase[f"soul_orb_{k}"] = {"position": cycle(N, 36, lambda ph, k=k: burst(ph, k))}
+
+    # ---- stagger: a broken channel. It sags over its own scythe, head down, robe slack: the opening.
+    G = 2.0
+    stagger = {
+        "root": {"position": kf({0: Z, 0.15: [0, 1, 1.5], 0.4: [0, -3.5, 0], 0.9: [0, -3, 0], 1.5: [0, -3.4, 0], G: Z})},
+        "body": keyed({0: Z, 0.15: [-16, 6, 0], 0.4: [24, 0, 4], 0.9: [20, 0, 3], 1.5: [24, 0, 4], G: Z}),
+        "head": keyed({0: Z, 0.15: [-22, -8, 6], 0.4: [30, 0, 10], 0.9: [24, 6, 8], 1.5: [30, -4, 10], G: Z}),
+        "jaw": keyed({0: Z, 0.15: [30, 0, 0], 0.4: [16, 0, 0], 1.5: [20, 0, 0], G: Z}),
+        "hood_peak": keyed({0: [PK, 0, 0], 0.15: [PK + 18, 0, 0], 0.45: [PK - 16, 0, 6], 1.5: [PK - 12, 0, 5], G: [PK, 0, 0]}),
+        "arm_left": keyed({0: al, 0.15: [-20, 0, -40], 0.4: [-24, 0, -4], 1.5: [-28, 0, -4], G: al}),
+        "forearm_left": keyed({0: fl, 0.15: [-50, 0, 0], 0.4: [-6, 0, 0], 1.5: [-10, 0, 0], G: fl}),
+        "arm_right": keyed({0: ar, 0.15: add(ar, [-18, 0, 10]), 0.4: add(ar, [-22, 0, -4]), 1.5: add(ar, [-24, 0, -4]), G: ar}),
+        **cloth_keys({0: [0, 0], 0.15: [-10, 4], 0.45: [8, -4], 0.9: [5, 2], 1.5: [6, -2], G: [0, 0]}),
+        **orbs(G, 0, r=ORB_R - 3),
+    }
+    for k in range(ORB_N):      # the ring sags inwards and recovers (closed at both ends)
+        stagger[f"soul_orb_{k}"] = {"position": cycle(G, 24, lambda ph, k=k: orbit(
+            ph, k, 1, ORB_R - 4 * _m.sin(_m.pi * ph), -7 * _m.sin(_m.pi * ph)))}
+
     # every hand-keyed action eases in and out of its poses (GeckoLib interpolates linearly);
     # the soul-orb paths are already dense
     orbs_ = tuple(f"soul_orb_{k}" for k in range(ORB_N))
-    cleave, rift, mark, snare, siphon, step, hurt, death = (
-        ease_clip_bones(c, skip=orbs_) for c in (cleave, rift, mark, snare, siphon, step, hurt, death))
+    cleave, rift, mark, snare, siphon, step, hurt, death, reap, harvest, phase, stagger = (
+        ease_clip_bones(c, skip=orbs_)
+        for c in (cleave, rift, mark, snare, siphon, step, hurt, death, reap, harvest, phase, stagger))
     return {"idle": clip(L, idle, loop=True), "float_walk": clip(W, walk, loop=True), "cleave": clip(C, cleave),
             "rift_cast": clip(R, rift), "death_mark": clip(M, mark), "snare": clip(S, snare),
             "siphon": clip(P, siphon), "shadow_step": clip(T, step), "hurt": clip(0.3, hurt),
+            "reap": clip(RP, reap), "harvest": clip(H, harvest), "phase": clip(N, phase), "stagger": clip(G, stagger),
             "death": {**clip(D, death), "loop": False}}  # entity is removed after 20 ticks
 
 

@@ -1,11 +1,18 @@
 package com.Momik.usless_mobs.item;
 
+import com.Momik.usless_mobs.client.weapon.WeaponClientExtensions;
+import com.Momik.usless_mobs.item.weapon.UmrWeapon;
+import com.Momik.usless_mobs.item.weapon.WeaponFx;
+import com.Momik.usless_mobs.item.weapon.WeaponKind;
+import java.util.function.Consumer;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -14,9 +21,10 @@ import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import org.jetbrains.annotations.Nullable;
 
-public class UpgradedSlimeCoreSwordItem extends SwordItem implements com.Momik.usless_mobs.item.weapon.UmrWeapon {
+public class UpgradedSlimeCoreSwordItem extends SwordItem implements UmrWeapon {
     public enum Path {
         VOID("item.usless_mobs.void_slime_core_sword.tooltip", ChatFormatting.DARK_PURPLE, ParticleTypes.SCULK_SOUL),
         CELESTIAL("item.usless_mobs.celestial_slime_core_sword.tooltip", ChatFormatting.AQUA, ParticleTypes.END_ROD),
@@ -95,8 +103,8 @@ public class UpgradedSlimeCoreSwordItem extends SwordItem implements com.Momik.u
                         18, 0.3D, 0.35D, 0.3D, 0.04D);
                 serverLevel.sendParticles(ParticleTypes.SCULK_SOUL, target.getX(), target.getY(0.8D), target.getZ(),
                         6, 0.25D, 0.25D, 0.25D, 0.02D);
-                serverLevel.playSound(null, target.blockPosition(), net.minecraft.sounds.SoundEvents.SCULK_SHRIEKER_SHRIEK,
-                        net.minecraft.sounds.SoundSource.PLAYERS, 0.35F, 1.6F);
+                serverLevel.playSound(null, target.blockPosition(), SoundEvents.SCULK_SHRIEKER_SHRIEK,
+                        SoundSource.PLAYERS, 0.35F, 1.6F);
             }
         } else {
             attacker.heal(LIGHT_HEAL);
@@ -105,8 +113,8 @@ public class UpgradedSlimeCoreSwordItem extends SwordItem implements com.Momik.u
                         14, 0.3D, 0.45D, 0.3D, 0.03D);
                 serverLevel.sendParticles(ParticleTypes.WAX_ON, target.getX(), target.getY(0.7D), target.getZ(),
                         10, 0.3D, 0.3D, 0.3D, 0.04D);
-                serverLevel.playSound(null, attacker.blockPosition(), net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME,
-                        net.minecraft.sounds.SoundSource.PLAYERS, 0.9F, 1.3F);
+                serverLevel.playSound(null, attacker.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME,
+                        SoundSource.PLAYERS, 0.9F, 1.3F);
             }
         }
     }
@@ -129,23 +137,23 @@ public class UpgradedSlimeCoreSwordItem extends SwordItem implements com.Momik.u
     }
 
     @Override
-    public com.Momik.usless_mobs.item.weapon.WeaponKind weaponKind() {
-        return com.Momik.usless_mobs.item.weapon.WeaponKind.BLADE;
+    public WeaponKind weaponKind() {
+        return WeaponKind.BLADE;
     }
 
     @Override
-    public com.Momik.usless_mobs.item.weapon.WeaponFx weaponFx() {
-        return switch (path) { case VOID -> com.Momik.usless_mobs.item.weapon.WeaponFx.VOID; case CELESTIAL -> com.Momik.usless_mobs.item.weapon.WeaponFx.CELESTIAL; case BALANCE -> com.Momik.usless_mobs.item.weapon.WeaponFx.BALANCE; };
+    public WeaponFx weaponFx() {
+        return switch (path) { case VOID -> WeaponFx.VOID; case CELESTIAL -> WeaponFx.CELESTIAL; case BALANCE -> WeaponFx.BALANCE; };
     }
 
     @Override
-    public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
-        consumer.accept(com.Momik.usless_mobs.client.weapon.WeaponClientExtensions.of(this));
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(WeaponClientExtensions.of(this));
     }
 
     /** Balance: the trail shows the side of the next hit (light or shadow). */
     @Override
-    public com.Momik.usless_mobs.item.weapon.WeaponFx weaponFx(ItemStack stack) {
-        return path == Path.BALANCE && nextIsShadow(stack) ? com.Momik.usless_mobs.item.weapon.WeaponFx.BALANCE_SHADOW : weaponFx();
+    public WeaponFx weaponFx(ItemStack stack) {
+        return path == Path.BALANCE && nextIsShadow(stack) ? WeaponFx.BALANCE_SHADOW : weaponFx();
     }
 }

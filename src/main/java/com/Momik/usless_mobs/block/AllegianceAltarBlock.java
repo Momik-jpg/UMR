@@ -1,9 +1,12 @@
 package com.Momik.usless_mobs.block;
 
-import com.Momik.usless_mobs.registry.EditionRegister;
-
 import com.Momik.usless_mobs.allegiance.AllegiancePath;
+import com.Momik.usless_mobs.allegiance.AllegianceStage;
 import com.Momik.usless_mobs.allegiance.AllegianceUtil;
+import com.Momik.usless_mobs.event.KingSlimeAdvancements;
+import com.Momik.usless_mobs.registry.EditionRegister;
+import com.Momik.usless_mobs.registry.ModBlocks;
+import com.Momik.usless_mobs.registry.ModItems;
 import com.Momik.usless_mobs.world.TrueCrownTracker;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -15,6 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -99,8 +103,8 @@ public class AllegianceAltarBlock extends Block {
         }
 
         AllegianceUtil.setIfUnset(serverPlayer, path);
-        AllegianceUtil.setStage(serverPlayer, com.Momik.usless_mobs.allegiance.AllegianceStage.PATH_CHOSEN);
-        com.Momik.usless_mobs.event.KingSlimeAdvancements.grant(serverPlayer, "allegiance/path_chosen");
+        AllegianceUtil.setStage(serverPlayer, AllegianceStage.PATH_CHOSEN);
+        KingSlimeAdvancements.grant(serverPlayer, "allegiance/path_chosen");
         tracker.claimFinalPath(path, serverPlayer.getUUID(), serverPlayer.getGameProfile().getName());
         grantPathRewards(serverPlayer);
         serverPlayer.displayClientMessage(Component.translatable("block.usless_mobs.allegiance_altar.chosen." + path.name().toLowerCase())
@@ -113,7 +117,7 @@ public class AllegianceAltarBlock extends Block {
 
     /** Ambient particles around the floating crystal so a placed altar reads as active. */
     @Override
-    public void animateTick(BlockState state, Level level, BlockPos pos, net.minecraft.util.RandomSource random) {
+    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         if (random.nextInt(3) != 0) return;
         double x = pos.getX() + 0.5D + (random.nextDouble() - 0.5D) * 0.5D;
         double y = pos.getY() + 0.95D + random.nextDouble() * 0.3D;
@@ -127,22 +131,22 @@ public class AllegianceAltarBlock extends Block {
 
     private Item trueTemplateItem() {
         if (path == AllegiancePath.VOID) {
-            return com.Momik.usless_mobs.registry.ModItems.TRUE_VOID_TEMPLATE.get();
+            return ModItems.TRUE_VOID_TEMPLATE.get();
         }
         if (path == AllegiancePath.CELESTIAL) {
-            return com.Momik.usless_mobs.registry.ModItems.TRUE_CELESTIAL_TEMPLATE.get();
+            return ModItems.TRUE_CELESTIAL_TEMPLATE.get();
         }
-        return com.Momik.usless_mobs.registry.ModItems.TRUE_LIVING_TEMPLATE.get();
+        return ModItems.TRUE_LIVING_TEMPLATE.get();
     }
 
     private Item pathCrownItem() {
         if (path == AllegiancePath.VOID) {
-            return com.Momik.usless_mobs.registry.ModItems.VOID_REAPER_KING.get();
+            return ModItems.VOID_REAPER_KING.get();
         }
         if (path == AllegiancePath.CELESTIAL) {
-            return com.Momik.usless_mobs.registry.ModItems.GOD_KING.get();
+            return ModItems.GOD_KING.get();
         }
-        return com.Momik.usless_mobs.registry.ModItems.LIVING_KING.get();
+        return ModItems.LIVING_KING.get();
     }
 
     private ChatFormatting pathColor() {
@@ -187,7 +191,7 @@ public class AllegianceAltarBlock extends Block {
     private static boolean consumeFromList(NonNullList<ItemStack> stacks) {
         for (int i = 0; i < stacks.size(); i++) {
             ItemStack stack = stacks.get(i);
-            if (!EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.TRUE_CROWN)) {
+            if (!EditionRegister.is(stack, ModItems.TRUE_CROWN)) {
                 continue;
             }
             stack.shrink(1);
@@ -218,7 +222,7 @@ public class AllegianceAltarBlock extends Block {
     private static void clearNearbyAltars(ServerLevel level, BlockPos center) {
         for (BlockPos current : BlockPos.betweenClosed(center.offset(-5, -2, -5), center.offset(5, 2, 5))) {
             BlockState state = level.getBlockState(current);
-            if (EditionRegister.is(state, com.Momik.usless_mobs.registry.ModBlocks.VOID_ALTAR) || EditionRegister.is(state, com.Momik.usless_mobs.registry.ModBlocks.CELESTIAL_ALTAR) || EditionRegister.is(state, com.Momik.usless_mobs.registry.ModBlocks.LIVING_ALTAR)) {
+            if (EditionRegister.is(state, ModBlocks.VOID_ALTAR) || EditionRegister.is(state, ModBlocks.CELESTIAL_ALTAR) || EditionRegister.is(state, ModBlocks.LIVING_ALTAR)) {
                 level.removeBlock(current, false);
             }
         }

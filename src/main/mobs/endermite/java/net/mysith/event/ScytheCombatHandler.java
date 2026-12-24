@@ -83,17 +83,8 @@ public class ScytheCombatHandler {
         ItemStack weapon = attacker.getMainHandItem();
         if (!ModItems.isReaperScythe(weapon)) return;
 
-        // Decay Soul-Stacks wenn zu lange her
-        CompoundTag data = attacker.getPersistentData();
-        long lastKill = data.getLong(LAST_KILL_KEY);
-        long now = attacker.level().getGameTime();
-        if (now - lastKill > STACK_DECAY_TICKS) {
-            data.putInt(SOUL_STACKS_KEY, 0);
-            return;
-        }
-
-        // Bonus-Damage pro Stack (+1.0 pro Stack, max +10)
-        int stacks = data.getInt(SOUL_STACKS_KEY);
+        // Bonus-Damage pro Stack (+1.0 pro Stack, max +10); verfallene Stacks zählen nicht mehr
+        int stacks = getSoulStacks(attacker);
         if (stacks > 0) {
             event.setAmount(event.getAmount() + stacks * 1.0F);
         }

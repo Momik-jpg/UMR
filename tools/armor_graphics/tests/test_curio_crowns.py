@@ -907,7 +907,7 @@ class CurioCrownContract(unittest.TestCase):
         body = method_body_tokens(source, "onCraft")
         ordered_contract = [
             "event.getCrafting()",
-            "crafted.is(com.Momik.usless_mobs.registry.ModItems.TRUE_CROWN.get())",
+            "crafted.is(ModItems.TRUE_CROWN.get())",
             "isBalanceCrownConversion(crafted, event.getInventory())",
             "event.getEntity() instanceof ServerPlayer player",
             "player.getServer()",
@@ -936,9 +936,9 @@ class CurioCrownContract(unittest.TestCase):
         source = TRUE_CROWN_CRAFT_HANDLER.read_text(encoding="utf-8")
         body = method_body_tokens(source, "isBalanceCrownConversion")
         for expression in (
-            "crafted.is(com.Momik.usless_mobs.registry.ModItems.TRUE_CROWN.get())",
+            "crafted.is(ModItems.TRUE_CROWN.get())",
             "inventory.getContainerSize()",
-            "inventory.getItem(i).is(com.Momik.usless_mobs.registry.ModItems.ROYAL_BALANCE_CROWN.get())",
+            "inventory.getItem(i).is(ModItems.ROYAL_BALANCE_CROWN.get())",
         ):
             self.assertTrue(
                 contains_token_sequence(body, java_expression_tokens(expression)),
@@ -949,8 +949,8 @@ class CurioCrownContract(unittest.TestCase):
         source = TRUE_CROWN_CRAFT_HANDLER.read_text(encoding="utf-8")
         body = method_body_tokens(source, "isCrown")
         expected = java_expression_tokens(
-            "return stack.is(com.Momik.usless_mobs.registry.ModItems.TRUE_CROWN.get()) "
-            "|| stack.is(com.Momik.usless_mobs.registry.ModItems.ROYAL_BALANCE_CROWN.get());"
+            "return stack.is(ModItems.TRUE_CROWN.get()) "
+            "|| stack.is(ModItems.ROYAL_BALANCE_CROWN.get());"
         )
         self.assertTrue(contains_token_sequence(body, expected))
 

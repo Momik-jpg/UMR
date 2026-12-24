@@ -638,6 +638,62 @@ def clips() -> dict:
     _whip(pulse, 0.08, 0.9, pu)
     plant_rigid(rig, pulse, HOOVES)
 
+    # ---- charge_intro (1.2 s; the charge lane is marked meanwhile): the stag lowers its antlers, leans
+    # back over the hind legs and scrapes the ground twice with the left fore hoof
+    ci = 1.2
+    low_neck, low_head = [30, 0, 0], [26, 0, 0]
+    charge_intro = {
+        "neck": {"rotation": eased({0: [0, 0, 0], 0.3: [-8, 0, 0], 0.6: low_neck, 0.95: [34, 0, 0], ci: low_neck})},
+        "head": {"rotation": eased({0: [0, 0, 0], 0.3: [-6, 0, 0], 0.6: low_head, ci: low_head})},
+        "jaw": {"rotation": eased({0: [0, 0, 0], 0.3: [16, 0, 0], 0.6: [6, 0, 0], ci: [6, 0, 0]})},
+        "body": {"rotation": eased({0: [0, 0, 0], 0.6: [3, 0, 0], 0.95: [4, 0, 0], ci: [4, 0, 0]}),
+                 "position": eased({0: [0, 0, 0], 0.6: [0, -0.8, 1.6], 0.95: [0, -1.0, 2.2], ci: [0, -0.6, 0]})},
+        "tail": {"rotation": eased({0: [0, 0, 0], 0.5: [-12, 8, 0], 0.8: [-12, -8, 0], ci: [-10, 0, 0]})},
+        "leg_front_left": {"rotation": eased({0: [0, 0, 0], 0.3: [0, 0, 0], 0.42: [-26, 0, 0], 0.56: [22, 0, 0], 0.7: [-26, 0, 0],
+                                              0.84: [22, 0, 0], 0.98: [0, 0, 0], ci: [0, 0, 0]}),
+                           "position": eased({0: [0, 0, 0], 0.3: [0, 0, 0], 0.42: [0, 1.8, 0], 0.56: [0, 0.4, 0], 0.7: [0, 1.8, 0],
+                                              0.84: [0, 0.4, 0], 0.98: [0, 0, 0], ci: [0, 0, 0]})}}
+    for s, sg in (("left", 1), ("right", -1)):
+        charge_intro[f"ear_{s}"] = {"rotation": eased({0: [0, 0, 0], 0.4: [0, sg * 35, sg * 10], ci: [0, sg * 35, sg * 10]})}
+    plant_rigid(rig, charge_intro, {k: v for k, v in HOOVES.items() if k != "leg_front_left"})
+    lift_clear(rig, charge_intro, ("leg_front_left",), ci)
+
+    # ---- charge (0.4 s loop): a heavy gallop with the antlers down; the fore and hind legs work in
+    # pairs, the trunk rocks between them
+    cg = 0.4
+    charge = {
+        "neck": {"rotation": cycle(cg, 8, lambda ph: [low_neck[0] + 4 * wave(ph, 0.1), 0, 0])},
+        "head": {"rotation": cycle(cg, 8, lambda ph: [low_head[0] - 4 * wave(ph, 0.2), 0, 0])},
+        "jaw": {"rotation": cycle(cg, 8, lambda ph: [6, 0, 0])},
+        "body": {"rotation": cycle(cg, 8, lambda ph: [4 + 5 * wave(ph), 0, 0]),
+                 "position": cycle(cg, 8, lambda ph: [0, 0.9 * wave(ph, 0.2), 0])},
+        "tail": {"rotation": cycle(cg, 8, lambda ph: [-20 + 8 * wave(ph, 0.3), 0, 0])}}
+    for name, lag in (("leg_front_left", 0.0), ("leg_front_right", 0.1), ("leg_back_left", 0.5), ("leg_back_right", 0.6)):
+        charge[name] = {"rotation": cycle(cg, 8, lambda ph, lag=lag: [38 * wave(ph, lag), 0, 0]),
+                        "position": cycle(cg, 8, lambda ph, lag=lag: [0, 1.4 + 1.4 * wave(ph, lag + 0.25), 0])}
+    for s, sg in (("left", 1), ("right", -1)):
+        charge[f"ear_{s}"] = {"rotation": cycle(cg, 8, lambda ph, sg=sg: [0, sg * 35, sg * (10 + 5 * wave(ph))])}
+        charge[f"leaf_{s}"] = {"rotation": cycle(cg, 8, lambda ph, sg=sg: [10 + 8 * wave(ph, 0.15), 0, sg * 5 * wave(ph)])}
+    lift_clear(rig, charge, FORE + HIND, cg)
+
+    # ---- stagger (2.4 s; the charge hit a wall): the head is thrown back by the blow, the forelegs
+    # give way and it stands dazed with the antlers hanging, swaying, before it shakes itself awake
+    sg_ = 2.4
+    stagger = {
+        "neck": {"rotation": eased({0: [0, 0, 0], 0.12: [-24, 8, 0], 0.4: [30, 0, 0], 0.9: [34, 8, 0], 1.4: [34, -8, 0],
+                                    1.8: [28, 0, 0], 2.0: [6, 14, 0], 2.12: [4, -12, 0], 2.24: [2, 6, 0], sg_: [0, 0, 0]})},
+        "head": {"rotation": eased({0: [0, 0, 0], 0.12: [-20, 0, 8], 0.4: [14, 0, 0], 0.9: [18, 0, 8], 1.4: [18, 0, -8],
+                                    1.8: [12, 0, 0], sg_: [0, 0, 0]})},
+        "jaw": {"rotation": eased({0: [0, 0, 0], 0.12: [28, 0, 0], 0.4: [12, 0, 0], 1.4: [16, 0, 0], 1.9: [6, 0, 0], sg_: [0, 0, 0]})},
+        "body": {"rotation": eased({0: [0, 0, 0], 0.12: [-6, 3, 0], 0.4: [7, 0, 0], 0.9: [6, 0, 2.5], 1.4: [6, 0, -2.5],
+                                    1.9: [3, 0, 0], sg_: [0, 0, 0]}),
+                 "position": eased({0: [0, 0, 0], 0.12: [0, 0.4, 2.2], 0.4: [0, -2.2, 0.8], 0.9: [0.4, -2.0, 0.6], 1.4: [-0.4, -2.0, 0.6],
+                                    1.9: [0, -0.8, 0.2], sg_: [0, 0, 0]})},
+        "tail": {"rotation": eased({0: [0, 0, 0], 0.12: [-18, 0, 0], 0.5: [10, 0, 0], 1.8: [8, 0, 0], sg_: [0, 0, 0]})}}
+    _whip(stagger, 0.05, 1.8, sg_)
+    stagger["tail"] = {"rotation": eased({0: [0, 0, 0], 0.12: [-18, 0, 0], 0.5: [10, 0, 0], 1.8: [8, 0, 0], sg_: [0, 0, 0]})}
+    plant_rigid(rig, stagger, HOOVES)
+
     # ---- hurt (0.4 s): recoil away from the blow, jaw opens with the hurt bellow, back by 0.4 s
     hurt = {"body": {"rotation": eased({0: [0, 0, 0], 0.07: [-3, 4, -1.5], 0.2: [1.5, -2, 0.8], 0.4: [0, 0, 0]}),
                      "position": eased({0: [0, 0, 0], 0.07: [0, 0.4, 1.2], 0.2: [0, -0.2, -0.3], 0.4: [0, 0, 0]})},
@@ -668,15 +724,17 @@ def clips() -> dict:
 
     return close_ends({"idle": clip(ip, idle, loop=True), "walk": clip(wp, walk, loop=True), "attack": clip(0.8, attack),
             "root_wave": clip(rw, stomp), "rupture": clip(ru, rupture), "root_cage": clip(rc, root_cage),
-            "roar": clip(ro, roar), "pulse": clip(pu, pulse), "hurt": clip(0.4, hurt), "death": death})
+            "roar": clip(ro, roar), "pulse": clip(pu, pulse),
+            "charge_intro": clip(ci, charge_intro), "charge": clip(cg, charge, loop=True), "stagger": clip(sg_, stagger),
+            "hurt": clip(0.4, hurt), "death": death})
 
 
 SPEC = {
     "name": "Living Warden", "name_de": "Lebendiger Wächter", "faction": "Living", "boss": True,
     "summary": "Uralter Waldwächter in Gestalt eines riesigen Hirsches aus lebendem Eichenholz: Moos auf Schultern und Kruppe, ein gewaltiges verzweigtes Holzgeweih mit Laub und Azaleenblüten, leuchtende Augen und ein Saftherz im Riss der Brust. Wurzelwelle, Erdbruch, Wurzelkäfig und Herzpuls.",
     "abilities": ["Wurzelwelle (Aufbäumen und Stampfen)", "Erdbruch (Aufbäumen und Aufschlag)", "Wurzelkäfig (Röhren)",
-                  "Herz- und Wurzelpuls", "Ruft Wurzelgeister und lebende Schwärme"],
-    "sounds": [], "triggers": ["root_wave", "rupture", "root_cage", "roar", "pulse"],
+                  "Herzpuls mit Wurzelring", "Geweihsturm (prallt er gegen eine Wand, taumelt er)", "Ruft Wurzelgeister und lebende Schwärme"],
+    "sounds": [], "triggers": ["root_wave", "rupture", "root_cage", "roar", "pulse", "charge_intro", "charge", "stagger"],
     "density": 1, "post_geo": post_geo, "bones": bones, "clips": clips, "scale": 2.0, "bounds": (5, 4),
     "materials": [("*", _warden_material)],
     "contact_shadow": {"radius": 4.0},  # contact shadow of the cubes baked into the texture

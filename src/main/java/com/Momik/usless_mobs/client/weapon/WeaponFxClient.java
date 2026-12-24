@@ -1,26 +1,29 @@
 package com.Momik.usless_mobs.client.weapon;
 
-import com.Momik.usless_mobs.Usless_mobs;
 import com.Momik.usless_mobs.item.weapon.UmrWeapon;
 import com.Momik.usless_mobs.item.weapon.WeaponFx;
 import com.Momik.usless_mobs.item.weapon.WeaponFxOptions;
 import com.Momik.usless_mobs.item.weapon.WeaponKind;
+import com.Momik.usless_mobs.Usless_mobs;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.mysith.registry.ModParticles;
 
 /**
@@ -49,7 +52,7 @@ public final class WeaponFxClient {
                 // at about half the swing), not while it is still winding up;
                 // not while mining: a block in reach means the swing is a dig, not a cut
                 if (player.swinging && player.swingTime == 2 && player.swingingArm == InteractionHand.MAIN_HAND
-                        && player.pick(player.isCreative() ? 5.0D : 4.5D, 1F, false).getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) {
+                        && player.pick(player.isCreative() ? 5.0D : 4.5D, 1F, false).getType() != HitResult.Type.BLOCK) {
                     trail(level, player, kind, fx);
                 }
                 boolean firstPerson = player == mc.player && mc.options.getCameraType() == CameraType.FIRST_PERSON;
@@ -138,7 +141,7 @@ public final class WeaponFxClient {
     }
 
     static boolean isSithScythe(ItemStack stack) {
-        net.minecraft.resources.ResourceLocation key = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(stack.getItem());
+        ResourceLocation key = ForgeRegistries.ITEMS.getKey(stack.getItem());
         return key != null && "sith_scythe".equals(key.getPath());
     }
 

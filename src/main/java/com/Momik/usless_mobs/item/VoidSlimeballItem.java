@@ -1,12 +1,13 @@
 package com.Momik.usless_mobs.item;
 
+import com.Momik.usless_mobs.event.CoreAdvancements;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -38,7 +39,7 @@ public class VoidSlimeballItem extends Item {
             level.playSound(null, player.blockPosition(), SoundEvents.ENDERMAN_TELEPORT,
                     SoundSource.PLAYERS, 0.8F, 1.2F);
             player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
-            com.Momik.usless_mobs.event.CoreAdvancements.grant(player, com.Momik.usless_mobs.event.CoreAdvancements.VOID_TELEPORT);
+            CoreAdvancements.grant(player, CoreAdvancements.VOID_TELEPORT);
             if (!player.getAbilities().instabuild) stack.shrink(1);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);

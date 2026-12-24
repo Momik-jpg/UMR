@@ -1,14 +1,25 @@
 package com.Momik.usless_mobs.entity;
 
-import com.Momik.usless_mobs.registry.EditionRegister;
-
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.mojang.logging.LogUtils;
 import com.Momik.usless_mobs.entity.boss.BossDifficultyProfile;
+import com.Momik.usless_mobs.entity.boss.BossRest;
 import com.Momik.usless_mobs.event.RabbitTransformationHandler;
+import com.Momik.usless_mobs.registry.EditionRegister;
 import com.Momik.usless_mobs.registry.ModEffects;
+import com.Momik.usless_mobs.registry.ModEntities;
+import com.Momik.usless_mobs.registry.ModItems;
 import com.Momik.usless_mobs.registry.ModSounds;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.function.BiConsumer;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
@@ -27,44 +38,44 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.AreaEffectCloud;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.RangedAttackGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.animal.Rabbit;
 import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.AreaEffectCloud;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.entity.monster.Witch;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ThrownPotion;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.alchemy.PotionUtils;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.mysith.registry.ModParticles;
 import org.joml.Vector3f;
-
-import javax.annotation.Nullable;
-import java.util.ArrayList;
-import java.util.EnumMap;
-import java.util.EnumSet;
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import org.slf4j.Logger;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * Hexe des Lebens (UMR Repath boss; spawn and drops stay behind RepathGate/RepathContent).
@@ -140,6 +151,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
     private int lifeBrewsThisPhase;
     static final int LIFE_BREWS_PER_PHASE = 2;
     private boolean ritualDone;
+    private final BossRest rest = new BossRest();
     private float channelDamage;
     private int stunTicks;
     private int noLevitateTicks;
@@ -175,7 +187,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
     private boolean qaMode;
     @Nullable
     private LivingEntity qaVictim;
-    private static final org.slf4j.Logger QA_LOG = com.mojang.logging.LogUtils.getLogger();
+    private static final Logger QA_LOG = LogUtils.getLogger();
 
     public WitchBossEntity(EntityType<? extends Witch> entityType, Level level) {
         super(entityType, level);
@@ -258,6 +270,9 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         if (!this.isAlive()) {
             return;
         }
+        if (!qaMode && rest.tick(this)) {
+            startOver();
+        }
         if (transitionTicks > 0) {
             tickTransition();
             return;
@@ -299,7 +314,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
     }
 
     /** Vanilla Witch speed modifier while drinking (Witch.SPEED_MODIFIER_DRINKING_UUID is private). */
-    private static final java.util.UUID VANILLA_DRINK_SPEED = java.util.UUID.fromString("5CD17E52-A79A-43D3-A529-90FDE04B181E");
+    private static final UUID VANILLA_DRINK_SPEED = UUID.fromString("5CD17E52-A79A-43D3-A529-90FDE04B181E");
 
     /**
      * The vanilla witch AI drinks a plain healing potion every ~2.5 s while hurt (about 1.5 HP/s). Fight QA
@@ -309,13 +324,13 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
      */
     private void blockVanillaHealingDrink() {
         if (!this.isDrinkingPotion()
-                || net.minecraft.world.item.alchemy.PotionUtils.getPotion(this.getMainHandItem()) != net.minecraft.world.item.alchemy.Potions.HEALING) {
+                || PotionUtils.getPotion(this.getMainHandItem()) != Potions.HEALING) {
             return;
         }
         this.setUsingItem(false);
-        this.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, net.minecraft.world.item.ItemStack.EMPTY);
-        net.minecraft.world.entity.ai.attributes.AttributeInstance speed =
-                this.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        this.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        AttributeInstance speed =
+                this.getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed != null) {
             speed.removeModifier(VANILLA_DRINK_SPEED);
         }
@@ -335,7 +350,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
 
     /** Telegraph ticks of an ability: shorter in later phases (easy keeps a little extra warning). */
     private int telegraphTicks(int base) {
-        float scale = TELEGRAPH_SCALE[phase()] * (this.level().getDifficulty() == net.minecraft.world.Difficulty.EASY ? 1.2F : 1.0F);
+        float scale = TELEGRAPH_SCALE[phase()] * (this.level().getDifficulty() == Difficulty.EASY ? 1.2F : 1.0F);
         return Math.max(8, Mth.floor(base * scale));
     }
 
@@ -347,7 +362,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         boolean close = !victims(this.getBoundingBox().inflate(6.0D)).isEmpty();
         List<Ability> pool = new ArrayList<>();
         List<Integer> weights = new ArrayList<>();
-        java.util.function.BiConsumer<Ability, Integer> offer = (a, w) -> {
+        BiConsumer<Ability, Integer> offer = (a, w) -> {
             if (ready(a) && w > 0) {
                 pool.add(a);
                 weights.add(w);
@@ -920,7 +935,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
                 // the ground cracks in a closing ring; splinters and dirt jump out of it
                 ring(level, mark.add(0, 0.05D, 0), 1.7D - 0.4D * progress, 16,
                         new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ROOTED_DIRT.defaultBlockState()), 1.0F);
-                level.sendParticles(net.mysith.registry.ModParticles.ROOT_SPLINTER.get(), mark.x, mark.y + 0.2D, mark.z,
+                level.sendParticles(ModParticles.ROOT_SPLINTER.get(), mark.x, mark.y + 0.2D, mark.z,
                         4, 1.2D, 0.1D, 1.2D, 0.02D);
             }
         }
@@ -963,7 +978,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
             Rooted root = entry.getValue();
             if (!(entity instanceof LivingEntity victim) || !victim.isAlive() || this.tickCount >= root.until()) {
                 if (entity != null) {
-                    level.sendParticles(net.mysith.registry.ModParticles.ROOT_SPLINTER.get(), entity.getX(), entity.getY(0.3D),
+                    level.sendParticles(ModParticles.ROOT_SPLINTER.get(), entity.getX(), entity.getY(0.3D),
                             entity.getZ(), 14, 0.4D, 0.3D, 0.4D, 0.05D);
                 }
                 it.remove();
@@ -994,7 +1009,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         int count = (phase() >= 3 ? 3 : 2) + (difficultyProfile().rewardTier() >= 2 ? 1 : 0);
         List<WitchBossEntity> spawned = new ArrayList<>();
         for (int i = 0; i < count; i++) {
-            WitchBossEntity copy = com.Momik.usless_mobs.registry.ModEntities.WITCH_BOSS.get().create(level);
+            WitchBossEntity copy = ModEntities.WITCH_BOSS.get().create(level);
             if (copy == null) continue;
             double a = Math.PI * 2.0D * i / count + this.random.nextDouble() * 0.6D;
             double r = 4.0D + this.random.nextDouble() * 2.0D;
@@ -1129,6 +1144,17 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
             globalCooldown = 30;
             qaLog("phase_burst", null, "phase=" + pendingPhase);
         }
+    }
+
+    /** Nobody fought her for a while and she is healed: the fight begins again with the first phase. */
+    private void startOver() {
+        cancelAbility(null);
+        transitionTicks = 0;
+        ritualDone = false;
+        lifeBrewsThisPhase = 0;
+        this.entityData.set(DATA_PHASE, 1);
+        setFlag(FLAG_LEVITATING, false);
+        updateBossBar();
     }
 
     private void updateBossBar() {
@@ -1267,7 +1293,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         player.refreshDimensions();
 
         for (int index = 0; index < houndCount; index++) {
-            Wolf wolf = com.Momik.usless_mobs.registry.ModEntities.WITCH_HOUND.get().create(serverLevel);
+            Wolf wolf = ModEntities.WITCH_HOUND.get().create(serverLevel);
             if (wolf == null) {
                 continue;
             }
@@ -1354,7 +1380,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         if (this.level() instanceof ServerLevel serverLevel) {
             beam(serverLevel, handPos(false), target.getEyePosition(), 1.0F, 0.3D);
             serverLevel.sendParticles(ParticleTypes.WITCH, target.getX(), target.getY(0.8D), target.getZ(), 24, 0.35D, 0.35D, 0.35D, 0.05D);
-            serverLevel.sendParticles(net.mysith.registry.ModParticles.MOSS_SPORE.get(), this.getX(), this.getY(1.0D), this.getZ(),
+            serverLevel.sendParticles(ModParticles.MOSS_SPORE.get(), this.getX(), this.getY(1.0D), this.getZ(),
                     5, 0.25D, 0.35D, 0.25D, 0.02D);
         }
         this.level().playSound(null, this.blockPosition(), ModSounds.WITCH_BOSS_CAST.get(), SoundSource.HOSTILE, 0.9F, 1.1F);
@@ -1395,7 +1421,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
             spirit.heal(4.0F);
             spirit.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 80, 0));
         }
-        serverLevel.sendParticles(net.mysith.registry.ModParticles.MOSS_SPORE.get(), this.getX(), this.getY(1.0D), this.getZ(),
+        serverLevel.sendParticles(ModParticles.MOSS_SPORE.get(), this.getX(), this.getY(1.0D), this.getZ(),
                 16, 0.6D, 0.45D, 0.6D, 0.035D);
         serverLevel.sendParticles(ParticleTypes.WITCH, this.getX(), this.getY(0.45D), this.getZ(), 36, 1.0D, 0.25D, 1.0D, 0.035D);
         drinkSoundTicks = DRINK_SOUND_DELAY; // she gulps the brew down when the flask reaches her mouth
@@ -1408,7 +1434,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         }
         int count = difficultyProfile().witchSpiritCount();
         for (int index = 0; index < count; index++) {
-            Vex spirit = com.Momik.usless_mobs.registry.ModEntities.ROOT_SPIRIT.get().create(serverLevel);
+            Vex spirit = ModEntities.ROOT_SPIRIT.get().create(serverLevel);
             if (spirit == null) {
                 continue;
             }
@@ -1423,7 +1449,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
             spirit.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 20 * 18, 0));
             serverLevel.addFreshEntity(spirit);
         }
-        serverLevel.sendParticles(net.mysith.registry.ModParticles.MOSS_SPORE.get(), this.getX(), this.getY(0.6D), this.getZ(),
+        serverLevel.sendParticles(ModParticles.MOSS_SPORE.get(), this.getX(), this.getY(0.6D), this.getZ(),
                 48, 0.85D, 0.25D, 0.85D, 0.04D);
         serverLevel.playSound(null, this.blockPosition(), ModSounds.WITCH_BOSS_CAST.get(), SoundSource.HOSTILE, 1.0F, 0.65F);
     }
@@ -1458,7 +1484,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         this.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 55, 0));
         this.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 70, 2));
 
-        Rabbit decoy = com.Momik.usless_mobs.registry.ModEntities.WITCH_DECOY.get().create(serverLevel);
+        Rabbit decoy = ModEntities.WITCH_DECOY.get().create(serverLevel);
         if (decoy != null) {
             decoy.moveTo(target.getX(), target.getY(), target.getZ(), this.random.nextFloat() * 360.0F, 0.0F);
             decoy.setCustomName(Component.translatable("entity.usless_mobs.witch_boss.decoy"));
@@ -1471,7 +1497,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
     }
 
     private boolean safeDodgeSpot(Vec3 candidate) {
-        net.minecraft.world.phys.AABB box = this.getBoundingBox().move(candidate.subtract(this.position()));
+        AABB box = this.getBoundingBox().move(candidate.subtract(this.position()));
         if (!this.level().noCollision(this, box)) {
             return false;
         }
@@ -1480,9 +1506,9 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         }
         Vec3 eye = this.getEyePosition();
         Vec3 destEye = candidate.add(0.0D, this.getEyeHeight(), 0.0D);
-        return this.level().clip(new net.minecraft.world.level.ClipContext(eye, destEye,
-                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this))
-                .getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+        return this.level().clip(new ClipContext(eye, destEye,
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this))
+                .getType() == HitResult.Type.MISS;
     }
 
     /** Blink: out of a corner (or when stuck) in a puff of smoke, to a spot 9-13 blocks from the target. */
@@ -1510,7 +1536,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
                 blinkCooldown = 100;
                 corneredTicks = 0;
                 stuckCheckPos = this.position();
-                qaLog("blink", target, String.format(java.util.Locale.ROOT, "moved=%.1f", from.distanceTo(this.position())));
+                qaLog("blink", target, String.format(Locale.ROOT, "moved=%.1f", from.distanceTo(this.position())));
                 return true;
             }
         }
@@ -1685,8 +1711,8 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
 
     private ParticleOptions phaseMote() {
         return switch (phase()) {
-            case 2 -> net.mysith.registry.ModParticles.MOSS_SPORE.get();
-            case 3 -> net.mysith.registry.ModParticles.CRIMSON_MOTE.get();
+            case 2 -> ModParticles.MOSS_SPORE.get();
+            case 3 -> ModParticles.CRIMSON_MOTE.get();
             default -> ParticleTypes.WITCH;
         };
     }
@@ -1754,7 +1780,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
     private boolean hurtVictim(LivingEntity victim, DamageSource source, float amount, String what) {
         float before = victim.getHealth();
         boolean hit = victim.hurt(source, amount);
-        qaLog(what, victim, String.format(java.util.Locale.ROOT, "amount=%.1f dealt=%.1f", amount, before - victim.getHealth()));
+        qaLog(what, victim, String.format(Locale.ROOT, "amount=%.1f dealt=%.1f", amount, before - victim.getHealth()));
         return hit;
     }
 
@@ -1788,6 +1814,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         float scaled = stunTicks > 0 && ritualDone ? amount * 1.3F : amount;
         boolean hurt = super.hurt(source, scaled);
         if (hurt && !this.level().isClientSide && this.isAlive()) {
+            rest.disturbed();
             if (ability == Ability.RITUAL) {
                 channelDamage += scaled;
                 if (channelDamage >= ritualBreakThreshold()) {
@@ -1895,14 +1922,14 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         super.dropCustomDeathLoot(damageSource, looting, recentlyHit);
         int safeLooting = Math.min(5, Math.max(0, looting));
         int rewardTier = difficultyProfile().rewardTier();
-        this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.POTION_OF_LIFE.get(), 1 + rewardTier));
+        this.spawnAtLocation(new ItemStack(ModItems.POTION_OF_LIFE.get(), 1 + rewardTier));
         if (this.random.nextFloat() < Math.min(0.95F, 0.35F + rewardTier * 0.18F + safeLooting * 0.08F)) {
-            this.spawnAtLocation(EditionRegister.stack(com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL, 1 + rewardTier / 2));
+            this.spawnAtLocation(EditionRegister.stack(ModItems.NATURE_CRYSTAL, 1 + rewardTier / 2));
         }
     }
 
     @Override
-    public void performRangedAttack(net.minecraft.world.entity.LivingEntity target, float velocity) {
+    public void performRangedAttack(LivingEntity target, float velocity) {
         if (isIllusion()) {
             return;
         }
@@ -2016,7 +2043,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
             default -> {
                 Ability which;
                 try {
-                    which = Ability.valueOf(what.toUpperCase(java.util.Locale.ROOT));
+                    which = Ability.valueOf(what.toUpperCase(Locale.ROOT));
                 } catch (IllegalArgumentException unknown) {
                     return false;
                 }
@@ -2043,7 +2070,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
             qaVictim.removeAllEffects();
             return qaVictim;
         }
-        net.minecraft.world.entity.npc.Villager villager = EntityType.VILLAGER.create(level);
+        Villager villager = EntityType.VILLAGER.create(level);
         if (villager == null) {
             return null;
         }

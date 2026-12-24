@@ -1,5 +1,6 @@
 package com.Momik.usless_mobs.item;
 
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -26,7 +27,7 @@ public class TentacleItem extends Item {
             if (player.canDrownInFluidType(ForgeMod.WATER_TYPE.get())) {
                 player.hurt(player.damageSources().drown(), 2.0F);
             }
-            ((ServerLevel) level).sendParticles(net.minecraft.core.particles.ParticleTypes.SQUID_INK,
+            ((ServerLevel) level).sendParticles(ParticleTypes.SQUID_INK,
                     player.getX(), player.getY(0.65D), player.getZ(),
                     18, 0.3D, 0.3D, 0.3D, 0.04D);
             level.playSound(null, player.blockPosition(), SoundEvents.SQUID_SQUIRT, SoundSource.PLAYERS, 0.7F, 0.75F);

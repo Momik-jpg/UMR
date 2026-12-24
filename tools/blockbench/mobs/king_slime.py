@@ -10,7 +10,7 @@ SHEET_TWEAKS["king_slime"] = {"autocontrast": 3.0}  # jelly study is soft; sprea
 import json
 from pathlib import Path
 
-from umr_mob import kf
+from umr_mob import clip, kf
 from mobs import _slime
 
 ROYAL = ["#050b2e", "#0d1f66", "#1e3fae", "#3a6be0", "#86b4ff"]
@@ -71,14 +71,37 @@ def clips() -> dict:
                                                (0.7, [1.4, 0.4, 0], "in"), (0.8, [2.2, 2.0, 0], "out"),
                                                (0.9, [2.7, 0.2, 0], "in"), (1.0, [2.8, 0.4, 0], "out")],
                                           spin=[(0, [0]), (0.55, [0]), (0.8, [28], "out"), (0.9, [36]), (1.0, [38], "out")])
+    c.update(attack_clips())
     return c
+
+
+def attack_clips() -> dict:
+    """Clips the server triggers (KingSlimeEntity, controller "action"); all begin and end in the rest pose."""
+    vol, still = _slime.vol, [(0, [0, 0, 0]), (0.4, [0, 0, 0])]
+    # slam: presses itself flat and trembles until the server's leap cuts in (warning 16 to 32 ticks)
+    tremble = [(round(0.55 + i * 0.05, 2), vol(0.6 if i % 2 else 0.64), "lin") for i in range(24)]
+    slam = _slime.body_channels([(0, vol(1)), (0.12, vol(1.06), "out"), (0.45, vol(0.62)), *tremble, (2.0, vol(1))],
+                                [(0, [0, 0, 0]), (0.45, [4, 0, 0]), (1.7, [4, 0, 0]), (2.0, [0, 0, 0])])
+    # leap: snaps up into a long stretch
+    leap = _slime.body_channels([(0, vol(1)), (0.1, vol(1.42), "out"), (0.45, vol(1))], still)
+    # burst: swells for 1 s, then throws everything off (spikes, shockwave)
+    burst = _slime.body_channels(
+        [(0, vol(1)), (0.3, [1.08, 1.0, 1.08]), (0.45, [1.05, 0.98, 1.05]), (0.7, [1.16, 1.06, 1.16]), (0.8, [1.13, 1.04, 1.13]),
+         (0.95, [1.24, 1.12, 1.24]), (1.05, vol(0.74), "in"), (1.2, vol(1.12), "out"), (1.32, vol(0.95)), (1.45, vol(1))],
+        [(0, [0, 0, 0]), (0.95, [-3, 0, 0]), (1.05, [3, 0, 0]), (1.45, [0, 0, 0])])
+    # roar: rears up and shakes from side to side (new phase, shield, summoned slimes)
+    roar = _slime.body_channels([(0, vol(1)), (0.2, vol(0.84)), (0.45, vol(1.2), "out"), (1.05, vol(1.16)), (1.25, vol(0.92)), (1.4, vol(1))],
+                                [(0, [0, 0, 0]), (0.2, [5, 0, 0]), (0.45, [-9, 0, 0]), (0.57, [-9, 0, 6]), (0.69, [-9, 0, -6]),
+                                 (0.81, [-9, 0, 5]), (0.93, [-9, 0, -4]), (1.05, [-8, 0, 0]), (1.4, [0, 0, 0])])
+    lengths = {"slam_charge": (2.0, slam), "leap": (0.45, leap), "burst": (1.45, burst), "roar": (1.4, roar)}
+    return {name: clip(length, {"body": body, "crown": _crown(body)}) for name, (length, body) in lengths.items()}
 
 
 SPEC = {
     "locked": "Andrins freigegebene Schleim-Kunst (Grafiken/entity) ist die Laufzeit; nur auf ausdrücklichen Wunsch ersetzen",
     "name": "King Slime", "name_de": "Königsschleim", "faction": "Slime", "boss": True,
     "summary": "Königsblauer Riesenschleim mit Goldkrone; springt wuchtig und teilt sich in kleinere Schleime.",
-    "abilities": ["Wuchtige Sprünge", "Teilt sich beim Tod", "Krone als Beute (Curios)"],
+    "abilities": ["Wuchtige Sprünge", "Stachelsalve und Schockwelle", "Teilt sich beim Tod", "Krone als Beute (Curios)"],
     "sounds": [], "texture_name": "king_slime_geo",
     "density": 2, "bones": _slime.bones, "clips": clips, "post_geo": post_geo, "verbatim_bones": ["crown"], "install_animation_when_locked": True, "scale": 1.0, "bounds": (8, 8),
     "materials": [("*", sheet_mat("king_slime", {"up": 0, "down": 2, "north": 3, "*": 1}, fit=(3,), fit_faces=("north",)))],

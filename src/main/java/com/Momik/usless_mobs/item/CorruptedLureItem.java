@@ -9,16 +9,17 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.context.UseOnContext;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.Level;
 import net.mysith.silverfish.CorruptedSilverfishQueenEntity;
 import org.jetbrains.annotations.Nullable;
 
@@ -56,7 +57,7 @@ public class CorruptedLureItem extends Item {
         if (!level.addFreshEntity(queen)) {
             return null;
         }
-        level.levelEvent(2001, stone, net.minecraft.world.level.block.Block.getId(level.getBlockState(stone)));
+        level.levelEvent(2001, stone, Block.getId(level.getBlockState(stone)));
         level.playSound(null, stone, SoundEvents.SILVERFISH_AMBIENT, SoundSource.HOSTILE, 2.0F, 0.5F);
         level.playSound(null, stone, SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.HOSTILE, 1.0F, 0.7F);
         return queen;

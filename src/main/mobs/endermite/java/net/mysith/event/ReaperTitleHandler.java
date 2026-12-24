@@ -1,5 +1,6 @@
 package net.mysith.event;
 
+import com.Momik.usless_mobs.Usless_mobs;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.ChatFormatting;
@@ -16,7 +17,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.mysith.MySithMod;
 import net.mysith.registry.ModItems;
 
-@Mod.EventBusSubscriber(modid = com.Momik.usless_mobs.Usless_mobs.MODID)
+@Mod.EventBusSubscriber(modid = Usless_mobs.MODID)
 public class ReaperTitleHandler {
 
     private static final String REAPER_KILLS_KEY = "MysithReaperKills";

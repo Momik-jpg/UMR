@@ -2,6 +2,7 @@ package com.Momik.usless_mobs.item;
 
 import java.util.List;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -39,7 +40,7 @@ public class GlowFlareItem extends Item {
                 mob.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 8 * 20, 0));
             }
             player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 35 * 20, 0));
-            serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.GLOW,
+            serverLevel.sendParticles(ParticleTypes.GLOW,
                     player.getX(), player.getY(0.8D), player.getZ(),
                     36, 0.8D, 0.65D, 0.8D, 0.05D);
             level.playSound(null, player.blockPosition(), SoundEvents.GLOW_SQUID_AMBIENT, SoundSource.PLAYERS, 1.0F, 1.35F);

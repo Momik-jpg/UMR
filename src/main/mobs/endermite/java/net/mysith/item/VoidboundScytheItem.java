@@ -1,8 +1,11 @@
 package net.mysith.item;
 
+import com.Momik.usless_mobs.item.weapon.WeaponFx;
+import com.Momik.usless_mobs.item.weapon.WeaponFxOptions;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -14,6 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.mysith.registry.ModParticles;
 import org.joml.Vector3f;
 
 public class VoidboundScytheItem extends ScytheItem {
@@ -28,13 +32,13 @@ public class VoidboundScytheItem extends ScytheItem {
             target.addEffect(new MobEffectInstance(MobEffects.WITHER, 120, 1));
             target.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 90, 0));
             if (attacker.level() instanceof ServerLevel serverLevel) {
-                serverLevel.sendParticles(new com.Momik.usless_mobs.item.weapon.WeaponFxOptions(net.mysith.registry.ModParticles.WEAPON_GLINT.get(), 0x5A2A8C, 0F, 0.08F, false),
+                serverLevel.sendParticles(new WeaponFxOptions(ModParticles.WEAPON_GLINT.get(), 0x5A2A8C, 0F, 0.08F, false),
                         target.getX(), target.getY(0.7D), target.getZ(),
                         4, 0.35D, 0.45D, 0.35D, 0.04D);
-                serverLevel.sendParticles(new com.Momik.usless_mobs.item.weapon.WeaponFxOptions(net.mysith.registry.ModParticles.WEAPON_GLINT.get(), 0xD65CFF, 0F, 0.09F, false),
+                serverLevel.sendParticles(new WeaponFxOptions(ModParticles.WEAPON_GLINT.get(), 0xD65CFF, 0F, 0.09F, false),
                         target.getX(), target.getY(0.9D), target.getZ(),
                         6, 0.42D, 0.28D, 0.42D, 0.01D);
-                serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL,
+                serverLevel.sendParticles(ParticleTypes.REVERSE_PORTAL,
                         target.getX(), target.getY(0.55D), target.getZ(),
                         4, 0.30D, 0.20D, 0.30D, 0.08D);
                 serverLevel.playSound(null, attacker.blockPosition(), SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.PLAYERS, 0.45F, 0.75F);
@@ -51,7 +55,7 @@ public class VoidboundScytheItem extends ScytheItem {
     }
 
     @Override
-    public com.Momik.usless_mobs.item.weapon.WeaponFx weaponFx() {
-        return com.Momik.usless_mobs.item.weapon.WeaponFx.VOID;
+    public WeaponFx weaponFx() {
+        return WeaponFx.VOID;
     }
 }

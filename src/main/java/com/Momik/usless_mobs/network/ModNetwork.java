@@ -7,7 +7,7 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class ModNetwork {
-    private static final String PROTOCOL_VERSION = "1";
+    private static final String PROTOCOL_VERSION = "2";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ResourceLocation.tryBuild(Usless_mobs.MODID, "main"),
@@ -23,6 +23,11 @@ public final class ModNetwork {
                 .encoder(ToggleSlimeEffectsPacket::encode)
                 .decoder(ToggleSlimeEffectsPacket::decode)
                 .consumerMainThread(ToggleSlimeEffectsPacket::handle)
+                .add();
+        CHANNEL.messageBuilder(PlayerProgressPacket.class, 1, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(PlayerProgressPacket::encode)
+                .decoder(PlayerProgressPacket::decode)
+                .consumerMainThread(PlayerProgressPacket::handle)
                 .add();
     }
 }

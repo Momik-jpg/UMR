@@ -1,5 +1,6 @@
 package com.Momik.usless_mobs.item;
 
+import com.Momik.usless_mobs.effect.GuardCooldown;
 import com.Momik.usless_mobs.client.WornTruePathArmorModel;
 import com.Momik.usless_mobs.effect.SlimePowerToggle;
 import com.Momik.usless_mobs.Usless_mobs;
@@ -85,11 +86,10 @@ public class TrueCrownItem extends ArmorItem {
             player.removeEffect(MobEffects.WITHER);
         }
 
-        int now = player.tickCount;
-        int nextGuard = player.getPersistentData().getInt(NEXT_GUARD_KEY + "_" + path.name());
-        if (!level.isClientSide && player.getHealth() <= player.getMaxHealth() * 0.35F && nextGuard <= now) {
+        String cooldown = NEXT_GUARD_KEY + "_" + path.name();
+        if (!level.isClientSide && player.getHealth() <= player.getMaxHealth() * 0.35F && GuardCooldown.isReady(player, cooldown)) {
             applyPathGuard(player);
-            player.getPersistentData().putInt(NEXT_GUARD_KEY + "_" + path.name(), now + 1200);
+            GuardCooldown.start(player, cooldown, 1200);
         }
     }
 

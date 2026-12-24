@@ -1,5 +1,6 @@
 package net.mysith.item;
 
+import com.Momik.usless_mobs.item.weapon.WeaponFx;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -51,7 +52,7 @@ public class CelestialScytheItem extends ScytheItem {
     }
 
     @Override
-    public com.Momik.usless_mobs.item.weapon.WeaponFx weaponFx() {
-        return com.Momik.usless_mobs.item.weapon.WeaponFx.CELESTIAL;
+    public WeaponFx weaponFx() {
+        return WeaponFx.CELESTIAL;
     }
 }

@@ -1,5 +1,7 @@
 package net.mysith.item;
 
+import com.Momik.usless_mobs.item.weapon.WeaponFx;
+import com.Momik.usless_mobs.item.weapon.WeaponFxOptions;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -15,6 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.mysith.registry.ModParticles;
 import org.joml.Vector3f;
 
 public class BalanceScytheItem extends ScytheItem {
@@ -31,7 +34,7 @@ public class BalanceScytheItem extends ScytheItem {
             attacker.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 0, false, false, true)); // no swirl particles in front of the camera
             attacker.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 120, 0, false, false, true)); // no swirl particles in front of the camera
             if (attacker.level() instanceof ServerLevel serverLevel) {
-                serverLevel.sendParticles(new com.Momik.usless_mobs.item.weapon.WeaponFxOptions(net.mysith.registry.ModParticles.WEAPON_GLINT.get(), 0x8C80B0, 0F, 0.08F, false),
+                serverLevel.sendParticles(new WeaponFxOptions(ModParticles.WEAPON_GLINT.get(), 0x8C80B0, 0F, 0.08F, false),
                         target.getX(), target.getY(0.8D), target.getZ(),
                         4, 0.45D, 0.45D, 0.45D, 0.05D);
                 serverLevel.sendParticles(ParticleTypes.END_ROD,
@@ -40,7 +43,7 @@ public class BalanceScytheItem extends ScytheItem {
                 serverLevel.sendParticles(ParticleTypes.COMPOSTER,
                         target.getX(), target.getY(0.75D), target.getZ(),
                         5, 0.42D, 0.32D, 0.42D, 0.035D);
-                serverLevel.sendParticles(new com.Momik.usless_mobs.item.weapon.WeaponFxOptions(net.mysith.registry.ModParticles.WEAPON_GLINT.get(), 0xFFE08A, 0F, 0.09F, false),
+                serverLevel.sendParticles(new WeaponFxOptions(ModParticles.WEAPON_GLINT.get(), 0xFFE08A, 0F, 0.09F, false),
                         target.getX(), target.getY(1.05D), target.getZ(),
                         6, 0.36D, 0.24D, 0.36D, 0.01D);
                 serverLevel.playSound(null, attacker.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.6F, 0.75F);
@@ -57,7 +60,7 @@ public class BalanceScytheItem extends ScytheItem {
     }
 
     @Override
-    public com.Momik.usless_mobs.item.weapon.WeaponFx weaponFx() {
-        return com.Momik.usless_mobs.item.weapon.WeaponFx.BALANCE;
+    public WeaponFx weaponFx() {
+        return WeaponFx.BALANCE;
     }
 }

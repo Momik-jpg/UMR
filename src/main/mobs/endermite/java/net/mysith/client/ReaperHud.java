@@ -1,5 +1,6 @@
 package net.mysith.client;
 
+import com.Momik.usless_mobs.Usless_mobs;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -12,7 +13,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.mysith.registry.ModItems;
 
-@Mod.EventBusSubscriber(modid = com.Momik.usless_mobs.Usless_mobs.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
+@Mod.EventBusSubscriber(modid = Usless_mobs.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class ReaperHud {
 
     @SubscribeEvent
@@ -28,7 +29,7 @@ public class ReaperHud {
         return ModItems.isReaperScythe(player.getOffhandItem());
     }
 
-    /** Top-right overlay: soul stack indicators (0-10 mini skulls). */
+    /** Top-left overlay, below the path display: soul stack indicators (0-10 mini skulls). */
     private static final IGuiOverlay SOUL_STACKS_OVERLAY = (gui, gfx, partial, w, h) -> {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
@@ -41,14 +42,14 @@ public class ReaperHud {
         if (stacks <= 0) return;
 
         Font font = mc.font;
-        int x = w - 12;
-        int y = 4;
+        int x = 6;
+        int y = 30;
 
         // Draw 10 dots, lit ones are crimson, unlit are dark gray
         int dotSize = 5;
         int gap = 1;
         for (int i = 0; i < 10; i++) {
-            int dx = x - (i + 1) * (dotSize + gap);
+            int dx = x + i * (dotSize + gap);
             int color = i < stacks ? 0xFFDC143C : 0xFF3A1010;
             gfx.fill(dx, y, dx + dotSize, y + dotSize, color);
             // Subtle highlight on active
@@ -58,7 +59,7 @@ public class ReaperHud {
         }
 
         String label = "✦ " + stacks + " ✦";
-        int labelX = w - font.width(label) - 4;
+        int labelX = x;
         int labelY = y + dotSize + 2;
         gfx.drawString(font, Component.literal(label).getString(), labelX, labelY, 0xFFDC143C, true);
     };

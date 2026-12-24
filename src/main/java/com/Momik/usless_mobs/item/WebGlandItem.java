@@ -15,9 +15,14 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
+import java.util.Comparator;
+import java.util.List;
+
 public class WebGlandItem extends Item {
     private static final int COOLDOWN_TICKS = 240;
     public static final double RADIUS = 4.0D;
+    /** In a crowd the web reaches only the nearest ones. */
+    private static final int MAX_BOUND = 8;
 
     public WebGlandItem(Properties properties) { super(properties); }
 
@@ -26,13 +31,13 @@ public class WebGlandItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         if (player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
         if (!level.isClientSide) {
-            int affected = 0;
             // only hostile mobs: villagers, pets and farm animals next to the player stay free
-            for (Mob mob : level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(RADIUS),
-                    mob -> mob.isAlive() && mob instanceof Enemy && !mob.isAlliedTo(player))) {
+            List<Mob> hostile = level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(RADIUS),
+                    mob -> mob.isAlive() && mob instanceof Enemy && !mob.isAlliedTo(player));
+            hostile.sort(Comparator.comparingDouble(player::distanceToSqr));
+            for (Mob mob : hostile.subList(0, Math.min(MAX_BOUND, hostile.size()))) {
                 mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 120, 3));
                 mob.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 0));
-                if (++affected >= 8) break;
             }
             ((ServerLevel) level).sendParticles(ParticleTypes.POOF, player.getX(), player.getY(0.2D), player.getZ(),
                     28, 1.4D, 0.15D, 1.4D, 0.02D);

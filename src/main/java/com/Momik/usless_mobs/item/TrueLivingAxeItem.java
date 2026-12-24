@@ -1,5 +1,11 @@
 package com.Momik.usless_mobs.item;
 
+import com.Momik.usless_mobs.client.weapon.WeaponClientExtensions;
+import com.Momik.usless_mobs.item.weapon.UmrWeapon;
+import com.Momik.usless_mobs.item.weapon.WeaponFx;
+import com.Momik.usless_mobs.item.weapon.WeaponKind;
+import java.util.function.Consumer;
+import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -15,11 +21,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
-
-public class TrueLivingAxeItem extends AxeItem implements com.Momik.usless_mobs.item.weapon.UmrWeapon {
+public class TrueLivingAxeItem extends AxeItem implements UmrWeapon {
 
     public TrueLivingAxeItem(Tier tier, float attackDamage, float attackSpeed, Properties properties) {
         super(tier, attackDamage, attackSpeed, properties);
@@ -68,17 +73,17 @@ public class TrueLivingAxeItem extends AxeItem implements com.Momik.usless_mobs.
     }
 
     @Override
-    public com.Momik.usless_mobs.item.weapon.WeaponKind weaponKind() {
-        return com.Momik.usless_mobs.item.weapon.WeaponKind.GREATAXE;
+    public WeaponKind weaponKind() {
+        return WeaponKind.GREATAXE;
     }
 
     @Override
-    public com.Momik.usless_mobs.item.weapon.WeaponFx weaponFx() {
-        return com.Momik.usless_mobs.item.weapon.WeaponFx.LIVING;
+    public WeaponFx weaponFx() {
+        return WeaponFx.LIVING;
     }
 
     @Override
-    public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
-        consumer.accept(com.Momik.usless_mobs.client.weapon.WeaponClientExtensions.of(this));
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(WeaponClientExtensions.of(this));
     }
 }

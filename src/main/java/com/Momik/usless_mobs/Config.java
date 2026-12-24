@@ -66,8 +66,8 @@ public class Config {
             .defineInRange("kingSlime.hardSpeedMultiplier", 1.65D, 0.1D, 10.0D);
 
     private static final ForgeConfigSpec.BooleanValue EASY_DROPS_CROWN = BUILDER
-            .comment("Whether the King Slime drops the crown on Easy.")
-            .define("kingSlime.easyDropsCrown", false);
+            .comment("Whether the King Slime drops the crown on Easy. The Balanced Crown needs it, so without it the endgame depends on a rare chest.")
+            .define("kingSlime.easyDropsCrown", true);
 
     private static final ForgeConfigSpec.BooleanValue NORMAL_DROPS_CROWN = BUILDER
             .comment("Whether the King Slime drops the crown on Normal.")
@@ -121,7 +121,7 @@ public class Config {
     public static double easySpeedMultiplier = 1.18D;
     public static double normalSpeedMultiplier = 1.35D;
     public static double hardSpeedMultiplier = 1.65D;
-    public static boolean easyDropsCrown = false;
+    public static boolean easyDropsCrown = true;
     public static boolean normalDropsCrown = true;
     public static boolean hardDropsCrown = true;
     public static boolean hardDropsTrophy = true;

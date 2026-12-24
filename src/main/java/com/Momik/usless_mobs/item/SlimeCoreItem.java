@@ -1,6 +1,8 @@
 package com.Momik.usless_mobs.item;
 
 import com.Momik.usless_mobs.effect.SlimePowerToggle;
+import com.Momik.usless_mobs.registry.ModEffects;
+import com.Momik.usless_mobs.registry.ModItems;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -43,7 +45,7 @@ public class SlimeCoreItem extends Item {
         player.push(lookDirection.x * horizontalBoost, verticalBoost, lookDirection.z * horizontalBoost);
         player.hasImpulse = true;
         player.fallDistance = 0.0F;
-        SlimePowerToggle.applyFiltered(player, com.Momik.usless_mobs.registry.ModEffects.ELASTICITY.get(), 220, verticalJump ? 1 : 0);
+        SlimePowerToggle.applyFiltered(player, ModEffects.ELASTICITY.get(), 220, verticalJump ? 1 : 0);
         SlimePowerToggle.applyFiltered(player, MobEffects.JUMP, 180, 1);
         SlimePowerToggle.applyFiltered(player, MobEffects.SLOW_FALLING, 120, 0);
         SlimePowerToggle.applyFiltered(player, MobEffects.MOVEMENT_SPEED, 120, 0);
@@ -52,7 +54,7 @@ public class SlimeCoreItem extends Item {
         level.playSound(null, player.blockPosition(), SoundEvents.SLIME_BLOCK_PLACE, SoundSource.PLAYERS, 1.0F, verticalJump ? 0.9F : 1.1F);
 
         ServerLevel serverLevel = (ServerLevel) level;
-        serverLevel.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(com.Momik.usless_mobs.registry.ModItems.BLAUER_SCHLEIMBALL.get())),
+        serverLevel.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(ModItems.BLAUER_SCHLEIMBALL.get())),
                 player.getX(), player.getY(0.8D), player.getZ(), 16, 0.45D, 0.25D, 0.45D, 0.04D);
 
         return InteractionResultHolder.sidedSuccess(stack, false);

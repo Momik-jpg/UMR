@@ -1,10 +1,12 @@
 package com.Momik.usless_mobs.item;
 
+import com.Momik.usless_mobs.registry.ModEffects;
 import java.time.format.DateTimeFormatter;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -43,7 +45,7 @@ public class KingSlimeTrophyItem extends BlockItem {
             return InteractionResultHolder.sidedSuccess(stack, true);
         }
 
-        player.addEffect(new MobEffectInstance(com.Momik.usless_mobs.registry.ModEffects.GOLDEN_FLOW.get(), 20 * 30, 1));
+        player.addEffect(new MobEffectInstance(ModEffects.GOLDEN_FLOW.get(), 20 * 30, 1));
         player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 20 * 30, 1));
         player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 20 * 30, 1));
         player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 20 * 45, 2));
@@ -51,7 +53,7 @@ public class KingSlimeTrophyItem extends BlockItem {
         player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
 
         if (level instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.TOTEM_OF_UNDYING,
+            serverLevel.sendParticles(ParticleTypes.TOTEM_OF_UNDYING,
                     player.getX(), player.getY(0.8D), player.getZ(), 32, 0.8D, 0.5D, 0.8D, 0.08D);
         }
 

@@ -1,6 +1,5 @@
 package com.Momik.usless_mobs.event;
 
-import com.Momik.usless_mobs.Usless_mobs;
 import com.Momik.usless_mobs.allegiance.AllegiancePath;
 import com.Momik.usless_mobs.allegiance.AllegianceStage;
 import com.Momik.usless_mobs.allegiance.AllegianceUtil;
@@ -12,31 +11,36 @@ import com.Momik.usless_mobs.item.PathTalismanItem;
 import com.Momik.usless_mobs.item.TruePathArmorItem;
 import com.Momik.usless_mobs.registry.ModEntities;
 import com.Momik.usless_mobs.registry.ModItems;
+import com.Momik.usless_mobs.repath.RepathPack;
+import com.Momik.usless_mobs.Usless_mobs;
+import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
-import net.minecraftforge.event.TickEvent;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.RegistryObject;
 
 @Mod.EventBusSubscriber(modid = Usless_mobs.MODID)
 public final class AllegianceQuestHandler {
 
-    private static final int VOID_TRIAL_KILLS      = 5;
-    private static final int CELESTIAL_TRIAL_KILLS = 5;
-    private static final int LIVING_TRIAL_KILLS    = 3;
-    private static final int MASTERY_KILLS         = 30;
+    public static final int MASTERY_KILLS          = 30;
+
+    private static final int HINT_INTERVAL_TICKS   = 1200;
 
     private AllegianceQuestHandler() {}
 
     @SubscribeEvent
     public static void onKill(LivingDeathEvent event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer player)) return;
-        if (!com.Momik.usless_mobs.repath.RepathPack.isEnabled(player.server)) return;
+        if (!RepathPack.isEnabled(player.server)) return;
         AllegianceStage stage = AllegianceUtil.getStage(player);
 
         // Stage NONE → INITIATED: Kill King Slime for the first time
@@ -50,12 +54,7 @@ public final class AllegianceQuestHandler {
         // Stage PATH_CHOSEN → PATH_TRIAL: Kill path-specific boss N times
         if (stage == AllegianceStage.PATH_CHOSEN) {
             AllegiancePath path = AllegianceUtil.getPath(player);
-            int required = switch (path) {
-                case VOID      -> VOID_TRIAL_KILLS;
-                case CELESTIAL -> CELESTIAL_TRIAL_KILLS;
-                case LIVING    -> LIVING_TRIAL_KILLS;
-                default -> 0;
-            };
+            int required = trialKills(path);
             boolean isTarget = switch (path) {
                 case VOID      -> event.getEntity() instanceof EnderSlimeEntity;
                 case CELESTIAL -> event.getEntity() instanceof CelestialSlimeEntity;
@@ -96,10 +95,19 @@ public final class AllegianceQuestHandler {
         }
     }
 
+    /** Kills the trial of a path asks for. */
+    public static int trialKills(AllegiancePath path) {
+        return switch (path) {
+            case VOID, CELESTIAL -> 5;
+            case LIVING -> 3;
+            default -> 0;
+        };
+    }
+
     private static void spawnRitualGuardians(ServerPlayer player) {
         if (!(player.level() instanceof ServerLevel serverLevel)) return;
         AllegiancePath path = AllegianceUtil.getPath(player);
-        Component guardianName = Component.literal("Ascendant Guardian").withStyle(ChatFormatting.GOLD);
+        Component guardianName = Component.translatable("quest.usless_mobs.guardian_name").withStyle(ChatFormatting.GOLD);
 
         for (int i = 0; i < 2; i++) {
             double angle = i * Math.PI;
@@ -119,14 +127,14 @@ public final class AllegianceQuestHandler {
         }
 
         player.displayClientMessage(
-                Component.literal("The path stirs... Ascendant Guardians have awakened!")
+                Component.translatable("quest.usless_mobs.guardians_awake")
                         .withStyle(ChatFormatting.GOLD), false);
     }
 
     @SubscribeEvent
     public static void onEquipmentChange(LivingEquipmentChangeEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        if (!com.Momik.usless_mobs.repath.RepathPack.isEnabled(player.server)) return;
+        if (!RepathPack.isEnabled(player.server)) return;
         if (AllegianceUtil.getStage(player) != AllegianceStage.PATH_TRIAL) return;
 
         TruePathArmorItem.Path armorPath = TruePathArmorItem.getWornFullSetPath(player);
@@ -150,14 +158,12 @@ public final class AllegianceQuestHandler {
         }
     }
 
-    /** Talisman passive: the first path talisman in the inventory works (only on its own path). */
-    public static void applyTalismans(net.minecraft.world.entity.player.Player player) {
-        for (var talisman : new net.minecraftforge.registries.RegistryObject[]{
-                ModItems.VOID_TALISMAN, ModItems.CELESTIAL_TALISMAN, ModItems.LIVING_TALISMAN}) {
-            if (player.getInventory().contains(new net.minecraft.world.item.ItemStack(
-                    (net.minecraft.world.item.Item) talisman.get()))) {
-                ((PathTalismanItem) talisman.get()).applyPassive(player);
-                break;
+    /** Talisman passive: each talisman only works for players of its own path, so carrying the others does no harm. */
+    public static void applyTalismans(Player player) {
+        for (RegistryObject<Item> talisman : List.of(ModItems.VOID_TALISMAN, ModItems.CELESTIAL_TALISMAN, ModItems.LIVING_TALISMAN)) {
+            if (talisman.get() instanceof PathTalismanItem item
+                    && player.getInventory().hasAnyMatching(stack -> stack.is(item))) {
+                item.applyPassive(player);
             }
         }
     }
@@ -166,16 +172,16 @@ public final class AllegianceQuestHandler {
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         if (!(event.player instanceof ServerPlayer player)) return;
-        if (!com.Momik.usless_mobs.repath.RepathPack.isEnabled(player.server)) return;
+        if (!RepathPack.isEnabled(player.server)) return;
         if (player.tickCount % 100 != 0) return;
 
         AllegianceStage stage = AllegianceUtil.getStage(player);
 
         applyTalismans(player);
 
-        if (stage == AllegianceStage.NONE || stage == AllegianceStage.MASTERED) return;
+        if (stage == AllegianceStage.NONE || stage == AllegianceStage.MASTERED || player.tickCount % HINT_INTERVAL_TICKS != 0) return;
 
-        // Show current quest hint in action bar once per 5 seconds
+        // The HUD shows the stage all the time; the action bar only repeats now and then what to do next.
         AllegiancePath path = AllegianceUtil.getPath(player);
         String hintKey = switch (stage) {
             case NONE      -> "quest.usless_mobs.hint.none";
