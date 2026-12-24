@@ -12,7 +12,9 @@ Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Da
 
 ### UMR Complete: Pfade und Ausrüstung
 - **Pfad-Fortschritt überlebt den Tod.** Vorher waren Pfad, Stufe und Prüfungs-Kills danach weg.
+- Der King Slime lässt seine Krone jetzt auch auf «Leicht» fallen (Voreinstellung; vorher war das Endgame dort fast nicht erreichbar). Bestehende Konfigurationen behalten ihren Wert: `kingSlime.easyDropsCrown`.
 - Pfad- und Seelenanzeige funktionieren wieder, sind übersetzt und zeigen Prüfung und Meisterschaft.
+- Die Netzdrüse bindet in einer Menge die nächsten acht Monster statt acht beliebige.
 - Mehrere Talismane im Inventar blockieren sich nicht mehr gegenseitig.
 - Notfall-Effekte von True-Rüstung, Kronen, Bärenklauen-Halskette und Beinschienen funktionieren auch nach dem Neueinloggen.
 - Der Sensen-Fluch wirkt auch nach abgelaufenen Seelenstapeln; das Ausweichen der Void-Rüstung löscht geworfene Dreizacke nicht mehr.

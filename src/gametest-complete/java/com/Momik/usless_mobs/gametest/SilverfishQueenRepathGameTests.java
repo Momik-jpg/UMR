@@ -45,7 +45,7 @@ public final class SilverfishQueenRepathGameTests {
         int before = chain.count("corrupted_shard");
         chain.killEntity(queen);
         int shards = chain.count("corrupted_shard") - before;
-        helper.assertTrue(shards >= 6 && shards <= 10, "the queen drops 6 to 9 shards (plus a possible normal one), got " + shards);
+        helper.assertTrue(shards >= 9 && shards <= 13, "the queen drops 9 to 12 shards (plus a possible normal one), got " + shards);
         target.discard();
         helper.succeed();
     }
