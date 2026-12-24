@@ -20,12 +20,16 @@
     "death",
     "death_mark",
     "float_walk",
+    "harvest",
     "hurt",
     "idle",
+    "phase",
+    "reap",
     "rift_cast",
     "shadow_step",
     "siphon",
-    "snare"
+    "snare",
+    "stagger"
   ],
   "triggers": [
     "cleave",
