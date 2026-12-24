@@ -2,8 +2,10 @@ package net.mysith.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.mysith.item.ScytheItem;
@@ -58,7 +60,7 @@ public class ScytheRenderer extends GeoItemRenderer<ScytheItem> {
      */
     private void animateExtras(GeoBone bone, float partialTick) {
         String n = bone.getName();
-        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         float t = (mc.level != null ? mc.level.getGameTime() : System.currentTimeMillis() / 50L) + partialTick;
         switch (n) {
             case "lid_top", "lid_bot" -> {
@@ -67,12 +69,12 @@ public class ScytheRenderer extends GeoItemRenderer<ScytheItem> {
                 bone.setScaleY(Math.max(0.03F, c));
             }
             case "charm" -> {
-                bone.setRotX(net.minecraft.util.Mth.sin(t * 0.09F) * 0.16F);
-                bone.setRotZ(net.minecraft.util.Mth.sin(t * 0.07F + 1.3F) * 0.12F);
+                bone.setRotX(Mth.sin(t * 0.09F) * 0.16F);
+                bone.setRotZ(Mth.sin(t * 0.07F + 1.3F) * 0.12F);
             }
             case "orbit" -> {
                 bone.setRotY(t * 0.05F);
-                bone.setPosY(net.minecraft.util.Mth.sin(t * 0.1F) * 0.6F);
+                bone.setPosY(Mth.sin(t * 0.1F) * 0.6F);
             }
             default -> {
             }

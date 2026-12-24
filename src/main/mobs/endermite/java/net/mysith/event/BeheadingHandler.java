@@ -1,21 +1,22 @@
 package net.mysith.event;
 
+import com.Momik.usless_mobs.Usless_mobs;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Skeleton;
 import net.minecraft.world.entity.monster.WitherSkeleton;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.mysith.registry.ModEnchantments;
 
-@Mod.EventBusSubscriber(modid = com.Momik.usless_mobs.Usless_mobs.MODID)
+@Mod.EventBusSubscriber(modid = Usless_mobs.MODID)
 public class BeheadingHandler {
 
     @SubscribeEvent

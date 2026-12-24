@@ -39,6 +39,11 @@ public final class UmrGait {
         return Mth.lerp(partialTick, s[1], s[2]) * 20.0D;
     }
 
+    /** Whether a swimmer moved noticeably this tick; fish swim without limb swing, so compare the positions. */
+    public static boolean isDrifting(Entity entity) {
+        return entity.distanceToSqr(entity.xo, entity.yo, entity.zo) > 2.5E-4D;
+    }
+
     /** Rate that makes a clip covering {@code clipBlocksPerSecond} at 1.0 match the ground speed. */
     public static double rate(Entity entity, float partialTick, double clipBlocksPerSecond, double min, double max) {
         return Mth.clamp(groundSpeed(entity, partialTick) / clipBlocksPerSecond, min, max);

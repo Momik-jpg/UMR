@@ -1,40 +1,42 @@
 package com.Momik.usless_mobs.event;
 
-import com.Momik.usless_mobs.registry.EditionRegister;
-
+import com.Momik.usless_mobs.Usless_mobs;
 import com.Momik.usless_mobs.entity.CoralDrownedEntity;
+import com.Momik.usless_mobs.entity.LivingGlowSquidEntity;
+import com.Momik.usless_mobs.entity.LivingOcelotEntity;
+import com.Momik.usless_mobs.entity.LivingPolarBearEntity;
+import com.Momik.usless_mobs.entity.LivingSquidEntity;
 import com.Momik.usless_mobs.entity.OctopusEntity;
 import com.Momik.usless_mobs.entity.WitchBossEntity;
-import com.Momik.usless_mobs.Usless_mobs;
-import java.util.Comparator;
+import com.Momik.usless_mobs.registry.ModEntities;
+import com.Momik.usless_mobs.registry.ModItems;
+import com.Momik.usless_mobs.registry.ModSounds;
 import java.util.UUID;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.animal.axolotl.Axolotl;
-import net.minecraft.world.entity.animal.Ocelot;
-import com.Momik.usless_mobs.entity.LivingOcelotEntity;
-import net.minecraft.world.entity.animal.PolarBear;
-import net.minecraft.world.entity.animal.Squid;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.GlowSquid;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.Ocelot;
+import net.minecraft.world.entity.animal.PolarBear;
+import net.minecraft.world.entity.animal.Squid;
+import net.minecraft.world.entity.animal.axolotl.Axolotl;
 import net.minecraft.world.entity.monster.Drowned;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -47,6 +49,8 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = Usless_mobs.MODID)
 public final class LivingMobReworkHandler {
     private static final String NEXT_ATTACK_KEY = "UmrNatureNextAttack";
+    private static final String DROWNED_PULL_AT_KEY = "UmrDrownedPullAt";
+    private static final int DROWNED_PULL_WARMUP = 16;
     private static final String POLAR_CHARGE_KEY = "UmrPolarCharge";
     private static final String POLAR_CHARGE_UNTIL_KEY = "UmrPolarChargeUntil";
     private static final String SQUID_INK_BURST_KEY = "UmrSquidInkBurstUntil";
@@ -83,7 +87,7 @@ public final class LivingMobReworkHandler {
         } else if (entity instanceof GlowSquid glowSquid) {
             tickGlowSquid(glowSquid, serverLevel);
         } else if (entity instanceof Squid squid && !(entity instanceof OctopusEntity)
-                && !(entity instanceof com.Momik.usless_mobs.entity.LivingSquidEntity)) {
+                && !(entity instanceof LivingSquidEntity)) {
             tickSquid(squid, serverLevel);
         } else if (entity instanceof PolarBear polarBear) {
             tickPolarBear(polarBear, serverLevel);
@@ -118,12 +122,12 @@ public final class LivingMobReworkHandler {
             }
             OcelotCompanion.onHurt(hurtEntity, source, serverLevel);
 
-            if (hurtEntity instanceof com.Momik.usless_mobs.entity.LivingGlowSquidEntity) {
+            if (hurtEntity instanceof LivingGlowSquidEntity) {
                 // flashes on its own (LivingGlowSquidEntity#flash): bystanders and its friend are spared
             } else if (hurtEntity instanceof GlowSquid glowSquid && source instanceof LivingEntity attacker) {
                 glowSquidFlash(glowSquid, attacker, serverLevel);
             } else if (hurtEntity instanceof Squid squid && !(hurtEntity instanceof OctopusEntity)
-                    && !(hurtEntity instanceof com.Momik.usless_mobs.entity.LivingSquidEntity) && source instanceof LivingEntity attacker) {
+                    && !(hurtEntity instanceof LivingSquidEntity) && source instanceof LivingEntity attacker) {
                 squidInkBurst(squid, attacker, serverLevel);
             }
         }
@@ -135,8 +139,8 @@ public final class LivingMobReworkHandler {
             return;
         }
         if (event.getTarget() instanceof Ocelot ocelot) {
-            // a wild (vanilla) jungle ocelot too: bindOcelot turns it into the Living Ocelot, the only way to get one
-            bindOcelot(event, serverLevel, player, ocelot);
+            // a wild (vanilla) jungle ocelot too: feeding turns it into the Living Ocelot, the only way to get one
+            OcelotCompanion.interact(event, serverLevel, player, ocelot);
         } else if (event.getTarget() instanceof GlowSquid glowSquid) {
             feedGlowSquid(event, serverLevel, player, glowSquid);
         }
@@ -161,7 +165,7 @@ public final class LivingMobReworkHandler {
             serverLevel.sendParticles(ParticleTypes.SQUID_INK,
                     player.getX(), player.getY(0.7D), player.getZ(),
                     44, 0.75D, 0.45D, 0.75D, 0.08D);
-            level.playSound(null, player.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_SQUID_SQUIRT.get(), SoundSource.PLAYERS, 0.9F, 0.85F);
+            level.playSound(null, player.blockPosition(), ModSounds.LIVING_SQUID_SQUIRT.get(), SoundSource.PLAYERS, 0.9F, 0.85F);
             player.getCooldowns().addCooldown(Items.INK_SAC, 12 * 20);
             if (!player.getAbilities().instabuild) {
                 stack.shrink(1);
@@ -177,7 +181,7 @@ public final class LivingMobReworkHandler {
      * the target in a memory. The Living Axolotl has its real water bolt in LivingAxolotlEntity.)
      */
     private static void tickAxolotl(Axolotl axolotl, ServerLevel level) {
-        if (axolotl.getBrain().hasMemoryValue(net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET)
+        if (axolotl.getBrain().hasMemoryValue(MemoryModuleType.ATTACK_TARGET)
                 || axolotl.isPlayingDead() || !axolotl.isInWaterOrBubble() || !cooldownReady(axolotl, 95)) {
             return;
         }
@@ -194,29 +198,51 @@ public final class LivingMobReworkHandler {
             level.sendParticles(ParticleTypes.BUBBLE_POP,
                     axolotl.getX(), axolotl.getY(0.6D), axolotl.getZ(),
                     18, 0.45D, 0.25D, 0.45D, 0.03D);
-            level.playSound(null, axolotl.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_AXOLOTL_HEAL.get(), SoundSource.NEUTRAL, 0.9F, 1.0F);
+            level.playSound(null, axolotl.blockPosition(), ModSounds.LIVING_AXOLOTL_HEAL.get(), SoundSource.NEUTRAL, 0.9F, 1.0F);
         }
     }
 
-    // Hinweis: Das alte PDC-basierte "Pseudo-Coral-Drowned"-System (Custom Name + Persistenz
-    // auf Vanilla-Drowned) wurde entfernt. Coral Drowned ist jetzt ausschliesslich die echte
-    // CoralDrownedEntity (Konversion in OceanMobSpawnHandler) - mit eigenen Visuals und Faehigkeiten.
+    /**
+     * Undertow of the plain drowned: a line of bubbles shows it for 0.8 s, then it pulls the target closer.
+     * Breaking the line of sight or getting out of range during the bubbles avoids it.
+     */
     private static void tickDrowned(Drowned drowned, ServerLevel level) {
+        CompoundTag data = drowned.getPersistentData();
         LivingEntity target = drowned.getTarget();
         if (target == null || !target.isAlive() || drowned.distanceToSqr(target) > 10.0D * 10.0D
                 || drowned.distanceToSqr(target) < 2.0D * 2.0D || !drowned.isInWaterOrBubble()
-                || !cooldownReady(drowned, 75)) {
+                || !drowned.hasLineOfSight(target)) {
+            data.remove(DROWNED_PULL_AT_KEY);
             return;
         }
-        target.hurt(drowned.damageSources().mobAttack(drowned), 3.0F);
-        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 85, 1));
+        if (!data.contains(DROWNED_PULL_AT_KEY)) {
+            if (cooldownReady(drowned, 90)) {
+                data.putLong(DROWNED_PULL_AT_KEY, level.getGameTime() + DROWNED_PULL_WARMUP);
+                level.playSound(null, drowned.blockPosition(), ModSounds.CORAL_DROWNED_SURGE.get(), SoundSource.HOSTILE, 0.6F, 1.5F);
+            }
+            return;
+        }
+        if (level.getGameTime() < data.getLong(DROWNED_PULL_AT_KEY)) {
+            if (drowned.tickCount % 4 == 0) {
+                Vec3 from = drowned.getEyePosition();
+                Vec3 line = target.getEyePosition().subtract(from);
+                for (int i = 1; i <= 8; i++) {
+                    Vec3 point = from.add(line.scale(i / 9.0D));
+                    level.sendParticles(ParticleTypes.BUBBLE, point.x, point.y, point.z, 2, 0.05D, 0.05D, 0.05D, 0.01D);
+                }
+            }
+            return;
+        }
+        data.remove(DROWNED_PULL_AT_KEY);
+        target.hurt(drowned.damageSources().mobAttack(drowned), 1.0F);
+        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 0));
         Vec3 pull = drowned.position().subtract(target.position()).normalize().scale(0.45D);
         target.setDeltaMovement(target.getDeltaMovement().add(pull.x, 0.08D, pull.z));
         target.hurtMarked = true;
         level.sendParticles(ParticleTypes.SPLASH,
                 target.getX(), target.getY(0.55D), target.getZ(),
                 24, 0.45D, 0.25D, 0.45D, 0.06D);
-        level.playSound(null, target.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.CORAL_DROWNED_SURGE.get(), SoundSource.HOSTILE, 0.9F, 1.1F);
+        level.playSound(null, target.blockPosition(), ModSounds.CORAL_DROWNED_SURGE.get(), SoundSource.HOSTILE, 0.9F, 1.1F);
     }
 
     private static void tickGlowSquid(GlowSquid glowSquid, ServerLevel level) {
@@ -234,8 +260,9 @@ public final class LivingMobReworkHandler {
 
     private static void tickSquid(Squid squid, ServerLevel level) {
         Player player = level.getNearestPlayer(squid, 2.7D);
-        if (player == null || player.getAbilities().instabuild || !player.isInWaterOrBubble()
-                || !cooldownReady(squid, 65)) {
+        if (level.getDifficulty() == Difficulty.PEACEFUL || player == null || player.isSpectator()
+                || player.getAbilities().instabuild || !player.isInWaterOrBubble()
+                || !squid.hasLineOfSight(player) || !cooldownReady(squid, 65)) {
             return;
         }
         player.hurt(squid.damageSources().mobAttack(squid), 1.5F);
@@ -243,14 +270,14 @@ public final class LivingMobReworkHandler {
         level.sendParticles(ParticleTypes.SQUID_INK,
                 player.getX(), player.getY(0.55D), player.getZ(),
                 20, 0.35D, 0.2D, 0.35D, 0.04D);
-        level.playSound(null, player.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_SQUID_SQUIRT.get(), SoundSource.NEUTRAL, 0.7F, 1.0F);
+        level.playSound(null, player.blockPosition(), ModSounds.LIVING_SQUID_SQUIRT.get(), SoundSource.NEUTRAL, 0.7F, 1.0F);
     }
 
     private static void tickPolarBear(PolarBear bear, ServerLevel level) {
         if (bear.getHealth() <= bear.getMaxHealth() * 0.4F && bear.tickCount % 35 == 0) {
             bear.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 60, 0));
         }
-        if (bear instanceof com.Momik.usless_mobs.entity.LivingPolarBearEntity) {
+        if (bear instanceof LivingPolarBearEntity) {
             return; // the Living Polar Bear has its own announced charge (ChargeGoal); a second one stacked on top
         }
         long now = level.getGameTime();
@@ -278,7 +305,7 @@ public final class LivingMobReworkHandler {
         level.sendParticles(ParticleTypes.SNOWFLAKE,
                 bear.getX(), bear.getY(0.4D), bear.getZ(),
                 18, 0.45D, 0.15D, 0.45D, 0.08D);
-        level.playSound(null, bear.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.POLAR_BEAR_CHARGE.get(), SoundSource.HOSTILE, 1.1F, 0.75F);
+        level.playSound(null, bear.blockPosition(), ModSounds.POLAR_BEAR_CHARGE.get(), SoundSource.HOSTILE, 1.1F, 0.75F);
     }
 
     /**
@@ -286,20 +313,16 @@ public final class LivingMobReworkHandler {
      * name, health and equipment; the persistent data (owner, pounce timers) is copied over.
      */
     public static Ocelot becomeLivingOcelot(Ocelot ocelot) {
-        if (ocelot instanceof com.Momik.usless_mobs.entity.LivingOcelotEntity) {
+        if (ocelot instanceof LivingOcelotEntity) {
             return ocelot;
         }
-        net.minecraft.nbt.CompoundTag data = ocelot.getPersistentData().copy();
-        Ocelot living = ocelot.convertTo(com.Momik.usless_mobs.registry.ModEntities.LIVING_OCELOT.get(), true);
+        CompoundTag data = ocelot.getPersistentData().copy();
+        Ocelot living = ocelot.convertTo(ModEntities.LIVING_OCELOT.get(), true);
         if (living == null) {
             return ocelot;
         }
         living.getPersistentData().merge(data);
         return living;
-    }
-
-    private static void bindOcelot(PlayerInteractEvent.EntityInteract event, ServerLevel serverLevel, ServerPlayer player, Ocelot ocelot) {
-        OcelotCompanion.interact(event, serverLevel, player, ocelot);
     }
 
     private static void feedGlowSquid(PlayerInteractEvent.EntityInteract event, ServerLevel serverLevel, ServerPlayer player, GlowSquid glowSquid) {
@@ -316,14 +339,14 @@ public final class LivingMobReworkHandler {
         if (!player.getAbilities().instabuild) {
             stack.shrink(1);
         }
-        ItemStack reward = new ItemStack(com.Momik.usless_mobs.registry.ModItems.GLOW_FLARE.get());
+        ItemStack reward = new ItemStack(ModItems.GLOW_FLARE.get());
         if (!player.getInventory().add(reward)) {
             player.drop(reward, false);
         }
         serverLevel.sendParticles(ParticleTypes.GLOW,
                 glowSquid.getX(), glowSquid.getY(0.6D), glowSquid.getZ(),
                 28, 0.45D, 0.35D, 0.45D, 0.03D);
-        serverLevel.playSound(null, glowSquid.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_GLOW_SQUID_FEED.get(), SoundSource.NEUTRAL, 0.9F, 1.0F);
+        serverLevel.playSound(null, glowSquid.blockPosition(), ModSounds.LIVING_GLOW_SQUID_FEED.get(), SoundSource.NEUTRAL, 0.9F, 1.0F);
         CoreAdvancements.grant(player, CoreAdvancements.FEED_GLOW_SQUID);
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
@@ -349,7 +372,7 @@ public final class LivingMobReworkHandler {
         level.sendParticles(ParticleTypes.SQUID_INK,
                 squid.getX(), squid.getY(0.5D), squid.getZ(),
                 36, 0.65D, 0.35D, 0.65D, 0.07D);
-        level.playSound(null, squid.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_SQUID_SQUIRT.get(), SoundSource.NEUTRAL, 0.9F, 0.8F);
+        level.playSound(null, squid.blockPosition(), ModSounds.LIVING_SQUID_SQUIRT.get(), SoundSource.NEUTRAL, 0.9F, 0.8F);
     }
 
     private static void glowSquidFlash(GlowSquid squid, LivingEntity attacker, ServerLevel level) {
@@ -375,7 +398,7 @@ public final class LivingMobReworkHandler {
         level.sendParticles(ParticleTypes.END_ROD,
                 squid.getX(), squid.getY(0.55D), squid.getZ(),
                 46, 0.85D, 0.55D, 0.85D, 0.12D);
-        level.playSound(null, squid.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_GLOW_SQUID_FLASH.get(),
+        level.playSound(null, squid.blockPosition(), ModSounds.LIVING_GLOW_SQUID_FLASH.get(),
                 SoundSource.NEUTRAL, 1.15F, 1.0F);
     }
 

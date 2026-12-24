@@ -1,5 +1,6 @@
 package net.mysith.event;
 
+import com.Momik.usless_mobs.Usless_mobs;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -15,14 +16,14 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.mysith.registry.ModItems;
 import org.joml.Vector3f;
 
-@Mod.EventBusSubscriber(modid = com.Momik.usless_mobs.Usless_mobs.MODID)
+@Mod.EventBusSubscriber(modid = Usless_mobs.MODID)
 public class CombatPolishHandler {
 
     public static final String SOUL_IMPRINT_KEY = "MysithSoulImprint";

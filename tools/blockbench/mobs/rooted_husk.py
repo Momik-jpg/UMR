@@ -32,6 +32,7 @@ from surface import hexc
 from umr_mob import Bone, box, clip, kf, to_geo_hd
 
 from mobs._ease import ease_points
+from mobs._fk_gait import Rig, Sampler, plant_walk
 
 
 # ------------------------------------------------------------------------------------- rest pose
@@ -928,17 +929,34 @@ def _idle():
 
 # ---- walk: a heavy, dragging zombie walk. The right leg steps (the knee bends on the swing), the
 # rooted left leg stays stiff and is hauled after it (short, late swing, the heel root dragging along
-# the ground); the body hitches over to the right to haul it and drops back onto the left. The bark
+# the ground); both soles stay where they touch the sand while the body passes over them (``plant_walk``, the clip's
+# ground speed is the entity's ``umrClipGroundSpeed``); the body hitches over to the right to haul it and drops back onto the left. The bark
 # arm is held out stiff, the axe arm hangs lower and swings the axe.
-WALK = 1.4
+WALK = 0.76
+WALK_STRIDE, WALK_DUTY = 13.0, 0.54     # px the planted foot sweeps back, share of the cycle it stands
+WALK_STEPS = 28
+
+
+def _walk_legs() -> Sampler:
+    """Full leg poses (and the ride height) of the walk, solved so the planted feet stay put."""
+    haul = {i * WALK / WALK_STEPS: _hump(i % WALK_STEPS / WALK_STEPS, 0.5, 1.0) for i in range(WALK_STEPS + 1)}
+    legs = {"leg_left": {"rotation": {t: [0, 0, -2 * h] for t, h in haul.items()}}}
+    plant_walk(Rig(bones()), legs, {"leg_left": "shin_left", "leg_right": "shin_right"}, WALK, WALK_DUTY, WALK_STRIDE,
+               phases={"leg_left": 0.75, "leg_right": 0.25}, bend={"leg_left": 1, "leg_right": 1},
+               fold={"leg_left": 26, "leg_right": 50}, steps=WALK_STEPS, clear=0.3)
+    for name, channels in legs.items():
+        if name != "root":
+            for time, turn in channels["rotation"].items():
+                channels["rotation"][time] = [v + r for v, r in zip(turn, REST[name])]
+    return Sampler({"bones": legs})
 
 
 def _walk():
+    legs = _walk_legs()
+
     def pose(ph):
         sw = _w(ph)                                          # +: right leg forward, left leg back
-        lw = _w(ph + 0.06 * _w(ph, 0.25))                    # the rooted leg drags: late and fast
         haul = _hump(ph, 0.5, 1.0)                           # the left leg comes forward in this half
-        swing_r = max(0.0, math.cos(2 * math.pi * ph))       # the right foot swings forward
         p = {
             "body": _r("body", (2 + 2 * _w(ph * 2, 0.1), -4 * sw, 5 * sw - 3 * haul)),
             "head": _r("head", (-1 * _w(ph * 2, 0.1), 5 * sw, -3 * sw + 2 * haul)),
@@ -948,10 +966,7 @@ def _walk():
             "arm_right": [-28 + 8 * sw, 0, -3 - 2 * _w(ph * 2, 0.3)],
             "forearm_right": [-16 - 5 * _w(ph, 0.1), 0, 0],
             "axe": [26 + 9 * _w(ph, 0.2), 0, 0],             # the axe head lags behind the arm swing
-            "leg_right": [-26 * sw, 0, 2],
-            "shin_right": [4 + 34 * swing_r ** 1.5, 0, 0],
-            "leg_left": [8 + 16 * lw, 0, -4 - 2 * haul],
-            "shin_left": [10 * _hump(ph, 0.55, 0.95), 0, 0],
+            **{name: channels["rotation"] for name, channels in legs(ph * WALK).items() if name != "root"},
             "wrap_tail": _r("wrap_tail", (5 + 4 * _w(ph * 2, 0.3), 0, 6 * _w(ph, 0.2))),
             "wrap_tail_end": _r("wrap_tail_end", (4 + 5 * _w(ph * 2, 0.1), 0, 4 * _w(ph, 0.05))),
             "veil_drape": _r("veil_drape", (-3 + 3 * _w(ph * 2, 0.25), 0, -3 * sw)),
@@ -963,9 +978,10 @@ def _walk():
         _drag_root(p)
         return p
 
-    frames = _sample(WALK, 28, pose)
+    frames = _sample(WALK, WALK_STEPS, pose)
     bones_ = _tracks(frames)
-    bones_["root"] = {"position": _grounded({t: _full(p) for t, p in frames.items()})}
+    for name in ("root", "leg_left", "leg_right"):
+        bones_.setdefault(name, {})["position"] = kf({t: legs(t)[name]["position"] for t in frames})
     return clip(WALK, bones_, loop=True)
 
 

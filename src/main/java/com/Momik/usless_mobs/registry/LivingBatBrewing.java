@@ -7,6 +7,7 @@ import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraftforge.common.brewing.BrewingRecipeRegistry;
+import net.minecraftforge.common.crafting.StrictNBTIngredient;
 
 /**
  * Bat wings brew Night Vision: the cave player's way to it, without a golden carrot. Lives in UMR Core and Complete,
@@ -18,7 +19,7 @@ public final class LivingBatBrewing {
 
     public static void register() {
         BrewingRecipeRegistry.addRecipe(
-                net.minecraftforge.common.crafting.StrictNBTIngredient.of(potion(Potions.AWKWARD)),
+                StrictNBTIngredient.of(potion(Potions.AWKWARD)),
                 Ingredient.of(ModItems.BAT_WING.get()),
                 potion(Potions.NIGHT_VISION));
     }

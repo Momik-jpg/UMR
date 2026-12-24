@@ -1,5 +1,6 @@
 package net.mysith.client;
 
+import com.Momik.usless_mobs.registry.EditionRegister;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -8,8 +9,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.mysith.item.SoulCompassItem;
 import net.mysith.MySithMod;
+import net.mysith.item.SoulCompassItem;
 import net.mysith.registry.ModItems;
 
 public class SoulCompassPropertyRegistry {
@@ -19,7 +20,7 @@ public class SoulCompassPropertyRegistry {
     private static long lastTick = 0;
 
     public static void register() {
-        if (!com.Momik.usless_mobs.registry.EditionRegister.has(ModItems.SOUL_COMPASS)) {
+        if (!EditionRegister.has(ModItems.SOUL_COMPASS)) {
             return; // Repath item, not registered in the core edition.
         }
         ItemProperties.register(ModItems.SOUL_COMPASS.get(),

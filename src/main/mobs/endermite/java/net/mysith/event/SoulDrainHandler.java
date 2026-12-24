@@ -1,5 +1,6 @@
 package net.mysith.event;
 
+import com.Momik.usless_mobs.Usless_mobs;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -14,7 +15,7 @@ import net.mysith.registry.ModEnchantments;
 import net.mysith.registry.ModSounds;
 import org.joml.Vector3f;
 
-@Mod.EventBusSubscriber(modid = com.Momik.usless_mobs.Usless_mobs.MODID)
+@Mod.EventBusSubscriber(modid = Usless_mobs.MODID)
 public class SoulDrainHandler {
 
     private static final DustParticleOptions HEAL_DUST =

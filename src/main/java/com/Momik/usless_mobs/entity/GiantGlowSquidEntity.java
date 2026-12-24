@@ -4,6 +4,10 @@ import com.Momik.usless_mobs.Config;
 import com.Momik.usless_mobs.registry.ModEntities;
 import com.Momik.usless_mobs.registry.ModItems;
 import com.Momik.usless_mobs.registry.ModSounds;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
@@ -66,7 +70,7 @@ public class GiantGlowSquidEntity extends GiantSquidEntity {
     private int chargeTicks;
     private int flashTicks;
     private int lureTicks;
-    private final java.util.List<Mine> mines = new java.util.ArrayList<>();
+    private final List<Mine> mines = new ArrayList<>();
     private static final int LURE_TICKS = 70;
     private static final int MINE_FUSE = 220;
     private static final int MINE_ARM = 20;
@@ -398,7 +402,7 @@ public class GiantGlowSquidEntity extends GiantSquidEntity {
         if (mines.isEmpty()) {
             return;
         }
-        java.util.Iterator<Mine> iterator = mines.iterator();
+        Iterator<Mine> iterator = mines.iterator();
         while (iterator.hasNext()) {
             Mine mine = iterator.next();
             mine.age++;
@@ -441,7 +445,7 @@ public class GiantGlowSquidEntity extends GiantSquidEntity {
     @Override
     public String[] umrAbilityClips() {
         String[] base = super.umrAbilityClips();
-        String[] out = java.util.Arrays.copyOf(base, base.length + 2);
+        String[] out = Arrays.copyOf(base, base.length + 2);
         out[base.length] = "lure";
         out[base.length + 1] = "mines";
         return out;

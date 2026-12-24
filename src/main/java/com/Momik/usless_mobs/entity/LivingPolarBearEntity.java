@@ -1,22 +1,14 @@
 package com.Momik.usless_mobs.entity;
 
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.util.GeckoLibUtil;
-import com.Momik.usless_mobs.registry.ModSounds;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.animal.PolarBear;
-import net.minecraft.world.level.Level;
-
-import java.util.EnumSet;
 import com.Momik.usless_mobs.event.KingSlimeAdvancements;
 import com.Momik.usless_mobs.registry.ModEntities;
+import com.Momik.usless_mobs.registry.ModSounds;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -26,29 +18,38 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PlayerRideableJumping;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.target.TargetGoal;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.Fox;
+import net.minecraft.world.entity.animal.PolarBear;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * Dedicated UMR polar bear; vanilla polar bears keep their vanilla model.
@@ -73,7 +74,7 @@ public final class LivingPolarBearEntity extends PolarBear implements UmrBlockbe
     private static final int CHARGE_COOLDOWN = 160;
     private static final int CHARGE_MAX_TICKS = 50;
     /** Synced: the client needs the owner too, or it would neither steer the ridden bear nor offer the jump charge. */
-    private static final EntityDataAccessor<java.util.Optional<UUID>> DATA_OWNER =
+    private static final EntityDataAccessor<Optional<UUID>> DATA_OWNER =
             SynchedEntityData.defineId(LivingPolarBearEntity.class, EntityDataSerializers.OPTIONAL_UUID);
     private static final EntityDataAccessor<Boolean> DATA_RIDE_CHARGE =
             SynchedEntityData.defineId(LivingPolarBearEntity.class, EntityDataSerializers.BOOLEAN);
@@ -94,7 +95,7 @@ public final class LivingPolarBearEntity extends PolarBear implements UmrBlockbe
     protected void defineSynchedData() {
         super.defineSynchedData();
         this.entityData.define(DATA_RIDE_CHARGE, false);
-        this.entityData.define(DATA_OWNER, java.util.Optional.empty());
+        this.entityData.define(DATA_OWNER, Optional.empty());
     }
 
     @Override
@@ -144,7 +145,7 @@ public final class LivingPolarBearEntity extends PolarBear implements UmrBlockbe
     }
 
     private void setOwnerId(UUID owner) {
-        this.entityData.set(DATA_OWNER, java.util.Optional.ofNullable(owner));
+        this.entityData.set(DATA_OWNER, Optional.ofNullable(owner));
     }
 
     public Player getOwner() {
@@ -249,7 +250,7 @@ public final class LivingPolarBearEntity extends PolarBear implements UmrBlockbe
     public void setTarget(LivingEntity target) {
         if (this.isBefriended() && target != null && (target instanceof Player
                 || target instanceof LivingPolarBearEntity other && other.isBefriended()
-                || target instanceof net.minecraft.world.entity.animal.Fox
+                || target instanceof Fox
                 || this.isVehicle())) {
             return; // a befriended bear never turns on players, its own kind, foxes (vanilla hunt) or anything while carrying a rider
         }
@@ -272,7 +273,7 @@ public final class LivingPolarBearEntity extends PolarBear implements UmrBlockbe
     }
 
     @Override
-    public boolean canMate(net.minecraft.world.entity.animal.Animal other) {
+    public boolean canMate(Animal other) {
         return other instanceof LivingPolarBearEntity bear && bear.isBefriended() && this.isBefriended() && super.canMate(other);
     }
 
@@ -427,6 +428,7 @@ public final class LivingPolarBearEntity extends PolarBear implements UmrBlockbe
         AABB front = this.getBoundingBox().move(look.scale(0.9D)).inflate(0.4D, 0.2D, 0.4D);
         List<LivingEntity> victims = this.level().getEntitiesOfClass(LivingEntity.class, front, e -> e != this
                 && e.isAlive() && !this.hasPassenger(e) && !this.isOwnedBy(e)
+                && !Companions.belongsTo(e, this.getOwnerId())
                 && !(e instanceof LivingPolarBearEntity bear && bear.isBefriended())
                 && !this.rideChargeHits.contains(e.getUUID()));
         for (LivingEntity victim : victims) {
@@ -465,7 +467,7 @@ public final class LivingPolarBearEntity extends PolarBear implements UmrBlockbe
     }
 
     @Override
-    public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
+    public boolean doHurtTarget(Entity target) {
         boolean hit = super.doHurtTarget(target);
         if (hit && !this.level().isClientSide && this.tickCount - this.lastRearTick > 15) {
             this.triggerAnim(UmrBlockbenchMob.ACTION, "attack"); // hit without a warning stand
@@ -696,9 +698,7 @@ public final class LivingPolarBearEntity extends PolarBear implements UmrBlockbe
                 return;
             }
             this.recalc = 10;
-            if (bear.distanceToSqr(this.owner) > 24.0D * 24.0D && this.owner.onGround() && !bear.isLeashed()) {
-                bear.moveTo(this.owner.getX(), this.owner.getY(), this.owner.getZ(), bear.getYRot(), bear.getXRot());
-                bear.getNavigation().stop();
+            if (bear.distanceToSqr(this.owner) > 24.0D * 24.0D && Companions.toOwner(bear, this.owner)) {
                 return;
             }
             bear.getNavigation().moveTo(this.owner, 1.25D);
@@ -778,6 +778,11 @@ public final class LivingPolarBearEntity extends PolarBear implements UmrBlockbe
     @Override
     public String umrAssetId() {
         return "living_polar_bear";
+    }
+
+    @Override
+    public float umrHeadLook() {
+        return 0.8F;
     }
 
     @Override

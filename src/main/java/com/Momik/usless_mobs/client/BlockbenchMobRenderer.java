@@ -1,24 +1,44 @@
 package com.Momik.usless_mobs.client;
 
 import com.Momik.usless_mobs.entity.UmrBlockbenchMob;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import software.bernie.geckolib.cache.object.BakedGeoModel;
+import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.constant.DataTickets;
+import software.bernie.geckolib.core.animatable.model.CoreGeoBone;
+import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.core.object.Color;
 import software.bernie.geckolib.model.GeoModel;
+import software.bernie.geckolib.model.data.EntityModelData;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
+import software.bernie.geckolib.renderer.layer.BlockAndItemGeoLayer;
 
 /**
  * Shared renderer for Blockbench cuboid mobs: {@code geo/<id>.geo.json},
  * {@code textures/entity/<id>.png} (+ optional {@code _glowmask}), {@code animations/<id>.animation.json}.
  */
 public class BlockbenchMobRenderer<T extends Mob & UmrBlockbenchMob> extends GeoEntityRenderer<T> {
+    private final float adultShadowRadius;
+
     public BlockbenchMobRenderer(EntityRendererProvider.Context context, String id, float scale, float shadowRadius) {
         super(context, new Model<>(id));
         this.withScale(scale);
         this.shadowRadius = shadowRadius;
+        this.adultShadowRadius = shadowRadius;
         // Only mobs whose build produced a glowmask get the emissive layer.
         ResourceLocation glowmask = ResourceLocation.tryBuild("usless_mobs", "textures/entity/" + id + "_glowmask.png");
         if (context.getResourceManager().getResource(glowmask).isPresent()) {
@@ -34,8 +54,8 @@ public class BlockbenchMobRenderer<T extends Mob & UmrBlockbenchMob> extends Geo
         }
 
         @Override
-        public void render(com.mojang.blaze3d.vertex.PoseStack poseStack, T animatable, software.bernie.geckolib.cache.object.BakedGeoModel bakedModel,
-                           RenderType renderType, MultiBufferSource bufferSource, com.mojang.blaze3d.vertex.VertexConsumer buffer,
+        public void render(PoseStack poseStack, T animatable, BakedGeoModel bakedModel,
+                           RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer,
                            float partialTick, int packedLight, int packedOverlay) {
             float alpha = Math.max(0.0F, Math.min(1.0F, animatable.umrGlowAlpha(partialTick)));
             if (alpha >= 1.0F) {
@@ -47,8 +67,8 @@ public class BlockbenchMobRenderer<T extends Mob & UmrBlockbenchMob> extends Geo
             }
             RenderType emissive = getRenderType(animatable);
             getRenderer().reRender(bakedModel, poseStack, bufferSource, animatable, emissive,
-                    bufferSource.getBuffer(emissive), partialTick, net.minecraft.client.renderer.LightTexture.FULL_SKY,
-                    net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, alpha, alpha, alpha, 1);
+                    bufferSource.getBuffer(emissive), partialTick, LightTexture.FULL_SKY,
+                    OverlayTexture.NO_OVERLAY, alpha, alpha, alpha, 1);
         }
     }
 
@@ -56,39 +76,39 @@ public class BlockbenchMobRenderer<T extends Mob & UmrBlockbenchMob> extends Geo
      * Draws the main-hand item (the witch's potion, a drowned's trident, what the allay carries, the
      * octopus' catch) at the bone the mob names in {@link UmrBlockbenchMob#umrHeldItemAnchor()}.
      */
-    private static final class HeldItemLayer<T extends Mob & UmrBlockbenchMob> extends software.bernie.geckolib.renderer.layer.BlockAndItemGeoLayer<T> {
+    private static final class HeldItemLayer<T extends Mob & UmrBlockbenchMob> extends BlockAndItemGeoLayer<T> {
         HeldItemLayer(GeoEntityRenderer<T> renderer) {
             super(renderer);
         }
 
         @Override
-        protected net.minecraft.world.item.ItemStack getStackForBone(software.bernie.geckolib.cache.object.GeoBone bone, T animatable) {
+        protected ItemStack getStackForBone(GeoBone bone, T animatable) {
             UmrBlockbenchMob.HeldItemAnchor anchor = animatable.umrHeldItemAnchor();
             if (anchor == null || !anchor.bone().equals(bone.getName())) {
                 return null;
             }
-            net.minecraft.world.item.ItemStack stack = animatable.getMainHandItem();
+            ItemStack stack = animatable.getMainHandItem();
             return stack.isEmpty() ? null : stack;
         }
 
         @Override
-        protected net.minecraft.world.item.ItemDisplayContext getTransformTypeForStack(software.bernie.geckolib.cache.object.GeoBone bone,
-                net.minecraft.world.item.ItemStack stack, T animatable) {
+        protected ItemDisplayContext getTransformTypeForStack(GeoBone bone,
+                ItemStack stack, T animatable) {
             return animatable.umrHeldItemAnchor().hand()
-                    ? net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_RIGHT_HAND
-                    : net.minecraft.world.item.ItemDisplayContext.GROUND;
+                    ? ItemDisplayContext.THIRD_PERSON_RIGHT_HAND
+                    : ItemDisplayContext.GROUND;
         }
 
         @Override
-        protected void renderStackForBone(com.mojang.blaze3d.vertex.PoseStack pose, software.bernie.geckolib.cache.object.GeoBone bone,
-                net.minecraft.world.item.ItemStack stack, T animatable, MultiBufferSource buffers, float partialTick, int light, int overlay) {
+        protected void renderStackForBone(PoseStack pose, GeoBone bone,
+                ItemStack stack, T animatable, MultiBufferSource buffers, float partialTick, int light, int overlay) {
             UmrBlockbenchMob.HeldItemAnchor a = animatable.umrHeldItemAnchor();
             if (a.hand()) {
                 // vanilla renders living models in a space flipped by scale(-1, -1, 1); GeckoLib does not,
                 // so first undo that flip (180 deg about Z), then vanilla ItemInHandLayer's own turns
-                pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(180.0F));
-                pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-90.0F));
-                pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0F));
+                pose.mulPose(Axis.ZP.rotationDegrees(180.0F));
+                pose.mulPose(Axis.XP.rotationDegrees(-90.0F));
+                pose.mulPose(Axis.YP.rotationDegrees(180.0F));
             }
             pose.translate(a.x() / 16.0F, a.y() / 16.0F, a.z() / 16.0F);
             pose.scale(a.scale(), a.scale(), a.scale());
@@ -96,22 +116,16 @@ public class BlockbenchMobRenderer<T extends Mob & UmrBlockbenchMob> extends Geo
         }
     }
 
-    private float babyScale = 1.0F;
-
-    /** Babies render at this fraction of the adult size (GeckoLib draws them full size). */
-    public BlockbenchMobRenderer<T> withBabyScale(float scale) {
-        this.babyScale = scale;
-        return this;
-    }
+    /** Young animals are drawn at half size, like their hitbox (GeckoLib itself draws them full size). */
+    private static final float BABY_SCALE = 0.5F;
 
     @Override
-    public void preRender(com.mojang.blaze3d.vertex.PoseStack poseStack, T animatable, software.bernie.geckolib.cache.object.BakedGeoModel model,
-                          MultiBufferSource bufferSource, com.mojang.blaze3d.vertex.VertexConsumer buffer, boolean isReRender,
-                          float partialTick, int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
-        if (!isReRender && this.babyScale != 1.0F && animatable.isBaby()) {
-            poseStack.scale(this.babyScale, this.babyScale, this.babyScale);
-        }
-        super.preRender(poseStack, animatable, model, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, red, green, blue, alpha);
+    public void scaleModelForRender(float widthScale, float heightScale, PoseStack poseStack, T animatable, BakedGeoModel model,
+                                    boolean isReRender, float partialTick, int packedLight, int packedOverlay) {
+        float age = animatable.isBaby() ? BABY_SCALE : 1.0F;
+        this.shadowRadius = this.adultShadowRadius * age;
+        super.scaleModelForRender(widthScale * age, heightScale * age, poseStack, animatable, model, isReRender,
+                partialTick, packedLight, packedOverlay);
     }
 
     @Override
@@ -133,10 +147,12 @@ public class BlockbenchMobRenderer<T extends Mob & UmrBlockbenchMob> extends Geo
     }
 
     private static final class Model<T extends Mob & UmrBlockbenchMob> extends GeoModel<T> {
+        private static final float MAX_HEAD_YAW = 50.0F;
+        private static final float MAX_HEAD_PITCH = 35.0F;
         private final ResourceLocation geo;
         private final String id;
         private final ResourceLocation texture;
-        private final java.util.Map<String, ResourceLocation> variants = new java.util.HashMap<>();
+        private final Map<String, ResourceLocation> variants = new HashMap<>();
         private final ResourceLocation animation;
 
         Model(String id) {
@@ -153,5 +169,26 @@ public class BlockbenchMobRenderer<T extends Mob & UmrBlockbenchMob> extends Geo
                     v -> ResourceLocation.tryBuild("usless_mobs", "textures/entity/" + this.id + v + ".png"));
         }
         @Override public ResourceLocation getAnimationResource(T entity) { return this.animation; }
+
+        /** Turns the head to what the mob looks at, on top of the clip (every clip keys the head, so nothing adds up). */
+        @Override
+        public void setCustomAnimations(T entity, long instanceId, AnimationState<T> state) {
+            super.setCustomAnimations(entity, instanceId, state);
+            float amount = entity.isDeadOrDying() ? 0.0F : entity.umrHeadLook();
+            EntityModelData data = state.getData(DataTickets.ENTITY_MODEL_DATA);
+            CoreGeoBone head = amount > 0.0F ? this.getAnimationProcessor().getBone("head") : null;
+            if (data == null || head == null) {
+                return;
+            }
+            float yaw = Mth.clamp(data.netHeadYaw(), -MAX_HEAD_YAW, MAX_HEAD_YAW) * amount * Mth.DEG_TO_RAD;
+            float pitch = Mth.clamp(data.headPitch(), -MAX_HEAD_PITCH, MAX_HEAD_PITCH) * amount * Mth.DEG_TO_RAD;
+            CoreGeoBone neck = this.getAnimationProcessor().getBone("neck");
+            if (neck != null) { // a real neck takes half of the turn
+                yaw *= 0.5F;
+                neck.setRotY(neck.getRotY() + yaw);
+            }
+            head.setRotY(head.getRotY() + yaw);
+            head.setRotX(head.getRotX() + pitch);
+        }
     }
 }

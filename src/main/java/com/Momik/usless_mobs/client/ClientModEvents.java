@@ -1,17 +1,26 @@
 package com.Momik.usless_mobs.client;
 
 import com.Momik.usless_mobs.Usless_mobs;
+import com.Momik.usless_mobs.client.weapon.WeaponArmPoses;
 import com.Momik.usless_mobs.registry.EditionRegister;
+import com.Momik.usless_mobs.registry.ModCreativeTabs;
 import com.Momik.usless_mobs.registry.ModEntities;
 import com.Momik.usless_mobs.registry.ModItems;
+import java.util.List;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.FishingRodItem;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
@@ -20,7 +29,9 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.registries.ForgeRegistries;
+import net.mysith.client.CorruptedSilverfishQueenRenderer;
 import net.mysith.client.CorruptedSilverfishRenderer;
+import org.jetbrains.annotations.Nullable;
 
 @Mod.EventBusSubscriber(
         modid = Usless_mobs.MODID,
@@ -46,7 +57,7 @@ public final class ClientModEvents {
         }
         event.registerEntityRenderer(ModEntities.CORRUPTED_SILVERFISH.get(), CorruptedSilverfishRenderer::createRenderer);
         if (EditionRegister.has(ModEntities.CORRUPTED_SILVERFISH_QUEEN)) {
-            event.registerEntityRenderer(ModEntities.CORRUPTED_SILVERFISH_QUEEN.get(), net.mysith.client.CorruptedSilverfishQueenRenderer::new);
+            event.registerEntityRenderer(ModEntities.CORRUPTED_SILVERFISH_QUEEN.get(), CorruptedSilverfishQueenRenderer::new);
         }
         if (EditionRegister.has(ModEntities.LIVING_BOSS)) {
             event.registerEntityRenderer(ModEntities.LIVING_BOSS.get(),
@@ -89,7 +100,6 @@ public final class ClientModEvents {
         if (EditionRegister.has(ModEntities.SLIME_SPIKE)) {
             event.registerEntityRenderer(ModEntities.SLIME_SPIKE.get(), ThrownItemRenderer::new);
         }
-        // vanilla model and textures for now; own Blockbench models can replace them later
         event.registerEntityRenderer(ModEntities.LIVING_LLAMA.get(), LivingLlamaRenderer::new);
         event.registerEntityRenderer(ModEntities.LIVING_COD.get(),
                 context -> new BlockbenchMobRenderer<>(context, "living_cod", 0.62F, 0.35F));
@@ -100,9 +110,10 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.LIVING_TROPICAL_FISH.get(), LivingTropicalFishRenderer::new);
         event.registerEntityRenderer(ModEntities.PUFFER_SPINE.get(), ThrownItemRenderer::new);
         event.registerEntityRenderer(ModEntities.LIVING_STRIDER.get(),
-                context -> new BlockbenchMobRenderer<>(context, "living_strider", 1.0F, 0.5F).withBabyScale(0.5F));
-        event.registerEntityRenderer(ModEntities.LIVING_PANDA.get(), LivingPandaRenderer::new);
-        event.registerEntityRenderer(ModEntities.WATER_SHOT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
+                context -> new BlockbenchMobRenderer<>(context, "living_strider", 1.0F, 0.5F));
+        event.registerEntityRenderer(ModEntities.LIVING_PANDA.get(),
+                context -> new BlockbenchMobRenderer<>(context, "living_panda", 1.0F, 0.9F));
+        event.registerEntityRenderer(ModEntities.WATER_SHOT.get(), NoopRenderer::new);
     }
 
     /**
@@ -143,8 +154,8 @@ public final class ClientModEvents {
     }
 
     /** Needle angle of the slime compass and the Ortskompass towards TargetX/TargetZ. */
-    private static float targetAngle(net.minecraft.world.item.ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.client.multiplayer.ClientLevel level,
-                                     @org.jetbrains.annotations.Nullable net.minecraft.world.entity.LivingEntity livingEntity, int seed) {
+    private static float targetAngle(ItemStack stack, @Nullable ClientLevel level,
+                                     @Nullable LivingEntity livingEntity, int seed) {
         if (livingEntity == null || stack.getTag() == null
                 || !stack.getTag().contains("TargetX") || !stack.getTag().contains("TargetZ")) {
             return 0.0F;
@@ -161,9 +172,9 @@ public final class ClientModEvents {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
-        com.Momik.usless_mobs.registry.ModCreativeTabs.repathVisible = ClientRepathState::isEnabled;
+        ModCreativeTabs.repathVisible = ClientRepathState::isEnabled;
         // custom arm poses extend an enum: create them before HumanoidModel first switches over it
-        event.enqueueWork(com.Momik.usless_mobs.client.weapon.WeaponArmPoses::init);
+        event.enqueueWork(WeaponArmPoses::init);
         event.enqueueWork(() -> {
             if (EditionRegister.has(ModItems.SLIME_KOMPASS)) {
                 ItemProperties.register(ModItems.SLIME_KOMPASS.get(),
@@ -175,13 +186,13 @@ public final class ClientModEvents {
         // Glowbait fishing rod: vanilla "cast" property, so the glowbait_fishing_rod_cast model shows while fishing.
         event.enqueueWork(() -> ItemProperties.register(ModItems.GLOWBAIT_FISHING_ROD.get(),
                 ResourceLocation.withDefaultNamespace("cast"), (stack, level, entity, seed) -> {
-                    if (!(entity instanceof net.minecraft.world.entity.player.Player player)
+                    if (!(entity instanceof Player player)
                             || player.fishing == null) {
                         return 0.0F;
                     }
                     boolean main = entity.getMainHandItem() == stack;
                     boolean off = entity.getOffhandItem() == stack;
-                    if (entity.getMainHandItem().getItem() instanceof net.minecraft.world.item.FishingRodItem) {
+                    if (entity.getMainHandItem().getItem() instanceof FishingRodItem) {
                         off = false;
                     }
                     return (main || off) ? 1.0F : 0.0F;
@@ -189,7 +200,7 @@ public final class ClientModEvents {
         // UMR shields (living, voidbound, balance, celestial): same "blocking" property as the vanilla shield, so the
         // *_blocking item model override raises the shield while blocking.
         event.enqueueWork(() -> {
-            for (var shieldObject : java.util.List.of(ModItems.LIVING_SHIELD, ModItems.VOIDBOUND_SHIELD,
+            for (var shieldObject : List.of(ModItems.LIVING_SHIELD, ModItems.VOIDBOUND_SHIELD,
                     ModItems.BALANCE_SHIELD, ModItems.CELESTIAL_SHIELD)) {
                 if (!EditionRegister.has(shieldObject)) {
                     continue; // Repath shields are not registered in the core edition.

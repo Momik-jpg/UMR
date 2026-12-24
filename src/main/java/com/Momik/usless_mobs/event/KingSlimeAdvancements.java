@@ -14,11 +14,7 @@ public final class KingSlimeAdvancements {
     private KingSlimeAdvancements() {}
 
     public static void grant(ServerPlayer player, String id) {
-        Advancement advancement = player.server.getAdvancements().getAdvancement(ResourceLocation.tryBuild(Usless_mobs.MODID, id));
-        if (advancement == null) {
-            return;
-        }
-        player.getAdvancements().award(advancement, "trigger");
+        CoreAdvancements.grant(player, id);
     }
 
     public static boolean hasEnteredNether(ServerPlayer player) {

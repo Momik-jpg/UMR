@@ -2,16 +2,18 @@ package com.Momik.usless_mobs.entity;
 
 import com.Momik.usless_mobs.event.CoreAdvancements;
 import com.Momik.usless_mobs.registry.ModEntities;
+import com.Momik.usless_mobs.registry.ModSounds;
 import java.util.EnumSet;
 import java.util.List;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.AgeableMob;
@@ -50,22 +52,22 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 public class LivingPandaEntity extends Panda implements UmrBlockbenchMob {
     // ---- own sounds (tools/sounds/generate_umr_sounds.py) instead of the vanilla ones
     @Override
-    protected net.minecraft.sounds.SoundEvent getAmbientSound() {
-        return com.Momik.usless_mobs.registry.ModSounds.LIVING_PANDA_AMBIENT.get();
+    protected SoundEvent getAmbientSound() {
+        return ModSounds.LIVING_PANDA_AMBIENT.get();
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
-        return com.Momik.usless_mobs.registry.ModSounds.LIVING_PANDA_HURT.get();
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return ModSounds.LIVING_PANDA_HURT.get();
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getDeathSound() {
-        return com.Momik.usless_mobs.registry.ModSounds.LIVING_PANDA_DEATH.get();
+    protected SoundEvent getDeathSound() {
+        return ModSounds.LIVING_PANDA_DEATH.get();
     }
 
     @Override
-    public void playSound(net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
+    public void playSound(SoundEvent sound, float volume, float pitch) {
         super.playSound(UmrSoundSwap.swap(sound), volume, pitch);
     }
 
@@ -80,8 +82,9 @@ public class LivingPandaEntity extends Panda implements UmrBlockbenchMob {
     public static final long HEAL_COOLDOWN_TICKS = 20L * 90L;
     public static final double FRIEND_RANGE = 16.0D;
     public static final double LOOKOUT_RANGE = 16.0D;
-    private static final double WALK_GROUND_SPEED = 1.13D; // blocks/s the walk clip's planted paws sweep at rate 1
+    private static final double WALK_GROUND_SPEED = 0.86D; // blocks/s the walk clip's planted paws sweep at rate 1
     private static final double RUN_GROUND_SPEED = 5.0D;
+    private static final double RUN_FROM_SPEED = 2.4D;
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private int giftTimer;
 
@@ -263,7 +266,7 @@ public class LivingPandaEntity extends Panda implements UmrBlockbenchMob {
         cloud.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100, 1));
         this.level().addFreshEntity(cloud);
         friend.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100, 1));
-        this.level().playSound(null, this.blockPosition(), com.Momik.usless_mobs.registry.ModSounds.LIVING_PANDA_SNEEZE.get(), SoundSource.NEUTRAL, 1.0F, 1.2F);
+        this.level().playSound(null, this.blockPosition(), ModSounds.LIVING_PANDA_SNEEZE.get(), SoundSource.NEUTRAL, 1.0F, 1.2F);
         CoreAdvancements.grant(friend, CoreAdvancements.PANDA_PERSONALITY);
     }
 
@@ -339,8 +342,7 @@ public class LivingPandaEntity extends Panda implements UmrBlockbenchMob {
         if (!moving) {
             return "idle";
         }
-        double speed = Math.sqrt(this.getDeltaMovement().horizontalDistanceSqr()) * 20.0D;
-        return speed > 3.2D ? "run" : "walk";
+        return UmrGait.groundSpeed(this, 0.0F) > RUN_FROM_SPEED ? "run" : "walk";
     }
 
     @Override
@@ -357,6 +359,11 @@ public class LivingPandaEntity extends Panda implements UmrBlockbenchMob {
     @Override
     public HeldItemAnchor umrHeldItemAnchor() {
         return HeldItemAnchor.carried("snout", 0.0F, -1.5F, -2.0F, 0.75F);
+    }
+
+    @Override
+    public float umrHeadLook() {
+        return this.isRolling() || this.isOnBack() ? 0.0F : 0.8F;
     }
 
     @Override

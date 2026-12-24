@@ -1,24 +1,30 @@
 package net.mysith.event;
 
+import com.Momik.usless_mobs.Usless_mobs;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.event.entity.EntityTeleportEvent;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityTeleportEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.mysith.entity.SoulEndermite;
 import net.mysith.MySithMod;
+import net.mysith.entity.SoulEndermite;
 import net.mysith.registry.ModEntities;
 
-@Mod.EventBusSubscriber(modid = com.Momik.usless_mobs.Usless_mobs.MODID)
+@Mod.EventBusSubscriber(modid = Usless_mobs.MODID)
 public class SoulEndermiteSpawnHandler {
 
     // 1/200'000 Chance bei Enderman-Teleport - extrem rar, schützt gegen Enderman-Farms
@@ -60,7 +66,7 @@ public class SoulEndermiteSpawnHandler {
         // teleportToWithTicket() und discarded die Pearl dabei. Es gibt dafür kein
         // passendes Forge-EnderPearl-Teleport-Event. Der Mixin erkennt die Pearl am
         // Gateway-Eingang und wir spawnen einen Tick später an der echten Exit-Position.
-        if (!serverLevel.dimension().equals(net.minecraft.world.level.Level.END)) return;
+        if (!serverLevel.dimension().equals(Level.END)) return;
 
         if (pearlId != null && !QUEUED_GATEWAY_PEARL_IDS.add(pearlId)) {
             MySithMod.LOGGER.debug("[SoulEndermite] Gateway pearl {} already queued; skipping duplicate from {}",
@@ -84,7 +90,7 @@ public class SoulEndermiteSpawnHandler {
 
             Player player = event.getServer().getPlayerList().getPlayer(entry.getKey());
             if (player == null || !(player.level() instanceof ServerLevel serverLevel)) continue;
-            if (!serverLevel.dimension().equals(net.minecraft.world.level.Level.END)) continue;
+            if (!serverLevel.dimension().equals(Level.END)) continue;
 
             for (int i = 0; i < entry.getValue(); i++) {
                 onGatewayPearlTeleport(serverLevel, player);
@@ -95,7 +101,7 @@ public class SoulEndermiteSpawnHandler {
     }
 
     private static void onGatewayPearlTeleport(ServerLevel serverLevel, Player player) {
-        net.minecraft.nbt.CompoundTag data = player.getPersistentData();
+        CompoundTag data = player.getPersistentData();
         int count = data.getInt(GATEWAY_THROW_COUNT_KEY) + 1;
         data.putInt(GATEWAY_THROW_COUNT_KEY, count);
 
@@ -104,7 +110,7 @@ public class SoulEndermiteSpawnHandler {
         if (player.isCreative() || player.isSpectator()) return;
         if (count > 1 && player.getRandom().nextFloat() >= LATER_PEARL_SPAWN_CHANCE) return;
         int nearby = serverLevel.getEntitiesOfClass(SoulEndermite.class,
-                player.getBoundingBox().inflate(NEARBY_RADIUS), net.minecraft.world.entity.LivingEntity::isAlive).size();
+                player.getBoundingBox().inflate(NEARBY_RADIUS), LivingEntity::isAlive).size();
         if (nearby >= MAX_NEARBY_MITES) return;
         spawnSoulEndermite(serverLevel, player.getX(), player.getY(), player.getZ());
     }
@@ -112,8 +118,8 @@ public class SoulEndermiteSpawnHandler {
     private static void spawnSoulEndermite(ServerLevel level, double x, double y, double z) {
         // Wenn das Pearl-Ziel über Void oder mitten in der Luft ist, snapen wir auf den
         // nächstgelegenen festen Bodenblock — sonst spawnt die Milbe in der Luft und fällt sofort.
-        net.minecraft.core.BlockPos ground = findNearSurface(level,
-                new net.minecraft.core.BlockPos((int) x, (int) y, (int) z));
+        BlockPos ground = findNearSurface(level,
+                new BlockPos((int) x, (int) y, (int) z));
         double spawnX = ground != null ? ground.getX() + 0.5 : x;
         double spawnY = ground != null ? ground.getY() + 1 : y;
         double spawnZ = ground != null ? ground.getZ() + 0.5 : z;
@@ -129,18 +135,18 @@ public class SoulEndermiteSpawnHandler {
     }
 
     /** Sucht konzentrisch im Radius 0-32 Blocks um die Ziel-Position nach einer festen Surface. */
-    private static net.minecraft.core.BlockPos findNearSurface(ServerLevel level, net.minecraft.core.BlockPos around) {
-        net.minecraft.core.BlockPos fallback = null;
+    private static BlockPos findNearSurface(ServerLevel level, BlockPos around) {
+        BlockPos fallback = null;
         double fallbackDistSqr = Double.MAX_VALUE;
 
         for (int radius = 0; radius <= 32; radius += 4) {
             for (int dx = -radius; dx <= radius; dx += 4) {
                 for (int dz = -radius; dz <= radius; dz += 4) {
                     if (radius > 0 && Math.abs(dx) < radius && Math.abs(dz) < radius) continue;
-                    net.minecraft.core.BlockPos sample = level.getHeightmapPos(
-                            net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING,
-                            new net.minecraft.core.BlockPos(around.getX() + dx, 0, around.getZ() + dz));
-                    net.minecraft.core.BlockPos ground = sample.below();
+                    BlockPos sample = level.getHeightmapPos(
+                            Heightmap.Types.MOTION_BLOCKING,
+                            new BlockPos(around.getX() + dx, 0, around.getZ() + dz));
+                    BlockPos ground = sample.below();
                     if (ground.getY() > level.getMinBuildHeight()
                             && level.getBlockState(ground).isCollisionShapeFullBlock(level, ground)) {
                         if (hasStableFooting(level, ground)) return ground;
@@ -157,14 +163,14 @@ public class SoulEndermiteSpawnHandler {
         return fallback;
     }
 
-    private static boolean hasStableFooting(ServerLevel level, net.minecraft.core.BlockPos ground) {
+    private static boolean hasStableFooting(ServerLevel level, BlockPos ground) {
         return isFullCollision(level, ground.north())
                 && isFullCollision(level, ground.south())
                 && isFullCollision(level, ground.east())
                 && isFullCollision(level, ground.west());
     }
 
-    private static boolean isFullCollision(ServerLevel level, net.minecraft.core.BlockPos pos) {
+    private static boolean isFullCollision(ServerLevel level, BlockPos pos) {
         return level.getBlockState(pos).isCollisionShapeFullBlock(level, pos);
     }
 }

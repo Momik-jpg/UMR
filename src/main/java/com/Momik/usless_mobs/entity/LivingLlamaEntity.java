@@ -9,17 +9,20 @@ import java.util.List;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.advancements.Advancement;
-import net.minecraft.network.chat.Component;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -33,9 +36,12 @@ import net.minecraft.world.entity.animal.horse.Llama;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ShearsItem;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.IForgeShearable;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
@@ -58,18 +64,18 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 public class LivingLlamaEntity extends Llama implements UmrBlockbenchMob, IForgeShearable {
     // ---- own sounds (tools/sounds/generate_umr_sounds.py) instead of the vanilla ones
     @Override
-    protected net.minecraft.sounds.SoundEvent getAmbientSound() {
-        return com.Momik.usless_mobs.registry.ModSounds.LIVING_LLAMA_AMBIENT.get();
+    protected SoundEvent getAmbientSound() {
+        return ModSounds.LIVING_LLAMA_AMBIENT.get();
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
-        return com.Momik.usless_mobs.registry.ModSounds.LIVING_LLAMA_HURT.get();
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return ModSounds.LIVING_LLAMA_HURT.get();
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getDeathSound() {
-        return com.Momik.usless_mobs.registry.ModSounds.LIVING_LLAMA_DEATH.get();
+    protected SoundEvent getDeathSound() {
+        return ModSounds.LIVING_LLAMA_DEATH.get();
     }
 
     public static final int CHEST_COLUMNS = 5;
@@ -262,14 +268,14 @@ public class LivingLlamaEntity extends Llama implements UmrBlockbenchMob, IForge
     }
 
     @Override
-    public boolean isShearable(ItemStack item, Level level, net.minecraft.core.BlockPos pos) {
+    public boolean isShearable(ItemStack item, Level level, BlockPos pos) {
         return this.isAlive() && !this.isShorn() && !this.isBaby();
     }
 
     @Override
-    public List<ItemStack> onSheared(@Nullable Player player, ItemStack item, Level level, net.minecraft.core.BlockPos pos, int fortune) {
+    public List<ItemStack> onSheared(@Nullable Player player, ItemStack item, Level level, BlockPos pos, int fortune) {
         level.playSound(null, this, ModSounds.CARAVAN_LLAMA_SHEAR.get(), player == null ? SoundSource.BLOCKS : SoundSource.PLAYERS, 1.0F, 1.0F);
-        this.gameEvent(net.minecraft.world.level.gameevent.GameEvent.SHEAR, player);
+        this.gameEvent(GameEvent.SHEAR, player);
         if (level.isClientSide) {
             return List.of();
         }
@@ -280,7 +286,7 @@ public class LivingLlamaEntity extends Llama implements UmrBlockbenchMob, IForge
     }
 
     /** Wool of the coat colour. */
-    public net.minecraft.world.item.Item woolItem() {
+    public Item woolItem() {
         return switch (this.getVariant()) {
             case BROWN -> Items.BROWN_WOOL;
             case GRAY -> Items.LIGHT_GRAY_WOOL;
@@ -299,7 +305,7 @@ public class LivingLlamaEntity extends Llama implements UmrBlockbenchMob, IForge
     }
 
     @Override
-    protected void dropCustomDeathLoot(net.minecraft.world.damagesource.DamageSource source, int looting, boolean recentlyHit) {
+    protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
         super.dropCustomDeathLoot(source, looting, recentlyHit);
         if (!this.isShorn() && !this.isBaby()) {
             this.spawnAtLocation(new ItemStack(this.woolItem(), 1 + this.random.nextInt(1 + looting)));
@@ -311,7 +317,7 @@ public class LivingLlamaEntity extends Llama implements UmrBlockbenchMob, IForge
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (stack.getItem() instanceof net.minecraft.world.item.ShearsItem) {
+        if (stack.getItem() instanceof ShearsItem) {
             // before vanilla: an untamed llama would otherwise rear up at any non-food item
             InteractionResult sheared = stack.interactLivingEntity(player, this, hand);
             if (sheared.consumesAction()) {
@@ -348,7 +354,7 @@ public class LivingLlamaEntity extends Llama implements UmrBlockbenchMob, IForge
     public void performRangedAttack(LivingEntity target, float power) {
         super.performRangedAttack(target, power);
         if (!this.isSilent()) { // a wet accent over the vanilla spit (Llama#spit is private)
-            this.playSound(com.Momik.usless_mobs.registry.ModSounds.LIVING_LLAMA_SPIT.get(), 0.7F, 0.9F + this.random.nextFloat() * 0.2F);
+            this.playSound(ModSounds.LIVING_LLAMA_SPIT.get(), 0.7F, 0.9F + this.random.nextFloat() * 0.2F);
         }
         this.triggerAnim(UmrBlockbenchMob.ACTION, "attack");
     }
@@ -431,7 +437,7 @@ public class LivingLlamaEntity extends Llama implements UmrBlockbenchMob, IForge
     }
 
     /** Ground speed (blocks/s) above which the llama gallops instead of pacing: ridden fast or fleeing. */
-    static final double RUN_SPEED = 2.4D;
+    static final double RUN_SPEED = 2.8D;
 
     @Override
     public String umrLocomotionClip(boolean moving) {
@@ -441,12 +447,15 @@ public class LivingLlamaEntity extends Llama implements UmrBlockbenchMob, IForge
         return UmrGait.groundSpeed(this, 0.0F) > RUN_SPEED ? "run" : "walk";
     }
 
+    /** Blocks/s that the planted feet sweep back at rate 1 (tools/blockbench/audit_ground_speed.py). */
     @Override
-    public double umrLocomotionSpeed(String clip, float limbSwingAmount) {
-        if ("run".equals(clip)) { // the gallop speeds up with the real ground speed, not the saturated limb swing
-            return Math.max(0.8D, Math.min(1.5D, UmrGait.groundSpeed(this, 0.0F) / 4.0D));
-        }
-        return UmrBlockbenchMob.super.umrLocomotionSpeed(clip, limbSwingAmount);
+    public double umrClipGroundSpeed(String clip) {
+        return "walk".equals(clip) ? 1.157D : "run".equals(clip) ? 4.51D : 0.0D;
+    }
+
+    @Override
+    public double[] umrLocomotionRateLimits(String clip) {
+        return "run".equals(clip) ? new double[] {0.6D, 2.2D} : new double[] {0.5D, 2.5D};
     }
 
     @Override

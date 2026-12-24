@@ -1,41 +1,44 @@
 package net.mysith.silverfish;
 
+import com.Momik.usless_mobs.event.CoreMobReplacement;
 import com.Momik.usless_mobs.registry.EditionRegister;
-
-import net.minecraft.core.BlockPos;
+import com.Momik.usless_mobs.registry.ModItems;
 import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.Silverfish;
-import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
-import net.minecraft.world.entity.SpawnGroupData;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.entity.PartEntity;
-import net.mysith.registry.ModSounds;
 import net.mysith.registry.ModParticles;
+import net.mysith.registry.ModSounds;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
@@ -209,7 +212,7 @@ public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
 
     @Override
     @SuppressWarnings("deprecation")
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, SpawnGroupData spawnGroupData, net.minecraft.nbt.CompoundTag dataTag) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, SpawnGroupData spawnGroupData, CompoundTag dataTag) {
         // Natural and spawner silverfish despawn like vanilla ones; only host-born hunters
         // (CorruptedSilverfishTracker.spawnFromHost) stay, because the player called them out.
         return super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData, dataTag);
@@ -384,7 +387,7 @@ public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
             this.triggerAnim("action", "death");
             this.emitCrystalEffect(CrystalEffect.DEATH, this.getBoundingBox().getCenter());
             if (this.level() instanceof ServerLevel serverLevel
-                    && source.getEntity() instanceof net.minecraft.server.level.ServerPlayer killer
+                    && source.getEntity() instanceof ServerPlayer killer
                     && SilverfishOreGlimmer.reveal(serverLevel, this.blockPosition()) > 0) {
                 SilverfishOreGlimmer.award(killer);
             }
@@ -462,7 +465,7 @@ public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
 
             helper.moveTo(this.getX() + (this.random.nextDouble() - 0.5D), this.getY(), this.getZ() + (this.random.nextDouble() - 0.5D),
                     this.random.nextFloat() * 360.0F, 0.0F);
-            helper.addTag(com.Momik.usless_mobs.event.CoreMobReplacement.NO_REPLACE_TAG);
+            helper.addTag(CoreMobReplacement.NO_REPLACE_TAG);
             if (target != null) {
                 helper.setTarget(target);
             }
@@ -479,14 +482,14 @@ public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
 
         int safeLooting = Math.max(0, looting);
         int chitin = 1 + this.random.nextInt(2) + (safeLooting > 0 && this.random.nextFloat() < Math.min(0.85F, 0.35F * safeLooting) ? 1 : 0);
-        this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.CORRUPTED_CHITIN.get(), chitin));
+        this.spawnAtLocation(new ItemStack(ModItems.CORRUPTED_CHITIN.get(), chitin));
 
         if (this.random.nextFloat() < cappedDropChance(0.58F, 0.08F, safeLooting, 0.90F)) {
-            this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.SILVER_DUST.get(), 1 + this.random.nextInt(2)));
+            this.spawnAtLocation(new ItemStack(ModItems.SILVER_DUST.get(), 1 + this.random.nextInt(2)));
         }
 
         if (this.random.nextFloat() < cappedDropChance(0.30F, 0.05F, safeLooting, 0.70F)) {
-            this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.INFESTED_STONE_FRAGMENT.get()));
+            this.spawnAtLocation(new ItemStack(ModItems.INFESTED_STONE_FRAGMENT.get()));
         }
 
         if (this.random.nextFloat() < cappedDropChance(0.10F, 0.03F, safeLooting, 0.35F)) {
@@ -496,7 +499,7 @@ public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
         // 12 % (+3 % per Looting level, at most 30 %): at 5 % a single Balance catalyst (18 shards) took ~350 kills
         float shardChance = cappedDropChance(0.12F, 0.03F, safeLooting, 0.30F);
         if (this.random.nextFloat() < shardChance) {
-            this.spawnAtLocation(EditionRegister.stack(com.Momik.usless_mobs.registry.ModItems.CORRUPTED_SHARD));
+            this.spawnAtLocation(EditionRegister.stack(ModItems.CORRUPTED_SHARD));
         }
     }
 

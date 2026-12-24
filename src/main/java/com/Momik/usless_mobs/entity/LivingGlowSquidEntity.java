@@ -1,20 +1,18 @@
 package com.Momik.usless_mobs.entity;
 
-import com.Momik.usless_mobs.Usless_mobs;
+import com.Momik.usless_mobs.event.CoreAdvancements;
 import com.Momik.usless_mobs.block.GlowSquidLightBlock;
 import com.Momik.usless_mobs.registry.ModItems;
 import com.Momik.usless_mobs.registry.ModSounds;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
-import net.minecraft.advancements.Advancement;
-import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
@@ -353,15 +351,7 @@ public final class LivingGlowSquidEntity extends GlowSquid implements UmrBlockbe
 
     /** Awards a code-granted UMR advancement (criteria "impossible") if it exists. */
     public static void grant(ServerPlayer player, String path) {
-        Advancement advancement = player.server.getAdvancements()
-                .getAdvancement(ResourceLocation.tryBuild(Usless_mobs.MODID, path));
-        if (advancement == null) {
-            return;
-        }
-        AdvancementProgress progress = player.getAdvancements().getOrStartProgress(advancement);
-        for (String criterion : progress.getRemainingCriteria()) {
-            player.getAdvancements().award(advancement, criterion);
-        }
+        CoreAdvancements.grant(player, path);
     }
 
     // ---------------------------------------------------------------- loot, save
@@ -420,22 +410,22 @@ public final class LivingGlowSquidEntity extends GlowSquid implements UmrBlockbe
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getAmbientSound() {
+    protected SoundEvent getAmbientSound() {
         return ModSounds.LIVING_GLOW_SQUID_AMBIENT.get();
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getHurtSound(DamageSource source) {
+    protected SoundEvent getHurtSound(DamageSource source) {
         return ModSounds.LIVING_SQUID_HURT.get();
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+    protected SoundEvent getDeathSound() {
         return ModSounds.LIVING_SQUID_DEATH.get();
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getSquirtSound() {
+    protected SoundEvent getSquirtSound() {
         return ModSounds.LIVING_SQUID_SQUIRT.get();
     }
 }

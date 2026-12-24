@@ -1,6 +1,7 @@
 package com.Momik.usless_mobs.block;
 
 import com.Momik.usless_mobs.entity.LivingGlowSquidEntity;
+import com.Momik.usless_mobs.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -103,7 +104,7 @@ public class GlowSquidLightBlock extends Block implements SimpleWaterloggedBlock
 
     /** Lights {@code pos} if it is still water (or already a weaker squid light there); returns whether it glows now. */
     public static boolean light(ServerLevel level, BlockPos pos, int brightness) {
-        Block self = com.Momik.usless_mobs.registry.ModBlocks.GLOW_SQUID_LIGHT.get();
+        Block self = ModBlocks.GLOW_SQUID_LIGHT.get();
         BlockState here = level.getBlockState(pos);
         if (here.is(self)) {
             if (here.getValue(LIGHT) < brightness) {

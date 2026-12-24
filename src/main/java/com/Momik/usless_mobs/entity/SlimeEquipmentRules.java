@@ -4,6 +4,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
@@ -124,9 +125,9 @@ final class SlimeEquipmentRules {
                 Items.GOLDEN_LEGGINGS, Items.GOLDEN_BOOTS);
     }
 
-    private static ItemStack armorPiece(EquipmentSlot slot, net.minecraft.world.item.Item head,
-                                        net.minecraft.world.item.Item chest, net.minecraft.world.item.Item legs,
-                                        net.minecraft.world.item.Item feet) {
+    private static ItemStack armorPiece(EquipmentSlot slot, Item head,
+                                        Item chest, Item legs,
+                                        Item feet) {
         return switch (slot) {
             case HEAD -> new ItemStack(head);
             case CHEST -> new ItemStack(chest);

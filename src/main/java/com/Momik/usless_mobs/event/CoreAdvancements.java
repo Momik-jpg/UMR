@@ -1,17 +1,21 @@
 package com.Momik.usless_mobs.event;
 
+import com.Momik.usless_mobs.Usless_mobs;
+import net.minecraft.advancements.Advancement;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
 /**
  * UMR advancements that no vanilla trigger can see (the interaction events cancel before vanilla counts them),
- * granted from code through their "minecraft:impossible" criterion "trigger". They hang in the vanilla tabs.
+ * granted from code (their criteria are "minecraft:impossible"). They hang in the vanilla tabs.
  */
 public final class CoreAdvancements {
     public static final String RECRUIT_OCELOT = "wilds/recruit_ocelot";
     public static final String HELPING_ALLAY = "wilds/helping_allay";
     public static final String FEED_GLOW_SQUID = "wilds/feed_glow_squid";
     public static final String VOID_TELEPORT = "wilds/void_teleport";
+    public static final String SHATTER_VOLLEY = "wilds/shatter_volley";
     public static final String ROOT_SOIL = "wilds/root_soil";
     public static final String PANDA_GIFT = "wilds/panda_gift";
     public static final String PANDA_PERSONALITY = "wilds/panda_personality";
@@ -30,9 +34,21 @@ public final class CoreAdvancements {
 
     private CoreAdvancements() {}
 
-    public static void grant(Player player, String id) {
-        if (player instanceof ServerPlayer serverPlayer) {
-            KingSlimeAdvancements.grant(serverPlayer, id);
+    /** Grants a UMR advancement by its path; unknown ids (not part of this edition) are ignored. */
+    public static void grant(Player player, String path) {
+        grant(player, new ResourceLocation(Usless_mobs.MODID, path));
+    }
+
+    public static void grant(Player player, ResourceLocation id) {
+        if (!(player instanceof ServerPlayer serverPlayer) || serverPlayer.getServer() == null) {
+            return;
+        }
+        Advancement advancement = serverPlayer.getServer().getAdvancements().getAdvancement(id);
+        if (advancement == null) {
+            return;
+        }
+        for (String criterion : serverPlayer.getAdvancements().getOrStartProgress(advancement).getRemainingCriteria()) {
+            serverPlayer.getAdvancements().award(advancement, criterion);
         }
     }
 }

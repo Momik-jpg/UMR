@@ -2,6 +2,7 @@ package com.Momik.usless_mobs.registry;
 
 import com.Momik.usless_mobs.Usless_mobs;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -26,8 +27,8 @@ public final class ModPotions {
 
     /** Axolotl gills: the swimming speed of a dolphin, as a potion (vanilla has none). */
     public static final RegistryObject<Potion> DOLPHINS_GRACE_POTION = POTIONS.register("dolphins_grace",
-            () -> new Potion(new MobEffectInstance(net.minecraft.world.effect.MobEffects.DOLPHINS_GRACE, 1_800)));
+            () -> new Potion(new MobEffectInstance(MobEffects.DOLPHINS_GRACE, 1_800)));
 
     public static final RegistryObject<Potion> LONG_DOLPHINS_GRACE_POTION = POTIONS.register("long_dolphins_grace",
-            () -> new Potion(new MobEffectInstance(net.minecraft.world.effect.MobEffects.DOLPHINS_GRACE, 4_800)));
+            () -> new Potion(new MobEffectInstance(MobEffects.DOLPHINS_GRACE, 4_800)));
 }

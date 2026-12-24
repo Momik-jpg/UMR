@@ -2,8 +2,14 @@ package com.Momik.usless_mobs.registry;
 
 import com.Momik.usless_mobs.Usless_mobs;
 import com.Momik.usless_mobs.repath.RepathContent;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.BooleanSupplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArrowItem;
@@ -18,12 +24,6 @@ import net.minecraft.world.item.TridentItem;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
-
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.function.BooleanSupplier;
 
 /**
  * Three content-sorted tabs (like larger mods) instead of one tab per allegiance path.
@@ -110,7 +110,7 @@ public final class ModCreativeTabs {
         return ForgeRegistries.ITEMS.getEntries().stream()
                 .filter(e -> e.getKey().location().getNamespace().equals(Usless_mobs.MODID))
                 .filter(e -> sectionOf(e.getValue(), e.getKey().location().getPath()) == section)
-                .sorted(Comparator.<Map.Entry<net.minecraft.resources.ResourceKey<Item>, Item>>comparingInt(
+                .sorted(Comparator.<Map.Entry<ResourceKey<Item>, Item>>comparingInt(
                                 e -> RepathContent.isRepath(e.getKey().location()) ? 1 : 0)
                         .thenComparingInt(e -> family(e.getKey().location().getPath()))
                         .thenComparing(e -> e.getKey().location().getPath()))

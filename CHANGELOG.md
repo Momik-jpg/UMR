@@ -2,6 +2,21 @@
 
 Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Das Projekt verwendet Semantic Versioning, solange dies mit den Minecraft-/Forge-Kompatibilitätsgrenzen vereinbar ist.
 
+## [1.0.0] – Nachtrag 2026-12-24
+
+### UMR Core überarbeitet
+- **Laufen ohne Rutschen:** Verwurzelter Husk, Frost-Stray, Korallen-Ertrunkener, Karawanen-Lama, Lava-Strider und Dschungel-Ozelot haben neu berechnete Gangarten. Die Füsse bleiben beim Aufsetzen stehen, und das Tempo der Animation folgt der echten Geschwindigkeit. Der Panda läuft im passenden Takt.
+- **Blickkontakt:** Husk, Stray, Ertrunkener, Ozelot, Eisbär, Panda, Fledermaus und Allay drehen den Kopf zu dem, was sie ansehen.
+- **Jungtiere** von Eisbär, Ozelot und Axolotl werden klein gezeichnet. Bisher waren sie so gross wie ihre Eltern.
+- **Trefferboxen** von Husk, Stray, Ertrunkenem, Netz-Höhlenspinne, Ozelot, Axolotl und Tintenfisch sitzen am Körper statt am ganzen Modell mit Armen und Schwanz. Schläge neben den Mob treffen nicht mehr, und er bleibt nicht mehr an Ecken und Türen hängen. Der Ozelot erreicht sein Ziel wie bisher.
+- **Begleiter** (Eisbär, Ozelot, Fledermaus, Allay) werden beim Nachholen nur noch dorthin gesetzt, wo sie Platz haben. Vorher konnten sie in einer Wand landen und ersticken.
+- **Reitangriff des Eisbären** trifft keine eigenen Haustiere und Begleiter mehr.
+- **Ertrunkener:** Der Sog kündigt sich 0,8 Sekunden mit einer Blasenlinie an, geht nicht mehr durch Wände und macht 1 statt 3 Schaden. Wer aus der Sicht geht, entkommt.
+- **Korallenwoge** des Korallen-Ertrunkenen geht nicht mehr durch Wände.
+- **Oktopus und Tintenfisch** greifen nur noch an, wen sie im Wasser sehen, nicht im Zuschauermodus und nicht auf Friedlich.
+- **Code:** eine gemeinsame Stelle für Fortschritte und für Begleiter, alte Versuchsschalter entfernt, ungenutzte Importe und doppelter Code weg.
+- **Überprüfung:** neue GameTests in `CompanionsGameTests`, `test_ground_speed.py` vergleicht jede Gangart mit dem Wert im Mob.
+
 ## [1.0.0] – Nachtrag 2026-12-11
 
 ### Fische mit Nutzen (Kabeljau, Lachs, Kugelfisch)

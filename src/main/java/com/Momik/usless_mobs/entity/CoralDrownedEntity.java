@@ -1,48 +1,49 @@
 package com.Momik.usless_mobs.entity;
 
+import com.Momik.usless_mobs.event.LivingDropsHandler;
 import com.Momik.usless_mobs.registry.EditionRegister;
-
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.Momik.usless_mobs.registry.ModItems;
 import com.Momik.usless_mobs.registry.ModSounds;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
-import net.minecraft.world.entity.monster.Drowned;
-import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.RemoveBlockGoal;
 import net.minecraft.world.entity.animal.Turtle;
 import net.minecraft.world.entity.animal.axolotl.Axolotl;
-import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.monster.Drowned;
+import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.core.Direction;
-import net.minecraft.tags.FluidTags;
-import java.util.Map;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.mysith.registry.ModParticles;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * Korallen-Ertrunkener, the Core replacement for most Drowned.
@@ -188,7 +189,7 @@ public class CoralDrownedEntity extends Drowned implements UmrBlockbenchMob {
         }
 
         if (this.isInWaterOrBubble() && this.level() instanceof ServerLevel serverLevel && this.tickCount % 14 == 0) {
-            serverLevel.sendParticles(net.mysith.registry.ModParticles.CORAL_FLECK.get(),
+            serverLevel.sendParticles(ModParticles.CORAL_FLECK.get(),
                     this.getX(), this.getY(0.75D), this.getZ(),
                     4, 0.24D, 0.28D, 0.24D, 0.015D);
         }
@@ -215,7 +216,7 @@ public class CoralDrownedEntity extends Drowned implements UmrBlockbenchMob {
         }
         if (difficulty != Difficulty.EASY && this.coralSurgeCooldown <= 0 && this.coralSurgeWarmup <= 0
                 && this.isInWaterOrBubble() && this.distanceToSqr(target) > 4.0D * 4.0D
-                && this.distanceToSqr(target) <= 12.0D * 12.0D) {
+                && this.distanceToSqr(target) <= 12.0D * 12.0D && this.hasLineOfSight(target)) {
             startCoralSurge(target);
             this.coralSurgeCooldown = difficulty == Difficulty.HARD ? 160 : 220;
         }
@@ -230,7 +231,7 @@ public class CoralDrownedEntity extends Drowned implements UmrBlockbenchMob {
             this.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 80, 0));
             this.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 80, 0));
             if (this.level() instanceof ServerLevel serverLevel) {
-                serverLevel.sendParticles(net.mysith.registry.ModParticles.CORAL_FLECK.get(),
+                serverLevel.sendParticles(ModParticles.CORAL_FLECK.get(),
                         this.getX(), this.getY(0.8D), this.getZ(),
                         32, 0.55D, 0.45D, 0.55D, 0.03D);
             }
@@ -249,7 +250,7 @@ public class CoralDrownedEntity extends Drowned implements UmrBlockbenchMob {
         target.hurt(this.damageSources().mobAttack(this), this.level().getDifficulty() == Difficulty.HARD ? 3.0F : 2.0F);
         target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 0));
         if (this.level() instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(net.mysith.registry.ModParticles.CORAL_FLECK.get(),
+            serverLevel.sendParticles(ModParticles.CORAL_FLECK.get(),
                     target.getX(), target.getY(0.55D), target.getZ(),
                     30, 0.45D, 0.22D, 0.45D, 0.055D);
             serverLevel.playSound(null, target.blockPosition(), ModSounds.CORAL_DROWNED_BOLT.get(), SoundSource.HOSTILE, 1.0F, 0.85F);
@@ -291,7 +292,7 @@ public class CoralDrownedEntity extends Drowned implements UmrBlockbenchMob {
         this.coralSurgeWarmup--;
         for (double step = 0.7D; step <= 7.5D; step += 0.8D) {
             Vec3 pos = this.coralSurgeOrigin.add(this.coralSurgeDirection.scale(step));
-            serverLevel.sendParticles(net.mysith.registry.ModParticles.CORAL_FLECK.get(), pos.x, this.getY(0.35D), pos.z,
+            serverLevel.sendParticles(ModParticles.CORAL_FLECK.get(), pos.x, this.getY(0.35D), pos.z,
                     2, 0.2D, 0.12D, 0.2D, 0.01D);
         }
         if (this.coralSurgeWarmup <= 0) {
@@ -306,7 +307,8 @@ public class CoralDrownedEntity extends Drowned implements UmrBlockbenchMob {
         AABB area = new AABB(this.coralSurgeOrigin, this.coralSurgeOrigin.add(this.coralSurgeDirection.scale(7.5D))).inflate(1.2D, 1.0D, 1.2D);
         Vec3 side = new Vec3(-this.coralSurgeDirection.z, 0.0D, this.coralSurgeDirection.x);
         for (LivingEntity living : this.level().getEntitiesOfClass(LivingEntity.class, area,
-                living -> living.isAlive() && living != this && !(living instanceof Drowned) && !sparesTarget(living))) {
+                living -> living.isAlive() && living != this && !(living instanceof Drowned)
+                        && !sparesTarget(living) && this.hasLineOfSight(living))) {
             Vec3 offset = living.position().subtract(this.coralSurgeOrigin).multiply(1.0D, 0.0D, 1.0D);
             double along = offset.dot(this.coralSurgeDirection);
             double sideDistance = Math.abs(offset.dot(side));
@@ -362,7 +364,7 @@ public class CoralDrownedEntity extends Drowned implements UmrBlockbenchMob {
         }
         level.setBlock(pos, living.withPropertiesOf(state), Block.UPDATE_ALL);
         if (level instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(net.mysith.registry.ModParticles.CORAL_FLECK.get(),
+            serverLevel.sendParticles(ModParticles.CORAL_FLECK.get(),
                     pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D,
                     14, 0.35D, 0.35D, 0.35D, 0.02D);
             serverLevel.sendParticles(ParticleTypes.BUBBLE,
@@ -404,7 +406,7 @@ public class CoralDrownedEntity extends Drowned implements UmrBlockbenchMob {
      * The Coral Drowned has no loot table of its own, so the Drowned basics (rotten flesh, sometimes
      * copper) come from here, plus what makes it worth hunting: coral scales, a living coral fan
      * (coral is hard to get without Silk Touch) and now and then a nautilus shell for a conduit.
-     * {@link com.Momik.usless_mobs.event.LivingDropsHandler} skips this mob so nothing drops twice.
+     * {@link LivingDropsHandler} skips this mob so nothing drops twice.
      */
     @Override
     protected void dropCustomDeathLoot(DamageSource damageSource, int looting, boolean recentlyHit) {
@@ -414,7 +416,7 @@ public class CoralDrownedEntity extends Drowned implements UmrBlockbenchMob {
         if (flesh > 0) {
             this.spawnAtLocation(new ItemStack(Items.ROTTEN_FLESH, flesh));
         }
-        this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.CORAL_SCALE.get(), 1 + this.random.nextInt(2 + safeLooting)));
+        this.spawnAtLocation(new ItemStack(ModItems.CORAL_SCALE.get(), 1 + this.random.nextInt(2 + safeLooting)));
         if (!recentlyHit) {
             return;
         }
@@ -428,7 +430,7 @@ public class CoralDrownedEntity extends Drowned implements UmrBlockbenchMob {
             this.spawnAtLocation(new ItemStack(Items.NAUTILUS_SHELL));
         }
         if (this.random.nextFloat() < Math.min(0.55F, 0.18F + safeLooting * 0.08F)) {
-            this.spawnAtLocation(EditionRegister.stack(com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL));
+            this.spawnAtLocation(EditionRegister.stack(ModItems.NATURE_CRYSTAL));
         }
     }
 
@@ -440,6 +442,17 @@ public class CoralDrownedEntity extends Drowned implements UmrBlockbenchMob {
     @Override
     public String[] umrAbilityClips() {
         return new String[] {"surge", "bend"};
+    }
+
+    /** Blocks/s that the planted feet sweep back at rate 1 (tools/blockbench/audit_ground_speed.py). */
+    @Override
+    public double umrClipGroundSpeed(String clip) {
+        return "walk".equals(clip) ? 1.98D : 0.0D;
+    }
+
+    @Override
+    public float umrHeadLook() {
+        return 1.0F;
     }
 
     @Override

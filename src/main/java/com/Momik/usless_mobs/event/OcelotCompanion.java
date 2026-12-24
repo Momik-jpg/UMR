@@ -1,6 +1,7 @@
 package com.Momik.usless_mobs.event;
 
 import com.Momik.usless_mobs.Usless_mobs;
+import com.Momik.usless_mobs.entity.Companions;
 import com.Momik.usless_mobs.entity.LivingOcelotEntity;
 import com.Momik.usless_mobs.registry.EditionRegister;
 import com.Momik.usless_mobs.registry.ModItems;
@@ -8,8 +9,6 @@ import com.Momik.usless_mobs.registry.ModSounds;
 import java.util.Comparator;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
-import net.minecraft.advancements.Advancement;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -31,6 +30,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
@@ -197,10 +197,8 @@ public final class OcelotCompanion {
         double distSq = ocelot.distanceToSqr(owner);
 
         if (!stay && distSq > 28.0D * 28.0D) {
-            if (canTeleportTo(level, owner)) {
+            if (Companions.toOwner(ocelot, owner)) {
                 ocelot.setTarget(null);
-                ocelot.getNavigation().stop();
-                ocelot.teleportTo(owner.getX(), owner.getY(), owner.getZ());
             }
             return;
         }
@@ -238,13 +236,6 @@ public final class OcelotCompanion {
         } else if (!stay && distSq > 8.0D * 8.0D && now % 10L == 0L) {
             ocelot.getNavigation().moveTo(owner, retreat ? 1.5D : 1.35D);
         }
-    }
-
-    private static boolean canTeleportTo(ServerLevel level, Player owner) {
-        BlockPos feet = owner.blockPosition();
-        return owner.onGround() && !owner.isInWater() && !owner.isInLava()
-                && level.getFluidState(feet).isEmpty()
-                && level.noCollision(owner.getBoundingBox());
     }
 
     /** Marked prey first, then monsters going for the owner, then hostile monsters near the owner. */
@@ -388,11 +379,8 @@ public final class OcelotCompanion {
             return;
         }
         if (level.getPlayerByUUID(ocelot.getOwnerId()) instanceof ServerPlayer owner
-                && !(owner instanceof net.minecraftforge.common.util.FakePlayer)) {
-            Advancement advancement = level.getServer().getAdvancements().getAdvancement(HUNT_ADVANCEMENT);
-            if (advancement != null) {
-                owner.getAdvancements().award(advancement, "hunt");
-            }
+                && !(owner instanceof FakePlayer)) {
+            CoreAdvancements.grant(owner, HUNT_ADVANCEMENT);
         }
     }
 }

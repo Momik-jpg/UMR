@@ -1,9 +1,8 @@
 package net.mysith.registry;
 
+import com.Momik.usless_mobs.item.CelestialCrystalItem;
 import com.Momik.usless_mobs.registry.EditionDeferredRegister;
 import com.Momik.usless_mobs.registry.EditionRegister;
-
-import com.Momik.usless_mobs.item.CelestialCrystalItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
@@ -12,6 +11,7 @@ import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
+import net.mysith.MySithMod;
 import net.mysith.item.AwakenedCrystalItem;
 import net.mysith.item.BalanceScytheItem;
 import net.mysith.item.CelestialScytheItem;
@@ -21,10 +21,9 @@ import net.mysith.item.ScytheItem;
 import net.mysith.item.SoulCodexItem;
 import net.mysith.item.SoulCompassItem;
 import net.mysith.item.SoulContainerItem;
-import net.mysith.item.VoidboundScytheItem;
 import net.mysith.item.VoidCoreItem;
 import net.mysith.item.VoidSummonerItem;
-import net.mysith.MySithMod;
+import net.mysith.item.VoidboundScytheItem;
 
 public class ModItems {
     public static final EditionDeferredRegister<Item> ITEMS =
@@ -90,7 +89,7 @@ public class ModItems {
             "void_crystal",
             () -> new Item(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC)) {
                 @Override
-                public boolean isFoil(net.minecraft.world.item.ItemStack stack) {
+                public boolean isFoil(ItemStack stack) {
                     return true;
                 }
             }

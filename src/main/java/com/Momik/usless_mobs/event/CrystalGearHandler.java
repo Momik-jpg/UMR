@@ -1,10 +1,11 @@
 package com.Momik.usless_mobs.event;
 
-import com.Momik.usless_mobs.registry.EditionRegister;
-
+import com.Momik.usless_mobs.Usless_mobs;
 import com.Momik.usless_mobs.allegiance.AllegiancePath;
 import com.Momik.usless_mobs.allegiance.AllegianceUtil;
-import com.Momik.usless_mobs.Usless_mobs;
+import com.Momik.usless_mobs.registry.EditionRegister;
+import com.Momik.usless_mobs.registry.ModItems;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -78,21 +79,21 @@ public class CrystalGearHandler {
 
     private static void applyCrownStrike(Player attacker, LivingEntity target, LivingHurtEvent event) {
         ItemStack helmet = attacker.getInventory().armor.get(3);
-        if (EditionRegister.is(helmet, com.Momik.usless_mobs.registry.ModItems.TRUE_VOID_HELMET)) {
+        if (EditionRegister.is(helmet, ModItems.TRUE_VOID_HELMET)) {
             event.setAmount(event.getAmount() + 3.0F);
             target.addEffect(new MobEffectInstance(MobEffects.WITHER, 110, 1, true, true, true));
             target.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 90, 0, true, true, true));
             target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120, 1, true, true, true));
             attacker.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 70, 0, true, false, true));
             sendParticles(attacker, target, ParticleTypes.SCULK_SOUL);
-        } else if (EditionRegister.is(helmet, com.Momik.usless_mobs.registry.ModItems.TRUE_CELESTIAL_HELMET)) {
+        } else if (EditionRegister.is(helmet, ModItems.TRUE_CELESTIAL_HELMET)) {
             event.setAmount(event.getAmount() + 2.0F);
             target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 150, 0, true, true, true));
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 90, 1, true, true, true));
             attacker.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 140, 1, true, false, true));
             attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 90, 1, true, false, true));
             sendParticles(attacker, target, ParticleTypes.END_ROD);
-        } else if (EditionRegister.is(helmet, com.Momik.usless_mobs.registry.ModItems.TRUE_LIVING_HELMET)) {
+        } else if (EditionRegister.is(helmet, ModItems.TRUE_LIVING_HELMET)) {
             event.setAmount(event.getAmount() + 1.5F);
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 130, 2, true, true, true));
             target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 110, 1, true, true, true));
@@ -105,7 +106,7 @@ public class CrystalGearHandler {
         }
     }
 
-    private static void sendParticles(Player attacker, LivingEntity target, net.minecraft.core.particles.ParticleOptions particle) {
+    private static void sendParticles(Player attacker, LivingEntity target, ParticleOptions particle) {
         if (attacker.level() instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(particle, target.getX(), target.getY(0.65D), target.getZ(),
                     12, 0.3D, 0.35D, 0.3D, 0.03D);
@@ -113,29 +114,29 @@ public class CrystalGearHandler {
     }
 
     private static boolean isVoidTool(ItemStack stack) {
-        return EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.VOIDBOUND_AXE) || EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.VOIDBOUND_PICKAXE)
-                || EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.VOIDBOUND_SHOVEL) || EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.VOIDBOUND_HOE);
+        return EditionRegister.is(stack, ModItems.VOIDBOUND_AXE) || EditionRegister.is(stack, ModItems.VOIDBOUND_PICKAXE)
+                || EditionRegister.is(stack, ModItems.VOIDBOUND_SHOVEL) || EditionRegister.is(stack, ModItems.VOIDBOUND_HOE);
     }
 
     private static boolean isCelestialTool(ItemStack stack) {
-        return EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.CELESTIAL_AXE) || EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.CELESTIAL_PICKAXE)
-                || EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.CELESTIAL_SHOVEL) || EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.CELESTIAL_HOE);
+        return EditionRegister.is(stack, ModItems.CELESTIAL_AXE) || EditionRegister.is(stack, ModItems.CELESTIAL_PICKAXE)
+                || EditionRegister.is(stack, ModItems.CELESTIAL_SHOVEL) || EditionRegister.is(stack, ModItems.CELESTIAL_HOE);
     }
 
     private static boolean isBalanceTool(ItemStack stack) {
-        return EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.BALANCE_AXE) || EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.BALANCE_PICKAXE)
-                || EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.BALANCE_SHOVEL) || EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.BALANCE_HOE);
+        return EditionRegister.is(stack, ModItems.BALANCE_AXE) || EditionRegister.is(stack, ModItems.BALANCE_PICKAXE)
+                || EditionRegister.is(stack, ModItems.BALANCE_SHOVEL) || EditionRegister.is(stack, ModItems.BALANCE_HOE);
     }
 
     private static boolean isVoidShield(ItemStack stack) {
-        return EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.VOIDBOUND_SHIELD);
+        return EditionRegister.is(stack, ModItems.VOIDBOUND_SHIELD);
     }
 
     private static boolean isCelestialShield(ItemStack stack) {
-        return EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.CELESTIAL_SHIELD);
+        return EditionRegister.is(stack, ModItems.CELESTIAL_SHIELD);
     }
 
     private static boolean isBalanceShield(ItemStack stack) {
-        return EditionRegister.is(stack, com.Momik.usless_mobs.registry.ModItems.BALANCE_SHIELD);
+        return EditionRegister.is(stack, ModItems.BALANCE_SHIELD);
     }
 }
