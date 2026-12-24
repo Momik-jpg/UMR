@@ -11,6 +11,7 @@ import com.Momik.usless_mobs.registry.EditionRegister;
 import com.Momik.usless_mobs.registry.ModEntities;
 import com.Momik.usless_mobs.registry.ModItems;
 import com.Momik.usless_mobs.registry.ModSounds;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -36,6 +37,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.mysith.registry.ModParticles;
+import org.joml.Vector3f;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
@@ -97,6 +99,8 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
     public static final int ROOT_CAGE_LOCK_TICK = 12;
     public static final int PULSE_WARMUP_TICKS = 20;
     public static final int CHARGE_WARMUP_TICKS = 24;
+    /** Amber dust: stands out on every floor and is never mistaken for the green safe corridor. */
+    private static final DustParticleOptions DANGER_MARK = new DustParticleOptions(new Vector3f(0.95F, 0.52F, 0.10F), 1.3F);
     private static final int PHASE_BURST_TICK = 24;
 
     private static final double RUPTURE_RADIUS = 6.2D;
@@ -353,7 +357,7 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
             this.mark = target.position();
         }
         if (tick < ROOT_CAGE_WARMUP_TICKS) {
-            BossZones.drawRing(level, tick <= ROOT_CAGE_LOCK_TICK ? ModParticles.MOSS_SPORE.get() : ModParticles.ROOT_SPLINTER.get(),
+            BossZones.drawRing(level, tick <= ROOT_CAGE_LOCK_TICK ? ModParticles.MOSS_SPORE.get() : DANGER_MARK,
                     this.mark, CAGE_RADIUS);
         } else if (tick == ROOT_CAGE_WARMUP_TICKS) {
             for (LivingEntity living : BossZones.inRing(level, this.mark, CAGE_RADIUS, 2.0D, this::isLivingBossTarget)) {
@@ -369,7 +373,7 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
     private void tickPulse(ServerLevel level, int tick) {
         if (tick < PULSE_WARMUP_TICKS) {
             if (tick % 2 == 1) {
-                BossZones.drawRing(level, ModParticles.ROOT_SPLINTER.get(), this.position(), PULSE_RADIUS);
+                BossZones.drawRing(level, DANGER_MARK, this.position(), PULSE_RADIUS);
                 level.sendParticles(ModParticles.MOSS_SPORE.get(), this.getX(), this.getY(0.7D), this.getZ(),
                         6, 1.2D, 0.4D, 1.2D, 0.02D);
             }
@@ -398,7 +402,7 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
             }
             faceAim();
             if (tick % 3 == 1) {
-                BossZones.drawLane(level, ModParticles.ROOT_SPLINTER.get(), this.position(), this.aim, CHARGE_LENGTH, CHARGE_HALF_WIDTH);
+                BossZones.drawLane(level, DANGER_MARK, this.position(), this.aim, CHARGE_LENGTH, CHARGE_HALF_WIDTH);
             }
             return;
         }
@@ -434,7 +438,7 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
     private void tickPhase(ServerLevel level, int tick) {
         if (tick < PHASE_BURST_TICK) {
             if (tick % 3 == 1) {
-                BossZones.drawRing(level, ModParticles.ROOT_SPLINTER.get(), this.position(), PULSE_RADIUS);
+                BossZones.drawRing(level, DANGER_MARK, this.position(), PULSE_RADIUS);
             }
         } else if (tick == PHASE_BURST_TICK) {
             for (LivingEntity living : BossZones.inRing(level, this.position(), PULSE_RADIUS, 3.0D, this::isLivingBossTarget)) {
@@ -506,11 +510,11 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
     }
 
     // ------------------------------------------------------------------------------------ ground marks
-    /** A ring of root splinters whose safe corridor sparkles green. */
+    /** A ring whose safe corridor sparkles green. */
     private void drawWithCorridor(ServerLevel level, Vec3 centre, double radius, int points) {
         for (int index = 0; index < points; index++) {
             double angle = Math.PI * 2.0D * index / points;
-            level.sendParticles(angleIsSafe(angle) ? ParticleTypes.HAPPY_VILLAGER : ModParticles.ROOT_SPLINTER.get(),
+            level.sendParticles(angleIsSafe(angle) ? ParticleTypes.HAPPY_VILLAGER : DANGER_MARK,
                     centre.x + Math.cos(angle) * radius, centre.y + 0.12D, centre.z + Math.sin(angle) * radius,
                     1, 0.02D, 0.02D, 0.02D, 0.0D);
         }

@@ -86,10 +86,10 @@ public class VoidReaperEntity extends Monster implements GeoEntity {
      * five ticks in, so a key at clip second s is seen on tick 20 s + 5.
      */
     public enum Attack implements BossMoves.Move {
-        CLEAVE(24, 34, "cleave"),
+        CLEAVE(24, 48, "cleave"),
         REAP(24, 0, "reap"),
-        RIFT(36, 150, "rift_cast"),
-        SNARE(26, 130, "snare"),
+        RIFT(36, 120, "rift_cast"),
+        SNARE(26, 115, "snare"),
         SIPHON(42, 320, "siphon"),
         SHADOW_STEP(19, 140, "shadow_step"),
         DEATH_MARK(46, 280, "death_mark"),

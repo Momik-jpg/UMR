@@ -5,6 +5,7 @@ import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -21,8 +22,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
@@ -71,6 +76,7 @@ public final class BossFightQa {
     private static volatile int serverTicks;
     private static volatile int serverStart = -1;
     private static boolean hovering;
+    private static boolean worldRequested;
     private static int fightStart = -1;
     private static boolean squid;
     private static Mob boss;
@@ -95,6 +101,11 @@ public final class BossFightQa {
         if (!enabled() || event.phase != TickEvent.Phase.END || done) return;
         Minecraft mc = Minecraft.getInstance();
         MinecraftServer server = mc.getSingleplayerServer();
+        if (mc.level == null && mc.screen instanceof net.minecraft.client.gui.screens.TitleScreen && !worldRequested) {
+            worldRequested = true;
+            createWorld(mc);
+            return;
+        }
         if (mc.player == null || server == null) return;
         ticks++;
         if (ticks == 1) {
@@ -116,6 +127,15 @@ public final class BossFightQa {
         double speed = mc.player.getDeltaMovement().length();
         if (speed > 0.6D) LOGGER.info("BOSSQA_PLAYER_FAST t={} speed={} vel={}", fightTick(), fmt(speed), mc.player.getDeltaMovement());
         if (ticks % SHOT_EVERY == 0) shot(mc, "t" + String.format("%05d", Math.max(0, fightTick())) + attackSuffix());
+    }
+
+    /** A new flat world for every fight. */
+    private static void createWorld(Minecraft mc) {
+        String name = "umr_bossqa_" + BOSS + "_" + System.currentTimeMillis();
+        LevelSettings settings = new LevelSettings(name, GameType.CREATIVE, false, Difficulty.NORMAL, true,
+                new GameRules(), WorldDataConfiguration.DEFAULT);
+        mc.createWorldOpenFlows().createFreshLevel(name, settings, new WorldOptions(1L, false, false),
+                access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions());
     }
 
     /** Fight time in server ticks (the client tick counter stalls while the arena is built). */
