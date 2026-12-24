@@ -27,6 +27,7 @@ from __future__ import annotations
 import math
 import zlib
 
+from mobs._fk_gait import Rig, plant_walk
 from surface import VanillaModel, VanillaPart, hexc, surface_material
 from umr_mob import Bone, box, clip, cycle, kf, mirror, wave
 
@@ -279,15 +280,14 @@ def clips() -> dict:
         idle[f"leg_{side}_lower"] = {"rotation": cycle(idle_p, 12, lambda ph: [3 * (1 - wave(ph, 0.25)), 0, 0])}
         idle[f"foot_{side}"] = {"rotation": cycle(idle_p, 12, lambda ph, s=s: [-1.5 * (1 - wave(ph, 0.25)), 0, -0.8 * s * wave(ph)])}
 
-    # Walk (1.2 s): long strides, the knee folds while the foot swings forward, the body rolls over
-    # the supporting leg and bobs at mid-stance; bristles flop a beat later.
-    walk_p = 1.2
-    walk = {"body": {"position": cycle(walk_p, 12, lambda ph: [0, -0.6 + 0.6 * abs(wave(ph)), 0]),
-                     "rotation": cycle(walk_p, 12, lambda ph: [1.5 * wave(2 * ph), 3 * wave(ph, 0.25), 6 * wave(ph)])}}
-    for side, off in (("left", 0.0), ("right", 0.5)):
-        walk[f"leg_{side}"] = {"rotation": cycle(walk_p, 12, lambda ph, off=off: [28 * wave(ph, off), 0, 0])}
-        walk[f"leg_{side}_lower"] = {"rotation": cycle(walk_p, 12, lambda ph, off=off: [22 * max(0.0, wave(ph, off - 0.2)), 0, 0])}
-        walk[f"foot_{side}"] = {"rotation": cycle(walk_p, 12, lambda ph, off=off: [-14 * max(0.0, wave(ph, off - 0.1)), 0, 0])}
+    # Walk (0.8 s): long strides, the knee folds while the foot swings forward, the planted sole stays
+    # where it touches the lava while the hips ride over it (LivingStriderEntity's ``umrClipGroundSpeed``);
+    # the body rolls over the supporting leg and bobs at mid-stance; bristles flop a beat later.
+    walk_p = 0.8
+    walk = {"body": {"rotation": cycle(walk_p, 12, lambda ph: [1.5 * wave(2 * ph), 3 * wave(ph, 0.25), 6 * wave(ph)])}}
+    plant_walk(Rig(bones()), walk, {f"leg_{side}": (f"leg_{side}_lower", f"foot_{side}") for side in ("left", "right")},
+               walk_p, duty=0.55, stride=14.0, phases={"leg_left": 0.75, "leg_right": 0.25},
+               bend={"leg_left": 1, "leg_right": 1}, fold=48, steps=20)
     walk.update(_bristles(lambda i, s: cycle(walk_p, 12, lambda ph, i=i, s=s: [4 * wave(2 * ph, 0.1 * i), 0, s * (8 * wave(ph, 0.3 + 0.08 * i) - 2)])))
 
     # Shiver (cold, 0.5 s loop): hunched, fast small trembles, bristles hang limp.

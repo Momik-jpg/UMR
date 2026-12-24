@@ -134,7 +134,7 @@ HANG_LOCK = (((0, 0), (0, -1), (0, -2)), ((0, 1),))                   # front an
 TOP_LOCK = (((0, 0), (1, 0), (2, 0)), ((0, 1), (1, 1)))               # along the back, seen from above
 
 
-def _lock(a: int, b: int, lock, cw: int, ch: int, salt: int, fill: float = 0.72):
+def _lock(a: int, b: int, lock, cw: int, ch: int, salt: int, fill: float = 0.5):
     """Rows of locks: one lock per lattice cell, every other row shifted half a cell (like real
     overlapping fur), jittered by at most one texel and a few cells left calm. Returns 'dark',
     'light' or None. Deterministic and structured, not per-texel noise."""
@@ -188,8 +188,8 @@ def _fur(p, n, lo, hi, bands, lock, cell, salt, belly: int = 0, groove=None, cap
         if g == "light":
             return _tone(max(i - 1, 0))
     t = _lock(a, b, lock, cell[0], cell[1], salt)
-    if t == "dark":
-        return _tone(min(i + 2, cap))
+    if t == "dark":  # one tone, not two: strong strokes all over the coat read as a grid from a distance
+        return _tone(min(i + 1, cap))
     if t == "light":
         return _tone(max(i - 1, 0))
     return _tone(i)
@@ -249,8 +249,8 @@ LEG_LO = ((0.4, 2), (2.0, 3))
 
 def _top(p, salt=0, base=1):
     x, _, z = p
-    t = _lock(_t(z), _t(x), TOP_LOCK, 7, 4, salt, fill=0.7)
-    return _tone(base + 2 if t == "dark" else 0 if t == "light" else base)
+    t = _lock(_t(z), _t(x), TOP_LOCK, 9, 5, salt, fill=0.55)
+    return _tone(base + 1 if t == "dark" else 0 if t == "light" else base)
 
 
 def _under(p, lo, hi):

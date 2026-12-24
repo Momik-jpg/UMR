@@ -1,9 +1,11 @@
 package com.Momik.usless_mobs.entity;
 
 import com.Momik.usless_mobs.registry.ModItems;
+import com.Momik.usless_mobs.registry.ModSounds;
 import java.lang.reflect.Field;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -31,27 +33,27 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * against a player who hurt it in the last ten seconds; everyone else can swim past without being stung. Fully
  * puffed it pricks monsters with its spines (extra damage and slowness, which also works on the poison-immune
  * drowned). Shears take a Giftstachel (poison spine) from it every five minutes without hurting it; killed by a
- * player it drops one or two. Own Blockbench model, vanilla voice and vanilla pufferfish loot.
+ * player it drops one or two. Own Blockbench model, own voice and vanilla pufferfish loot.
  */
 public class LivingPufferfishEntity extends Pufferfish implements UmrBlockbenchMob {
     // ---- own sounds (tools/sounds/generate_umr_sounds.py) instead of the vanilla ones
     @Override
-    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
-        return com.Momik.usless_mobs.registry.ModSounds.LIVING_PUFFERFISH_HURT.get();
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return ModSounds.LIVING_PUFFERFISH_HURT.get();
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getDeathSound() {
-        return com.Momik.usless_mobs.registry.ModSounds.LIVING_PUFFERFISH_DEATH.get();
+    protected SoundEvent getDeathSound() {
+        return ModSounds.LIVING_PUFFERFISH_DEATH.get();
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getFlopSound() {
-        return com.Momik.usless_mobs.registry.ModSounds.LIVING_PUFFERFISH_FLOP.get();
+    protected SoundEvent getFlopSound() {
+        return ModSounds.LIVING_PUFFERFISH_FLOP.get();
     }
 
     @Override
-    public void playSound(net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
+    public void playSound(SoundEvent sound, float volume, float pitch) {
         super.playSound(UmrSoundSwap.swap(sound), volume, pitch);
     }
 
@@ -221,10 +223,7 @@ public class LivingPufferfishEntity extends Pufferfish implements UmrBlockbenchM
 
     @Override
     public boolean umrIsMoving(boolean geckoMoving) {
-        double dx = this.getX() - this.xo;
-        double dz = this.getZ() - this.zo;
-        double dy = this.getY() - this.yo;
-        return dx * dx + dy * dy + dz * dz > 2.5E-4D;
+        return UmrGait.isDrifting(this);
     }
 
     @Override

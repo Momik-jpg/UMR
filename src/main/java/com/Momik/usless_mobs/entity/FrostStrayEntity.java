@@ -1,31 +1,50 @@
 package com.Momik.usless_mobs.entity;
 
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import net.minecraft.world.entity.player.Player;
+import com.Momik.usless_mobs.event.CoreAdvancements;
+import com.Momik.usless_mobs.registry.ModItems;
 import com.Momik.usless_mobs.registry.ModSounds;
 import java.util.UUID;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.server.level.ServerLevel;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.Stray;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.FrostWalkerEnchantment;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.Vec3;
+import net.mysith.registry.ModParticles;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
@@ -74,14 +93,14 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
     }
 
     @Override
-    public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+    public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("CrystalBreaker", isCrystalBreaker());
         tag.putBoolean(FROST_CAPTAIN_TAG, this.frostCaptain);
     }
 
     @Override
-    public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+    public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         setCrystalBreaker(tag.getBoolean("CrystalBreaker"));
         this.frostCaptain = tag.getBoolean(FROST_CAPTAIN_TAG);
@@ -109,14 +128,14 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
         addPermanent(Attributes.ARMOR, CAPTAIN_ARMOR_ID, "Frost captain armor", 4.0D);
         addPermanent(Attributes.KNOCKBACK_RESISTANCE, CAPTAIN_KNOCKBACK_ID, "Frost captain stance", 0.5D);
         this.setHealth(this.getMaxHealth());
-        this.setCustomName(net.minecraft.network.chat.Component.translatable("entity.usless_mobs.frost_stray.captain"));
+        this.setCustomName(Component.translatable("entity.usless_mobs.frost_stray.captain"));
     }
 
-    private void addPermanent(net.minecraft.world.entity.ai.attributes.Attribute attribute, UUID id, String name, double amount) {
-        net.minecraft.world.entity.ai.attributes.AttributeInstance instance = this.getAttribute(attribute);
+    private void addPermanent(Attribute attribute, UUID id, String name, double amount) {
+        AttributeInstance instance = this.getAttribute(attribute);
         if (instance != null && instance.getModifier(id) == null) {
-            instance.addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
-                    id, name, amount, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION));
+            instance.addPermanentModifier(new AttributeModifier(
+                    id, name, amount, AttributeModifier.Operation.ADDITION));
         }
     }
 
@@ -126,13 +145,13 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
     }
 
     @Override
-    public net.minecraft.world.entity.SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level,
-            net.minecraft.world.DifficultyInstance difficulty, net.minecraft.world.entity.MobSpawnType reason,
-            net.minecraft.world.entity.SpawnGroupData spawnData, net.minecraft.nbt.CompoundTag tag) {
-        net.minecraft.world.entity.SpawnGroupData data = super.finalizeSpawn(level, difficulty, reason, spawnData, tag);
-        boolean wild = reason == net.minecraft.world.entity.MobSpawnType.NATURAL
-                || reason == net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION
-                || reason == net.minecraft.world.entity.MobSpawnType.CONVERSION;
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level,
+            DifficultyInstance difficulty, MobSpawnType reason,
+            SpawnGroupData spawnData, CompoundTag tag) {
+        SpawnGroupData data = super.finalizeSpawn(level, difficulty, reason, spawnData, tag);
+        boolean wild = reason == MobSpawnType.NATURAL
+                || reason == MobSpawnType.CHUNK_GENERATION
+                || reason == MobSpawnType.CONVERSION;
         if (wild && !isCrystalBreaker() && this.random.nextFloat() < captainChance(difficulty.getSpecialMultiplier())) {
             makeFrostCaptain();
         }
@@ -170,13 +189,13 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
         }
 
         if (this.tickCount % 12 == 0) {
-            serverLevel.sendParticles(net.mysith.registry.ModParticles.FROST_SHARD.get(),
+            serverLevel.sendParticles(ModParticles.FROST_SHARD.get(),
                     this.getX(), this.getY(0.75D), this.getZ(),
                     4, 0.25D, 0.45D, 0.25D, 0.01D);
         }
-        if (this.onGround() && this.tickCount % 4 == 0 && serverLevel.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING)) {
+        if (this.onGround() && this.tickCount % 4 == 0 && serverLevel.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
             // frost path: still water under its feet turns to frosted ice that melts again, so packs cross frozen rivers
-            net.minecraft.world.item.enchantment.FrostWalkerEnchantment.onEntityMoved(this, serverLevel, this.blockPosition(), 0);
+            FrostWalkerEnchantment.onEntityMoved(this, serverLevel, this.blockPosition(), 0);
         }
         if (this.frostCaptain && this.tickCount % 20 == 0) {
             rallyPack(serverLevel);
@@ -235,15 +254,11 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
         this.iceVolleyTargetId = null;
         this.entityData.set(ICE_VOLLEY_CHARGING, false);
         this.iceVolleyCooldown = iceVolleyCooldownTicks() / 2;
-        serverLevel.sendParticles(net.mysith.registry.ModParticles.FROST_SHARD.get(),
+        serverLevel.sendParticles(ModParticles.FROST_SHARD.get(),
                 this.getX(), this.getEyeY(), this.getZ(), 14, 0.3D, 0.3D, 0.3D, 0.08D);
         serverLevel.playSound(null, this.blockPosition(), ModSounds.FROST_STRAY_HURT.get(), SoundSource.HOSTILE, 0.9F, 1.6F); // the gathered ice cracks
-        if (source.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
-            net.minecraft.advancements.Advancement advancement = player.server.getAdvancements()
-                    .getAdvancement(net.minecraft.resources.ResourceLocation.tryBuild("usless_mobs", "wilds/shatter_volley"));
-            if (advancement != null) {
-                player.getAdvancements().award(advancement, "shatter");
-            }
+        if (source.getEntity() instanceof Player player) {
+            CoreAdvancements.grant(player, CoreAdvancements.SHATTER_VOLLEY);
         }
     }
 
@@ -254,7 +269,7 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         float dealt = amount;
-        if (source.is(net.minecraft.tags.DamageTypeTags.IS_FIRE)) {
+        if (source.is(DamageTypeTags.IS_FIRE)) {
             dealt = amount * 1.5F; // frost melts: fire and flame arrows hit harder
         }
         boolean hurt = super.hurt(source, dealt);
@@ -289,7 +304,7 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
             return;
         }
 
-        net.minecraft.world.entity.Entity entity = serverLevel.getEntity(this.iceVolleyTargetId);
+        Entity entity = serverLevel.getEntity(this.iceVolleyTargetId);
         if (!(entity instanceof LivingEntity target) || !target.isAlive() || this.distanceToSqr(target) > 28.0D * 28.0D) {
             this.iceVolleyWarmup = 0;
             this.iceVolleyTargetId = null;
@@ -298,10 +313,10 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
         }
 
         if (this.iceVolleyWarmup % 3 == 0) {
-            serverLevel.sendParticles(net.mysith.registry.ModParticles.FROST_SHARD.get(),
+            serverLevel.sendParticles(ModParticles.FROST_SHARD.get(),
                     target.getX(), target.getY(0.9D), target.getZ(),
                     9, 0.45D, 0.6D, 0.45D, 0.02D);
-            serverLevel.sendParticles(net.mysith.registry.ModParticles.FROST_MIST.get(),
+            serverLevel.sendParticles(ModParticles.FROST_MIST.get(),
                     this.getX(), this.getEyeY(), this.getZ(),
                     5, 0.18D, 0.18D, 0.18D, 0.02D);
         }
@@ -325,7 +340,7 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
         }
 
         int arrows = iceVolleyArrowCount();
-        boolean hard = this.level().getDifficulty() == net.minecraft.world.Difficulty.HARD;
+        boolean hard = this.level().getDifficulty() == Difficulty.HARD;
         double center = (arrows - 1) / 2.0D;
         for (int i = 0; i < arrows; i++) {
             double offset = (i - center) * 0.13D;
@@ -342,7 +357,7 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
             this.level().addFreshEntity(arrow);
         }
 
-        serverLevel.sendParticles(net.mysith.registry.ModParticles.FROST_SHARD.get(),
+        serverLevel.sendParticles(ModParticles.FROST_SHARD.get(),
                 this.getX(), this.getEyeY(), this.getZ(),
                 18, 0.35D, 0.25D, 0.35D, 0.04D);
         // the arrows leave the string: a heavy, deep bowstring snap (the swell already peaks here)
@@ -350,9 +365,9 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
     }
 
     @Override
-    public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
+    public boolean doHurtTarget(Entity target) {
         boolean hurt = super.doHurtTarget(target);
-        if (hurt && target instanceof net.minecraft.world.entity.LivingEntity living) {
+        if (hurt && target instanceof LivingEntity living) {
             // below the 140 ticks where freezing starts to hurt: the frost slows, it does not stack damage
             living.setTicksFrozen(Math.max(living.getTicksFrozen(), 100));
             living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
@@ -384,16 +399,16 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
             return; // like vanilla rare drops: only kills by a player give the frost loot
         }
         if (this.frostCaptain) {
-            this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.FROST_CORE.get(), 2 + this.random.nextInt(1 + safeLooting)));
-            this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.ICE_ARROW.get(), 4 + this.random.nextInt(5)));
-            this.spawnAtLocation(new ItemStack(net.minecraft.world.item.Items.BLUE_ICE, 1 + this.random.nextInt(2)));
+            this.spawnAtLocation(new ItemStack(ModItems.FROST_CORE.get(), 2 + this.random.nextInt(1 + safeLooting)));
+            this.spawnAtLocation(new ItemStack(ModItems.ICE_ARROW.get(), 4 + this.random.nextInt(5)));
+            this.spawnAtLocation(new ItemStack(Items.BLUE_ICE, 1 + this.random.nextInt(2)));
             return;
         }
         if (this.random.nextFloat() < frostCoreChance(safeLooting)) {
-            this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.FROST_CORE.get()));
+            this.spawnAtLocation(new ItemStack(ModItems.FROST_CORE.get()));
         }
         if (this.random.nextFloat() < Math.min(0.75F, 0.35F + safeLooting * 0.10F)) {
-            this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.ICE_ARROW.get(), 1 + this.random.nextInt(3)));
+            this.spawnAtLocation(new ItemStack(ModItems.ICE_ARROW.get(), 1 + this.random.nextInt(3)));
         }
     }
 
@@ -403,7 +418,7 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
     }
 
     @Override
-    public void performRangedAttack(net.minecraft.world.entity.LivingEntity target, float velocity) {
+    public void performRangedAttack(LivingEntity target, float velocity) {
         super.performRangedAttack(target, velocity);
         // icy bowstring, on the release key (1.0 s) of the attack clip started with the draw
         this.playSound(ModSounds.FROST_STRAY_SHOOT.get(), 0.9F, 0.9F + this.random.nextFloat() * 0.2F);
@@ -414,10 +429,10 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
      * draw so its release key (1.0 s) meets the arrow and the bowstring sound.
      */
     @Override
-    public void startUsingItem(net.minecraft.world.InteractionHand hand) {
+    public void startUsingItem(InteractionHand hand) {
         super.startUsingItem(hand);
         if (!this.level().isClientSide && this.iceVolleyWarmup <= 0
-                && this.getItemInHand(hand).getItem() instanceof net.minecraft.world.item.BowItem) {
+                && this.getItemInHand(hand).getItem() instanceof BowItem) {
             this.triggerAnim(UmrBlockbenchMob.ACTION, "attack");
         }
     }
@@ -430,6 +445,17 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
     @Override
     public String[] umrAbilityClips() {
         return new String[] {"volley"};
+    }
+
+    /** Blocks/s that the planted feet sweep back at rate 1 (tools/blockbench/audit_ground_speed.py). */
+    @Override
+    public double umrClipGroundSpeed(String clip) {
+        return "walk".equals(clip) ? 2.03D : 0.0D;
+    }
+
+    @Override
+    public float umrHeadLook() {
+        return 1.0F;
     }
 
     @Override

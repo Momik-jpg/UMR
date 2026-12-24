@@ -7,6 +7,7 @@ import com.Momik.usless_mobs.worldgen.ModStructures;
 import com.Momik.usless_mobs.worldgen.WhaleRuinEncounterData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -16,6 +17,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -25,9 +27,9 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = Usless_mobs.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class WhaleRuinEncounterHandler {
-    private static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.structure.Structure>
+    private static final ResourceKey<Structure>
             ANCIENT_WHALE_RUIN_KEY = ModStructures.ANCIENT_WHALE_RUIN_KEY;
-    private static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.structure.Structure>
+    private static final ResourceKey<Structure>
             SUNKEN_BONE_RUIN_KEY = ModStructures.SUNKEN_BONE_RUIN_KEY;
 
     private WhaleRuinEncounterHandler() {

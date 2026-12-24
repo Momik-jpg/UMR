@@ -1,6 +1,8 @@
 package com.Momik.usless_mobs.event;
 
 import com.Momik.usless_mobs.Usless_mobs;
+import com.Momik.usless_mobs.entity.FrostStrayEntity;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -26,14 +28,14 @@ public class LivingCombatHandler {
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 1));
             target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 0));
             if (target.level() instanceof ServerLevel serverLevel) {
-                serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.ITEM_SLIME,
+                serverLevel.sendParticles(ParticleTypes.ITEM_SLIME,
                         target.getX(), target.getY(0.6D), target.getZ(),
                         8, 0.25D, 0.25D, 0.25D, 0.02D);
             }
         }
 
         // the Frost-Stray freezes with its own arrows and blows; a second freeze here would double it
-        if (source instanceof Stray && !(source instanceof com.Momik.usless_mobs.entity.FrostStrayEntity)) {
+        if (source instanceof Stray && !(source instanceof FrostStrayEntity)) {
             target.setTicksFrozen(Math.max(target.getTicksFrozen(), 120));
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 1));
         }

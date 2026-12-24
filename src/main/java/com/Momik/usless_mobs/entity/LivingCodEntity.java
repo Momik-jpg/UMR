@@ -1,9 +1,11 @@
 package com.Momik.usless_mobs.entity;
 
 import com.Momik.usless_mobs.registry.ModItems;
+import com.Momik.usless_mobs.registry.ModSounds;
 import java.util.EnumSet;
 import java.util.List;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
@@ -23,23 +25,23 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * Schwarm-Kabeljau: a cod school is curious about fishing hooks. Cod within {@link #BAIT_RANGE} swim to a hook
  * in the water and circle it; a school of {@link #SCHOOL_SIZE} or more around the hook makes the fish bite twice
  * as fast and every catch brings a bonus cod (event/FishReworkHandler). Killed by a player, it sometimes leaves
- * Lebertran (cod liver oil). Own Blockbench model, vanilla voice and vanilla cod loot.
+ * Lebertran (cod liver oil). Own Blockbench model, own voice and vanilla cod loot.
  */
 public class LivingCodEntity extends Cod implements UmrBlockbenchMob {
     // ---- own sounds (tools/sounds/generate_umr_sounds.py) instead of the vanilla ones
     @Override
-    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
-        return com.Momik.usless_mobs.registry.ModSounds.LIVING_COD_HURT.get();
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return ModSounds.LIVING_COD_HURT.get();
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getDeathSound() {
-        return com.Momik.usless_mobs.registry.ModSounds.LIVING_COD_DEATH.get();
+    protected SoundEvent getDeathSound() {
+        return ModSounds.LIVING_COD_DEATH.get();
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getFlopSound() {
-        return com.Momik.usless_mobs.registry.ModSounds.LIVING_COD_FLOP.get();
+    protected SoundEvent getFlopSound() {
+        return ModSounds.LIVING_COD_FLOP.get();
     }
 
     public static final double BAIT_RANGE = 12.0D;
@@ -95,11 +97,7 @@ public class LivingCodEntity extends Cod implements UmrBlockbenchMob {
 
     @Override
     public boolean umrIsMoving(boolean geckoMoving) {
-        // fish swim without limb swing: compare the positions instead
-        double dx = this.getX() - this.xo;
-        double dz = this.getZ() - this.zo;
-        double dy = this.getY() - this.yo;
-        return dx * dx + dy * dy + dz * dz > 2.5E-4D;
+        return UmrGait.isDrifting(this);
     }
 
     @Override

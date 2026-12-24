@@ -437,3 +437,111 @@ def close_ends(clips: dict, tol: float = 0.1) -> dict:
                 if a != b and all(abs(x - y) <= tol for x, y in zip(a, b)):
                     keys[ts[-1]] = list(a)
     return clips
+
+
+# ---------------------------------------------------------------- walk cycles for whole mobs
+def ground_speed(stride: float, duty: float, period: float, scale: float = 1.0) -> float:
+    """Blocks per second the planted feet sweep back at playback rate 1.0 (``umrClipGroundSpeed``)."""
+    return stride / (duty * period) * scale / 16.0
+
+
+def plant_walk(rig: Rig, bones: dict, legs: dict, period: float, duty: float, stride: float, phases: dict,
+               bend: dict, fold, stance_knee: float = 5.0, shift=0.0, trunk: str = "root", steps: int = 24,
+               clear: float = 0.5, hop: float = 0.0, push: float = 14.0) -> float:
+    """Rewrites the leg tracks of a walk so planted feet neither slide nor sink, in place.
+
+    ``legs``: upper bone -> lower bone (the foot is fused to it) or (lower bone, foot bone); a separate foot stays
+    flat on the ground, lifts its heel by ``push`` degrees at the end of the step and carries the toes up again in the
+    swing. The knee follows a smooth curve (nearly straight on the ground, folded by
+    ``fold`` degrees in the swing; a number or upper bone -> degrees), the hip is solved so the middle of the sole
+    sweeps back at constant speed, and the trunk rides at the height its planted legs give it. What is left between two
+    planted legs is taken up in the hip socket. ``bend``: +1 folds the foot back (a knee), -1 forward (an elbow in
+    front of the paw); ``shift`` moves the middle of the step along z (number or per leg); ``hop``: px the trunk rises
+    while no foot is down (gallop). Returns the largest socket travel (px)."""
+    def per_leg(value, leg):
+        return value[leg] if isinstance(value, dict) else value
+
+    rest = rig.matrices({})
+    legs = {up: (chain,) if isinstance(chain, str) else tuple(chain) for up, chain in legs.items()}
+    soles, home = {}, {}
+    for up, chain in legs.items():
+        lo = chain[-1]
+        pts = [(x, y, z) for (o, s, *_r) in rig.bones[lo].cubes for x in (o[0], o[0] + s[0])
+               for y in (o[1], o[1] + s[1]) for z in (o[2], o[2] + s[2])]
+        low = min(rig.point(rest, lo, p)[1] for p in pts)
+        soles[up] = [p for p in pts if rig.point(rest, lo, p)[1] < low + 0.8]
+        home[up] = sum(rig.point(rest, lo, p)[2] for p in soles[up]) / len(soles[up])
+
+    def path(up, t):
+        """(sole offset along z, knee angle, pitch of a separate foot, planted) of a leg at time t."""
+        ph = (t / period - phases[up]) % 1.0
+        ph = 0.0 if ph > 1.0 - 1e-6 else ph
+        mid, straight = per_leg(shift, up), stance_knee - bend[up] * rig.bones[legs[up][0]].rotation[0]
+        if ph <= duty + 1e-6:
+            return stride * (ph / duty - 0.5) + mid, bend[up] * straight, push * smooth((ph / duty - 0.75) / 0.25), True
+        u = (ph - duty) / (1.0 - duty)
+        arc = math.sin(math.pi * u ** 0.85) ** 1.3 * per_leg(fold, up)
+        pitch = push * math.cos(math.pi * u) * (1.0 - smooth((u - 0.75) / 0.25))
+        return stride * (0.5 - smooth(u)) + mid, bend[up] * (straight + arc), pitch, False
+
+    smp = Sampler({"bones": bones})
+    times = [period * i / steps for i in range(steps + 1)]
+    tracks = {b: {} for up, chain in legs.items() for b in (up, *chain)}
+    sockets, heights, worst = {up: {} for up in legs}, {}, 0.0
+    for t in times[:-1]:
+        pose = smp(t)
+        base = pose.get(trunk, {}).get("position", [0, 0, 0])
+        pose[trunk] = {**pose.get(trunk, {}), "position": [base[0], 0.0, base[2]]}
+        mats = rig.matrices(pose)
+        lows = {}
+        for up, chain in legs.items():
+            dz, knee, pitch, planted = path(up, t)
+            sole = chain[-1]
+            yz = {b: pose.get(b, {}).get("rotation", [0, 0, 0])[1:] for b in (up, *chain)}
+            tilt, above = sum(rig.bones[b].rotation[0] for b in (up, *chain)), rig.bones[up].parent
+            while above:
+                tilt += rig.bones[above].rotation[0] + pose.get(above, {}).get("rotation", [0, 0, 0])[0]
+                above = rig.bones[above].parent
+
+            def foot(hip, k):
+                m = _mul(mats[rig.bones[up].parent], rig.local(up, {"rotation": [hip, *yz[up]]}))
+                m = _mul(m, rig.local(chain[0], {"rotation": [k, *yz[chain[0]]]}))
+                if len(chain) > 1:
+                    m = _mul(m, rig.local(sole, {"rotation": [pitch - tilt - hip - k, *yz[sole]]}))
+                pts = [rig.point({sole: m}, sole, p) for p in soles[up]]
+                return sum(p[2] for p in pts) / len(pts), min(p[1] for p in pts)
+            z0, zp, zm = foot(0.0, knee)[0], foot(90.0, knee)[0], foot(-90.0, knee)[0]
+            mean, side = (zp + zm) / 2, (zp - zm) / 2          # z(hip) = mean + front cos + side sin, exactly
+            front = z0 - mean
+            reach = max(-1.0, min(1.0, (home[up] + dz - mean) / math.hypot(front, side)))
+            hips = [math.degrees(math.atan2(side, front) + sign * math.acos(reach)) for sign in (1, -1)]
+            hip = min(((h + 180) % 360 - 180 for h in hips), key=abs)
+            tracks[up][t], tracks[chain[0]][t] = [hip, *yz[up]], [knee, *yz[chain[0]]]
+            if len(chain) > 1:
+                tracks[sole][t] = [pitch - tilt - hip - knee, *yz[sole]]
+            lows[up] = (foot(hip, knee)[1], planted)
+            sockets[up][t] = lows[up]
+        down = [low for low, planted in lows.values() if planted]
+        heights[t] = (base, -sum(down) / len(down) if down else None)
+    grounded = [h for _, h in heights.values() if h is not None]
+    ride = {t: max(grounded) + hop if h is None else h for t, (_, h) in heights.items()}
+    ts = times[:-1]
+    ride = {t: (ride[ts[i - 1]] + 2 * ride[t] + ride[ts[(i + 1) % len(ts)]]) / 4 for i, t in enumerate(ts)}
+    for up in legs:
+        slide = {}
+        for t in ts:
+            low, planted = sockets[up][t]
+            gap = low + ride[t]
+            ph = (t / period - phases[up]) % 1.0
+            over = 0.0 if planted else clear * math.sin(math.pi * (ph - duty) / (1.0 - duty))
+            slide[t] = [0, -gap if planted else max(0.0, over - gap), 0]
+            worst = max(worst, abs(slide[t][1]))
+        slide[times[-1]] = list(slide[0.0])
+        bones.setdefault(up, {})["position"] = _fmt(slide)
+    for bone, keys in tracks.items():
+        keys[times[-1]] = list(keys[0.0])
+        bones.setdefault(bone, {})["rotation"] = _fmt(keys)
+    lift = {t: [heights[t][0][0], ride[t], heights[t][0][2]] for t in ts}
+    lift[times[-1]] = list(lift[0.0])
+    bones.setdefault(trunk, {})["position"] = _fmt(lift)
+    return worst

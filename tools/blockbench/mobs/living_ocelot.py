@@ -33,6 +33,7 @@ from __future__ import annotations
 import math
 
 from contact_shadow import contact_shadow
+from mobs._fk_gait import Rig, plant_walk
 from surface import VanillaModel, VanillaPart, hexc, surface_material
 from umr_mob import Bone, box, clip, death_topple, kf, to_geo_hd
 
@@ -434,7 +435,6 @@ ANIM_BONES = ("root", "body", "head", "ear_left", "ear_right", "leg_front_left",
               "leg_back_left", "leg_back_right", "leg_front_left_lower", "leg_front_right_lower",
               "leg_back_left_lower", "leg_back_right_lower", "tail", "tail_2", "tail_3", "tail_4")
 LEGS = ("leg_front_left", "leg_front_right", "leg_back_left", "leg_back_right")
-LOWER = {f"{b}_lower": b for b in LEGS}       # forearm / shank -> its upper leg
 ZERO = [0.0, 0.0, 0.0]
 EAR_TILT = {"ear_left": [0, 0, 10], "ear_right": [0, 0, -10]}
 
@@ -584,16 +584,29 @@ def _idle():
     return clip(L, _bake(L, fn, fps=15), loop=True)
 
 
-def _trot(t: float, period: float, amp: float, offset: float) -> float:
-    """Vanilla leg swing cos(limbSwing * 0.6662 + offset) * amount; offset as phase 0..1."""
-    return amp * math.cos(2 * math.pi * (t / period + offset))
+TROT = {"leg_back_left": 0.5, "leg_front_right": 0.5, "leg_back_right": 0.0, "leg_front_left": 0.0}
 
 
-TROT = {"leg_back_left": 0.0, "leg_front_right": 0.0, "leg_back_right": 0.5, "leg_front_left": 0.5}
+def _planted(length: float, strides: int, fn, **gait) -> dict:
+    """The baked clip with its leg tracks solved so the planted paws stay where they touch the ground
+    (LivingOcelotEntity's ``umrClipGroundSpeed``); one solved stride is repeated ``strides`` times."""
+    tracks = _bake(length, fn, fps=STEPS * strides / length)
+    period = length / strides
+    legs: dict = {"root": {ch: {t: v for t, v in keys.items() if float(t) <= period + 1e-6}
+                           for ch, keys in tracks["root"].items()}}
+    plant_walk(Rig(bones()), legs, {leg: f"{leg}_lower" for leg in LEGS}, period,
+               bend={leg: -1 if "front" in leg else 1 for leg in LEGS}, steps=STEPS, **gait)
+    for bone, channels in legs.items():
+        for channel, keys in channels.items():
+            tracks[bone][channel] = kf({float(t) + n * period: v for n in range(strides) for t, v in keys.items()})
+    return clip(length, tracks, loop=True)
+
+
+STEPS = 20                                  # keys per stride
 
 
 def _walk():
-    W, step = 1.6, 0.8                      # two strides per loop
+    W, step = 0.84, 0.42                    # two strides per loop
 
     def fn(b, ch, t):
         ph = t / step
@@ -603,12 +616,6 @@ def _walk():
             if b == "head":
                 return [0, 0.5 * abs(math.sin(2 * math.pi * ph + 0.6)), 0]
             return list(ZERO)
-        if b in TROT:
-            return [_trot(t, step, 30, TROT[b]), 0, 0]
-        if b in LOWER:                      # paw stays flat in the stance, wrist / hock fold in the swing
-            th = 2 * math.pi * (t / step + TROT[LOWER[b]])
-            flex = 45 if "front" in b else 35
-            return [-0.5 * 30 * math.cos(th) + flex * max(0.0, math.sin(th)), 0, 0]
         if b == "head":
             return [-3 + 1.5 * math.sin(4 * math.pi * ph), 4 * _sin(t, W), 0]
         if b in ("ear_left", "ear_right"):
@@ -621,7 +628,7 @@ def _walk():
         if b == "tail_3":
             return [-38 + 6 * math.sin(4 * math.pi * ph + 1.0), 14 * _sin(t, W, -0.25), 0]
         return _default(b, ch)
-    return clip(W, _bake(W, fn), loop=True)
+    return _planted(W, 2, fn, duty=0.5, stride=8.5, phases=TROT, fold=45)
 
 
 # low stalk: body 1 px and head 2.5 px down (vanilla crouch is 1 / 2); legs splayed so paws stay down
@@ -631,27 +638,16 @@ SNEAK_BACK, SNEAK_BACK_LO = -35.0, 60.0     # knees forward, hocks back
 
 
 def _sneak():
-    S, step = 2.0, 1.0
+    S, step = 1.24, 0.62
 
     def fn(b, ch, t):
         ph = t / step
         if ch == "pos":
             if b == "body":
-                return [0, -1, 0]
+                return [0, 0, 0]
             if b == "head":
-                return [0, -2.5, -0.5]
-            if b in LEGS:
-                return [0, -1, 0]
-            if b == "tail":
-                return [0, -1, 0]
+                return [0, -1.5, -0.5]
             return list(ZERO)
-        if b in TROT:
-            base = SNEAK_FRONT if "front" in b else SNEAK_BACK
-            return [base + _trot(t, step, 12, TROT[b]), 0, 0]
-        if b in LOWER:
-            base = SNEAK_FRONT_LO if "front" in b else SNEAK_BACK_LO
-            th = 2 * math.pi * (t / step + TROT[LOWER[b]])
-            return [base + 20 * max(0.0, math.sin(th)), 0, 0]
         if b == "body":
             return [0, 0, 1.5 * math.sin(2 * math.pi * ph)]
         if b == "head":
@@ -663,32 +659,25 @@ def _sneak():
         if b == "tail_2":
             return [14, 0, 0]
         if b == "tail_3":
-            flick = _bump(t, 0.5, 0.25) - _bump(t, 0.75, 0.25) + _bump(t, 1.5, 0.25) - _bump(t, 1.75, 0.25)
+            flick = _bump(t, 0.3, 0.2) - _bump(t, 0.5, 0.2) + _bump(t, 0.85, 0.15) - _bump(t, 1.0, 0.15)
             return [8, 28 * flick, 0]                 # the hunter's twitching tail tip
         return _default(b, ch)
-    return clip(S, _bake(S, fn), loop=True)
+    # legs bent all the time: the trunk comes down by itself, about a pixel
+    return _planted(S, 2, fn, duty=0.6, stride=8.0, phases=TROT, fold=25, stance_knee=60.0)
 
 
 # half-bound: the fore pair and the hind pair land almost together
-BOUND = {"leg_front_left": 0.0, "leg_front_right": 0.07, "leg_back_left": 0.5, "leg_back_right": 0.57}
+BOUND = {"leg_front_left": 0.5, "leg_front_right": 0.43, "leg_back_left": 0.0, "leg_back_right": 0.93}
 
 
 def _run():
-    R, stride = 0.9, 0.45                   # two bounds per loop
+    R, stride = 0.84, 0.42                  # two bounds per loop
 
     def fn(b, ch, t):
         ph = t / stride
         ext = -math.cos(2 * math.pi * ph)   # +1 stretched (flight), -1 gathered
         if ch == "pos":
-            if b == "root":
-                return [0, 0.5 + 0.7 * ext, 0]
             return list(ZERO)
-        if b in BOUND:
-            return [_trot(t, stride, 52, BOUND[b]), 0, 0]      # fore paws reach when the body is highest
-        if b in LOWER:
-            th = 2 * math.pi * (t / stride + BOUND[LOWER[b]])
-            flex = 60 if "front" in b else 50
-            return [-0.3 * 52 * math.cos(th) + flex * max(0.0, math.sin(th)), 0, 0]
         if b == "root":
             return [4 * math.sin(2 * math.pi * ph), 0, 0]
         if b == "head":
@@ -702,7 +691,7 @@ def _run():
         if b == "tail_3":
             return [-6 + 14 * math.sin(2 * math.pi * ph - 2.0), 0, 0]
         return _default(b, ch)
-    return clip(R, _bake(R, fn), loop=True)
+    return _planted(R, 2, fn, duty=0.2, stride=9.5, phases=BOUND, fold=65, stance_knee=12.0, hop=1.2)
 
 
 # Java timing (LivingOcelotEntity): rear scratch = 24 ticks, paw contacts after 7 and 17 ticks

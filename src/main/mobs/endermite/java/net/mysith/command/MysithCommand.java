@@ -1,20 +1,24 @@
 package net.mysith.command;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.Momik.usless_mobs.Usless_mobs;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import java.util.List;
 import net.minecraft.ChatFormatting;
-import net.minecraft.commands.Commands;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.mysith.event.ScytheCraftHandler;
+import net.mysith.world.ReaperStats;
 import net.mysith.world.ScytheTracker;
 
-@Mod.EventBusSubscriber(modid = com.Momik.usless_mobs.Usless_mobs.MODID)
+@Mod.EventBusSubscriber(modid = Usless_mobs.MODID)
 public class MysithCommand {
 
     @SubscribeEvent
@@ -54,10 +58,10 @@ public class MysithCommand {
         );
     }
 
-    private static int showStats(CommandContext<CommandSourceStack> ctx) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+    private static int showStats(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer p = ctx.getSource().getPlayerOrException();
-        net.mysith.world.ReaperStats stats = net.mysith.world.ReaperStats.get(p.getServer().overworld());
-        net.mysith.world.ReaperStats.Entry e = stats.getOrCreate(p.getUUID(), p.getName().getString());
+        ReaperStats stats = ReaperStats.get(p.getServer().overworld());
+        ReaperStats.Entry e = stats.getOrCreate(p.getUUID(), p.getName().getString());
         int curStreak = p.getPersistentData().getInt("MysithCurrentStreak");
 
         ctx.getSource().sendSuccess(() -> Component.translatable("command.usless_mobs.stats.title", p.getName().getString()).withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD), false);
@@ -69,8 +73,8 @@ public class MysithCommand {
     }
 
     private static int showLeaderboard(CommandContext<CommandSourceStack> ctx) {
-        net.mysith.world.ReaperStats stats = net.mysith.world.ReaperStats.get(ctx.getSource().getServer().overworld());
-        java.util.List<net.mysith.world.ReaperStats.Entry> top = stats.getTopByKills(10);
+        ReaperStats stats = ReaperStats.get(ctx.getSource().getServer().overworld());
+        List<ReaperStats.Entry> top = stats.getTopByKills(10);
         if (top.isEmpty() || top.get(0).kills <= 0) {
             ctx.getSource().sendSuccess(() -> Component.translatable("command.usless_mobs.leaderboard.empty").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC), false);
             return 0;
@@ -78,14 +82,14 @@ public class MysithCommand {
         ctx.getSource().sendSuccess(() -> Component.translatable("command.usless_mobs.leaderboard.title").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD), false);
         for (int i = 0; i < top.size(); i++) {
             int rank = i + 1;
-            net.mysith.world.ReaperStats.Entry e = top.get(i);
+            ReaperStats.Entry e = top.get(i);
             ctx.getSource().sendSuccess(() -> Component.translatable("command.usless_mobs.leaderboard.entry", rank, e.name, e.kills, e.bestStreak)
                     .withStyle(ChatFormatting.GRAY), false);
         }
         return top.size();
     }
 
-    private static int setCounter(CommandContext<CommandSourceStack> ctx, int value) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+    private static int setCounter(CommandContext<CommandSourceStack> ctx, int value) throws CommandSyntaxException {
         ServerPlayer p = ctx.getSource().getPlayerOrException();
         p.getPersistentData().putInt(ScytheCraftHandler.REJECTION_COUNT_KEY, value);
         p.getPersistentData().putLong(ScytheCraftHandler.LAST_REJECTION_TICK_KEY, 0L);
@@ -93,28 +97,28 @@ public class MysithCommand {
         return 1;
     }
 
-    private static int getCounter(CommandContext<CommandSourceStack> ctx) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+    private static int getCounter(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer p = ctx.getSource().getPlayerOrException();
         int v = p.getPersistentData().getInt(ScytheCraftHandler.REJECTION_COUNT_KEY);
         ctx.getSource().sendSuccess(() -> Component.translatable("command.usless_mobs.counter.get", v).withStyle(ChatFormatting.GRAY), false);
         return v;
     }
 
-    private static int setKills(CommandContext<CommandSourceStack> ctx, int value) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+    private static int setKills(CommandContext<CommandSourceStack> ctx, int value) throws CommandSyntaxException {
         ServerPlayer p = ctx.getSource().getPlayerOrException();
         p.getPersistentData().putInt("MysithReaperKills", value);
         ctx.getSource().sendSuccess(() -> Component.translatable("command.usless_mobs.kills.set", value).withStyle(ChatFormatting.GREEN), false);
         return 1;
     }
 
-    private static int getKills(CommandContext<CommandSourceStack> ctx) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+    private static int getKills(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer p = ctx.getSource().getPlayerOrException();
         int v = p.getPersistentData().getInt("MysithReaperKills");
         ctx.getSource().sendSuccess(() -> Component.translatable("command.usless_mobs.kills.get", v).withStyle(ChatFormatting.GRAY), false);
         return v;
     }
 
-    private static int setStacks(CommandContext<CommandSourceStack> ctx, int value) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+    private static int setStacks(CommandContext<CommandSourceStack> ctx, int value) throws CommandSyntaxException {
         ServerPlayer p = ctx.getSource().getPlayerOrException();
         p.getPersistentData().putInt("MysithSoulStacks", value);
         p.getPersistentData().putLong("MysithLastKill", p.level().getGameTime());
@@ -122,7 +126,7 @@ public class MysithCommand {
         return 1;
     }
 
-    private static int getStacks(CommandContext<CommandSourceStack> ctx) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+    private static int getStacks(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer p = ctx.getSource().getPlayerOrException();
         int v = p.getPersistentData().getInt("MysithSoulStacks");
         ctx.getSource().sendSuccess(() -> Component.translatable("command.usless_mobs.stacks.get", v).withStyle(ChatFormatting.GRAY), false);

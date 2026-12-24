@@ -43,6 +43,7 @@ from surface import hexc as _c, texels as _texels
 from umr_mob import Bone, box, clip, cycle, kf, to_geo_hd, wave
 
 from mobs._ease import ease_clip_bones, lag_bones
+from mobs._fk_gait import Rig, plant_walk
 
 D = 1                                   # texels per model pixel (vanilla)
 
@@ -214,35 +215,24 @@ def clips() -> dict:
         "coral_fan": cyc(lambda ph: [4 * wave(ph, 0.15), 0, 3 * wave(ph, 0.4)]),
     }
 
-    # ---- walk: a heavy waterlogged shamble. Thighs swing like the vanilla zombie, the knee folds
-    # in the swing and gives a little on landing; the body leans forward and lurches onto each
-    # stance leg, the whole mob drops on every footfall, the head keeps its glare on the target,
+    # ---- walk: a heavy waterlogged shamble. The knee folds in the swing, the planted sole stays where
+    # it touches the ground while the hips ride over it (``plant_walk``); the body leans forward and
+    # lurches onto each stance leg, the head keeps its glare on the target,
     # the forearms dangle a beat behind and cloth/kelp trail.
-    T = 1.3
+    T = 0.76
 
     def wc(fn):
         return {"rotation": cycle(T, 12, fn)}
 
-    def thigh(ph, off):
-        return 28 * wave(ph, off + 0.25)
-
-    def knee(ph, off):
-        s = wave(ph, off + 0.05)
-        return 30 * max(0.0, s) + 5 * max(0.0, -s)
     walk = {
-        "leg_left": wc(lambda ph: [thigh(ph, 0), 0, -1.5]),
-        "shin_left": wc(lambda ph: [knee(ph, 0), 0, 0]),
-        "leg_right": wc(lambda ph: [thigh(ph, 0.5), 0, 1.5]),
-        "shin_right": wc(lambda ph: [knee(ph, 0.5), 0, 0]),
-        "root": {"position": cycle(T, 12, lambda ph: [0, 0.2 - 0.8 * abs(wave(ph, 0.25)), 0])},
+        "leg_left": wc(lambda ph: [0, 0, -1.5]),
+        "leg_right": wc(lambda ph: [0, 0, 1.5]),
         "body": wc(lambda ph: [6 + 1.5 * wave(2 * ph, 0.1), 4 * wave(ph, 0.25), 4 * wave(ph)]),
         "head": wc(lambda ph: [-5 + 2 * wave(2 * ph, 0.2), -3 * wave(ph, 0.3), -3 * wave(ph, 0.1)]),
         "arm_left": wc(lambda ph: [-4 + 5 * wave(2 * ph, 0.15), 0, -2 - 2 * wave(ph, 0.1)]),
         "forearm_left": wc(lambda ph: [6 * wave(2 * ph, 0.35), 0, 0]),
         "arm_right": wc(lambda ph: [-4 + 3 * wave(2 * ph, 0.35), 0, 2 + 2 * wave(ph, 0.1)]),
         "forearm_right": wc(lambda ph: [2 * wave(2 * ph, 0.55), 0, 0]),
-        # the front shirt tail rides on the right thigh, the trouser rags trail
-        "shirt_rag_front": wc(lambda ph: [min(0.0, thigh(ph, 0.5)) * 0.9 + 3 * wave(2 * ph, 0.4), 0, 4 * wave(ph, 0.3)]),
         "shirt_rag_back": wc(lambda ph: [10 + 5 * wave(2 * ph, 0.4), 0, -4 * wave(ph, 0.35)]),
         "rag_leg_left": wc(lambda ph: [10 + 8 * wave(ph, 0.45), 0, 0]),
         "rag_leg_right": wc(lambda ph: [10 + 8 * wave(ph, 0.95), 0, 0]),
@@ -257,6 +247,12 @@ def clips() -> dict:
         "coral_tube": wc(lambda ph: [2 * wave(2 * ph, 0.2), 0, -2 * wave(ph, 0.4)]),
         "coral_fan": wc(lambda ph: [5 * wave(2 * ph, 0.2), 0, 3 * wave(ph, 0.35)]),
     }
+    plant_walk(Rig(bones()), walk, {"leg_left": "shin_left", "leg_right": "shin_right"}, T, duty=0.54, stride=13.0,
+               phases={"leg_left": 0.5, "leg_right": 0.0}, bend={"leg_left": 1, "leg_right": 1}, fold=46)
+    # the front shirt tail rides on the right thigh, the trouser rags trail
+    walk["shirt_rag_front"] = {"rotation": kf({
+        float(t): [min(0.0, turn[0]) * 0.9 + 3 * wave(2 * float(t) / T, 0.4), 0, 4 * wave(float(t) / T, 0.3)]
+        for t, turn in walk["leg_right"]["rotation"].items()})}
 
     # ---- attack: trident lunge. Anticipation: the right shoulder winds back, the elbow bends and
     # draws the trident back with the prongs a little up, weight on the back foot. Thrust: body

@@ -5,9 +5,10 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.Set;
 import java.util.function.Supplier;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.EnchantedBookItem;
-import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraftforge.common.loot.IGlobalLootModifier;
@@ -54,7 +55,7 @@ public class EndShipLootModifier extends TargetedLootModifier {
         return generatedLoot;
     }
 
-    private int weightedLevel(net.minecraft.util.RandomSource rand) {
+    private int weightedLevel(RandomSource rand) {
         float roll = rand.nextFloat();
         if (roll < 0.60F) return 1;
         if (roll < 0.90F) return 2;

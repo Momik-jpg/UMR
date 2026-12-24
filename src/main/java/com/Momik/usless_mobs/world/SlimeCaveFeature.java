@@ -1,5 +1,6 @@
 package com.Momik.usless_mobs.world;
 
+import com.Momik.usless_mobs.UmrEdition;
 import com.Momik.usless_mobs.registry.ModBlocks;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
@@ -72,7 +73,7 @@ public class SlimeCaveFeature extends Feature<NoneFeatureConfiguration> {
             int dz = (int) Math.round((RADIUS - 1) * Math.sin(angle));
             int dy = rand.nextInt(3) - 1;
             BlockPos p = origin.offset(dx, dy, dz);
-            if (level.getBlockState(p).isAir() && !com.Momik.usless_mobs.UmrEdition.COMPLETE) {
+            if (level.getBlockState(p).isAir() && !UmrEdition.COMPLETE) {
                 // Core edition: the path crystal blocks do not exist, decorate with vanilla blocks instead.
                 level.setBlock(p, Blocks.AMETHYST_BLOCK.defaultBlockState(), 2);
             } else if (level.getBlockState(p).isAir()) {

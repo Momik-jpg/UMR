@@ -1,5 +1,6 @@
 package net.mysith.event;
 
+import com.Momik.usless_mobs.Usless_mobs;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -14,7 +15,7 @@ import net.mysith.network.ModNetworking;
 import net.mysith.registry.ModEffects;
 import net.mysith.registry.ModEnchantments;
 
-@Mod.EventBusSubscriber(modid = com.Momik.usless_mobs.Usless_mobs.MODID)
+@Mod.EventBusSubscriber(modid = Usless_mobs.MODID)
 public class EnchantmentHandlers {
     private static final int DEATH_MARK_DURATION_TICKS = 200;
 

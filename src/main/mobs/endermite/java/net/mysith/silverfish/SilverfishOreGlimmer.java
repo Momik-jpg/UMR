@@ -10,8 +10,12 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.FloatTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
@@ -112,9 +116,9 @@ public final class SilverfishOreGlimmer {
         return base.merge(extra);
     }
 
-    private static net.minecraft.nbt.ListTag floats(float... values) {
-        net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
-        for (float value : values) list.add(net.minecraft.nbt.FloatTag.valueOf(value));
+    private static ListTag floats(float... values) {
+        ListTag list = new ListTag();
+        for (float value : values) list.add(FloatTag.valueOf(value));
         return list;
     }
 
@@ -144,10 +148,10 @@ public final class SilverfishOreGlimmer {
         }
     }
 
-    public static final net.minecraft.resources.ResourceLocation ADVANCEMENT =
-            net.minecraft.resources.ResourceLocation.tryBuild(Usless_mobs.MODID, "silverfish/ore_glimmer");
+    public static final ResourceLocation ADVANCEMENT =
+            ResourceLocation.tryBuild(Usless_mobs.MODID, "silverfish/ore_glimmer");
 
-    static void award(net.minecraft.server.level.ServerPlayer player) {
+    static void award(ServerPlayer player) {
         var advancement = player.server.getAdvancements().getAdvancement(ADVANCEMENT);
         if (advancement != null) player.getAdvancements().award(advancement, "glimmer");
     }

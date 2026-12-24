@@ -1,13 +1,15 @@
 package net.mysith.compat.jei;
 
-import mezz.jei.api.constants.VanillaTypes;
+import com.Momik.usless_mobs.registry.EditionRegister;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
+import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.registration.IRecipeRegistration;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.registries.RegistryObject;
 import net.mysith.MySithMod;
 import net.mysith.registry.ModItems;
 
@@ -45,8 +47,8 @@ public class MySithJeiPlugin implements IModPlugin {
         addInfo(registration, ModItems.SOUL_ENDERMITE_SPAWN_EGG, "jei.usless_mobs.soul_endermite_spawn_egg.info");
     }
 
-    private static void addInfo(IRecipeRegistration r, net.minecraftforge.registries.RegistryObject<Item> item, String key) {
-        if (!com.Momik.usless_mobs.registry.EditionRegister.has(item)) {
+    private static void addInfo(IRecipeRegistration r, RegistryObject<Item> item, String key) {
+        if (!EditionRegister.has(item)) {
             return; // Repath item, not registered in the core edition.
         }
         r.addIngredientInfo(new ItemStack(item.get()), VanillaTypes.ITEM_STACK, Component.translatable(key));

@@ -1,31 +1,31 @@
 package com.Momik.usless_mobs.entity;
 
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.Momik.usless_mobs.registry.ModEntities;
+import com.Momik.usless_mobs.registry.ModSounds;
 import java.util.UUID;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.util.Mth;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EntityDimensions;
-import net.minecraft.world.entity.Pose;
-import net.minecraft.world.phys.AABB;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.OcelotAttackGoal;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.AgeableMob;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Ocelot;
 import net.minecraft.world.level.Level;
+import net.mysith.registry.ModParticles;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 /** Dedicated UMR jungle hunter; vanilla ocelots retain their vanilla model. */
 public final class LivingOcelotEntity extends Ocelot implements UmrBlockbenchMob {
@@ -49,34 +49,6 @@ public final class LivingOcelotEntity extends Ocelot implements UmrBlockbenchMob
     private UUID attackTargetId;
     private int attackEffectEvents;
     private boolean ownerGoalsAdjusted;
-    private static final EntityDimensions NATIVE_REAR_DIMENSIONS = EntityDimensions.scalable(1.85F, 1.60F);
-    private static final EntityDimensions NATIVE_BITE_DIMENSIONS = EntityDimensions.scalable(1.75F, 1.15F);
-
-    private static boolean nativePilotDimensions() {
-        return !net.minecraftforge.fml.loading.FMLEnvironment.production
-                && Boolean.getBoolean("umr.qa.hidden") && Boolean.getBoolean("umr.qa.geckoIdle")
-                && "ocelot".equals(System.getProperty("umr.qa.scene"))
-                && "entity_state".equals(System.getProperty("umr.qa.geckoAttack"));
-    }
-
-    @Override public EntityDimensions getDimensions(Pose pose) {
-        if (nativePilotDimensions()) {
-            if (getActionState() == ACTION_REAR_SCRATCH) return NATIVE_REAR_DIMENSIONS;
-            if (getActionState() == ACTION_POUNCE_BITE) return NATIVE_BITE_DIMENSIONS;
-        }
-        return super.getDimensions(pose);
-    }
-
-    @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
-        super.onSyncedDataUpdated(key);
-        if (nativePilotDimensions() && ACTION_STATE.equals(key)) refreshDimensions();
-    }
-
-    @Override public AABB getBoundingBoxForCulling() {
-        // Tail affects visibility only, never physical collisions or damage reach.
-        return nativePilotDimensions() ? super.getBoundingBoxForCulling().inflate(.75D,.05D,.75D)
-                : super.getBoundingBoxForCulling();
-    }
 
     public LivingOcelotEntity(EntityType<? extends Ocelot> type, Level level) {
         super(type, level);
@@ -156,7 +128,7 @@ public final class LivingOcelotEntity extends Ocelot implements UmrBlockbenchMob
     /** Kittens of Living Ocelots are Living Ocelots too, not plain vanilla ones. */
     @Override
     public Ocelot getBreedOffspring(ServerLevel level, AgeableMob partner) {
-        return com.Momik.usless_mobs.registry.ModEntities.LIVING_OCELOT.get().create(level);
+        return ModEntities.LIVING_OCELOT.get().create(level);
     }
 
     @Override
@@ -174,15 +146,10 @@ public final class LivingOcelotEntity extends Ocelot implements UmrBlockbenchMob
     }
 
     public boolean startPounceBite(Entity target) {
-        if (nativePilotDimensions() && getActionState() == ACTION_IDLE
-                && this.level().getBlockCollisions(this, NATIVE_BITE_DIMENSIONS.makeBoundingBox(position()))
-                .iterator().hasNext()) return false;
         return startAttack(ACTION_POUNCE_BITE, POUNCE_TICKS, target);
     }
 
     public boolean startRearScratch(Entity target) {
-        if (nativePilotDimensions() && this.level().getBlockCollisions(this, NATIVE_REAR_DIMENSIONS.makeBoundingBox(position()))
-                .iterator().hasNext()) return startPounceBite(target);
         return startAttack(ACTION_REAR_SCRATCH, SCRATCH_TICKS, target);
     }
 
@@ -265,21 +232,24 @@ public final class LivingOcelotEntity extends Ocelot implements UmrBlockbenchMob
             prey.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 45, 0));
         }
         serverLevel.sendParticles(
-                scratch ? net.mysith.registry.ModParticles.FUR_TUFT.get() : net.mysith.registry.ModParticles.FUR_TUFT.get(),
+                ModParticles.FUR_TUFT.get(),
                 target.getX(), target.getY(0.6D), target.getZ(),
                 scratch ? 1 : 4, 0.2D, 0.18D, 0.2D, 0.02D);
         serverLevel.playSound(
                 null, target.blockPosition(),
-                com.Momik.usless_mobs.registry.ModSounds.LIVING_OCELOT_POUNCE.get(),
+                ModSounds.LIVING_OCELOT_POUNCE.get(),
                 SoundSource.HOSTILE, scratch ? 0.6F : 0.9F,
                 (scratch ? 1.25F : 1.0F) + (this.random.nextFloat() - 0.5F) * 0.1F);
         attackEffectEvents++;
     }
 
+    /** Reach of paw and jaw beyond the body, which is slimmer than the model with its long head and tail. */
+    private static final double CONTACT_REACH = 0.75D;
+
     private boolean canContact(Entity target) {
         // Short paw/jaw extension, not a multi-block radius or a hit through walls.
         return target != null && target.isAlive()
-                && this.getBoundingBox().inflate(0.35D).intersects(target.getBoundingBox())
+                && this.getBoundingBox().inflate(CONTACT_REACH).intersects(target.getBoundingBox())
                 && this.hasLineOfSight(target);
     }
 
@@ -311,23 +281,39 @@ public final class LivingOcelotEntity extends Ocelot implements UmrBlockbenchMob
         return this.isSprinting() ? "run" : "walk";
     }
 
+    /** Blocks/s that the planted paws of each gait sweep back at rate 1 (tools/blockbench/audit_ground_speed.py). */
+    @Override
+    public double umrClipGroundSpeed(String clip) {
+        return switch (clip) {
+            case "walk" -> 3.04D;
+            case "sneak" -> 1.61D;
+            case "run" -> 8.48D;
+            default -> 0.0D;
+        };
+    }
+
+    @Override
+    public float umrHeadLook() {
+        return 1.0F;
+    }
+
     @Override
     public AnimatableInstanceCache getAnimatableInstanceCache() {
         return this.geoCache;
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getAmbientSound() {
-        return com.Momik.usless_mobs.registry.ModSounds.LIVING_OCELOT_AMBIENT.get();
+    protected SoundEvent getAmbientSound() {
+        return ModSounds.LIVING_OCELOT_AMBIENT.get();
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
-        return com.Momik.usless_mobs.registry.ModSounds.LIVING_OCELOT_HURT.get();
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return ModSounds.LIVING_OCELOT_HURT.get();
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getDeathSound() {
-        return com.Momik.usless_mobs.registry.ModSounds.LIVING_OCELOT_DEATH.get();
+    protected SoundEvent getDeathSound() {
+        return ModSounds.LIVING_OCELOT_DEATH.get();
     }
 }

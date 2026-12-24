@@ -1,6 +1,6 @@
 # UMR – aktive Projekt-Wahrheit
 
-Neu geschrieben am 27. November 2026, zuletzt aktualisiert am 9. Dezember 2026 (vor Alpha 4). Kurz halten (unter 300 Zeilen): Hier steht nur der **aktuelle** Stand. Arbeitsschritte und Status der Mobs stehen in [UMR_BLOCKBENCH_NEUAUFBAU_PLAN.md](UMR_BLOCKBENCH_NEUAUFBAU_PLAN.md), nicht hier.
+Neu geschrieben am 27. November 2026, zuletzt aktualisiert am 24. Dezember 2026. Kurz halten (unter 300 Zeilen): Hier steht nur der **aktuelle** Stand. Arbeitsschritte und Status der Mobs stehen in [UMR_BLOCKBENCH_NEUAUFBAU_PLAN.md](UMR_BLOCKBENCH_NEUAUFBAU_PLAN.md), nicht hier.
 
 Das vollständige bisherige Journal (2529 Zeilen, Juni bis November 2026) liegt unverändert unter [archive/2026-q4/UMR_ACTIVE_PROJECT_STATE_JOURNAL_bis_2026-11-27.md](archive/2026-q4/UMR_ACTIVE_PROJECT_STATE_JOURNAL_bis_2026-11-27.md). Belege und Kandidaten von dort liegen ausserhalb des Repos in `Desktop\Projekte\UMR-Archiv\2026-11-27\` (siehe `MANIFEST.csv`).
 
@@ -34,13 +34,9 @@ git status --short
 
 Alle übrigen Mobs laufen als **Blockbench-Cuboid-Modelle (GeckoLib)** aus dem Toolkit `tools/blockbench/` (ein Modul pro Mob unter `tools/blockbench/mobs/`, Build mit `python tools/blockbench/build_mob.py <id> --install`). Texturen: HD-Dichte 2 mit Codex-Materialstudie (`Modelle/Blockbench/<id>/material/`), auf 32 Farben quantisiert, binäres Alpha, optional Glowmask.
 
-- `BlockbenchMobRenderer` (Massstab, Schatten in `ClientModEvents`): living_boss 2,0 · frost_stray · coral_drowned · octopus · witch_boss · helping_allay · living_squid 0,7 · giant_squid 1,6 · living_glow_squid · living_polar_bear · living_axolotl · living_ocelot · living_bat · rooted_husk · living_strider (10.12.2026, Texturvarianten `_cold`/`_saddled`, Jungtiere 0,5).
-
-- `BlockbenchMobRenderer` (Massstab, Schatten in `ClientModEvents`): living_boss 2,0 · frost_stray · coral_drowned · octopus · witch_boss · helping_allay · living_squid 0,7 · giant_squid 1,6 · living_glow_squid · living_polar_bear · living_axolotl · living_ocelot · living_bat · rooted_husk · living_panda (eigener `LivingPandaRenderer`, Junge halb so gross, eine Textur pro Gen).
-- Eigene GeckoLib-Renderer mit denselben Toolkit-Assets: web_cave_spider (0,7), void_reaper, soul_endermite, king_schleim (Krone verbatim, UV auf normierter Ecke 60/64..1 für `KingSlimeCrownUv`), celestial_slime.
-
-- `BlockbenchMobRenderer` (Massstab, Schatten in `ClientModEvents`): living_boss 2,0 · frost_stray · coral_drowned · octopus · witch_boss · helping_allay · living_squid 0,7 · giant_squid 1,6 · living_glow_squid · living_polar_bear · living_axolotl · living_ocelot · living_bat · rooted_husk.
-- Eigene GeckoLib-Renderer mit denselben Toolkit-Assets: living_llama (`LivingLlamaRenderer`: Fellfarbe als Texturvariante, Kisten nur mit Kiste, Vlies-Überzug verschwindet nach dem Scheren, Karawanen-Decke `decor_*` als zweiter Durchgang in Teppichfarbe getönt; `GeoBone#setHidden` versteckt auch die Kinder, darum danach `setChildrenHidden(false)`), web_cave_spider (0,7), void_reaper, soul_endermite, king_schleim (Krone verbatim, UV auf normierter Ecke 60/64..1 für `KingSlimeCrownUv`), celestial_slime.
+- `BlockbenchMobRenderer` (Massstab, Schatten in `ClientModEvents`): living_boss 2,0 · frost_stray · coral_drowned · octopus · witch_boss · helping_allay · living_squid 0,7 · giant_squid und giant_glow_squid 1,6 · living_glow_squid 0,55 · living_polar_bear · living_axolotl · living_ocelot 1,2 · living_bat · rooted_husk · living_strider (Texturvarianten `_cold`/`_saddled`) · living_panda (eine Textur pro Gen) · living_cod, living_salmon, living_pufferfish. Jungtiere werden halb so gross gezeichnet. Der Kopf folgt dem Blick, wenn der Mob `umrHeadLook()` setzt (alle Clips müssen dafür die Kopfdrehung enthalten).
+- Eigene GeckoLib-Renderer mit denselben Toolkit-Assets: living_llama (`LivingLlamaRenderer`: Fellfarbe als Texturvariante, Kisten nur mit Kiste, Vlies-Überzug verschwindet nach dem Scheren, Karawanen-Decke `decor_*` als zweiter Durchgang in Teppichfarbe getönt; `GeoBone#setHidden` versteckt auch die Kinder, darum danach `setChildrenHidden(false)`), living_tropical_fish, web_cave_spider (0,7), void_reaper, soul_endermite, king_schleim (Krone verbatim, UV auf normierter Ecke 60/64..1 für `KingSlimeCrownUv`), celestial_slime.
+- Gangarten ohne Rutschen: `python tools/blockbench/audit_ground_speed.py` misst, wie schnell die aufgesetzten Füsse eines Clips den Boden wegschieben. Dieser Wert steht als `umrClipGroundSpeed` im Mob, `UmrGait` spielt den Clip dann passend zur echten Geschwindigkeit ab. Neue Laufclips mit `plant_walk` aus `tools/blockbench/mobs/_fk_gait.py` bauen; `tools/tests/test_ground_speed.py` vergleicht Clip und Java.
 - Slimes Runde 2 (2026-12-01, von Andrin gewählt): King = K1 (128×128-Atlas, eigene Bones face/eyes/mouth, Sternen-Textur, Krone unverändert mit eigener Textur), Celestial = C1 (128×128, Glowmask-Layer im `CelestialSlimeRenderer`). Freigegebene King-Textur liegt in `Grafiken/entity/king_slime_geo.png`; Kandidaten und Installer im Claude-Scratchpad `slimev2/`.
 - Vanilla-Slime-Renderer: blauer_schleim, ender_schleim.
 
@@ -75,3 +71,8 @@ Testlage am 09.12.2026: CI (`.github/workflows/build.yml`) ist auf `main` grün 
 
 - Ignorierte Ordner im Worktree: `run` 1,6 GB, `bin`, `tmp`, `.codex-tmp`, `quality-packs`.
 - Git meldet viele unerreichbare lose Objekte; `git gc` bei Gelegenheit.
+
+## Spieltests und Wegfindung (Stand 2026-12-24)
+
+- `runGameTestServer` legt vor jedem Lauf eine neue flache Welt an (`prepareUmrGameTestWorld` in `build.gradle`). Schwimmbecken kommen aus `TestPools` und haben Glaswände.
+- Hitboxen zwischen 0,75 und 1 Block Breite brauchen `PathNavigationMixin`, sonst bleiben Mobs in der Blockmitte stehen. `WalkFromBlockCentreGameTests` prüft das; neue Läufer dort eintragen.

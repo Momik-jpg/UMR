@@ -1,5 +1,6 @@
 package net.mysith.event;
 
+import com.Momik.usless_mobs.Usless_mobs;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -17,7 +18,7 @@ import org.joml.Vector3f;
 /**
  * Glowing-Eyes-Partikel (bei max Soul-Stacks) + dunkler Choral-Ambient-Loop (ab 7+ Stacks).
  */
-@Mod.EventBusSubscriber(modid = com.Momik.usless_mobs.Usless_mobs.MODID)
+@Mod.EventBusSubscriber(modid = Usless_mobs.MODID)
 public class AuraHandler {
 
     private static final Map<UUID, Long> lastAmbient = new HashMap<>();

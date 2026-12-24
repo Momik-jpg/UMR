@@ -1,38 +1,39 @@
 package com.Momik.usless_mobs.registry;
 
+import com.Momik.usless_mobs.Usless_mobs;
 import com.Momik.usless_mobs.entity.BlueSlimeEntity;
 import com.Momik.usless_mobs.entity.CelestialSlimeEntity;
 import com.Momik.usless_mobs.entity.CoralDrownedEntity;
 import com.Momik.usless_mobs.entity.EnderSlimeEntity;
 import com.Momik.usless_mobs.entity.FrostStrayEntity;
-import com.Momik.usless_mobs.entity.HelpingAllayEntity;
 import com.Momik.usless_mobs.entity.GiantGlowSquidEntity;
 import com.Momik.usless_mobs.entity.GiantSquidEntity;
+import com.Momik.usless_mobs.entity.HelpingAllayEntity;
 import com.Momik.usless_mobs.entity.KingSlimeEntity;
-import com.Momik.usless_mobs.entity.LivingBossEntity;
-import com.Momik.usless_mobs.entity.LivingBatEntity;
-import com.Momik.usless_mobs.entity.WitchDecoyEntity;
-import com.Momik.usless_mobs.entity.WitchHoundEntity;
-import com.Momik.usless_mobs.entity.RootSpiritEntity;
-import com.Momik.usless_mobs.entity.LivingSquidEntity;
-import com.Momik.usless_mobs.entity.LivingGlowSquidEntity;
-import com.Momik.usless_mobs.entity.LivingPolarBearEntity;
-import com.Momik.usless_mobs.entity.LivingStriderEntity;
-import com.Momik.usless_mobs.entity.LivingCodEntity;
-import com.Momik.usless_mobs.entity.LivingSalmonEntity;
-import com.Momik.usless_mobs.entity.LivingPufferfishEntity;
-import com.Momik.usless_mobs.entity.LivingTropicalFishEntity;
-import com.Momik.usless_mobs.entity.PufferSpineProjectile;
-import com.Momik.usless_mobs.entity.LivingPandaEntity;
-import com.Momik.usless_mobs.entity.LivingLlamaEntity;
 import com.Momik.usless_mobs.entity.LivingAxolotlEntity;
+import com.Momik.usless_mobs.entity.LivingBatEntity;
+import com.Momik.usless_mobs.entity.LivingBossEntity;
+import com.Momik.usless_mobs.entity.LivingCodEntity;
+import com.Momik.usless_mobs.entity.LivingGlowSquidEntity;
+import com.Momik.usless_mobs.entity.LivingLlamaEntity;
 import com.Momik.usless_mobs.entity.LivingOcelotEntity;
+import com.Momik.usless_mobs.entity.LivingPandaEntity;
+import com.Momik.usless_mobs.entity.LivingPolarBearEntity;
+import com.Momik.usless_mobs.entity.LivingPufferfishEntity;
+import com.Momik.usless_mobs.entity.LivingSalmonEntity;
+import com.Momik.usless_mobs.entity.LivingSquidEntity;
+import com.Momik.usless_mobs.entity.LivingStriderEntity;
+import com.Momik.usless_mobs.entity.LivingTropicalFishEntity;
 import com.Momik.usless_mobs.entity.OctopusEntity;
+import com.Momik.usless_mobs.entity.PufferSpineProjectile;
+import com.Momik.usless_mobs.entity.RootSpiritEntity;
 import com.Momik.usless_mobs.entity.RootedHuskEntity;
 import com.Momik.usless_mobs.entity.SlimeSpikeProjectile;
+import com.Momik.usless_mobs.entity.WaterShotProjectile;
 import com.Momik.usless_mobs.entity.WebCaveSpiderEntity;
 import com.Momik.usless_mobs.entity.WitchBossEntity;
-import com.Momik.usless_mobs.Usless_mobs;
+import com.Momik.usless_mobs.entity.WitchDecoyEntity;
+import com.Momik.usless_mobs.entity.WitchHoundEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.registries.DeferredRegister;
@@ -60,8 +61,8 @@ public final class ModEntities {
                     .build(Usless_mobs.MODID + ":king_schleim"));
 
     /** Water bolt of the axolotl "Blasenstoss" and the coral drowned "Wasserbändigen". */
-    public static final RegistryObject<EntityType<com.Momik.usless_mobs.entity.WaterShotProjectile>> WATER_SHOT = ENTITY_TYPES.register("water_shot",
-            () -> EntityType.Builder.<com.Momik.usless_mobs.entity.WaterShotProjectile>of(com.Momik.usless_mobs.entity.WaterShotProjectile::new, MobCategory.MISC)
+    public static final RegistryObject<EntityType<WaterShotProjectile>> WATER_SHOT = ENTITY_TYPES.register("water_shot",
+            () -> EntityType.Builder.<WaterShotProjectile>of(WaterShotProjectile::new, MobCategory.MISC)
                     .sized(0.25F, 0.25F)
                     .clientTrackingRange(4)
                     .updateInterval(10)
@@ -107,19 +108,19 @@ public final class ModEntities {
 
     public static final RegistryObject<EntityType<FrostStrayEntity>> FROST_STRAY = ENTITY_TYPES.register("frost_stray",
             () -> EntityType.Builder.of(FrostStrayEntity::new, MobCategory.MONSTER)
-                    .sized(1.10F, 1.95F)
+                    .sized(0.80F, 1.95F)
                     .clientTrackingRange(8)
                     .build(Usless_mobs.MODID + ":frost_stray"));
 
     public static final RegistryObject<EntityType<WebCaveSpiderEntity>> WEB_CAVE_SPIDER = ENTITY_TYPES.register("web_cave_spider",
             () -> EntityType.Builder.of(WebCaveSpiderEntity::new, MobCategory.MONSTER)
-                    .sized(1.30F, 0.56F)
+                    .sized(0.95F, 0.56F)
                     .clientTrackingRange(8)
                     .build(Usless_mobs.MODID + ":web_cave_spider"));
 
     public static final RegistryObject<EntityType<CoralDrownedEntity>> CORAL_DROWNED = ENTITY_TYPES.register("coral_drowned",
             () -> EntityType.Builder.of(CoralDrownedEntity::new, MobCategory.MONSTER)
-                    .sized(1.40F, 1.95F)
+                    .sized(0.90F, 1.95F)
                     .clientTrackingRange(8)
                     .build(Usless_mobs.MODID + ":coral_drowned"));
 
@@ -144,7 +145,7 @@ public final class ModEntities {
 
     public static final RegistryObject<EntityType<LivingSquidEntity>> LIVING_SQUID = ENTITY_TYPES.register("living_squid",
             () -> EntityType.Builder.of(LivingSquidEntity::new, MobCategory.WATER_CREATURE)
-                    .sized(2.60F, 1.30F)
+                    .sized(1.50F, 1.20F)
                     .clientTrackingRange(10)
                     .updateInterval(2)
                     .build(Usless_mobs.MODID + ":living_squid"));
@@ -180,15 +181,15 @@ public final class ModEntities {
 
     public static final RegistryObject<EntityType<LivingAxolotlEntity>> LIVING_AXOLOTL = ENTITY_TYPES.register("living_axolotl",
             () -> EntityType.Builder.of(LivingAxolotlEntity::new, MobCategory.AXOLOTLS)
-                    .sized(1.60F, 0.65F)
+                    .sized(0.95F, 0.50F)
                     .clientTrackingRange(10)
                     .updateInterval(2)
                     .build(Usless_mobs.MODID + ":living_axolotl"));
 
     public static final RegistryObject<EntityType<LivingOcelotEntity>> LIVING_OCELOT = ENTITY_TYPES.register("living_ocelot",
             () -> EntityType.Builder.of(LivingOcelotEntity::new, MobCategory.CREATURE)
-                    // Covers the native body/head at any yaw; tail is cosmetic.
-                    .sized(1.70F, 1.15F)
+                    // Body and shoulders; head and tail reach out of the box like on vanilla cats.
+                    .sized(0.90F, 0.95F)
                     .clientTrackingRange(10)
                     .updateInterval(2)
                     .build(Usless_mobs.MODID + ":living_ocelot"));
@@ -251,7 +252,7 @@ public final class ModEntities {
 
     public static final RegistryObject<EntityType<RootedHuskEntity>> ROOTED_HUSK = ENTITY_TYPES.register("rooted_husk",
             () -> EntityType.Builder.of(RootedHuskEntity::new, MobCategory.MONSTER)
-                    .sized(1.10F, 2.15F)
+                    .sized(0.90F, 1.95F)
                     .clientTrackingRange(10)
                     .build(Usless_mobs.MODID + ":rooted_husk"));
 }

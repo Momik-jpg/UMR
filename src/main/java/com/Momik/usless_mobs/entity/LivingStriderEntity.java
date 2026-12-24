@@ -2,16 +2,26 @@ package com.Momik.usless_mobs.entity;
 
 import com.Momik.usless_mobs.event.CoreAdvancements;
 import com.Momik.usless_mobs.registry.ModEntities;
+import com.Momik.usless_mobs.registry.ModItems;
+import com.Momik.usless_mobs.registry.ModSounds;
+import java.lang.ref.WeakReference;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -21,6 +31,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -31,6 +42,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -40,10 +52,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.util.GeckoLibUtil;
-
-import java.util.EnumSet;
-import java.util.List;
-import java.util.UUID;
 
 /**
  * Lava Strider (Core's strider): a lava taxi.
@@ -64,22 +72,22 @@ import java.util.UUID;
 public class LivingStriderEntity extends Strider implements UmrBlockbenchMob {
     // ---- own sounds (tools/sounds/generate_umr_sounds.py) instead of the vanilla ones
     @Override
-    protected net.minecraft.sounds.SoundEvent getAmbientSound() {
-        return super.getAmbientSound() == null ? null : com.Momik.usless_mobs.registry.ModSounds.LIVING_STRIDER_AMBIENT.get();
+    protected SoundEvent getAmbientSound() {
+        return super.getAmbientSound() == null ? null : ModSounds.LIVING_STRIDER_AMBIENT.get();
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
-        return com.Momik.usless_mobs.registry.ModSounds.LIVING_STRIDER_HURT.get();
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return ModSounds.LIVING_STRIDER_HURT.get();
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getDeathSound() {
-        return com.Momik.usless_mobs.registry.ModSounds.LIVING_STRIDER_DEATH.get();
+    protected SoundEvent getDeathSound() {
+        return ModSounds.LIVING_STRIDER_DEATH.get();
     }
 
     @Override
-    public void playSound(net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
+    public void playSound(SoundEvent sound, float volume, float pitch) {
         super.playSound(UmrSoundSwap.swap(sound), volume, pitch);
     }
 
@@ -94,7 +102,7 @@ public class LivingStriderEntity extends Strider implements UmrBlockbenchMob {
 
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private UUID lastRider;
-    private java.lang.ref.WeakReference<Player> lastRiderRef = new java.lang.ref.WeakReference<>(null);
+    private WeakReference<Player> lastRiderRef = new WeakReference<>(null);
     private int lastRiderTick = -10000;
     private int riderRescueCooldown;
     private int parkTicks;
@@ -188,7 +196,7 @@ public class LivingStriderEntity extends Strider implements UmrBlockbenchMob {
         super.removePassenger(passenger);
         if (!this.level().isClientSide && passenger instanceof Player player && this.isAlive()) {
             this.lastRider = player.getUUID();
-            this.lastRiderRef = new java.lang.ref.WeakReference<>(player);
+            this.lastRiderRef = new WeakReference<>(player);
             this.lastRiderTick = this.tickCount;
             this.parkTicks = PARK_TICKS;
             resetFishing();
@@ -374,7 +382,7 @@ public class LivingStriderEntity extends Strider implements UmrBlockbenchMob {
                 .create(LootContextParamSets.FISHING);
         LootTable table = level.getServer().getLootData().getLootTable(LAVA_FISHING);
         List<ItemStack> loot = table.getRandomItems(params);
-        net.minecraft.advancements.CriteriaTriggers.FISHING_ROD_HOOKED.trigger(rider, rod, hook, loot);
+        CriteriaTriggers.FISHING_ROD_HOOKED.trigger(rider, rod, hook, loot);
         for (ItemStack stack : loot) {
             ItemStack give = stack.copy();
             if (!rider.getInventory().add(give) && !give.isEmpty()) {
@@ -382,7 +390,7 @@ public class LivingStriderEntity extends Strider implements UmrBlockbenchMob {
                 drop.setInvulnerable(true); // never into the lava it came from
                 level.addFreshEntity(drop);
             }
-            if (stack.is(net.minecraft.tags.ItemTags.FISHES) || stack.is(com.Momik.usless_mobs.registry.ModItems.EMBER_FISH.get())) {
+            if (stack.is(ItemTags.FISHES) || stack.is(ModItems.EMBER_FISH.get())) {
                 rider.awardStat(Stats.FISH_CAUGHT, 1);
             }
         }
@@ -403,10 +411,10 @@ public class LivingStriderEntity extends Strider implements UmrBlockbenchMob {
      * (and Core skips riding mobs when it replaces), so it becomes a Lava Strider baby here.
      */
     @Override
-    public net.minecraft.world.entity.SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level,
-            net.minecraft.world.DifficultyInstance difficulty, net.minecraft.world.entity.MobSpawnType reason,
-            net.minecraft.world.entity.SpawnGroupData data, CompoundTag tag) {
-        net.minecraft.world.entity.SpawnGroupData out = super.finalizeSpawn(level, difficulty, reason, data, tag);
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level,
+            DifficultyInstance difficulty, MobSpawnType reason,
+            SpawnGroupData data, CompoundTag tag) {
+        SpawnGroupData out = super.finalizeSpawn(level, difficulty, reason, data, tag);
         for (Entity passenger : List.copyOf(this.getPassengers())) {
             if (passenger.getType() == EntityType.STRIDER && passenger instanceof Strider vanillaBaby) {
                 LivingStriderEntity baby = ModEntities.LIVING_STRIDER.get().create(level.getLevel());
@@ -471,6 +479,17 @@ public class LivingStriderEntity extends Strider implements UmrBlockbenchMob {
             return "walk";
         }
         return this.isSuffocating() ? "shiver" : "idle";
+    }
+
+    /** Blocks/s that the planted feet sweep back at rate 1 (tools/blockbench/audit_ground_speed.py). */
+    @Override
+    public double umrClipGroundSpeed(String clip) {
+        return "walk".equals(clip) ? 1.99D : 0.0D;
+    }
+
+    @Override
+    public double[] umrLocomotionRateLimits(String clip) {
+        return new double[] {0.4D, 2.4D};
     }
 
     @Override

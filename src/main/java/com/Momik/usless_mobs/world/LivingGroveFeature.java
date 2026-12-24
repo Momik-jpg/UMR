@@ -3,11 +3,14 @@ package com.Momik.usless_mobs.world;
 import com.Momik.usless_mobs.registry.ModBlocks;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
@@ -29,8 +32,8 @@ public class LivingGroveFeature extends Feature<NoneFeatureConfiguration> {
         BlockPos pos = start;
         for (int i = 0; i < 48 && pos.getY() > level.getMinBuildHeight() + 1; i++) {
             BlockPos below = pos.below();
-            net.minecraft.world.level.block.state.BlockState state = level.getBlockState(below);
-            boolean tree = state.is(net.minecraft.tags.BlockTags.LEAVES) || state.is(net.minecraft.tags.BlockTags.LOGS);
+            BlockState state = level.getBlockState(below);
+            boolean tree = state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS);
             if (!tree && state.isSolidRender(level, below)) {
                 return pos;
             }
@@ -66,8 +69,8 @@ public class LivingGroveFeature extends Feature<NoneFeatureConfiguration> {
                     // open the jungle canopy above the clearing so the grove can be seen from above and from the side
                     for (int dy = 1; dy <= 32; dy++) {   // high enough for giant jungle trunks: nothing left floating
                         BlockPos above = origin.offset(dx, dy, dz);
-                        net.minecraft.world.level.block.state.BlockState state = level.getBlockState(above);
-                        if (state.is(net.minecraft.tags.BlockTags.LEAVES) || state.is(net.minecraft.tags.BlockTags.LOGS)
+                        BlockState state = level.getBlockState(above);
+                        if (state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS)
                                 || state.is(Blocks.VINE) || state.is(Blocks.COCOA)) {
                             level.setBlock(above, Blocks.AIR.defaultBlockState(), 2);
                         }
@@ -117,7 +120,7 @@ public class LivingGroveFeature extends Feature<NoneFeatureConfiguration> {
         for (int[] off : treeOffsets) {
             if (rand.nextFloat() < 0.5f) {
                 level.setBlock(origin.offset(off[0], 1, off[1]).relative(
-                        net.minecraft.core.Direction.NORTH, 1),
+                        Direction.NORTH, 1),
                         Blocks.VINE.defaultBlockState(), 2);
             }
         }

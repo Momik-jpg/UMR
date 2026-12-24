@@ -33,14 +33,7 @@ public final class GlowSquidLanternGameTests {
     }
 
     private static void pool(GameTestHelper helper) {
-        for (int x = 0; x < 8; x++) {
-            for (int z = 0; z < 8; z++) {
-                helper.setBlock(x, 0, z, Blocks.STONE);
-                for (int y = 1; y <= 4; y++) {
-                    helper.setBlock(x, y, z, Blocks.WATER);
-                }
-            }
-        }
+        TestPools.fill(helper, 4);
     }
 
     private static LivingGlowSquidEntity squid(GameTestHelper helper, double x, double z) {

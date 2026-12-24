@@ -1,10 +1,13 @@
 package com.Momik.usless_mobs.block;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -18,7 +21,7 @@ public class LivingCrystalBlock extends Block {
     @Override
     public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
         // heals players and friendly mobs standing on it, never monsters
-        if (!level.isClientSide && entity instanceof LivingEntity living && !(living instanceof net.minecraft.world.entity.monster.Enemy)) {
+        if (!level.isClientSide && entity instanceof LivingEntity living && !(living instanceof Enemy)) {
             if (living.tickCount % 40 == 0 && living.getHealth() < living.getMaxHealth()) {
                 living.heal(0.5F);
             }
@@ -39,9 +42,9 @@ public class LivingCrystalBlock extends Block {
     }
 
     @Override
-    public void animateTick(BlockState state, Level level, BlockPos pos, net.minecraft.util.RandomSource random) {
+    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         if (random.nextInt(6) != 0) return;
-        level.addParticle(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,
+        level.addParticle(ParticleTypes.HAPPY_VILLAGER,
                 pos.getX() + random.nextDouble(), pos.getY() + 1.05D, pos.getZ() + random.nextDouble(), 0.0D, 0.0D, 0.0D);
     }
 }

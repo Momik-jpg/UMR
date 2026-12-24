@@ -1,10 +1,12 @@
 package com.Momik.usless_mobs.entity;
 
+import com.Momik.usless_mobs.registry.ModEntities;
+import com.Momik.usless_mobs.registry.ModItems;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -30,12 +32,12 @@ public class SlimeSpikeProjectile extends ThrowableItemProjectile {
     }
 
     public SlimeSpikeProjectile(Level level, LivingEntity owner) {
-        super(com.Momik.usless_mobs.registry.ModEntities.SLIME_SPIKE.get(), owner, level);
+        super(ModEntities.SLIME_SPIKE.get(), owner, level);
     }
 
     @Override
     protected Item getDefaultItem() {
-        return com.Momik.usless_mobs.registry.ModItems.BLAUER_SCHLEIMBALL.get();
+        return ModItems.BLAUER_SCHLEIMBALL.get();
     }
 
     private ParticleOptions getTrailParticle() {

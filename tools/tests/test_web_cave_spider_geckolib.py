@@ -76,7 +76,7 @@ class WebCaveSpiderGeckoLibContract(unittest.TestCase):
 
     def test_scaled_body_fits_the_hitbox(self) -> None:
         entities = (JAVA / "registry/ModEntities.java").read_text(encoding="utf-8")
-        self.assertIn(".sized(1.30F, 0.56F)", entities)
+        self.assertIn(".sized(0.95F, 0.56F)", entities)
         geo = json.loads((ASSETS / "geo/web_cave_spider.geo.json").read_text(encoding="utf-8"))
         body = [c for b in geo["minecraft:geometry"][0]["bones"]
                 if b["name"] in ("body", "head", "abdomen") for c in b.get("cubes", [])]
@@ -84,8 +84,9 @@ class WebCaveSpiderGeckoLibContract(unittest.TestCase):
         z1 = max(c["origin"][2] + c["size"][2] for c in body)
         x_half = max(abs(c["origin"][0] + s) for c in body for s in (0, c["size"][0]))
         length, width = (z1 - z0) / 16 * 0.7, 2 * x_half / 16 * 0.7
-        self.assertLessEqual(length, 1.30 + 0.05)
-        self.assertLessEqual(width, 1.30)
+        # The box holds the body's width; the abdomen may stick out behind like on the vanilla spider (1.6 long, box 1.4).
+        self.assertLessEqual(width, 0.95)
+        self.assertLessEqual(length, 0.95 * 1.45)
 
 
 if __name__ == "__main__":

@@ -1,8 +1,14 @@
 package net.mysith.event;
 
+import com.Momik.usless_mobs.Usless_mobs;
 import com.Momik.usless_mobs.registry.EditionRegister;
-
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
@@ -10,9 +16,12 @@ import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.CriticalHitEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.mysith.item.ScytheItem;
+import net.mysith.item.SoulContainerItem;
 import net.mysith.registry.ModItems;
+import org.joml.Vector3f;
 
-@Mod.EventBusSubscriber(modid = com.Momik.usless_mobs.Usless_mobs.MODID)
+@Mod.EventBusSubscriber(modid = Usless_mobs.MODID)
 public class ScytheCombatHandler {
 
     private static final String SOUL_STACKS_KEY = "MysithSoulStacks";
@@ -39,16 +48,16 @@ public class ScytheCombatHandler {
         killer.heal(0.5F);
 
         // Sith scythe: every kill feeds the sleeping eye; the 30th wakes it
-        if (net.mysith.item.ScytheItem.hasEye(weapon)
-                && net.mysith.item.ScytheItem.addEyeKill(weapon, killer.level().getGameTime())
-                && killer.level() instanceof net.minecraft.server.level.ServerLevel sl) {
-            killer.displayClientMessage(net.minecraft.network.chat.Component.translatable("item.usless_mobs.sith_scythe.eye_open")
-                    .withStyle(net.minecraft.ChatFormatting.DARK_RED, net.minecraft.ChatFormatting.ITALIC), true);
-            sl.playSound(null, killer.blockPosition(), net.minecraft.sounds.SoundEvents.WARDEN_HEARTBEAT,
-                    net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 0.6F);
-            sl.playSound(null, killer.blockPosition(), net.minecraft.sounds.SoundEvents.ENDER_EYE_DEATH,
-                    net.minecraft.sounds.SoundSource.PLAYERS, 0.8F, 0.5F);
-            sl.sendParticles(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.75F, 0.05F, 0.08F), 1.4F),
+        if (ScytheItem.hasEye(weapon)
+                && ScytheItem.addEyeKill(weapon, killer.level().getGameTime())
+                && killer.level() instanceof ServerLevel sl) {
+            killer.displayClientMessage(Component.translatable("item.usless_mobs.sith_scythe.eye_open")
+                    .withStyle(ChatFormatting.DARK_RED, ChatFormatting.ITALIC), true);
+            sl.playSound(null, killer.blockPosition(), SoundEvents.WARDEN_HEARTBEAT,
+                    SoundSource.PLAYERS, 1.0F, 0.6F);
+            sl.playSound(null, killer.blockPosition(), SoundEvents.ENDER_EYE_DEATH,
+                    SoundSource.PLAYERS, 0.8F, 0.5F);
+            sl.sendParticles(new DustParticleOptions(new Vector3f(0.75F, 0.05F, 0.08F), 1.4F),
                     killer.getX(), killer.getY(1.0D), killer.getZ(), 40, 0.9D, 0.7D, 0.9D, 0.02D);
         }
 
@@ -63,7 +72,7 @@ public class ScytheCombatHandler {
         for (int i = 0; i < killer.getInventory().getContainerSize(); i++) {
             ItemStack invStack = killer.getInventory().getItem(i);
             if (EditionRegister.is(invStack, ModItems.SOUL_CONTAINER)) {
-                if (net.mysith.item.SoulContainerItem.addSoul(invStack)) break;
+                if (SoulContainerItem.addSoul(invStack)) break;
             }
         }
     }

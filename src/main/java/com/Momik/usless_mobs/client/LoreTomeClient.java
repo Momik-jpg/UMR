@@ -1,20 +1,21 @@
 package com.Momik.usless_mobs.client;
 
-import net.minecraft.client.gui.screens.inventory.BookViewScreen;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.BookViewScreen;
 import net.minecraft.locale.Language;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
+import net.mysith.client.SoulCodexClient;
 
 /**
  * Baut das Buch für die Chronik aller Pfade: Intro, die sieben alten
  * Lore-Buecher, die neuen Lore-Kapitel und den kompletten Kodex
- * (gleiche Seitengruppen wie {@link net.mysith.client.SoulCodexClient}).
+ * (gleiche Seitengruppen wie {@link SoulCodexClient}).
  */
 @OnlyIn(Dist.CLIENT)
 public final class LoreTomeClient {

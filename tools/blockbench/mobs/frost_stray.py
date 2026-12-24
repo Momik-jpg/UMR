@@ -41,6 +41,8 @@ import math as _m
 from surface import hexc as _c, texels as _texels
 from umr_mob import Bone, clip, cycle, kf, to_geo_hd, wave
 
+from mobs._fk_gait import Rig, plant_walk
+
 
 # Cube tags: (bone, origin, size, inflate) -> kind
 TAGS: dict = {}
@@ -533,29 +535,27 @@ def clips() -> dict:
         "jaw": _jaw(L, opens=((0.85, 0.7, 9), (3.85, 0.7, 9)), chatters=((5.1, 5),)),
     }
 
-    # ---- walk: measured, silent hunter steps - shorter strides than vanilla, the knee lifting the
-    # foot through each swing, the weight rolled softly over each foot (a small dip at every plant),
+    # ---- walk: measured, silent hunter steps. The knee lifts the foot through each swing, the planted
+    # sole stays where it touches the snow while the hips ride over it (``plant_walk``),
     # the body tall, the head steady and turning against the step, the bow held low and ready,
     # only the free arm swinging (the forearm trailing a little). The wind tails trail behind.
-    P = 1.2
+    P = 0.74
     walk = {
-        "leg_left": {"rotation": cycle(P, 12, lambda ph: [22 * wave(ph), 0, 0])},
-        "leg_right": {"rotation": cycle(P, 12, lambda ph: [-22 * wave(ph), 0, 0])},
-        "hem_ice": {"rotation": cycle(P, 12, lambda ph: [_hem(22 * wave(ph), -22 * wave(ph)), 0, 0])},
-        "shin_left": {"rotation": cycle(P, 12, lambda ph: [4 + 26 * max(0.0, -wave(ph, 0.25)), 0, 0])},
-        "shin_right": {"rotation": cycle(P, 12, lambda ph: [4 + 26 * max(0.0, wave(ph, 0.25)), 0, 0])},
         "arm_left": {"rotation": cycle(P, 12, lambda ph: [-16 * wave(ph), 0, -3])},
         "forearm_left": {"rotation": cycle(P, 12, lambda ph: [-8 - 6 * wave(ph, -0.1), 0, 0])},
         "arm_right": {"rotation": cycle(P, 12, lambda ph: [-10 + 4 * wave(ph), 4, 4])},
         "forearm_right": {"rotation": cycle(P, 12, lambda ph: [-18 + 2 * wave(ph, 0.1), 0, 0])},
         "body": {"rotation": cycle(P, 12, lambda ph: [-1, 3 * wave(ph), 0])},
         "head": {"rotation": cycle(P, 12, lambda ph: [-3, -3 * wave(ph), 0])},
-        "root": {"position": cycle(P, 12, lambda ph: [0, 0.1 - 0.35 * abs(wave(ph)), 0])},
         "ice_crown": {"rotation": cycle(P, 12, lambda ph: [0, 0, 1.2 * wave(2 * ph, 0.2)])},
         "hood_tail": {"rotation": cycle(P, 12, lambda ph: [24 + 5 * wave(2 * ph, 0.1), 0, 3 * wave(ph)])},
         "cloak_tail_left": {"rotation": cycle(P, 12, lambda ph: [26 + 6 * wave(2 * ph), 0, -3 * wave(ph)])},
         "cloak_tail_right": {"rotation": cycle(P, 12, lambda ph: [26 + 6 * wave(2 * ph, 0.25), 0, 3 * wave(ph)])},
     }
+    plant_walk(Rig(bones()), walk, {"leg_left": "shin_left", "leg_right": "shin_right"}, P, duty=0.54, stride=13.0,
+               phases={"leg_left": 0.75, "leg_right": 0.25}, bend={"leg_left": 1, "leg_right": 1}, fold=50)
+    left, right = (walk[leg]["rotation"] for leg in ("leg_left", "leg_right"))
+    walk["hem_ice"] = {"rotation": {t: [_hem(left[t][0], right[t][0]), 0, 0] for t in left}}
 
     # ---- attack (1.5 s): triggered when the stray starts drawing (vanilla RangedBowAttackGoal: the
     # arrow flies after 20 ticks of use), so the release key sits at exactly 1.0 s, on the shot and

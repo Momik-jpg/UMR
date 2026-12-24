@@ -7,6 +7,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.level.Level;
+import net.mysith.registry.ModParticles;
 
 /**
  * Wurzelgeist: the spirit the Living Warden and the Witch of Life call up. Vanilla vex behaviour and
@@ -22,7 +23,7 @@ public final class RootSpiritEntity extends Vex {
     public void aiStep() {
         super.aiStep();
         if (this.level().isClientSide && this.random.nextFloat() < (this.isCharging() ? 0.6F : 0.12F)) {
-            this.level().addParticle(net.mysith.registry.ModParticles.MOSS_SPORE.get(),
+            this.level().addParticle(ModParticles.MOSS_SPORE.get(),
                     this.getRandomX(0.4D), this.getRandomY(), this.getRandomZ(0.4D), 0.0D, -0.01D, 0.0D);
         }
     }

@@ -30,12 +30,15 @@ def test_both_scratch_contacts_survive_vanilla_equal_damage_cooldown():
 
 def test_contact_requires_close_visible_target_at_start_and_damage_frame():
     source = SOURCE.read_text()
-    assert "this.getBoundingBox().inflate(0.35D).intersects(target.getBoundingBox())" in source
+    assert "this.getBoundingBox().inflate(CONTACT_REACH).intersects(target.getBoundingBox())" in source
     assert "this.hasLineOfSight(target)" in source
     assert source.count("!canContact(target)") == 2
     assert "12.25D" not in source
     # Observed QA distances: reject the remote initial bite, allow close combat.
-    reach = 1.70 / 2 + 0.35 + 0.40 / 2  # ocelot + paw extension + chicken
+    extension = float(re.search(r"CONTACT_REACH = ([\d.]+)D", source)[1])
+    entities = (ROOT / "src/main/java/com/Momik/usless_mobs/registry/ModEntities.java").read_text(encoding="utf-8")
+    width = float(re.search(r"LivingOcelotEntity::new.*?\.sized\(([\d.]+)F", entities, re.S)[1])
+    reach = width / 2 + extension + 0.40 / 2  # ocelot + paw extension + chicken
     assert 1.355 < reach < 2.635
 
 

@@ -1,5 +1,6 @@
 package com.Momik.usless_mobs.compat.curios;
 
+import com.Momik.usless_mobs.item.BearclawNecklaceItem;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import top.theillusivec4.curios.api.SlotContext;
@@ -20,7 +21,7 @@ public class BearclawNecklaceCurio implements ICurio {
     @Override
     public void curioTick(SlotContext slotContext) {
         if (slotContext.entity() instanceof Player player) {
-            com.Momik.usless_mobs.item.BearclawNecklaceItem.tryBerserk(player, this.stack);
+            BearclawNecklaceItem.tryBerserk(player, this.stack);
         }
     }
 
