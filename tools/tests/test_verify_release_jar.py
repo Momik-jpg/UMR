@@ -20,6 +20,24 @@ def test_complete_release_jar_passes(tmp_path):
     verify_release_jar.verify(jar, "1.0.0")
 
 
+def test_core_edition_jar_passes_without_repath(tmp_path):
+    jar = tmp_path / "usless_mobs-core-1.0.0.jar"
+    _write_jar(jar, verify_release_jar.required_entries(edition="core"))
+
+    verify_release_jar.verify(jar, "1.0.0", edition="core")
+    with pytest.raises(ValueError, match="repath/pack.mcmeta"):
+        verify_release_jar.verify(jar, "1.0.0")
+
+
+def test_core_edition_jar_rejects_repath_data(tmp_path):
+    jar = tmp_path / "usless_mobs-core-1.0.0.jar"
+    entries = verify_release_jar.required_entries(edition="core")
+    _write_jar(jar, entries | {"repath/data/usless_mobs/recipes/fixture.json"})
+
+    with pytest.raises(ValueError, match="Core JAR includes Repath data"):
+        verify_release_jar.verify(jar, "1.0.0", edition="core")
+
+
 def test_release_contract_requires_slime_equipment_rules_class():
     assert (
         "com/Momik/usless_mobs/entity/SlimeEquipmentRules.class"

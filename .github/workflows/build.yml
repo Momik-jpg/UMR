@@ -56,6 +56,12 @@ jobs:
       - name: Build Forge mod (core edition, mobs only)
         run: ./gradlew build -Pumr_edition=core --no-daemon
 
+      - name: Verify both edition JARs
+        shell: bash
+        run: |
+          python tools/verify_release_jar.py build/libs/usless_mobs-*.jar
+          python tools/verify_release_jar.py --edition core build-core/libs/usless_mobs-core-*.jar
+
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v7
