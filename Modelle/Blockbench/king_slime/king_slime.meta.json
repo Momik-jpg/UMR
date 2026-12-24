@@ -5,6 +5,7 @@
   "summary": "Königsblauer Riesenschleim mit Goldkrone; springt wuchtig und teilt sich in kleinere Schleime.",
   "abilities": [
     "Wuchtige Sprünge",
+    "Stachelsalve und Schockwelle",
     "Teilt sich beim Tod",
     "Krone als Beute (Curios)"
   ],
@@ -13,10 +14,14 @@
   "scale": 1.0,
   "glow": false,
   "clips": [
+    "burst",
     "death",
     "idle",
     "jump",
-    "land"
+    "land",
+    "leap",
+    "roar",
+    "slam_charge"
   ],
   "triggers": []
 }

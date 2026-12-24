@@ -1,5 +1,6 @@
 package com.Momik.usless_mobs.entity;
 
+import com.Momik.usless_mobs.entity.boss.BossRest;
 import com.Momik.usless_mobs.registry.EditionRegister;
 
 import com.Momik.usless_mobs.Config;
@@ -79,6 +80,7 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
     private static final double SLAM_RADIUS = 4.0D;
     private static final float SLAM_DAMAGE = 7.0F;
     private static final int SHOCKWAVE_COOLDOWN = 240;
+    private static final int SHOCKWAVE_TELEGRAPH_TICKS = 20;
     private static final double SHOCKWAVE_RADIUS = 5.0D;
     private static final float ENRAGE_HP_THRESHOLD = 0.5F;
     private static final float PHASE2_HP_THRESHOLD = 0.25F;
@@ -104,6 +106,8 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
     private static final int FINAL_SHIELD_MAX_TRIGGERS = 2;
     private static final int SPIKE_VOLLEY_TELEGRAPH_TICKS = 24;
     private static final int ROYAL_SNARE_TELEGRAPH_TICKS = 32;
+    /** For this long before it bursts the snare stays where it is, so walking out of the ring avoids it. */
+    private static final int ROYAL_SNARE_LOCKED_TICKS = 16;
     private static final int ABSORB_TELEGRAPH_TICKS = 30;
 
     private int slamCooldown = SLAM_COOLDOWN;
@@ -124,6 +128,9 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
     private int spikeVolleyTelegraphTicks = 0;
     private int royalSnareTelegraphTicks = 0;
     private int absorbTelegraphTicks = 0;
+    private int shockwaveTelegraphTicks = 0;
+    private Vec3 royalSnareCentre = Vec3.ZERO;
+    private final BossRest rest = new BossRest();
     private java.util.UUID absorbTargetId = null;
     private boolean enraged = false;
     private boolean wasAirborne = false;
@@ -143,6 +150,10 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
     private static final RawAnimation IDLE_ANIM = RawAnimation.begin().thenPlay("animation.king_slime.land").thenLoop("animation.king_slime.idle");
     private static final RawAnimation JUMP_ANIM = RawAnimation.begin().thenLoop("animation.king_slime.jump");
     private static final RawAnimation DEATH_ANIM = RawAnimation.begin().thenPlay("animation.king_slime.death");
+    private static final String ACTION = "action";
+    /** Clips the server triggers for its attacks; "burst" lets go one second after its start. */
+    private static final String[] ACTION_CLIPS = {"slam_charge", "leap", "burst", "roar"};
+    private static final int BURST_CLIP_RELEASE_TICKS = 20;
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
     private final ServerBossEvent bossEvent = (ServerBossEvent) new ServerBossEvent(
@@ -634,6 +645,9 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
                 this.royalGuardBossbarTicks--;
             }
 
+            if (!this.phase2Active && this.rest.tick(this)) {
+                this.startOver();
+            }
             this.updatePhaseShift(hpRatio);
             this.maybeEnrage(hpRatio);
             this.tickPhase2(hpRatio);
@@ -664,6 +678,33 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
 
             this.tickLandTrail();
         }
+    }
+
+    /** Nobody fought him for a while and he is healed: the fight begins again with the first phase. */
+    private void startOver() {
+        if (this.level() instanceof ServerLevel serverLevel) {
+            for (java.util.UUID id : this.finalShieldGoldenIds) {
+                net.minecraft.world.entity.Entity golden = id == null ? null : serverLevel.getEntity(id);
+                if (golden != null) {
+                    golden.discard();
+                }
+            }
+        }
+        this.enraged = false;
+        this.phase2Triggered = false;
+        this.crownRageTriggered = false;
+        this.crownRageActive = false;
+        this.finalShieldActive = false;
+        this.finalShieldTriggeredOnce = false;
+        this.finalShieldTriggerCount = 0;
+        this.finalShieldGoldenIds = new java.util.UUID[0];
+        this.setSize(KING_SIZE, false);
+    }
+
+    /** One announced attack at a time, so that every warning can be read. */
+    private boolean isPreparingAttack() {
+        return this.slamPhase != 0 || this.shockwaveTelegraphTicks > 0 || this.spikeVolleyTelegraphTicks > 0
+                || this.royalSnareTelegraphTicks > 0;
     }
 
     private void tickLandTrail() {
@@ -731,6 +772,7 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
         }
         this.enraged = true;
         this.setSize(this.getSize(), false);
+        this.triggerAnim(ACTION, "roar");
 
         if (this.level() instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(ParticleTypes.FLAME, this.getX(), this.getY(0.5D), this.getZ(), 40, 1.5D, 1.0D, 1.5D, 0.08D);
@@ -748,7 +790,7 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
             return;
         }
         this.phase2RemainingTicks--;
-        if (this.phase2RemainingTicks <= 0) {
+        if (this.phase2RemainingTicks <= 0 || this.phase2RemainingTicks % 10 == 0 && !this.anyPhase2GoldenAlive()) {
             this.resolvePhase2();
         }
     }
@@ -795,6 +837,7 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
         this.crownRageTriggered = true;
         this.crownRageActive = true;
         this.crownRageRemainingTicks = CROWN_RAGE_DURATION_TICKS;
+        this.triggerAnim(ACTION, "roar");
         this.setHealth(Math.max(this.getHealth(), this.getMaxHealth() * 0.18F));
         this.setSize(this.getSize(), false);
         this.slamCooldown = 20;
@@ -898,6 +941,7 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
         }
 
         this.finalShieldActive = true;
+        this.triggerAnim(ACTION, "roar");
         this.finalShieldCooldown = FINAL_SHIELD_COOLDOWN_TICKS;
         this.finalShieldTriggerCount++;
         this.bossEvent.setName(this.currentBossName());
@@ -1032,6 +1076,11 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
         this.phase2Active = true;
         this.phase2RemainingTicks = this.phase2DurationTicks();
         this.phase2EnterHp = this.getHealth();
+        this.slamPhase = 0;
+        this.shockwaveTelegraphTicks = 0;
+        this.spikeVolleyTelegraphTicks = 0;
+        this.royalSnareTelegraphTicks = 0;
+        this.triggerAnim(ACTION, "roar");
         this.setDeltaMovement(0.0D, 0.0D, 0.0D);
         this.phase2GoldenIds = this.spawnPhase2Goldens();
 
@@ -1080,6 +1129,18 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
         return ids;
     }
 
+    private boolean anyPhase2GoldenAlive() {
+        if (this.level() instanceof ServerLevel serverLevel) {
+            for (java.util.UUID id : this.phase2GoldenIds) {
+                net.minecraft.world.entity.Entity golden = id == null ? null : serverLevel.getEntity(id);
+                if (golden != null && golden.isAlive()) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private void tickPhase2Visuals() {
         if (this.tickCount % 4 == 0 && this.level() instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(ParticleTypes.ENCHANT, this.getX(), this.getY(1.2D), this.getZ(),
@@ -1110,7 +1171,7 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
         if (aliveCount == totalCount) {
             // All goldens survived → King recombines at preserved HP.
             this.setHealth(this.phase2EnterHp);
-            this.playSound(com.Momik.usless_mobs.registry.ModSounds.KING_SLIME_DEATH.get(), 1.4F, 0.7F);
+            this.playSound(com.Momik.usless_mobs.registry.ModSounds.KING_SLIME_ABSORB.get(), 1.8F, 0.6F);
         } else {
             float damage = killedCount * (this.getMaxHealth() * this.phase2DamagePerGolden());
             this.setHealth(Math.max(0.5F, this.getHealth() - damage));
@@ -1128,7 +1189,7 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
 
         if (this.slamPhase == 0) {
             this.slamCooldown--;
-            if (this.slamCooldown <= 0 && this.distanceToSqr(target) < 144.0D && this.onGround()) {
+            if (this.slamCooldown <= 0 && this.distanceToSqr(target) < 144.0D && this.onGround() && !this.isPreparingAttack()) {
                 this.startSlam();
             }
             return;
@@ -1151,6 +1212,7 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
         if (this.slamPhase == 2) {
             if (this.level() instanceof ServerLevel serverLevel) {
                 serverLevel.sendParticles(ParticleTypes.CRIT, this.getX(), this.getY(0.5D), this.getZ(), 8, 0.6D, 0.3D, 0.6D, 0.05D);
+                this.drawSlamShadow(serverLevel);
             }
             if (this.onGround() && this.getDeltaMovement().y <= 0.05D && this.tickCount > this.slamLeapStartTick + 4) {
                 this.executeSlamImpact();
@@ -1160,8 +1222,20 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
         }
     }
 
+    /** While he is in the air a ring on the ground below shows how far the impact reaches. */
+    private void drawSlamShadow(ServerLevel serverLevel) {
+        BlockPos.MutableBlockPos ground = this.blockPosition().mutable();
+        for (int depth = 0; depth < 16; depth++, ground.move(0, -1, 0)) {
+            if (this.hasBlockingCollision(ground)) {
+                this.sendParticleRing(serverLevel, this.getX(), ground.getY() + 1.08D, this.getZ(), this.slamRadius(), this.blueWarningParticle(), 32);
+                return;
+            }
+        }
+    }
+
     private void startSlam() {
         this.slamPhase = 1;
+        this.triggerAnim(ACTION, "slam_charge");
         this.slamWarmupTicks = this.slamTelegraphTicks();
         this.setDeltaMovement(0.0D, 0.0D, 0.0D);
         this.playSound(com.Momik.usless_mobs.registry.ModSounds.KING_SLIME_SLAM.get(), 1.6F, 0.6F);
@@ -1170,6 +1244,7 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
     private void launchSlam() {
         this.slamPhase = 2;
         this.slamLeapStartTick = this.tickCount;
+        this.triggerAnim(ACTION, "leap");
         LivingEntity target = this.getTarget();
         Vec3 toTarget = target != null
             ? target.position().subtract(this.position()).normalize()
@@ -1292,6 +1367,9 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
 
         if (this.spikeVolleyTelegraphTicks > 0) {
             this.telegraphSpikeVolley(target);
+            if (this.spikeVolleyTelegraphTicks == BURST_CLIP_RELEASE_TICKS) {
+                this.triggerAnim(ACTION, "burst");
+            }
             this.spikeVolleyTelegraphTicks--;
             if (this.spikeVolleyTelegraphTicks <= 0) {
                 this.shootSpikeVolley(target);
@@ -1301,7 +1379,7 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
         }
 
         this.spikeVolleyCooldown--;
-        if (this.spikeVolleyCooldown <= 0) {
+        if (this.spikeVolleyCooldown <= 0 && !this.isPreparingAttack()) {
             this.spikeVolleyTelegraphTicks = SPIKE_VOLLEY_TELEGRAPH_TICKS;
             this.telegraphSpikeVolley(target);
             this.playSound(com.Momik.usless_mobs.registry.ModSounds.KING_SLIME_ATTACK.get(), 1.2F, 0.75F);
@@ -1379,7 +1457,7 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
         }
 
         this.royalSnareCooldown--;
-        if (this.royalSnareCooldown <= 0) {
+        if (this.royalSnareCooldown <= 0 && !this.isPreparingAttack()) {
             this.royalSnareTelegraphTicks = ROYAL_SNARE_TELEGRAPH_TICKS;
             this.telegraphRoyalSnare(target);
             this.playSound(com.Momik.usless_mobs.registry.ModSounds.KING_SLIME_SQUISH.get(), 1.35F, 0.6F);
@@ -1396,16 +1474,20 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
             return;
         }
 
+        if (this.royalSnareTelegraphTicks > ROYAL_SNARE_LOCKED_TICKS) {
+            this.royalSnareCentre = target.position();
+        }
+        Vec3 centre = this.royalSnareCentre;
         boolean hard = this.currentDifficulty() == Difficulty.HARD;
         double radius = hard ? 2.4D : 2.0D;
         ParticleOptions snareWarning = this.purpleWarningParticle();
-        this.sendParticleRing(serverLevel, target.getX(), target.getY() + 0.08D, target.getZ(), radius, snareWarning, 32);
+        this.sendParticleRing(serverLevel, centre.x, centre.y + 0.08D, centre.z, radius, snareWarning, 32);
         if (this.crownRageActive) {
-            this.sendParticleRing(serverLevel, target.getX(), target.getY() + 0.08D, target.getZ(), radius + 2.1D, snareWarning, 42);
+            this.sendParticleRing(serverLevel, centre.x, centre.y + 0.08D, centre.z, radius + 2.1D, snareWarning, 42);
         }
 
         if (this.royalSnareTelegraphTicks % 8 == 0) {
-            serverLevel.sendParticles(ParticleTypes.SQUID_INK, target.getX(), target.getY(0.15D), target.getZ(),
+            serverLevel.sendParticles(ParticleTypes.SQUID_INK, centre.x, centre.y + 0.2D, centre.z,
                     6, 0.35D, 0.03D, 0.35D, 0.01D);
         }
     }
@@ -1418,9 +1500,9 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
             double angle = (Math.PI * 2.0D * i) / Math.max(1, puddles);
             double offset = i == 0 ? 0.0D : 2.1D;
             AreaEffectCloud snare = new AreaEffectCloud(this.level(),
-                    target.getX() + Math.cos(angle) * offset,
-                    target.getY(),
-                    target.getZ() + Math.sin(angle) * offset);
+                    this.royalSnareCentre.x + Math.cos(angle) * offset,
+                    this.royalSnareCentre.y,
+                    this.royalSnareCentre.z + Math.sin(angle) * offset);
             snare.setOwner(this);
             snare.setRadius(hard ? 2.4F : 2.0F);
             snare.setDuration(hard ? 180 : 140);
@@ -1436,11 +1518,13 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
             this.level().addFreshEntity(snare);
         }
 
-        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 55, hard ? 2 : 1));
-        target.hurt(this.createSlimeDamageSource(), hard ? 5.0F : 3.0F);
+        if (target.position().distanceTo(this.royalSnareCentre) <= (hard ? 2.4D : 2.0D)) {
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 55, hard ? 2 : 1));
+            target.hurt(this.createSlimeDamageSource(), hard ? 5.0F : 3.0F);
+        }
 
         if (this.level() instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(ParticleTypes.SQUID_INK, target.getX(), target.getY(0.2D), target.getZ(), 18, 0.8D, 0.05D, 0.8D, 0.02D);
+            serverLevel.sendParticles(ParticleTypes.SQUID_INK, this.royalSnareCentre.x, this.royalSnareCentre.y + 0.2D, this.royalSnareCentre.z, 18, 0.8D, 0.05D, 0.8D, 0.02D);
         }
         this.playSound(com.Momik.usless_mobs.registry.ModSounds.KING_SLIME_SQUISH.get(), 1.4F, 0.7F);
     }
@@ -1521,6 +1605,7 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
 
     private boolean canAbsorb(Slime slime) {
         return slime != this && !(slime instanceof KingSlimeEntity) && slime.isAlive()
+                && !slime.getPersistentData().getBoolean(BlueSlimeEntity.FINAL_SHIELD_MINION_TAG) // they hold his shield
                 && this.distanceToSqr(slime) <= ABSORB_RADIUS * ABSORB_RADIUS;
     }
 
@@ -1609,20 +1694,32 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
     }
 
     private void tickShockwave() {
+        double radius = this.shockwaveRadius();
+        if (this.shockwaveTelegraphTicks > 0) {
+            if (this.shockwaveTelegraphTicks % 4 == 0 && this.level() instanceof ServerLevel serverLevel) {
+                this.sendParticleRing(serverLevel, this.getX(), this.getY() + 0.1D, this.getZ(),
+                        radius + this.getBbWidth() / 2.0D, this.blueWarningParticle(), 40);
+            }
+            this.shockwaveTelegraphTicks--;
+            if (this.shockwaveTelegraphTicks <= 0) {
+                this.releaseShockwave(radius);
+            }
+            return;
+        }
         this.shockwaveCooldown--;
-        if (this.shockwaveCooldown > 0) return;
+        if (this.shockwaveCooldown > 0 || this.isPreparingAttack()) return;
 
         LivingEntity target = this.getTarget();
-        if (target == null || !target.isAlive()) {
+        if (target == null || !target.isAlive() || this.distanceToSqr(target) > (radius + 1.5D) * (radius + 1.5D)) {
             this.shockwaveCooldown = 40;
             return;
         }
-        double radius = this.shockwaveRadius();
-        if (this.distanceToSqr(target) > (radius + 1.5D) * (radius + 1.5D)) {
-            this.shockwaveCooldown = 40;
-            return;
-        }
+        this.shockwaveTelegraphTicks = SHOCKWAVE_TELEGRAPH_TICKS;
+        this.triggerAnim(ACTION, "burst");
+        this.playSound(com.Momik.usless_mobs.registry.ModSounds.KING_SLIME_HUM.get(), 1.4F, 1.3F);
+    }
 
+    private void releaseShockwave(double radius) {
         AABB hitBox = this.getBoundingBox().inflate(radius);
         for (Player player : this.level().getEntitiesOfClass(Player.class, hitBox)) {
             Vec3 push = player.position().subtract(this.position()).normalize();
@@ -1804,9 +1901,13 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return super.hurt(source, amount); // the void and /kill ignore every shield
+        }
         if (source.getEntity() instanceof Slime) {
             return false;
         }
+        this.rest.disturbed();
         if (this.phase2Active) {
             // King is split mid-fight — damage him via the goldens instead.
             return false;
@@ -2132,6 +2233,11 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
                     : this.onGround() ? IDLE_ANIM : JUMP_ANIM);
             return PlayState.CONTINUE;
         }));
+        AnimationController<KingSlimeEntity> action = new AnimationController<>(this, ACTION, 2, state -> PlayState.STOP);
+        for (String clip : ACTION_CLIPS) {
+            action.triggerableAnim(clip, RawAnimation.begin().thenPlay("animation.king_slime." + clip));
+        }
+        controllers.add(action);
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.Momik.usless_mobs.entity;
 
+import com.Momik.usless_mobs.entity.boss.BossZones;
 import com.Momik.usless_mobs.registry.EditionRegister;
 
 import com.Momik.usless_mobs.allegiance.AllegiancePath;
@@ -44,6 +45,8 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
     private static final double HEALTH_PER_SIZE = 7.0D;
     private static final double BASE_ATTACK_DAMAGE = 5.0D;
     private static final double ATTACK_DAMAGE_PER_SIZE = 1.75D;
+    private static final double HOLY_SHINE_RADIUS = 6.0D;
+    private static final int HOLY_SHINE_WARMUP_TICKS = 24;
     public static final String STAR_MINION_TAG = "UslessMobs_CelestialStarMinion";
     private static final String STAR_SLIMES_SUMMONED_TAG = "StarSlimesSummoned";
     // touchdown: the one-shot landing squash and wobble, then the idle loop (tools/blockbench/mobs/_slime.py)
@@ -55,6 +58,7 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
     private boolean starSlimesSummoned = false;
     private int lightLeapCooldown = 60;
     private int holyShineCooldown = 85;
+    private int holyShineWarmup = 0;
     private int starfallCooldown = 145;
     private int starfallWarmup = 0;
     private Vec3 starfallPos = Vec3.ZERO;
@@ -219,13 +223,27 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
     }
 
     private void tickHolyShine() {
+        if (this.holyShineWarmup > 0) {
+            this.holyShineWarmup--;
+            if (this.holyShineWarmup == 0) {
+                releaseHolyShine();
+            } else if (this.holyShineWarmup % 4 == 0 && this.level() instanceof ServerLevel serverLevel) {
+                BossZones.drawRing(serverLevel, ParticleTypes.END_ROD, this.position(), HOLY_SHINE_RADIUS);
+            }
+            return;
+        }
         LivingEntity target = this.getTarget();
         if (this.holyShineCooldown > 0 || target == null || !target.isAlive() || this.distanceToSqr(target) > 10.0D * 10.0D) {
             return;
         }
+        this.holyShineWarmup = HOLY_SHINE_WARMUP_TICKS;
+        this.playSound(com.Momik.usless_mobs.registry.ModSounds.CELESTIAL_SLIME_CHIME.get(), 1.0F, 1.2F);
+    }
+
+    /** The light bursts out of the ring that was drawn during the warmup. */
+    private void releaseHolyShine() {
         if (this.level() instanceof ServerLevel serverLevel) {
-            AABB area = this.getBoundingBox().inflate(5.5D, 1.4D, 5.5D);
-            for (LivingEntity living : this.level().getEntitiesOfClass(LivingEntity.class, area,
+            for (LivingEntity living : BossZones.inRing(serverLevel, this.position(), HOLY_SHINE_RADIUS, 2.0D,
                     living -> living != this && living.isAlive() && !(living instanceof CelestialSlimeEntity))) {
                 if (living instanceof Player player && AllegianceUtil.hasPath(player, AllegiancePath.CELESTIAL)) {
                     player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100, 0, true, false, true));
