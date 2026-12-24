@@ -1,6 +1,8 @@
 package com.Momik.usless_mobs.entity;
 
+import com.Momik.usless_mobs.registry.ModItems;
 import com.Momik.usless_mobs.registry.ModSounds;
+import com.Momik.usless_mobs.world.TemporaryWebs;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -8,19 +10,22 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.CaveSpider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraftforge.event.ForgeEventFactory;
+import net.mysith.registry.ModParticles;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
@@ -181,15 +186,15 @@ public class WebCaveSpiderEntity extends CaveSpider implements GeoEntity {
             return;
         }
         BlockPos feet = target.blockPosition();
-        boolean webbed = net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(serverLevel, this)
-                && com.Momik.usless_mobs.world.TemporaryWebs.place(serverLevel, feet, WEB_LIFETIME_TICKS);
+        boolean webbed = ForgeEventFactory.getMobGriefingEvent(serverLevel, this)
+                && TemporaryWebs.place(serverLevel, feet, WEB_LIFETIME_TICKS);
         if (!webbed) {
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1), this);
         }
         if (target instanceof Player player) {
             player.setSprinting(false);
         }
-        serverLevel.sendParticles(net.mysith.registry.ModParticles.SILK_STRAND.get(),
+        serverLevel.sendParticles(ModParticles.SILK_STRAND.get(),
                 target.getX(), target.getY(0.4D), target.getZ(),
                 18, 0.35D, 0.35D, 0.35D, 0.03D);
         serverLevel.playSound(null, feet, ModSounds.WEB_CAVE_SPIDER_CAST.get(), SoundSource.HOSTILE, 0.8F, 1.1F);
@@ -250,7 +255,7 @@ public class WebCaveSpiderEntity extends CaveSpider implements GeoEntity {
         if (this.webCastAnimationTicks <= 0) {
             return 0.0F;
         }
-        return net.minecraft.util.Mth.clamp(
+        return Mth.clamp(
                 1.0F - (this.webCastAnimationTicks - partialTicks) / WEB_CAST_ANIMATION_TICKS,
                 0.0F, 1.0F);
     }
@@ -279,9 +284,9 @@ public class WebCaveSpiderEntity extends CaveSpider implements GeoEntity {
         if (!recentlyHit) {
             return;
         }
-        this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.LIVING_TISSUE.get(), 1 + this.random.nextInt(1 + Math.max(1, safeLooting + 1))));
+        this.spawnAtLocation(new ItemStack(ModItems.LIVING_TISSUE.get(), 1 + this.random.nextInt(1 + Math.max(1, safeLooting + 1))));
         if (this.random.nextFloat() < Math.min(0.75F, 0.35F + safeLooting * 0.08F)) {
-            this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.WEB_GLAND.get()));
+            this.spawnAtLocation(new ItemStack(ModItems.WEB_GLAND.get()));
         }
     }
 
@@ -293,7 +298,7 @@ public class WebCaveSpiderEntity extends CaveSpider implements GeoEntity {
             // scale 0.7 3.15 blocks/s at rate 1.0. Play it at the measured ground speed (wander
             // 0.34 * 0.8 -> 3.19 b/s = x1.01, chase 0.34 -> 4.99 b/s = x1.58).
             state.getController().setAnimationSpeed(state.isMoving()
-                    ? com.Momik.usless_mobs.entity.UmrGait.rate(this, state.getPartialTick(), WALK_GROUND_SPEED, 0.6D, 2.2D) : 1.0D);
+                    ? UmrGait.rate(this, state.getPartialTick(), WALK_GROUND_SPEED, 0.6D, 2.2D) : 1.0D);
             return state.setAndContinue(state.isMoving() ? WALK_ANIM : IDLE_ANIM);
         }));
         controllers.add(new AnimationController<>(this, "action", 2, state -> this.isDeadOrDying()

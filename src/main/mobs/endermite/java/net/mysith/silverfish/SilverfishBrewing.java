@@ -5,6 +5,7 @@ import com.Momik.usless_mobs.registry.ModItems;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.Potion;
@@ -75,12 +76,12 @@ public final class SilverfishBrewing {
     }
 
     private static void add(Potion input, Ingredient ingredient, Potion output) {
-        for (var bottle : new net.minecraft.world.item.Item[]{Items.POTION, Items.SPLASH_POTION, Items.LINGERING_POTION}) {
+        for (var bottle : new Item[]{Items.POTION, Items.SPLASH_POTION, Items.LINGERING_POTION}) {
             BrewingRecipeRegistry.addRecipe(StrictNBTIngredient.of(stack(bottle, input)), ingredient, stack(bottle, output));
         }
     }
 
-    private static ItemStack stack(net.minecraft.world.item.Item bottle, Potion potion) {
+    private static ItemStack stack(Item bottle, Potion potion) {
         return PotionUtils.setPotion(new ItemStack(bottle), potion);
     }
 }

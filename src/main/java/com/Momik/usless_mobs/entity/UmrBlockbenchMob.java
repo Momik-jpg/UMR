@@ -1,5 +1,11 @@
 package com.Momik.usless_mobs.entity;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animation.AnimatableManager;
 import software.bernie.geckolib.core.animation.AnimationController;
@@ -124,6 +130,14 @@ public interface UmrBlockbenchMob extends GeoEntity {
         return 0.0D;
     }
 
+    /**
+     * How far the {@code head} bone follows the look direction: 0 = only the clips move it, 1 = fully (clamped by the
+     * renderer). Only for models whose clips all key the head rotation, otherwise the added turn would pile up.
+     */
+    default float umrHeadLook() {
+        return 0.0F;
+    }
+
     /** {min, max} playback rate of a ground-speed-matched locomotion clip. */
     default double[] umrLocomotionRateLimits(String clip) {
         return new double[] {0.5D, 2.0D};
@@ -163,21 +177,23 @@ public interface UmrBlockbenchMob extends GeoEntity {
 
     @Override
     default void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        java.util.Map<String, RawAnimation> loops = new java.util.HashMap<>();
+        Map<String, RawAnimation> loops = new HashMap<>();
         RawAnimation death = RawAnimation.begin().thenPlayAndHold("animation." + umrAssetId() + ".death");
         boolean merged = umrActionsBlendIntoLoop();
         double[] locomotionRate = {1.0D};
-        java.util.List<AnimationController<UmrBlockbenchMob>> self = new java.util.ArrayList<>(1);
+        List<AnimationController<UmrBlockbenchMob>> self = new ArrayList<>(1);
         AnimationController<UmrBlockbenchMob> movement = new AnimationController<>(this, merged ? ACTION : "movement", 3, state -> {
-            if (state.getAnimatable() instanceof net.minecraft.world.entity.LivingEntity living && living.isDeadOrDying()) {
+            if (state.getAnimatable() instanceof LivingEntity living && living.isDeadOrDying()) {
                 return merged ? state.setAndContinue(death) : PlayState.STOP;
             }
             String clip = umrLocomotionClip(umrIsMoving(state.isMoving()));
             double ground = umrClipGroundSpeed(clip);
             double rate;
-            if (ground > 0.0D && state.getAnimatable() instanceof net.minecraft.world.entity.Entity entity) {
+            if (ground > 0.0D && state.getAnimatable() instanceof Entity entity) {
                 double[] limits = umrLocomotionRateLimits(clip);
-                rate = UmrGait.rate(entity, state.getPartialTick(), ground, limits[0], limits[1]);
+                // half-sized young take half-sized steps, so they need twice the pace
+                double size = entity instanceof LivingEntity young && young.isBaby() ? 0.5D : 1.0D;
+                rate = UmrGait.rate(entity, state.getPartialTick(), ground * size, limits[0], limits[1] / size);
             } else {
                 rate = umrLocomotionSpeed(clip, state.getLimbSwingAmount());
             }
@@ -188,7 +204,7 @@ public interface UmrBlockbenchMob extends GeoEntity {
         // triggered one-shots (merged mode) always play at their authored rate
         movement.setAnimationSpeedHandler(animatable -> self.get(0).isPlayingTriggeredAnimation() ? 1.0D : locomotionRate[0]);
         AnimationController<UmrBlockbenchMob> action = merged ? movement : new AnimationController<>(this, ACTION, 2, state ->
-                state.getAnimatable() instanceof net.minecraft.world.entity.LivingEntity living && living.isDeadOrDying()
+                state.getAnimatable() instanceof LivingEntity living && living.isDeadOrDying()
                         ? state.setAndContinue(death) : PlayState.STOP);
         action.triggerableAnim("attack", umrClip("attack", false))
                 .triggerableAnim("hurt", umrClip("hurt", false))

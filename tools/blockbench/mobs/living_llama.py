@@ -22,8 +22,7 @@ import math
 
 from contact_shadow import contact_shadow
 from surface import hash01, hexc, surface_material
-from mobs._fk_gait import eased, lift_root
-from mobs._fk_gait import Rig
+from mobs._fk_gait import Rig, eased, lift_root, plant_walk
 from umr_mob import Bone, box, clip, cycle, kf, mirror, wave
 
 D = 2  # texels per model pixel
@@ -456,6 +455,13 @@ def _rig():
     return Rig(bones())
 
 
+def _gait(tracks: dict, period: float, duty: float, stride: float, phases: dict, **step) -> None:
+    """Solves all four legs so the planted feet stay where they touch the ground (LivingLlamaEntity's
+    ``umrClipGroundSpeed`` is ``ground_speed(stride, duty, period)``)."""
+    plant_walk(_rig(), tracks, {leg: (f"{leg}_lower", leg.replace("leg_", "foot_")) for leg in LEGS}, period, duty,
+               stride, phases, {leg: 1 if "front" in leg else -1 for leg in LEGS}, trunk="body", steps=20, **step)
+
+
 def clips() -> dict:
     # ---- idle (6 s): calm breathing, the long neck sways and looks around, the llama chews its cud
     # (lower lip), one ear flicks, the tail twitches
@@ -472,41 +478,26 @@ def clips() -> dict:
     # ---- walk (0.9 s at rate 1.0): llamas pace, both legs of one side swing together; the body rolls
     # onto the supporting side, the upright neck nods twice per cycle and counter-sways
     wp = 0.9
-    walk = {"body": {"rotation": cycle(wp, 16, lambda ph: [0, 0, 2.6 * wave(ph, 0.25)]),
-                     "position": cycle(wp, 16, lambda ph: [0, 0.35 * abs(wave(ph)), 0])},
+    walk = {"body": {"rotation": cycle(wp, 16, lambda ph: [0, 0, 2.6 * wave(ph, 0.25)])},
             "neck": {"rotation": cycle(wp, 16, lambda ph: [3 * wave(2 * ph, 0.1), 0, -2.0 * wave(ph, 0.25)])},
             "head": {"rotation": cycle(wp, 16, lambda ph: [-2.5 * wave(2 * ph, 0.1), 0, 0])},
             "ear_left": {"rotation": cycle(wp, 8, lambda ph: [0, 0, -3 * wave(2 * ph, 0.3)])},
             "ear_right": {"rotation": cycle(wp, 8, lambda ph: [0, 0, 3 * wave(2 * ph, 0.3)])},
             "tail": {"rotation": cycle(wp, 8, lambda ph: [0, 7 * wave(ph, 0.4), 0])}}
-    for leg in LEGS:
-        off = 0.0 if leg.endswith("_left") else 0.5
-        front = "front" in leg
-        walk[leg] = {"rotation": cycle(wp, 16, lambda ph, off=off: [24 * wave(ph, off), 0, 0])}
-        # knees fold while the leg swings forward (front: wrist folds back, back: hock)
-        walk[f"{leg}_lower"] = {"rotation": cycle(wp, 16, lambda ph, off=off, f=front:
-                                                  [(1 if f else -1) * 26 * max(0.0, wave(ph, off + 0.25)), 0, 0])}
-        foot = leg.replace("leg_", "foot_")
-        walk[foot] = {"rotation": cycle(wp, 16, lambda ph, off=off: [-12 * max(0.0, wave(ph, off + 0.4)), 0, 0])}
+    _gait(walk, wp, duty=0.6, stride=10.0, fold=42, phases={leg: 0.75 if leg.endswith("_left") else 0.25 for leg in LEGS})
 
     # ---- run (0.5 s at rate 1.0): when ridden fast or fleeing the llama breaks from its pace into a
     # bounding gallop - hind legs push off together a little apart, the forelegs reach out, the long
     # body rocks nose-up / nose-down and the neck pumps against it to keep the head steady
     rp = 0.5
-    run = {"body": {"rotation": cycle(rp, 20, lambda ph: [4.5 * wave(ph, 0.15), 0, 0.8 * wave(ph, 0.4)]),
-                    "position": cycle(rp, 20, lambda ph: [0, 0.9 * max(0.0, wave(ph, 0.05)) - 0.2, 0])},
+    run = {"body": {"rotation": cycle(rp, 20, lambda ph: [4.5 * wave(ph, 0.15), 0, 0.8 * wave(ph, 0.4)])},
            "neck": {"rotation": cycle(rp, 20, lambda ph: [10 + 6 * wave(ph, 0.65), 0, 0])},
            "head": {"rotation": cycle(rp, 20, lambda ph: [-9 - 5 * wave(ph, 0.65), 0, 0])},
            "ear_left": {"rotation": cycle(rp, 10, lambda ph: [18, 0, 8 + 3 * wave(ph, 0.3)])},
            "ear_right": {"rotation": cycle(rp, 10, lambda ph: [18, 0, -8 - 3 * wave(ph, 0.3)])},
            "tail": {"rotation": cycle(rp, 10, lambda ph: [-30 + 8 * wave(ph, 0.5), 0, 0])}}
-    phases = {"leg_back_left": 0.0, "leg_back_right": 0.08, "leg_front_left": 0.5, "leg_front_right": 0.58}
-    for leg, off in phases.items():
-        front = "front" in leg
-        run[leg] = {"rotation": cycle(rp, 20, lambda ph, off=off, f=front: [(40 if f else 34) * wave(ph, off), 0, 0])}
-        run[f"{leg}_lower"] = {"rotation": cycle(rp, 20, lambda ph, off=off, f=front:
-                                                 [(1 if f else -1) * 48 * max(0.0, wave(ph, off + 0.25)), 0, 0])}
-        run[leg.replace("leg_", "foot_")] = {"rotation": cycle(rp, 20, lambda ph, off=off: [-18 * max(0.0, wave(ph, off + 0.4)), 0, 0])}
+    _gait(run, rp, duty=0.36, stride=13.0, fold=70, hop=1.0, push=22.0,
+          phases={"leg_back_left": 0.75, "leg_back_right": 0.67, "leg_front_left": 0.25, "leg_front_right": 0.17})
 
     # ---- attack = spit (0.7 s; triggered when the spit leaves, LivingLlamaEntity#performRangedAttack):
     # ears flatten, the neck draws back and the head tips up, then the neck snaps forward, lip open

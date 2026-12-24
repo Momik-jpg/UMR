@@ -1,7 +1,9 @@
 package com.Momik.usless_mobs.event;
 
-import com.Momik.usless_mobs.entity.CoralDrownedEntity;
+import com.Momik.usless_mobs.UmrEdition;
 import com.Momik.usless_mobs.Usless_mobs;
+import com.Momik.usless_mobs.entity.CoralDrownedEntity;
+import com.Momik.usless_mobs.registry.ModEntities;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.EntityType;
@@ -21,7 +23,7 @@ public final class OceanMobSpawnHandler {
     @SubscribeEvent
     public static void onEntityJoinLevel(EntityJoinLevelEvent event) {
         // UMR Core replaces drowned through CoreMobReplacement (about two of three)
-        if (!com.Momik.usless_mobs.UmrEdition.COMPLETE
+        if (!UmrEdition.COMPLETE
                 || !(event.getLevel() instanceof ServerLevel serverLevel) || !(event.getEntity() instanceof Drowned drowned)) {
             return;
         }
@@ -32,7 +34,7 @@ public final class OceanMobSpawnHandler {
             return;
         }
 
-        CoralDrownedEntity coral = com.Momik.usless_mobs.registry.ModEntities.CORAL_DROWNED.get().create(serverLevel);
+        CoralDrownedEntity coral = ModEntities.CORAL_DROWNED.get().create(serverLevel);
         if (coral == null) {
             return;
         }

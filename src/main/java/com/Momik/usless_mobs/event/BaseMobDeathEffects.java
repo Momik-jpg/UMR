@@ -9,6 +9,7 @@ import com.Momik.usless_mobs.entity.FrostStrayEntity;
 import com.Momik.usless_mobs.entity.GiantGlowSquidEntity;
 import com.Momik.usless_mobs.entity.GiantSquidEntity;
 import com.Momik.usless_mobs.entity.HelpingAllayEntity;
+import com.Momik.usless_mobs.entity.KingSlimeEntity;
 import com.Momik.usless_mobs.entity.LivingAxolotlEntity;
 import com.Momik.usless_mobs.entity.LivingBatEntity;
 import com.Momik.usless_mobs.entity.LivingBossEntity;
@@ -16,7 +17,6 @@ import com.Momik.usless_mobs.entity.LivingGlowSquidEntity;
 import com.Momik.usless_mobs.entity.LivingOcelotEntity;
 import com.Momik.usless_mobs.entity.LivingPolarBearEntity;
 import com.Momik.usless_mobs.entity.LivingSquidEntity;
-import com.Momik.usless_mobs.entity.KingSlimeEntity;
 import com.Momik.usless_mobs.entity.OctopusEntity;
 import com.Momik.usless_mobs.entity.RootedHuskEntity;
 import com.Momik.usless_mobs.entity.WebCaveSpiderEntity;
@@ -24,17 +24,14 @@ import com.Momik.usless_mobs.entity.WitchBossEntity;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.mysith.silverfish.CorruptedSilverfishEntity;
 import net.mysith.entity.SoulEndermite;
 import net.mysith.entity.VoidReaperEntity;
+import net.mysith.registry.ModParticles;
+import net.mysith.silverfish.CorruptedSilverfishEntity;
 
 /** One bounded, family-specific audiovisual burst when a base UMR mob dies. */
 @Mod.EventBusSubscriber(modid = Usless_mobs.MODID)
@@ -50,7 +47,7 @@ public final class BaseMobDeathEffects {
         }
 
         if (entity instanceof CelestialSlimeEntity) {
-            emit(level, entity, ParticleTypes.END_ROD, net.mysith.registry.ModParticles.ALLAY_MOTE.get());
+            emit(level, entity, ParticleTypes.END_ROD, ModParticles.ALLAY_MOTE.get());
         } else if (entity instanceof EnderSlimeEntity) {
             emit(level, entity, ParticleTypes.PORTAL, ParticleTypes.REVERSE_PORTAL);
         } else if (entity instanceof BlueSlimeEntity) {
@@ -58,29 +55,29 @@ public final class BaseMobDeathEffects {
         } else if (entity instanceof KingSlimeEntity) {
             emit(level, entity, ParticleTypes.ITEM_SLIME, ParticleTypes.POOF);
         } else if (entity instanceof CorruptedSilverfishEntity) {
-            emit(level, entity, net.mysith.registry.ModParticles.SILVERFISH_SHARD.get(), ParticleTypes.ASH);
+            emit(level, entity, ModParticles.SILVERFISH_SHARD.get(), ParticleTypes.ASH);
         } else if (entity instanceof SoulEndermite) {
-            emit(level, entity, net.mysith.registry.ModParticles.CRIMSON_MOTE.get(), net.mysith.registry.ModParticles.VOID_WISP.get());
+            emit(level, entity, ModParticles.CRIMSON_MOTE.get(), ModParticles.VOID_WISP.get());
         } else if (entity instanceof VoidReaperEntity) {
-            emit(level, entity, net.mysith.registry.ModParticles.VOID_WISP.get(), net.mysith.registry.ModParticles.CRIMSON_MOTE.get());
+            emit(level, entity, ModParticles.VOID_WISP.get(), ModParticles.CRIMSON_MOTE.get());
         } else if (entity instanceof GiantGlowSquidEntity) {
             emit(level, entity, ParticleTypes.GLOW_SQUID_INK, ParticleTypes.GLOW);
         } else if (entity instanceof GiantSquidEntity) {
             emit(level, entity, ParticleTypes.SQUID_INK, ParticleTypes.BUBBLE_COLUMN_UP);
         } else if (entity instanceof LivingBossEntity) {
-            emit(level, entity, net.mysith.registry.ModParticles.ROOT_SPLINTER.get(), net.mysith.registry.ModParticles.MOSS_SPORE.get());
+            emit(level, entity, ModParticles.ROOT_SPLINTER.get(), ModParticles.MOSS_SPORE.get());
         } else if (entity instanceof FrostStrayEntity) {
-            emit(level, entity, net.mysith.registry.ModParticles.FROST_SHARD.get(), net.mysith.registry.ModParticles.FROST_MIST.get());
+            emit(level, entity, ModParticles.FROST_SHARD.get(), ModParticles.FROST_MIST.get());
         } else if (entity instanceof WebCaveSpiderEntity) {
-            emit(level, entity, net.mysith.registry.ModParticles.SILK_STRAND.get(), ParticleTypes.POOF);
+            emit(level, entity, ModParticles.SILK_STRAND.get(), ParticleTypes.POOF);
         } else if (entity instanceof CoralDrownedEntity) {
-            emit(level, entity, net.mysith.registry.ModParticles.CORAL_FLECK.get(), ParticleTypes.BUBBLE);
+            emit(level, entity, ModParticles.CORAL_FLECK.get(), ParticleTypes.BUBBLE);
         } else if (entity instanceof OctopusEntity) {
             emit(level, entity, ParticleTypes.SQUID_INK, ParticleTypes.BUBBLE);
         } else if (entity instanceof WitchBossEntity) {
             emit(level, entity, ParticleTypes.WITCH, ParticleTypes.POOF);
         } else if (entity instanceof HelpingAllayEntity) {
-            emit(level, entity, net.mysith.registry.ModParticles.ALLAY_MOTE.get(), ParticleTypes.GLOW);
+            emit(level, entity, ModParticles.ALLAY_MOTE.get(), ParticleTypes.GLOW);
         } else if (entity instanceof LivingGlowSquidEntity) {
             emit(level, entity, ParticleTypes.GLOW, ParticleTypes.BUBBLE);
         } else if (entity instanceof LivingSquidEntity) {
@@ -90,11 +87,11 @@ public final class BaseMobDeathEffects {
         } else if (entity instanceof LivingAxolotlEntity) {
             emit(level, entity, ParticleTypes.BUBBLE, ParticleTypes.SPLASH);
         } else if (entity instanceof LivingOcelotEntity) {
-            emit(level, entity, net.mysith.registry.ModParticles.FUR_TUFT.get(), ParticleTypes.POOF);
+            emit(level, entity, ModParticles.FUR_TUFT.get(), ParticleTypes.POOF);
         } else if (entity instanceof LivingBatEntity) {
-            emit(level, entity, ParticleTypes.POOF, net.mysith.registry.ModParticles.ECHO_RING.get());
+            emit(level, entity, ParticleTypes.POOF, ModParticles.ECHO_RING.get());
         } else if (entity instanceof RootedHuskEntity) {
-            emit(level, entity, net.mysith.registry.ModParticles.ROOT_SPLINTER.get(), ParticleTypes.ASH);
+            emit(level, entity, ModParticles.ROOT_SPLINTER.get(), ParticleTypes.ASH);
         }
     }
 

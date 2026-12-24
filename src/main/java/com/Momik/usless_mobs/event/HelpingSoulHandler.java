@@ -5,15 +5,18 @@ import com.Momik.usless_mobs.entity.HelpingAllayEntity;
 import com.Momik.usless_mobs.registry.ModEntities;
 import com.Momik.usless_mobs.registry.ModItems;
 import com.Momik.usless_mobs.registry.ModSounds;
+import java.util.Locale;
+import java.util.UUID;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.animal.allay.Allay;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.animal.allay.Allay;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
@@ -127,7 +130,7 @@ public class HelpingSoulHandler {
         if (fresh && amethyst) {
             bonded(serverLevel, allay, player);
         } else {
-            serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.GLOW,
+            serverLevel.sendParticles(ParticleTypes.GLOW,
                     allay.getX(), allay.getY(0.8D), allay.getZ(),
                     18, 0.25D, 0.25D, 0.25D, 0.02D);
             serverLevel.playSound(null, allay.blockPosition(), ModSounds.HELPING_ALLAY_BOND.get(), SoundSource.NEUTRAL, 0.8F, 1.35F);
@@ -155,7 +158,7 @@ public class HelpingSoulHandler {
             player.displayClientMessage(Component.translatable("entity.usless_mobs.helping_allay.bonded")
                     .withStyle(ChatFormatting.AQUA), true);
         }
-        serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.NOTE,
+        serverLevel.sendParticles(ParticleTypes.NOTE,
                 helpingAllay.getX(), helpingAllay.getY(0.8D), helpingAllay.getZ(),
                 12, 0.25D, 0.25D, 0.25D, 0.0D);
         serverLevel.playSound(null, helpingAllay.blockPosition(), ModSounds.HELPING_ALLAY_BOND.get(), SoundSource.NEUTRAL, 0.9F, 1.25F);
@@ -170,7 +173,7 @@ public class HelpingSoulHandler {
         }
         long seconds = ticks / 20L;
         player.displayClientMessage(Component.translatable("entity.usless_mobs.helping_allay.remaining",
-                String.format(java.util.Locale.ROOT, "%d:%02d", seconds / 60L, seconds % 60L))
+                String.format(Locale.ROOT, "%d:%02d", seconds / 60L, seconds % 60L))
                 .withStyle(ChatFormatting.AQUA), true);
     }
 
@@ -182,7 +185,7 @@ public class HelpingSoulHandler {
     public static HelpingAllayEntity convertToHelpingAllay(
             ServerLevel serverLevel,
             Allay allay,
-            java.util.UUID owner,
+            UUID owner,
             long supportUntil) {
         HelpingAllayEntity replacement = ModEntities.HELPING_ALLAY.get().create(serverLevel);
         if (replacement == null) {

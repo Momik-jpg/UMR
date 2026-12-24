@@ -1,8 +1,8 @@
 package net.mysith.event;
 
 import com.Momik.usless_mobs.Usless_mobs;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.TickEvent;

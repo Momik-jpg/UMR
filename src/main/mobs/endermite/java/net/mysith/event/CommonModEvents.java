@@ -1,7 +1,7 @@
 package net.mysith.event;
 
-import com.Momik.usless_mobs.registry.EditionRegister;
 import com.Momik.usless_mobs.Usless_mobs;
+import com.Momik.usless_mobs.registry.EditionRegister;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;

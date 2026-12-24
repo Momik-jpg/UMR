@@ -1,10 +1,10 @@
 package com.Momik.usless_mobs.event;
 
+import com.Momik.usless_mobs.Usless_mobs;
 import com.Momik.usless_mobs.allegiance.AllegiancePath;
 import com.Momik.usless_mobs.allegiance.AllegianceUtil;
 import com.Momik.usless_mobs.registry.EditionRegister;
 import com.Momik.usless_mobs.registry.ModItems;
-import com.Momik.usless_mobs.Usless_mobs;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;

@@ -2,9 +2,11 @@ package com.Momik.usless_mobs.entity;
 
 import com.Momik.usless_mobs.event.CoreAdvancements;
 import com.Momik.usless_mobs.registry.ModItems;
+import com.Momik.usless_mobs.registry.ModSounds;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -15,6 +17,7 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
@@ -23,6 +26,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -31,6 +35,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.animal.AbstractSchoolingFish;
 import net.minecraft.world.entity.animal.TropicalFish;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -50,23 +55,23 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  *   weakens the elder guardian's Mining Fatigue to level I (event/TropicalFishHandler).</li>
  *   <li><b>Bunte Schuppen:</b> killed by a player it often leaves a dye of its base colour.</li>
  * </ul>
- * Own Blockbench models (one per vanilla shape), vanilla voice and vanilla loot.
+ * Own Blockbench models (one per vanilla shape), own voice and vanilla loot.
  */
 public class LivingTropicalFishEntity extends TropicalFish implements UmrBlockbenchMob {
     // ---- own sounds (tools/sounds/generate_umr_sounds.py) instead of the vanilla ones
     @Override
-    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
-        return com.Momik.usless_mobs.registry.ModSounds.LIVING_TROPICAL_FISH_HURT.get();
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return ModSounds.LIVING_TROPICAL_FISH_HURT.get();
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getDeathSound() {
-        return com.Momik.usless_mobs.registry.ModSounds.LIVING_TROPICAL_FISH_DEATH.get();
+    protected SoundEvent getDeathSound() {
+        return ModSounds.LIVING_TROPICAL_FISH_DEATH.get();
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getFlopSound() {
-        return com.Momik.usless_mobs.registry.ModSounds.LIVING_TROPICAL_FISH_FLOP.get();
+    protected SoundEvent getFlopSound() {
+        return ModSounds.LIVING_TROPICAL_FISH_FLOP.get();
     }
 
     public static final int CLEANER_SCHOOL = 3;
@@ -254,10 +259,10 @@ public class LivingTropicalFishEntity extends TropicalFish implements UmrBlockbe
 
     /** Whether this player carries something the cleaners take care of. */
     public static boolean needsCleaning(Player player) {
-        return player.hasEffect(net.minecraft.world.effect.MobEffects.POISON)
-                || player.hasEffect(net.minecraft.world.effect.MobEffects.HUNGER)
-                || (player.hasEffect(net.minecraft.world.effect.MobEffects.DIG_SLOWDOWN)
-                && player.getEffect(net.minecraft.world.effect.MobEffects.DIG_SLOWDOWN).getAmplifier() > 0);
+        return player.hasEffect(MobEffects.POISON)
+                || player.hasEffect(MobEffects.HUNGER)
+                || (player.hasEffect(MobEffects.DIG_SLOWDOWN)
+                && player.getEffect(MobEffects.DIG_SLOWDOWN).getAmplifier() > 0);
     }
 
     /** Nibble animation (the handler calls it when the school cleans). */
@@ -362,9 +367,9 @@ public class LivingTropicalFishEntity extends TropicalFish implements UmrBlockbe
         if (parts.length != 4 || !"look".equals(parts[0])) {
             return false;
         }
-        Pattern pattern = Pattern.valueOf(parts[1].toUpperCase(java.util.Locale.ROOT));
-        setLook(new Variant(pattern, net.minecraft.world.item.DyeColor.byName(parts[2], net.minecraft.world.item.DyeColor.WHITE),
-                net.minecraft.world.item.DyeColor.byName(parts[3], net.minecraft.world.item.DyeColor.WHITE)));
+        Pattern pattern = Pattern.valueOf(parts[1].toUpperCase(Locale.ROOT));
+        setLook(new Variant(pattern, DyeColor.byName(parts[2], DyeColor.WHITE),
+                DyeColor.byName(parts[3], DyeColor.WHITE)));
         return true;
     }
 
@@ -383,10 +388,7 @@ public class LivingTropicalFishEntity extends TropicalFish implements UmrBlockbe
 
     @Override
     public boolean umrIsMoving(boolean geckoMoving) {
-        double dx = this.getX() - this.xo;
-        double dz = this.getZ() - this.zo;
-        double dy = this.getY() - this.yo;
-        return dx * dx + dy * dy + dz * dz > 2.5E-4D;
+        return UmrGait.isDrifting(this);
     }
 
     @Override

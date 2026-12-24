@@ -1,17 +1,21 @@
 package com.Momik.usless_mobs.entity;
 
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.Momik.usless_mobs.registry.EditionRegister;
+import com.Momik.usless_mobs.registry.ModItems;
 import com.Momik.usless_mobs.registry.ModSounds;
 import java.util.UUID;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.util.Mth;
-import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
@@ -21,25 +25,24 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.entity.MobSpawnType;
-import net.minecraft.world.entity.SpawnGroupData;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.AxeItem;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.BlockTags;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.phys.Vec3;
+import net.mysith.registry.ModParticles;
 import org.jetbrains.annotations.Nullable;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * Dedicated UMR rooted husk, the reworked desert husk. Its kit, chosen so the fight is readable and worth it:
@@ -143,7 +146,7 @@ public final class RootedHuskEntity extends Husk implements UmrBlockbenchMob {
                 return;
             }
             if (this.snareTimer % 4 == 0) {
-                server.sendParticles(net.mysith.registry.ModParticles.ROOT_SPLINTER.get(),
+                server.sendParticles(ModParticles.ROOT_SPLINTER.get(),
                         this.snareSpot.x, this.snareSpot.y + 0.1D, this.snareSpot.z, 6, 0.45D, 0.05D, 0.45D, 0.0D);
             }
             this.snareTimer--;
@@ -184,7 +187,7 @@ public final class RootedHuskEntity extends Husk implements UmrBlockbenchMob {
         Vec3 spot = this.snareSpot;
         clearSnare();
         if (spot == null) return;
-        server.sendParticles(net.mysith.registry.ModParticles.ROOT_SPLINTER.get(),
+        server.sendParticles(ModParticles.ROOT_SPLINTER.get(),
                 spot.x, spot.y + 0.4D, spot.z, 24, 0.5D, 0.4D, 0.5D, 0.02D);
         server.playSound(null, spot.x, spot.y, spot.z, ModSounds.ROOTED_HUSK_ROOTS_SNAP.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
         if (isInsideSnare(target, spot)) {
@@ -307,7 +310,7 @@ public final class RootedHuskEntity extends Husk implements UmrBlockbenchMob {
 
     private boolean canAxeContact(Entity target) {
         return target instanceof LivingEntity && target.isAlive()
-                && this.getBoundingBox().inflate(0.45D).intersects(target.getBoundingBox())
+                && this.getBoundingBox().inflate(0.55D).intersects(target.getBoundingBox())
                 && this.hasLineOfSight(target);
     }
 
@@ -326,7 +329,7 @@ public final class RootedHuskEntity extends Husk implements UmrBlockbenchMob {
         }
         if (this.level() instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(
-                    net.mysith.registry.ModParticles.ROOT_SPLINTER.get(),
+                    ModParticles.ROOT_SPLINTER.get(),
                     living.getX(), living.getY(0.65D), living.getZ(),
                     10, 0.3D, 0.3D, 0.3D, 0.01D);
         }
@@ -361,12 +364,12 @@ public final class RootedHuskEntity extends Husk implements UmrBlockbenchMob {
         super.dropCustomDeathLoot(damageSource, looting, recentlyHit);
         int safeLooting = Math.max(0, looting);
         if (!recentlyHit) return;
-        this.spawnAtLocation(new net.minecraft.world.item.ItemStack(
-                com.Momik.usless_mobs.registry.ModItems.LIVING_TISSUE.get(), 1 + this.random.nextInt(2 + safeLooting)));
+        this.spawnAtLocation(new ItemStack(
+                ModItems.LIVING_TISSUE.get(), 1 + this.random.nextInt(2 + safeLooting)));
         if (this.random.nextFloat() < Math.min(0.40F, 0.12F + safeLooting * 0.04F)) {
             // Nature Crystal is a Repath item: absent (empty stack, nothing dropped) in the core edition.
-            this.spawnAtLocation(com.Momik.usless_mobs.registry.EditionRegister.stack(
-                    com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL));
+            this.spawnAtLocation(EditionRegister.stack(
+                    ModItems.NATURE_CRYSTAL));
         }
     }
 
@@ -378,6 +381,17 @@ public final class RootedHuskEntity extends Husk implements UmrBlockbenchMob {
     @Override
     public boolean umrAutoAttackAnimation() {
         return false; // attack is triggered at swing start below
+    }
+
+    /** Blocks/s that the planted feet sweep back at rate 1 (tools/blockbench/audit_ground_speed.py). */
+    @Override
+    public double umrClipGroundSpeed(String clip) {
+        return "walk".equals(clip) ? 1.98D : 0.0D;
+    }
+
+    @Override
+    public float umrHeadLook() {
+        return 1.0F;
     }
 
     @Override

@@ -1,31 +1,34 @@
 package com.Momik.usless_mobs.entity;
 
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.util.GeckoLibUtil;
-import com.Momik.usless_mobs.registry.ModSounds;
 import com.Momik.usless_mobs.event.HelpingAllayAdvancements;
+import com.Momik.usless_mobs.registry.ModSounds;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.entity.monster.Creeper;
 import java.util.UUID;
+import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.animal.allay.Allay;
+import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.mysith.registry.ModParticles;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 public final class HelpingAllayEntity extends Allay implements UmrBlockbenchMob {
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
@@ -139,7 +142,7 @@ public final class HelpingAllayEntity extends Allay implements UmrBlockbenchMob 
         super.aiStep();
         if (this.level().isClientSide) {
             if (this.random.nextFloat() < 0.08F) { // a few soft light motes drift off the spirit
-                this.level().addParticle(net.mysith.registry.ModParticles.ALLAY_MOTE.get(),
+                this.level().addParticle(ModParticles.ALLAY_MOTE.get(),
                         this.getRandomX(0.6D), this.getRandomY(), this.getRandomZ(0.6D), 0.0D, 0.01D, 0.0D);
             }
             return;
@@ -192,9 +195,7 @@ public final class HelpingAllayEntity extends Allay implements UmrBlockbenchMob 
         }
 
         double distance = this.distanceToSqr(owner);
-        if (distance > TELEPORT_DISTANCE * TELEPORT_DISTANCE) {
-            this.teleportTo(owner.getX(), owner.getY() + 1.5D, owner.getZ());
-            this.getNavigation().stop();
+        if (distance > TELEPORT_DISTANCE * TELEPORT_DISTANCE && Companions.aboveOwner(this, owner, 1.5D)) {
             playAction(ACTION_TELEPORT, 10);
             serverLevel.playSound(null, this.blockPosition(), ModSounds.HELPING_ALLAY_RETURN.get(), SoundSource.NEUTRAL, 0.75F, 1.35F);
         } else if (distance > FOLLOW_DISTANCE * FOLLOW_DISTANCE) {
@@ -279,7 +280,7 @@ public final class HelpingAllayEntity extends Allay implements UmrBlockbenchMob 
         playAction(ACTION_REVEAL, 18);
         serverLevel.playSound(null, this.blockPosition(), ModSounds.HELPING_ALLAY_REVEAL.get(), SoundSource.NEUTRAL, 0.58F, 1.35F);
         serverLevel.sendParticles(
-                net.mysith.registry.ModParticles.ALLAY_MOTE.get(),
+                ModParticles.ALLAY_MOTE.get(),
                 this.getX(), this.getY(0.8D), this.getZ(),
                 5, 0.18D, 0.18D, 0.18D, 0.0D);
         // A soft shield when something is actually hunting the owner, with a cooldown so it never becomes armour.
@@ -287,7 +288,7 @@ public final class HelpingAllayEntity extends Allay implements UmrBlockbenchMob 
             this.shieldCooldown = SHIELD_COOLDOWN;
             owner.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, SHIELD_TICKS, 0, true, false, true));
             serverLevel.sendParticles(
-                    net.mysith.registry.ModParticles.ALLAY_MOTE.get(),
+                    ModParticles.ALLAY_MOTE.get(),
                     owner.getX(), owner.getY(0.9D), owner.getZ(),
                     9, 0.35D, 0.45D, 0.35D, 0.01D);
             playAction(ACTION_SHIELD, 28);
@@ -297,7 +298,7 @@ public final class HelpingAllayEntity extends Allay implements UmrBlockbenchMob 
 
     /** The owner hears it when their Helping Allay dies while it still sings for them. */
     @Override
-    public void die(net.minecraft.world.damagesource.DamageSource source) {
+    public void die(DamageSource source) {
         if (this.level() instanceof ServerLevel serverLevel && isSupporting(serverLevel.getGameTime())) {
             Player owner = this.ownerId().map(serverLevel::getPlayerByUUID).orElse(null);
             if (owner != null) {
@@ -372,13 +373,18 @@ public final class HelpingAllayEntity extends Allay implements UmrBlockbenchMob 
     }
 
     @Override
+    public float umrHeadLook() {
+        return 0.8F;
+    }
+
+    @Override
     public AnimatableInstanceCache getAnimatableInstanceCache() {
         return this.geoCache;
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getAmbientSound() {
-        return com.Momik.usless_mobs.registry.ModSounds.HELPING_ALLAY_AMBIENT.get();
+    protected SoundEvent getAmbientSound() {
+        return ModSounds.HELPING_ALLAY_AMBIENT.get();
     }
 
     @Override
@@ -388,12 +394,12 @@ public final class HelpingAllayEntity extends Allay implements UmrBlockbenchMob 
 
     // own bell voice instead of the vanilla allay hurt/death
     @Override
-    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
-        return com.Momik.usless_mobs.registry.ModSounds.HELPING_ALLAY_HURT.get();
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return ModSounds.HELPING_ALLAY_HURT.get();
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getDeathSound() {
-        return com.Momik.usless_mobs.registry.ModSounds.HELPING_ALLAY_DEATH.get();
+    protected SoundEvent getDeathSound() {
+        return ModSounds.HELPING_ALLAY_DEATH.get();
     }
 }

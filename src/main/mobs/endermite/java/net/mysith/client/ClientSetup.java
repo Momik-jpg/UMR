@@ -1,10 +1,11 @@
 package net.mysith.client;
 
+import com.Momik.usless_mobs.Usless_mobs;
 import com.Momik.usless_mobs.client.weapon.BloodDripParticle;
 import com.Momik.usless_mobs.client.weapon.WeaponFxParticle;
 import com.Momik.usless_mobs.registry.EditionRegister;
-import com.Momik.usless_mobs.Usless_mobs;
 import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.minecraft.client.renderer.entity.ItemEntityRenderer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -27,7 +28,7 @@ public class ClientSetup {
         }
         // Custom ScytheItemEntity nutzt den Vanilla-ItemEntityRenderer.
         EntityRenderers.register(ModEntities.SCYTHE_ITEM.get(),
-                net.minecraft.client.renderer.entity.ItemEntityRenderer::new);
+                ItemEntityRenderer::new);
         event.enqueueWork(SoulCompassPropertyRegistry::register);
     }
 

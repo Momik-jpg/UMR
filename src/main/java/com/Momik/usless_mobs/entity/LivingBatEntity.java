@@ -1,12 +1,11 @@
 package com.Momik.usless_mobs.entity;
 
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.Momik.usless_mobs.event.CoreAdvancements;
+import com.Momik.usless_mobs.registry.ModItems;
 import com.Momik.usless_mobs.registry.ModSounds;
 import java.util.List;
 import java.util.UUID;
-import net.minecraft.advancements.Advancement;
-import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -36,7 +35,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.mysith.registry.ModParticles;
 import org.jetbrains.annotations.Nullable;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * The Living Bat. In UMR Core it replaces every vanilla bat, so it has to be a good neighbour and worth meeting:
@@ -126,7 +128,7 @@ public final class LivingBatEntity extends Bat implements UmrBlockbenchMob {
         this.setResting(false);
         this.setPersistenceRequired();
         if (player instanceof ServerPlayer serverPlayer) {
-            award(serverPlayer, TAME_ADVANCEMENT);
+            CoreAdvancements.grant(serverPlayer, TAME_ADVANCEMENT);
         }
     }
 
@@ -186,7 +188,7 @@ public final class LivingBatEntity extends Bat implements UmrBlockbenchMob {
         }
     }
 
-    private void burst(net.minecraft.core.particles.ParticleOptions particle, int count) {
+    private void burst(ParticleOptions particle, int count) {
         if (this.level() instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(particle, this.getX(), this.getY(0.5D), this.getZ(),
                     count, 0.3D, 0.3D, 0.3D, 0.02D);
@@ -284,7 +286,7 @@ public final class LivingBatEntity extends Bat implements UmrBlockbenchMob {
             target.addEffect(new MobEffectInstance(MobEffects.POISON, difficulty == Difficulty.HARD ? 80 : 40, 0), this);
         }
         serverLevel.sendParticles(
-                net.mysith.registry.ModParticles.ECHO_RING.get(),
+                ModParticles.ECHO_RING.get(),
                 target.getX(), target.getY(0.55D), target.getZ(),
                 night ? 5 : 3, 0.2D, 0.2D, 0.2D, 0.0D); // a few echo rings, not a cloud
         serverLevel.playSound(
@@ -320,28 +322,16 @@ public final class LivingBatEntity extends Bat implements UmrBlockbenchMob {
         }
         if (fresh > 0) {
             // only a new find makes the bat call out, so a long fight is not one squeak every six seconds
-            serverLevel.sendParticles(net.mysith.registry.ModParticles.ECHO_RING.get(),
+            serverLevel.sendParticles(ModParticles.ECHO_RING.get(),
                     this.getX(), this.getY(0.5D), this.getZ(), 4, 0.15D, 0.15D, 0.15D, 0.0D);
             serverLevel.playSound(null, this.blockPosition(), ModSounds.LIVING_BAT_AMBIENT.get(),
                     SoundSource.NEUTRAL, 0.6F, 1.6F);
             Player owner = this.getOwner();
             if (owner instanceof ServerPlayer serverPlayer && monsters.size() >= ECHO_ADVANCEMENT_MONSTERS) {
-                award(serverPlayer, ECHO_ADVANCEMENT);
+                CoreAdvancements.grant(serverPlayer, ECHO_ADVANCEMENT);
             }
         }
         return monsters.size();
-    }
-
-    private static void award(ServerPlayer player, ResourceLocation id) {
-        if (player.getServer() == null) {
-            return;
-        }
-        Advancement advancement = player.getServer().getAdvancements().getAdvancement(id);
-        if (advancement != null) {
-            for (String criterion : player.getAdvancements().getOrStartProgress(advancement).getRemainingCriteria()) {
-                player.getAdvancements().award(advancement, criterion);
-            }
-        }
     }
 
     // ---------------------------------------------------------------- ticking
@@ -400,8 +390,7 @@ public final class LivingBatEntity extends Bat implements UmrBlockbenchMob {
     }
 
     private boolean isOwnersPet(LivingEntity entity) {
-        return entity instanceof net.minecraft.world.entity.OwnableEntity pet
-                && this.ownerId != null && this.ownerId.equals(pet.getOwnerUUID());
+        return Companions.belongsTo(entity, this.ownerId);
     }
 
     /** Guano (bone meal), or a seed the bat carried through the dark. Also used by GameTests. */
@@ -430,9 +419,8 @@ public final class LivingBatEntity extends Bat implements UmrBlockbenchMob {
                 this.setResting(false);
             }
             double distance = this.distanceTo(owner);
-            if (distance > FOLLOW_TELEPORT_DISTANCE) {
-                this.moveTo(owner.getX(), owner.getEyeY() + 1.0D, owner.getZ(), this.getYRot(), this.getXRot());
-                this.setDeltaMovement(Vec3.ZERO);
+            if (distance > FOLLOW_TELEPORT_DISTANCE
+                    && Companions.aboveOwner(this, owner, owner.getEyeHeight() + 1.0D)) {
                 return;
             }
             // circle loosely above the owner's head
@@ -471,7 +459,7 @@ public final class LivingBatEntity extends Bat implements UmrBlockbenchMob {
         // a second, looting-scaled wing on top of the general bat drop; never from a tame bat
         if (recentlyHit && !this.isTame()
                 && this.random.nextFloat() < Math.min(0.40F, 0.12F + safeLooting * 0.04F)) {
-            this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.BAT_WING.get()));
+            this.spawnAtLocation(new ItemStack(ModItems.BAT_WING.get()));
         }
     }
 
@@ -549,6 +537,11 @@ public final class LivingBatEntity extends Bat implements UmrBlockbenchMob {
     public boolean umrIsMoving(boolean geckoMoving) {
         // Swimmers and fliers move by impulse; GeckoLib's limb-swing test stays false.
         return this.getDeltaMovement().lengthSqr() > 1.0E-4D;
+    }
+
+    @Override
+    public float umrHeadLook() {
+        return this.isResting() ? 0.0F : 0.6F;
     }
 
     @Override

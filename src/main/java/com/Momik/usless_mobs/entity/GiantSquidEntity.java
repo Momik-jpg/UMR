@@ -1,50 +1,59 @@
 package com.Momik.usless_mobs.entity;
 
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.Momik.usless_mobs.registry.ModItems;
 import com.Momik.usless_mobs.registry.ModSounds;
 import com.Momik.usless_mobs.worldgen.WhaleRuinEncounterData;
+import com.mojang.logging.LogUtils;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.tags.FluidTags;
-import net.minecraft.util.Mth;
-import net.minecraft.world.DifficultyInstance;
-import net.minecraft.world.entity.MobSpawnType;
-import net.minecraft.world.entity.SpawnGroupData;
-import net.minecraft.world.level.ServerLevelAccessor;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Squid;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.slf4j.Logger;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * Riesenkalmar (Giant Squid): the whale-ruin boss. UMR core, works without Repath.
@@ -511,7 +520,8 @@ public class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
     }
 
     private static boolean isValidPrey(Player player) {
-        return player.isAlive() && !player.isSpectator() && !player.isCreative();
+        return player.isAlive() && !player.isSpectator() && !player.isCreative()
+                && player.level().getDifficulty() != Difficulty.PEACEFUL;
     }
 
     private boolean isValidTarget(LivingEntity entity) {
@@ -1351,7 +1361,7 @@ public class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
     // ================================================================== damage, bars, persistence
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (transitionTicks > 0 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+        if (transitionTicks > 0 && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             if (level() instanceof ServerLevel level && source.getEntity() != null) {
                 level.sendParticles(ParticleTypes.BUBBLE, getX(), getY(0.6D), getZ(), 10, 2.0D, 1.0D, 2.0D, 0.05D);
             }
@@ -1459,7 +1469,7 @@ public class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
     }
 
     // ---------------------------------------------------------------- development QA
-    private static final org.slf4j.Logger QA_LOG = com.mojang.logging.LogUtils.getLogger();
+    private static final Logger QA_LOG = LogUtils.getLogger();
     @Nullable
     private LivingEntity qaVictim;
     private String qaCase = "";
@@ -1503,7 +1513,7 @@ public class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
         qaFinishBoss();
         qaBoss = true;
         setMovementVector(0.0F, 0.0F, 0.0F); // the harness's walk leaves a vanilla swim vector behind
-        net.minecraft.world.entity.npc.Villager villager = EntityType.VILLAGER.create(level);
+        Villager villager = EntityType.VILLAGER.create(level);
         if (villager == null) {
             return false;
         }
@@ -1545,7 +1555,7 @@ public class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
             default -> {
                 Attack attack;
                 try {
-                    attack = Attack.valueOf(which.toUpperCase(java.util.Locale.ROOT));
+                    attack = Attack.valueOf(which.toUpperCase(Locale.ROOT));
                 } catch (IllegalArgumentException e) {
                     return false;
                 }
@@ -1584,9 +1594,9 @@ public class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
     private void qaFinishBoss() {
         if (qaVictim != null) {
             QA_LOG.info("BBQA_SQUID_BOSS mob={} case={} phase={} damage={} victimMoved={} squidMoved={}", umrAssetId(), qaCase,
-                    Phase.values()[phaseIndex], String.format(java.util.Locale.ROOT, "%.1f", qaHealthBefore - qaVictim.getHealth()),
-                    String.format(java.util.Locale.ROOT, "%.1f", qaVictim.position().distanceTo(qaVictimStart)),
-                    String.format(java.util.Locale.ROOT, "%.1f", qaHome == null ? 0 : position().distanceTo(qaHome)));
+                    Phase.values()[phaseIndex], String.format(Locale.ROOT, "%.1f", qaHealthBefore - qaVictim.getHealth()),
+                    String.format(Locale.ROOT, "%.1f", qaVictim.position().distanceTo(qaVictimStart)),
+                    String.format(Locale.ROOT, "%.1f", qaHome == null ? 0 : position().distanceTo(qaHome)));
             qaVictim.discard();
             qaVictim = null;
         }
@@ -1628,7 +1638,7 @@ public class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
         double distance = wall ? 7.5D : which.startsWith("grab") ? 5.0D : 4.5D;
         Vec3 forward = Vec3.directionFromRotation(0, getYRot());
         Vec3 at = position().add(forward.scale(distance));
-        net.minecraft.world.entity.npc.Villager villager = EntityType.VILLAGER.create(level);
+        Villager villager = EntityType.VILLAGER.create(level);
         if (villager == null) {
             return;
         }
@@ -1654,15 +1664,15 @@ public class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
         if (--qaTicks > 0) {
             return;
         }
-        net.minecraft.world.phys.BlockHitResult sight = level().clip(new net.minecraft.world.level.ClipContext(
+        BlockHitResult sight = level().clip(new ClipContext(
                 new Vec3(getX(), getEyeY(), getZ()), new Vec3(qaVictim.getX(), qaVictim.getEyeY(), qaVictim.getZ()),
-                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
         QA_LOG.info("BBQA_SQUID case={} distance={} lineOfSight={} blockedAt={} moved={} damage={}", qaCase,
-                String.format(java.util.Locale.ROOT, "%.1f", distanceTo(qaVictim)), hasLineOfSight(qaVictim),
-                sight.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? "-"
+                String.format(Locale.ROOT, "%.1f", distanceTo(qaVictim)), hasLineOfSight(qaVictim),
+                sight.getType() == HitResult.Type.MISS ? "-"
                         : sight.getBlockPos().toShortString() + " " + level().getBlockState(sight.getBlockPos()).getBlock(),
-                String.format(java.util.Locale.ROOT, "%.1f", position().distanceTo(qaStart)),
-                String.format(java.util.Locale.ROOT, "%.1f", qaHealthBefore - qaVictim.getHealth()));
+                String.format(Locale.ROOT, "%.1f", position().distanceTo(qaStart)),
+                String.format(Locale.ROOT, "%.1f", qaHealthBefore - qaVictim.getHealth()));
         qaVictim.discard();
         qaVictim = null;
     }
@@ -1712,9 +1722,9 @@ public class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
 
     /** The boss drops (player kill only; looting already clamped to 0 or more). */
     protected void dropBossLoot(int safeLooting) {
-        this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.GIANT_INK_HEART.get()));
-        this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.GIANT_SQUID_TROPHY.get()));
-        this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.PRESSURIZED_INK_SAC.get(),
+        this.spawnAtLocation(new ItemStack(ModItems.GIANT_INK_HEART.get()));
+        this.spawnAtLocation(new ItemStack(ModItems.GIANT_SQUID_TROPHY.get()));
+        this.spawnAtLocation(new ItemStack(ModItems.PRESSURIZED_INK_SAC.get(),
                 4 + this.random.nextInt(4 + safeLooting)));
     }
 

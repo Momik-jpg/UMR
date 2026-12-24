@@ -16,12 +16,12 @@ import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraftforge.event.entity.EntityTeleportEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityTeleportEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.mysith.entity.SoulEndermite;
 import net.mysith.MySithMod;
+import net.mysith.entity.SoulEndermite;
 import net.mysith.registry.ModEntities;
 
 @Mod.EventBusSubscriber(modid = Usless_mobs.MODID)

@@ -2,11 +2,13 @@ package net.mysith.effect;
 
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
+import net.mysith.event.DeathMarkRenderHandler;
+import net.mysith.event.EnchantmentHandlers;
 
 /**
  * Death Mark: pure marker effect — no damage tick. The visual (a skull billboard
- * above the entity) lives in {@link net.mysith.event.DeathMarkRenderHandler}.
- * The damage bonus is applied in {@link net.mysith.event.EnchantmentHandlers}.
+ * above the entity) lives in {@link DeathMarkRenderHandler}.
+ * The damage bonus is applied in {@link EnchantmentHandlers}.
  */
 public class DeathMarkEffect extends MobEffect {
     public DeathMarkEffect() {

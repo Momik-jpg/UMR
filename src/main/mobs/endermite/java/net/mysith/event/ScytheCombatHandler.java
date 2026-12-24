@@ -1,7 +1,7 @@
 package net.mysith.event;
 
-import com.Momik.usless_mobs.registry.EditionRegister;
 import com.Momik.usless_mobs.Usless_mobs;
+import com.Momik.usless_mobs.registry.EditionRegister;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;

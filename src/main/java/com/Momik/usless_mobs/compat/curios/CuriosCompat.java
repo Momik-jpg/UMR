@@ -1,25 +1,26 @@
 package com.Momik.usless_mobs.compat.curios;
 
+import com.Momik.usless_mobs.Usless_mobs;
 import com.Momik.usless_mobs.item.PathCrownItem;
 import com.Momik.usless_mobs.registry.EditionRegister;
 import com.Momik.usless_mobs.registry.ModItems;
-import com.Momik.usless_mobs.Usless_mobs;
 import java.util.function.Supplier;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.ICapabilityProvider;
 import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.event.AttachCapabilitiesEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.registries.RegistryObject;
-import top.theillusivec4.curios.api.client.CuriosRendererRegistry;
 import top.theillusivec4.curios.api.CuriosCapability;
+import top.theillusivec4.curios.api.client.CuriosRendererRegistry;
 import top.theillusivec4.curios.api.type.capability.ICurio;
 
 // Curios integration. NEVER reference this class without first checking
@@ -85,7 +86,7 @@ public final class CuriosCompat {
     }
 
     // Minimal ICapabilityProvider wrapping a single ICurio instance.
-    private static final class SimpleCurioProvider implements net.minecraftforge.common.capabilities.ICapabilityProvider {
+    private static final class SimpleCurioProvider implements ICapabilityProvider {
         private final LazyOptional<ICurio> opt;
 
         SimpleCurioProvider(ICurio curio) {

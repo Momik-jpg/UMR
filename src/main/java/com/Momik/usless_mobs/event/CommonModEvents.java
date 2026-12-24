@@ -6,30 +6,53 @@ import com.Momik.usless_mobs.entity.CelestialSlimeEntity;
 import com.Momik.usless_mobs.entity.CoralDrownedEntity;
 import com.Momik.usless_mobs.entity.EnderSlimeEntity;
 import com.Momik.usless_mobs.entity.FrostStrayEntity;
-import com.Momik.usless_mobs.entity.HelpingAllayEntity;
 import com.Momik.usless_mobs.entity.GiantGlowSquidEntity;
 import com.Momik.usless_mobs.entity.GiantSquidEntity;
+import com.Momik.usless_mobs.entity.HelpingAllayEntity;
 import com.Momik.usless_mobs.entity.KingSlimeEntity;
 import com.Momik.usless_mobs.entity.LivingAxolotlEntity;
 import com.Momik.usless_mobs.entity.LivingBatEntity;
 import com.Momik.usless_mobs.entity.LivingBossEntity;
+import com.Momik.usless_mobs.entity.LivingCodEntity;
 import com.Momik.usless_mobs.entity.LivingGlowSquidEntity;
+import com.Momik.usless_mobs.entity.LivingLlamaEntity;
 import com.Momik.usless_mobs.entity.LivingOcelotEntity;
+import com.Momik.usless_mobs.entity.LivingPandaEntity;
 import com.Momik.usless_mobs.entity.LivingPolarBearEntity;
+import com.Momik.usless_mobs.entity.LivingPufferfishEntity;
+import com.Momik.usless_mobs.entity.LivingSalmonEntity;
 import com.Momik.usless_mobs.entity.LivingSquidEntity;
+import com.Momik.usless_mobs.entity.LivingStriderEntity;
+import com.Momik.usless_mobs.entity.LivingTropicalFishEntity;
 import com.Momik.usless_mobs.entity.OctopusEntity;
 import com.Momik.usless_mobs.entity.RootedHuskEntity;
 import com.Momik.usless_mobs.entity.WebCaveSpiderEntity;
 import com.Momik.usless_mobs.entity.WitchBossEntity;
 import com.Momik.usless_mobs.registry.EditionRegister;
 import com.Momik.usless_mobs.registry.ModEntities;
+import java.util.List;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.GlowSquid;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.entity.ambient.Bat;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.PolarBear;
+import net.minecraft.world.entity.animal.Rabbit;
+import net.minecraft.world.entity.animal.WaterAnimal;
+import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.monster.Strider;
+import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.mysith.silverfish.CorruptedSilverfishEntity;
+import net.mysith.silverfish.CorruptedSilverfishQueenEntity;
 
 @Mod.EventBusSubscriber(modid = Usless_mobs.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class CommonModEvents {
@@ -52,7 +75,7 @@ public final class CommonModEvents {
         }
         event.put(ModEntities.CORRUPTED_SILVERFISH.get(), CorruptedSilverfishEntity.createAttributes().build());
         if (EditionRegister.has(ModEntities.CORRUPTED_SILVERFISH_QUEEN)) {
-            event.put(ModEntities.CORRUPTED_SILVERFISH_QUEEN.get(), net.mysith.silverfish.CorruptedSilverfishQueenEntity.createQueenAttributes().build());
+            event.put(ModEntities.CORRUPTED_SILVERFISH_QUEEN.get(), CorruptedSilverfishQueenEntity.createQueenAttributes().build());
         }
         if (EditionRegister.has(ModEntities.LIVING_BOSS)) {
             event.put(ModEntities.LIVING_BOSS.get(), LivingBossEntity.createAttributes().build());
@@ -73,24 +96,24 @@ public final class CommonModEvents {
         event.put(ModEntities.LIVING_AXOLOTL.get(), LivingAxolotlEntity.createAttributes().build());
         event.put(ModEntities.LIVING_OCELOT.get(), LivingOcelotEntity.createAttributes().build());
         event.put(ModEntities.LIVING_BAT.get(), LivingBatEntity.createAttributes().build());
-        event.put(ModEntities.ROOT_SPIRIT.get(), net.minecraft.world.entity.monster.Vex.createAttributes().build());
-        event.put(ModEntities.WITCH_HOUND.get(), net.minecraft.world.entity.animal.Wolf.createAttributes().build());
-        event.put(ModEntities.WITCH_DECOY.get(), net.minecraft.world.entity.animal.Rabbit.createAttributes().build());
+        event.put(ModEntities.ROOT_SPIRIT.get(), Vex.createAttributes().build());
+        event.put(ModEntities.WITCH_HOUND.get(), Wolf.createAttributes().build());
+        event.put(ModEntities.WITCH_DECOY.get(), Rabbit.createAttributes().build());
         event.put(ModEntities.ROOTED_HUSK.get(), RootedHuskEntity.createAttributes().build());
-        event.put(ModEntities.LIVING_LLAMA.get(), com.Momik.usless_mobs.entity.LivingLlamaEntity.createAttributes().build());
-        event.put(ModEntities.LIVING_PANDA.get(), com.Momik.usless_mobs.entity.LivingPandaEntity.createAttributes().build());
-        event.put(ModEntities.LIVING_STRIDER.get(), com.Momik.usless_mobs.entity.LivingStriderEntity.createAttributes().build());
-        event.put(ModEntities.LIVING_COD.get(), com.Momik.usless_mobs.entity.LivingCodEntity.createAttributes().build());
-        event.put(ModEntities.LIVING_SALMON.get(), com.Momik.usless_mobs.entity.LivingSalmonEntity.createAttributes().build());
-        event.put(ModEntities.LIVING_PUFFERFISH.get(), com.Momik.usless_mobs.entity.LivingPufferfishEntity.createAttributes().build());
-        event.put(ModEntities.LIVING_TROPICAL_FISH.get(), com.Momik.usless_mobs.entity.LivingTropicalFishEntity.createAttributes().build());
+        event.put(ModEntities.LIVING_LLAMA.get(), LivingLlamaEntity.createAttributes().build());
+        event.put(ModEntities.LIVING_PANDA.get(), LivingPandaEntity.createAttributes().build());
+        event.put(ModEntities.LIVING_STRIDER.get(), LivingStriderEntity.createAttributes().build());
+        event.put(ModEntities.LIVING_COD.get(), LivingCodEntity.createAttributes().build());
+        event.put(ModEntities.LIVING_SALMON.get(), LivingSalmonEntity.createAttributes().build());
+        event.put(ModEntities.LIVING_PUFFERFISH.get(), LivingPufferfishEntity.createAttributes().build());
+        event.put(ModEntities.LIVING_TROPICAL_FISH.get(), LivingTropicalFishEntity.createAttributes().build());
     }
 
     /** The reworked mobs extend their vanilla model; its spawn rule is typed to the vanilla entity type. */
     @SuppressWarnings("unchecked")
-    private static <T extends net.minecraft.world.entity.Entity> net.minecraft.world.entity.EntityType<T> castType(
-            net.minecraft.world.entity.EntityType<?> type) {
-        return (net.minecraft.world.entity.EntityType<T>) type;
+    private static <T extends Entity> EntityType<T> castType(
+            EntityType<?> type) {
+        return (EntityType<T>) type;
     }
 
     @SubscribeEvent
@@ -131,12 +154,12 @@ public final class CommonModEvents {
         event.register(ModEntities.FROST_STRAY.get(),
                 SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                net.minecraft.world.entity.monster.Monster::checkMonsterSpawnRules,
+                Monster::checkMonsterSpawnRules,
                 SpawnPlacementRegisterEvent.Operation.OR);
         event.register(ModEntities.WEB_CAVE_SPIDER.get(),
                 SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                net.minecraft.world.entity.monster.Monster::checkMonsterSpawnRules,
+                Monster::checkMonsterSpawnRules,
                 SpawnPlacementRegisterEvent.Operation.OR);
         event.register(ModEntities.CORAL_DROWNED.get(),
                 SpawnPlacements.Type.IN_WATER,
@@ -149,38 +172,38 @@ public final class CommonModEvents {
         event.register(ModEntities.LIVING_SQUID.get(),
                 SpawnPlacements.Type.IN_WATER,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                (type, level, reason, pos, random) -> net.minecraft.world.entity.animal.WaterAnimal
+                (type, level, reason, pos, random) -> WaterAnimal
                         .checkSurfaceWaterAnimalSpawnRules(type, level, reason, pos, random),
                 SpawnPlacementRegisterEvent.Operation.OR);
         event.register(ModEntities.OCTOPUS.get(),
                 SpawnPlacements.Type.IN_WATER,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                (type, level, reason, pos, random) -> net.minecraft.world.entity.animal.WaterAnimal
+                (type, level, reason, pos, random) -> WaterAnimal
                         .checkSurfaceWaterAnimalSpawnRules(type, level, reason, pos, random),
                 SpawnPlacementRegisterEvent.Operation.OR);
         event.register(ModEntities.LIVING_GLOW_SQUID.get(),
                 SpawnPlacements.Type.IN_WATER,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                (type, level, reason, pos, random) -> net.minecraft.world.entity.GlowSquid
+                (type, level, reason, pos, random) -> GlowSquid
                         .checkGlowSquideSpawnRules(type, level, reason, pos, random),
                 SpawnPlacementRegisterEvent.Operation.OR);
         event.register(ModEntities.LIVING_AXOLOTL.get(),
                 SpawnPlacements.Type.IN_WATER,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 // vanilla wants clay below; the Big Underwater Cave has none, so any cave water below sea level
-                (type, level, reason, pos, random) -> level.getFluidState(pos).is(net.minecraft.tags.FluidTags.WATER)
+                (type, level, reason, pos, random) -> level.getFluidState(pos).is(FluidTags.WATER)
                         && pos.getY() < level.getSeaLevel() - 8,
                 SpawnPlacementRegisterEvent.Operation.OR);
         event.register(ModEntities.LIVING_POLAR_BEAR.get(),
                 SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                (type, level, reason, pos, random) -> net.minecraft.world.entity.animal.PolarBear.checkPolarBearSpawnRules(
+                (type, level, reason, pos, random) -> PolarBear.checkPolarBearSpawnRules(
                         castType(type), level, reason, pos, random),
                 SpawnPlacementRegisterEvent.Operation.OR);
         event.register(ModEntities.LIVING_BAT.get(),
                 SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                (type, level, reason, pos, random) -> net.minecraft.world.entity.ambient.Bat.checkBatSpawnRules(
+                (type, level, reason, pos, random) -> Bat.checkBatSpawnRules(
                         castType(type), level, reason, pos, random),
                 SpawnPlacementRegisterEvent.Operation.OR);
         event.register(ModEntities.ROOTED_HUSK.get(),
@@ -188,33 +211,33 @@ public final class CommonModEvents {
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 // the vanilla husk rule: only under open sky (not in the caves below a desert), spawners anywhere
                 (type, level, reason, pos, random) ->
-                        net.minecraft.world.entity.monster.Monster.checkMonsterSpawnRules(type, level, reason, pos, random)
-                                && (reason == net.minecraft.world.entity.MobSpawnType.SPAWNER || level.canSeeSky(pos)),
+                        Monster.checkMonsterSpawnRules(type, level, reason, pos, random)
+                                && (reason == MobSpawnType.SPAWNER || level.canSeeSky(pos)),
                 SpawnPlacementRegisterEvent.Operation.OR);
         event.register(ModEntities.LIVING_LLAMA.get(),
                 SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                (type, level, reason, pos, random) -> net.minecraft.world.entity.animal.Animal.checkAnimalSpawnRules(
+                (type, level, reason, pos, random) -> Animal.checkAnimalSpawnRules(
                         castType(type), level, reason, pos, random),
                 SpawnPlacementRegisterEvent.Operation.OR);
         event.register(ModEntities.LIVING_PANDA.get(),
                 SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                (type, level, reason, pos, random) -> net.minecraft.world.entity.animal.Animal.checkAnimalSpawnRules(
+                (type, level, reason, pos, random) -> Animal.checkAnimalSpawnRules(
                         castType(type), level, reason, pos, random),
                 SpawnPlacementRegisterEvent.Operation.OR);
         event.register(ModEntities.LIVING_STRIDER.get(),
                 SpawnPlacements.Type.IN_LAVA,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                (type, level, reason, pos, random) -> net.minecraft.world.entity.monster.Strider.checkStriderSpawnRules(
+                (type, level, reason, pos, random) -> Strider.checkStriderSpawnRules(
                         castType(type), level, reason, pos, random),
                 SpawnPlacementRegisterEvent.Operation.OR);
-        for (var fish : java.util.List.of(ModEntities.LIVING_COD.get(), ModEntities.LIVING_SALMON.get(), ModEntities.LIVING_PUFFERFISH.get(),
+        for (var fish : List.of(ModEntities.LIVING_COD.get(), ModEntities.LIVING_SALMON.get(), ModEntities.LIVING_PUFFERFISH.get(),
                 ModEntities.LIVING_TROPICAL_FISH.get())) {
             event.register(fish,
                     SpawnPlacements.Type.IN_WATER,
                     Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                    (type, level, reason, pos, random) -> net.minecraft.world.entity.animal.WaterAnimal.checkSurfaceWaterAnimalSpawnRules(
+                    (type, level, reason, pos, random) -> WaterAnimal.checkSurfaceWaterAnimalSpawnRules(
                             castType(type), level, reason, pos, random),
                     SpawnPlacementRegisterEvent.Operation.OR);
         }

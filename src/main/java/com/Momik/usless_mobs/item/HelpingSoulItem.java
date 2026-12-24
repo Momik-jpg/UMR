@@ -1,5 +1,6 @@
 package com.Momik.usless_mobs.item;
 
+import com.Momik.usless_mobs.entity.Companions;
 import com.Momik.usless_mobs.entity.HelpingAllayEntity;
 import com.Momik.usless_mobs.event.HelpingAllayAdvancements;
 import com.Momik.usless_mobs.registry.ModSounds;
@@ -76,9 +77,9 @@ public class HelpingSoulItem extends Item {
                 player.getBoundingBox().inflate(96.0D),
                 allay -> allay.isAlive() && allay.ownerId().filter(player.getUUID()::equals).isPresent()
                         && allay.isSupporting(now))) {
-            allay.teleportTo(player.getX(), player.getY() + 1.5D, player.getZ());
-            allay.getNavigation().stop();
-            allay.playAction(HelpingAllayEntity.ACTION_TELEPORT, 10);
+            if (Companions.aboveOwner(allay, player, 1.5D)) {
+                allay.playAction(HelpingAllayEntity.ACTION_TELEPORT, 10);
+            }
         }
         level.sendParticles(ModParticles.ALLAY_MOTE.get(),
                 player.getX(), player.getY(0.9D), player.getZ(), 24, 0.6D, 0.6D, 0.6D, 0.04D);

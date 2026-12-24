@@ -1,11 +1,12 @@
 package net.mysith.silverfish;
 
+import com.Momik.usless_mobs.registry.ModEntities;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -148,7 +149,7 @@ public final class CorruptedSilverfishTracker {
     }
 
     public static CorruptedSilverfishEntity spawnFromHost(ServerLevel level, BlockPos pos, LivingEntity target) {
-        CorruptedSilverfishEntity silverfish = com.Momik.usless_mobs.registry.ModEntities.CORRUPTED_SILVERFISH.get().create(level);
+        CorruptedSilverfishEntity silverfish = ModEntities.CORRUPTED_SILVERFISH.get().create(level);
         if (silverfish == null) {
             return null;
         }

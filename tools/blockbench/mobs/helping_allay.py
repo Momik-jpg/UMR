@@ -210,9 +210,8 @@ HIND = dict(length=10.0, top=8.8, depth=3.8)
 
 def _wing(bone, p):
     """Lacewing wing, clearly see-through: pale cyan-white membrane at low alpha; only the veins
-    are nearly opaque - a white costa and outline, two long veins, a calm ladder of costal cross
-    veins every 2 px and two cross veins in the main field (large cells), a small lilac
-    pterostigma near the tip. The entity renders translucent, so the membrane shows what is
+    are nearly opaque - a white costa and outline, two long veins and a small lilac pterostigma
+    near the tip. No cross veins: with them the wing read as a brick wall. The entity renders translucent, so the membrane shows what is
     behind it."""
     s = HIND if bone.endswith("_low") else FORE
     u = p[2] - 1.0
@@ -225,7 +224,6 @@ def _wing(bone, p):
     y = p[1]
     if not bottom <= y <= top or top - bottom < 0.45:
         return None
-    col_u = math.floor(u * 2)  # texel column along the wing (2 texels per pixel)
     row = math.floor((s["top"] - y) * 2)  # texel row below the leading edge line
     vein = lambda a: (hexc(WING_VEIN, a), _dim(hexc(WING_VEIN), 0.3))
     if y > top - 0.5 or t > 0.97:  # costa and the rounded tip
@@ -234,17 +232,12 @@ def _wing(bone, p):
         return vein(200)
     if row == 3 and t > 0.08:  # subcosta: closes the costal field
         return vein(215)
-    if row in (1, 2):  # costal field: the lacewing ladder, one cross vein every 2 px
+    if row in (1, 2):  # costal field
         if 0.6 < t < 0.75:
             return (hexc(WING_STIGMA, 215), _dim(hexc(WING_STIGMA), 0.6))  # pterostigma
-        if col_u % 4 == 1 and 0.1 < t < 0.9:
-            return vein(200)
         return hexc(WING_MEMBRANE[1], 85)
     if row == 6 and 0.15 < t < 0.9:  # radial sector, ends before the tip
         return vein(205)
-    n = int(s["length"] * 2)
-    if col_u in (round(n * 0.4), round(n * 0.7)) and row > 3:  # two cross veins: large calm cells
-        return vein(200)
     return hexc(WING_MEMBRANE[0] if t < 0.4 else WING_MEMBRANE[1], 100 if t < 0.4 else 75)
 
 

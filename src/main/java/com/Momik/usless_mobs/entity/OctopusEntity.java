@@ -1,39 +1,43 @@
 package com.Momik.usless_mobs.entity;
 
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.Momik.usless_mobs.registry.ModItems;
 import com.Momik.usless_mobs.registry.ModSounds;
 import java.util.EnumSet;
 import java.util.UUID;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
-import net.minecraft.world.entity.animal.Squid;
 import net.minecraft.world.entity.EntityDimensions;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.animal.Squid;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.Difficulty;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 public class OctopusEntity extends Squid implements UmrBlockbenchMob {
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
@@ -69,7 +73,7 @@ public class OctopusEntity extends Squid implements UmrBlockbenchMob {
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return net.minecraft.world.entity.Mob.createMobAttributes()
+        return Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 18.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.9D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.15D);
@@ -204,9 +208,9 @@ public class OctopusEntity extends Squid implements UmrBlockbenchMob {
             } else if (this.octopus.getRandom().nextInt(reducedTickDelay(50)) == 0
                     || !this.octopus.isInWater() || !this.octopus.hasMovementVector()) {
                 float angle = this.octopus.getRandom().nextFloat() * ((float) Math.PI * 2.0F);
-                this.octopus.setMovementVector(net.minecraft.util.Mth.cos(angle) * 0.2F,
+                this.octopus.setMovementVector(Mth.cos(angle) * 0.2F,
                         -0.1F + this.octopus.getRandom().nextFloat() * 0.2F,
-                        net.minecraft.util.Mth.sin(angle) * 0.2F);
+                        Mth.sin(angle) * 0.2F);
             }
         }
     }
@@ -274,7 +278,7 @@ public class OctopusEntity extends Squid implements UmrBlockbenchMob {
         float target = isCamouflaging() ? 1.0F : 0.0F;
         this.camoProgress += Math.signum(target - this.camoProgress) * Math.min(0.06F, Math.abs(target - this.camoProgress));
         if (this.tickCount % 5 == 0) {
-            net.minecraft.core.BlockPos below = this.blockPosition().below();
+            BlockPos below = this.blockPosition().below();
             int color = this.level().getBlockState(below).getMapColor(this.level(), below).col;
             if (color != 0) {
                 this.camoColor = color;
@@ -367,13 +371,13 @@ public class OctopusEntity extends Squid implements UmrBlockbenchMob {
             beginCamouflage();
         }
 
+        // Only what it hunts and sees: no bystander on the shore, nobody behind a wall, in creative or on Peaceful.
         Player prey = findPrey();
-        Player player = prey != null && this.distanceToSqr(prey) <= 3.2D * 3.2D
-                ? prey : this.level().getNearestPlayer(this, 3.2D);
-        if (player != null && player.isAlive() && !player.getAbilities().instabuild && biteCooldown <= 0) {
-            player.hurt(this.damageSources().mobAttack(this), this.level().getDifficulty().getId() >= 2 ? 4.0F : 2.5F);
-            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 70, 1));
-            player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 90, 0));
+        double preyDistance = prey != null && this.hasLineOfSight(prey) ? this.distanceToSqr(prey) : Double.MAX_VALUE;
+        if (preyDistance <= 3.2D * 3.2D && biteCooldown <= 0) {
+            prey.hurt(this.damageSources().mobAttack(this), this.level().getDifficulty().getId() >= 2 ? 4.0F : 2.5F);
+            prey.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 70, 1));
+            prey.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 90, 0));
             biteCooldown = 45;
             inkCloud();
             // after inkCloud's "ink": the "attack" clip is bite + ink squirt in one (auto attack is off)
@@ -382,16 +386,12 @@ public class OctopusEntity extends Squid implements UmrBlockbenchMob {
             inkCloud();
         }
 
-        Player grabTarget = this.level().getNearestPlayer(this, 7.5D);
-        if (grabTarget != null && grabTarget.isAlive() && grabTarget.isInWater()
-                && !grabTarget.getAbilities().instabuild && tentacleGrabCooldown <= 0
-                && this.distanceToSqr(grabTarget) > 3.4D * 3.4D && this.hasLineOfSight(grabTarget)) {
-            startTentacleGrab(grabTarget);
-        } else if (grabTarget != null && grabTarget.isAlive() && grabTarget.isInWater()
-                && !grabTarget.getAbilities().instabuild && ambushCooldown <= 0
-                && this.distanceToSqr(grabTarget) > 4.0D * 4.0D && this.hasLineOfSight(grabTarget)
+        boolean inGrabRange = preyDistance <= 7.5D * 7.5D && prey.isInWater();
+        if (inGrabRange && tentacleGrabCooldown <= 0 && preyDistance > 3.4D * 3.4D) {
+            startTentacleGrab(prey);
+        } else if (inGrabRange && ambushCooldown <= 0 && preyDistance > 4.0D * 4.0D
                 && this.random.nextFloat() < 0.05F) {
-            beginAmbush(grabTarget);
+            beginAmbush(prey);
         } else if (objectCooldown <= 0) {
             interactWithNearbyObject();
         }
@@ -553,7 +553,7 @@ public class OctopusEntity extends Squid implements UmrBlockbenchMob {
                 mob.setTarget(null);
             }
         }
-        serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.SQUID_INK,
+        serverLevel.sendParticles(ParticleTypes.SQUID_INK,
                 this.getX(), this.getY(0.5D), this.getZ(),
                 44, 0.75D, 0.45D, 0.75D, 0.08D);
         serverLevel.playSound(null, this.blockPosition(), ModSounds.OCTOPUS_INK.get(),
@@ -566,7 +566,7 @@ public class OctopusEntity extends Squid implements UmrBlockbenchMob {
         this.triggerAnim(UmrBlockbenchMob.ACTION, "grab");
         this.tentacleGrabTargetId = target.getUUID();
         this.tentacleGrabWarmup = 22;
-        this.tentacleGrabCooldown = this.level().getDifficulty() == net.minecraft.world.Difficulty.HARD ? 125 : 165;
+        this.tentacleGrabCooldown = this.level().getDifficulty() == Difficulty.HARD ? 125 : 165;
         setActionState(ACTION_GRAB);
         if (this.level() instanceof ServerLevel serverLevel) {
             serverLevel.playSound(null, this.blockPosition(), ModSounds.OCTOPUS_GRAB.get(),
@@ -583,7 +583,7 @@ public class OctopusEntity extends Squid implements UmrBlockbenchMob {
         }
 
         Player target = serverLevel.getPlayerByUUID(this.tentacleGrabTargetId);
-        if (target == null || !target.isAlive() || !target.isInWater() || this.distanceToSqr(target) > 10.0D * 10.0D) {
+        if (target == null || !target.isAlive() || !target.isInWater() || !isPrey(target, 10.0D)) {
             this.tentacleGrabWarmup = 0;
             this.tentacleGrabTargetId = null;
             setActionState(ACTION_IDLE);
@@ -596,10 +596,10 @@ public class OctopusEntity extends Squid implements UmrBlockbenchMob {
             Vec3 step = end.subtract(start).scale(1.0D / 8.0D);
             for (int i = 1; i <= 8; i++) {
                 Vec3 point = start.add(step.scale(i));
-                serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.BUBBLE,
+                serverLevel.sendParticles(ParticleTypes.BUBBLE,
                         point.x, point.y, point.z, 2, 0.04D, 0.04D, 0.04D, 0.01D);
             }
-            serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.SQUID_INK,
+            serverLevel.sendParticles(ParticleTypes.SQUID_INK,
                     target.getX(), target.getY(0.55D), target.getZ(), 4, 0.18D, 0.18D, 0.18D, 0.02D);
         }
 
@@ -619,10 +619,10 @@ public class OctopusEntity extends Squid implements UmrBlockbenchMob {
             target.setDeltaMovement(target.getDeltaMovement().add(direction.x * 1.05D, 0.18D, direction.z * 1.05D));
             target.hurtMarked = true;
         }
-        target.hurt(this.damageSources().mobAttack(this), this.level().getDifficulty() == net.minecraft.world.Difficulty.HARD ? 5.0F : 3.5F);
+        target.hurt(this.damageSources().mobAttack(this), this.level().getDifficulty() == Difficulty.HARD ? 5.0F : 3.5F);
         target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 95, 2));
         target.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 110, 0));
-        serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.SQUID_INK,
+        serverLevel.sendParticles(ParticleTypes.SQUID_INK,
                 target.getX(), target.getY(0.6D), target.getZ(), 26, 0.45D, 0.35D, 0.45D, 0.05D);
         serverLevel.playSound(null, target.blockPosition(), ModSounds.OCTOPUS_GRAB.get(), SoundSource.HOSTILE, 1.0F, 0.65F);
     }
@@ -633,8 +633,8 @@ public class OctopusEntity extends Squid implements UmrBlockbenchMob {
         super.dropCustomDeathLoot(damageSource, looting, recentlyHit);
         int safeLooting = Math.min(5, Math.max(0, looting));
         if (recentlyHit) {
-            this.spawnAtLocation(new ItemStack(com.Momik.usless_mobs.registry.ModItems.TENTACLE.get(), 1 + this.random.nextInt(2 + safeLooting)));
-            this.spawnAtLocation(new ItemStack(net.minecraft.world.item.Items.INK_SAC, 1 + this.random.nextInt(2 + safeLooting)));
+            this.spawnAtLocation(new ItemStack(ModItems.TENTACLE.get(), 1 + this.random.nextInt(2 + safeLooting)));
+            this.spawnAtLocation(new ItemStack(Items.INK_SAC, 1 + this.random.nextInt(2 + safeLooting)));
         }
     }
 
@@ -681,7 +681,7 @@ public class OctopusEntity extends Squid implements UmrBlockbenchMob {
 
     // own voice instead of the vanilla squid hurt/death/squirt
     @Override
-    protected SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+    protected SoundEvent getHurtSound(DamageSource source) {
         return ModSounds.OCTOPUS_HURT.get();
     }
 

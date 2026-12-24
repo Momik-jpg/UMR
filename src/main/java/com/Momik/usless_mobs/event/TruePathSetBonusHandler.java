@@ -1,7 +1,8 @@
 package com.Momik.usless_mobs.event;
 
-import com.Momik.usless_mobs.item.TruePathArmorItem;
 import com.Momik.usless_mobs.Usless_mobs;
+import com.Momik.usless_mobs.item.TruePathArmorItem;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -60,7 +61,7 @@ public final class TruePathSetBonusHandler {
             }
             case CELESTIAL -> {
                 // Reduces fall damage further for the mobility set.
-                if (event.getSource().is(net.minecraft.world.damagesource.DamageTypes.FALL)) {
+                if (event.getSource().is(DamageTypes.FALL)) {
                     event.setAmount(event.getAmount() * 0.4F);
                 }
             }

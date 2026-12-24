@@ -9,8 +9,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.mysith.item.SoulCompassItem;
 import net.mysith.MySithMod;
+import net.mysith.item.SoulCompassItem;
 import net.mysith.registry.ModItems;
 
 public class SoulCompassPropertyRegistry {

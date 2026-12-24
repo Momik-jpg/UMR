@@ -1,7 +1,9 @@
 package com.Momik.usless_mobs;
 
-import com.mojang.logging.LogUtils;
+import com.Momik.usless_mobs.command.UmrCommand;
+import com.Momik.usless_mobs.compat.curios.CuriosCompat;
 import com.Momik.usless_mobs.network.ModNetwork;
+import com.Momik.usless_mobs.registry.LivingBatBrewing;
 import com.Momik.usless_mobs.registry.ModBlockEntities;
 import com.Momik.usless_mobs.registry.ModBlocks;
 import com.Momik.usless_mobs.registry.ModBrewingRecipes;
@@ -13,19 +15,24 @@ import com.Momik.usless_mobs.registry.ModItems;
 import com.Momik.usless_mobs.registry.ModPotions;
 import com.Momik.usless_mobs.registry.ModRecipeSerializers;
 import com.Momik.usless_mobs.registry.ModSounds;
-import com.Momik.usless_mobs.worldgen.UmrOceanRegion;
+import com.Momik.usless_mobs.repath.RepathGateEvents;
 import com.Momik.usless_mobs.worldgen.ModStructures;
+import com.Momik.usless_mobs.worldgen.UmrOceanRegion;
+import com.mojang.logging.LogUtils;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.ComposterBlock;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
-import net.minecraftforge.fml.ModList;
 import net.mysith.MySithMod;
 import org.slf4j.Logger;
+import software.bernie.geckolib.GeckoLib;
 import terrablender.api.Regions;
 
 @Mod(Usless_mobs.MODID)
@@ -50,17 +57,17 @@ public class Usless_mobs {
         ModStructures.STRUCTURE_TYPES.register(modEventBus);
         ModStructures.STRUCTURE_PIECE_TYPES.register(modEventBus);
         ModCreativeTabs.CREATIVE_TABS.register(modEventBus);
-        com.Momik.usless_mobs.repath.RepathGateEvents.LOOT_MODIFIERS.register(modEventBus);
+        RepathGateEvents.LOOT_MODIFIERS.register(modEventBus);
         MinecraftForge.EVENT_BUS.register(this);
         context.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         MySithMod.bootstrap(modEventBus);
 
         if (ModList.get().isLoaded("curios")) {
-            com.Momik.usless_mobs.compat.curios.CuriosCompat.init(modEventBus);
+            CuriosCompat.init(modEventBus);
             LOGGER.info("Curios detected — King Slime Crown registered as trinket");
         }
 
-        software.bernie.geckolib.GeckoLib.initialize();
+        GeckoLib.initialize();
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {
@@ -68,8 +75,8 @@ public class Usless_mobs {
             ModNetwork.register();
             ModBrewingRecipes.register();
             // living tissue rots down like other flesh-and-plant matter (same chance as kelp or saplings)
-            net.minecraft.world.level.block.ComposterBlock.COMPOSTABLES.put(ModItems.LIVING_TISSUE.get(), 0.3F);
-            com.Momik.usless_mobs.registry.LivingBatBrewing.register();
+            ComposterBlock.COMPOSTABLES.put(ModItems.LIVING_TISSUE.get(), 0.3F);
+            LivingBatBrewing.register();
             if (Config.oceanBiomeRegionWeight > 0) {
                 Regions.register(new UmrOceanRegion(
                         ResourceLocation.tryBuild(MODID, "ocean_region"),
@@ -80,8 +87,8 @@ public class Usless_mobs {
     }
 
     @SubscribeEvent
-    public void onRegisterCommands(net.minecraftforge.event.RegisterCommandsEvent event) {
-        com.Momik.usless_mobs.command.UmrCommand.register(event.getDispatcher());
+    public void onRegisterCommands(RegisterCommandsEvent event) {
+        UmrCommand.register(event.getDispatcher());
     }
 
 }

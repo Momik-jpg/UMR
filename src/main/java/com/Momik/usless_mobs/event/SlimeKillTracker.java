@@ -1,12 +1,12 @@
 package com.Momik.usless_mobs.event;
 
 import com.Momik.usless_mobs.Config;
+import com.Momik.usless_mobs.Usless_mobs;
 import com.Momik.usless_mobs.entity.BlueSlimeEntity;
 import com.Momik.usless_mobs.entity.KingSlimeEntity;
 import com.Momik.usless_mobs.registry.ModEntities;
 import com.Momik.usless_mobs.registry.ModSounds;
 import com.Momik.usless_mobs.repath.RepathPack;
-import com.Momik.usless_mobs.Usless_mobs;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -16,15 +16,15 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -41,7 +41,7 @@ public class SlimeKillTracker {
             return;  // the King Slime boss is UMR Repath content
         }
 
-        if (!(killed instanceof BlueSlimeEntity) && !(killed instanceof KingSlimeEntity) && !(killed instanceof net.minecraft.world.entity.monster.Slime)) {
+        if (!(killed instanceof BlueSlimeEntity) && !(killed instanceof KingSlimeEntity) && !(killed instanceof Slime)) {
             return;
         }
 

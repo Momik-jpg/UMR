@@ -1,8 +1,10 @@
 package com.Momik.usless_mobs.entity;
 
 import com.Momik.usless_mobs.registry.ModItems;
+import com.Momik.usless_mobs.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
@@ -21,23 +23,23 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * Wanderlachs: a salmon on its spawning run. It swims against the current and climbs up falling water (waterfalls
  * become salmon ladders), now and then leaps out of the water at the surface, and killed by a player it often
  * leaves Lachsrogen (salmon roe) that hatches new salmon in water - the first renewable fish. Own Blockbench model,
- * vanilla voice and vanilla salmon loot.
+ * own voice and vanilla salmon loot.
  */
 public class LivingSalmonEntity extends Salmon implements UmrBlockbenchMob {
     // ---- own sounds (tools/sounds/generate_umr_sounds.py) instead of the vanilla ones
     @Override
-    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
-        return com.Momik.usless_mobs.registry.ModSounds.LIVING_SALMON_HURT.get();
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return ModSounds.LIVING_SALMON_HURT.get();
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getDeathSound() {
-        return com.Momik.usless_mobs.registry.ModSounds.LIVING_SALMON_DEATH.get();
+    protected SoundEvent getDeathSound() {
+        return ModSounds.LIVING_SALMON_DEATH.get();
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getFlopSound() {
-        return com.Momik.usless_mobs.registry.ModSounds.LIVING_SALMON_FLOP.get();
+    protected SoundEvent getFlopSound() {
+        return ModSounds.LIVING_SALMON_FLOP.get();
     }
 
     public static final float ROE_CHANCE = 0.35F;
@@ -134,10 +136,7 @@ public class LivingSalmonEntity extends Salmon implements UmrBlockbenchMob {
 
     @Override
     public boolean umrIsMoving(boolean geckoMoving) {
-        double dx = this.getX() - this.xo;
-        double dz = this.getZ() - this.zo;
-        double dy = this.getY() - this.yo;
-        return dx * dx + dy * dy + dz * dz > 2.5E-4D;
+        return UmrGait.isDrifting(this);
     }
 
     @Override

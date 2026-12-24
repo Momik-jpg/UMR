@@ -53,6 +53,7 @@ public final class BlockbenchMobQa {
     private static Mob subject;
     private static Vec3 stage;
     private static volatile float subjectYaw = 180F;
+    private static volatile float lookYaw;
     private static volatile boolean posing;
     private static volatile boolean walking;
     /** Optional gait runs after the walk, e.g. {@code sneak:0.6,run:1.33} (vanilla speed modifiers). */
@@ -220,7 +221,8 @@ public final class BlockbenchMobQa {
         // Without AI the body would drift back to the head direction; hold the authored yaw.
         subject.setYRot(subjectYaw);
         subject.setYBodyRot(subjectYaw);
-        subject.setYHeadRot(subjectYaw);
+        subject.setYHeadRot(subjectYaw + lookYaw);
+        subject.setXRot(lookYaw == 0F ? 0F : -20F);
     }
 
     private static void setup(MinecraftServer server) {
@@ -368,6 +370,15 @@ public final class BlockbenchMobQa {
                 subject.setNoAi(false);
                 LOGGER.info("BBQA_HUNT mob={}", MOB);
             });
+            return;
+        }
+        if (action.startsWith("look_")) {
+            // QA for the head bone: turn only the head (degrees, looking slightly up)
+            lookYaw = Float.parseFloat(action.substring(5));
+            return;
+        }
+        if ("baby".equals(action) && subject != null) {
+            subject.setBaby(true);
             return;
         }
         if (action.startsWith("view_")) {

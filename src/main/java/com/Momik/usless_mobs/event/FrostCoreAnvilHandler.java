@@ -3,6 +3,7 @@ package com.Momik.usless_mobs.event;
 import com.Momik.usless_mobs.Usless_mobs;
 import com.Momik.usless_mobs.registry.ModItems;
 import java.util.Map;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -66,7 +67,7 @@ public final class FrostCoreAnvilHandler {
         }
         int current = EnchantmentHelper.getEnchantments(event.getLeft()).getOrDefault(Enchantments.FROST_WALKER, 0);
         if (event.getName() != null && !event.getName().isBlank() && !event.getName().equals(event.getLeft().getHoverName().getString())) {
-            out.setHoverName(net.minecraft.network.chat.Component.literal(event.getName()));
+            out.setHoverName(Component.literal(event.getName()));
         }
         event.setOutput(out);
         event.setMaterialCost(coresNeeded(current));
@@ -77,10 +78,7 @@ public final class FrostCoreAnvilHandler {
     public static void onAnvilRepair(AnvilRepairEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && event.getRight().is(ModItems.FROST_CORE.get())
                 && EnchantmentHelper.getItemEnchantmentLevel(Enchantments.FROST_WALKER, event.getOutput()) > 0) {
-            var advancement = player.server.getAdvancements().getAdvancement(ADVANCEMENT);
-            if (advancement != null) {
-                player.getAdvancements().award(advancement, "anvil");
-            }
+            CoreAdvancements.grant(player, ADVANCEMENT);
         }
     }
 }

@@ -1,15 +1,22 @@
 package com.Momik.usless_mobs.event;
 
-import com.Momik.usless_mobs.registry.EditionRegister;
-
+import com.Momik.usless_mobs.Usless_mobs;
 import com.Momik.usless_mobs.entity.CoralDrownedEntity;
 import com.Momik.usless_mobs.entity.FrostStrayEntity;
+import com.Momik.usless_mobs.entity.LivingGlowSquidEntity;
+import com.Momik.usless_mobs.entity.RootedHuskEntity;
 import com.Momik.usless_mobs.entity.WebCaveSpiderEntity;
-import com.Momik.usless_mobs.Usless_mobs;
+import com.Momik.usless_mobs.registry.EditionRegister;
+import com.Momik.usless_mobs.registry.ModItems;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.GlowSquid;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ambient.Bat;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.PolarBear;
+import net.minecraft.world.entity.animal.Squid;
+import net.minecraft.world.entity.animal.WaterAnimal;
 import net.minecraft.world.entity.animal.axolotl.Axolotl;
 import net.minecraft.world.entity.animal.frog.Frog;
 import net.minecraft.world.entity.animal.goat.Goat;
@@ -17,11 +24,6 @@ import net.minecraft.world.entity.animal.horse.AbstractHorse;
 import net.minecraft.world.entity.animal.horse.Llama;
 import net.minecraft.world.entity.animal.horse.TraderLlama;
 import net.minecraft.world.entity.animal.sniffer.Sniffer;
-import net.minecraft.world.entity.animal.Squid;
-import net.minecraft.world.entity.animal.WaterAnimal;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.GlowSquid;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.CaveSpider;
 import net.minecraft.world.entity.monster.Drowned;
@@ -52,64 +54,61 @@ public final class LivingDropsHandler {
         int looting = Math.max(0, Math.min(5, event.getLootingLevel()));
         // these roll their own drops in dropCustomDeathLoot; the Rooted Husk would otherwise also get the husk branch
         if (entity instanceof FrostStrayEntity || entity instanceof WebCaveSpiderEntity || entity instanceof CoralDrownedEntity
-                || entity instanceof com.Momik.usless_mobs.entity.RootedHuskEntity) {
+                || entity instanceof RootedHuskEntity) {
             return;
         }
         if (entity instanceof Bat) {
-            maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.BAT_WING.get()), 0.45F + 0.06F * looting);
-            maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.SHADOWTOOTH.get()), 0.12F + 0.035F * looting);
-            maybeDrop(event, EditionRegister.stack(com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL), natureCrystalChance(entity, looting));
+            maybeDrop(event, new ItemStack(ModItems.BAT_WING.get()), 0.45F + 0.06F * looting);
+            maybeDrop(event, new ItemStack(ModItems.SHADOWTOOTH.get()), 0.12F + 0.035F * looting);
+            maybeDrop(event, EditionRegister.stack(ModItems.NATURE_CRYSTAL), natureCrystalChance(entity, looting));
             return;
         }
         if (entity instanceof Axolotl) {
-            maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.AXOLOTL_GILLS.get()), 0.36F + 0.07F * looting);
-            maybeDrop(event, EditionRegister.stack(com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL), natureCrystalChance(entity, looting));
+            maybeDrop(event, new ItemStack(ModItems.AXOLOTL_GILLS.get()), 0.36F + 0.07F * looting);
+            maybeDrop(event, EditionRegister.stack(ModItems.NATURE_CRYSTAL), natureCrystalChance(entity, looting));
             return;
         }
         if (entity instanceof Husk) {
-            maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.SHADOWTOOTH.get()), 0.20F + 0.045F * looting);
-            maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.LIVING_TISSUE.get()), 0.28F + 0.055F * looting);
+            maybeDrop(event, new ItemStack(ModItems.SHADOWTOOTH.get()), 0.20F + 0.045F * looting);
+            maybeDrop(event, new ItemStack(ModItems.LIVING_TISSUE.get()), 0.28F + 0.055F * looting);
             return;
         }
-        if (entity instanceof com.Momik.usless_mobs.entity.CoralDrownedEntity) {
-            return; // rolls its own scales, coral and shells (CoralDrownedEntity#dropCustomDeathLoot)
-        }
         if (entity instanceof Drowned) {
-            maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.CORAL_SCALE.get(), 1 + entity.getRandom().nextInt(1 + Math.max(1, looting + 1))), 0.42F + 0.08F * looting);
-            maybeDrop(event, EditionRegister.stack(com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL), 0.10F + 0.035F * looting);
+            maybeDrop(event, new ItemStack(ModItems.CORAL_SCALE.get(), 1 + entity.getRandom().nextInt(1 + Math.max(1, looting + 1))), 0.42F + 0.08F * looting);
+            maybeDrop(event, EditionRegister.stack(ModItems.NATURE_CRYSTAL), 0.10F + 0.035F * looting);
             return;
         }
         if (entity instanceof GlowSquid) {
             // the Living Glow Squid rolls its own glow flare (LivingGlowSquidEntity#dropCustomDeathLoot);
             // a second, independent roll here could drop two flares from one kill
-            if (!(entity instanceof com.Momik.usless_mobs.entity.LivingGlowSquidEntity)) {
-                maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.GLOW_FLARE.get()), 0.38F + 0.08F * looting);
+            if (!(entity instanceof LivingGlowSquidEntity)) {
+                maybeDrop(event, new ItemStack(ModItems.GLOW_FLARE.get()), 0.38F + 0.08F * looting);
             }
-            maybeDrop(event, EditionRegister.stack(com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL), natureCrystalChance(entity, looting));
+            maybeDrop(event, EditionRegister.stack(ModItems.NATURE_CRYSTAL), natureCrystalChance(entity, looting));
             return;
         }
         if (entity instanceof Squid) {
-            maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.TENTACLE.get()), 0.28F + 0.06F * looting);
-            maybeDrop(event, EditionRegister.stack(com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL), natureCrystalChance(entity, looting));
+            maybeDrop(event, new ItemStack(ModItems.TENTACLE.get()), 0.28F + 0.06F * looting);
+            maybeDrop(event, EditionRegister.stack(ModItems.NATURE_CRYSTAL), natureCrystalChance(entity, looting));
             return;
         }
         if (entity instanceof Stray) {
-            maybeDrop(event, com.Momik.usless_mobs.registry.ModItems.FROST_CORE.get().getDefaultInstance(), 0.18F + 0.05F * looting);
+            maybeDrop(event, ModItems.FROST_CORE.get().getDefaultInstance(), 0.18F + 0.05F * looting);
             return;
         }
         if (entity instanceof CaveSpider) {
-            maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.LIVING_TISSUE.get(), 1 + entity.getRandom().nextInt(1 + Math.max(1, looting + 1))), 0.65F + 0.08F * looting);
+            maybeDrop(event, new ItemStack(ModItems.LIVING_TISSUE.get(), 1 + entity.getRandom().nextInt(1 + Math.max(1, looting + 1))), 0.65F + 0.08F * looting);
             return;
         }
         if (entity instanceof Spider) {
-            maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.LIVING_TISSUE.get()), 0.32F + 0.06F * looting);
+            maybeDrop(event, new ItemStack(ModItems.LIVING_TISSUE.get()), 0.32F + 0.06F * looting);
             return;
         }
         if (isNatureCrystalSource(entity)) {
-            maybeDrop(event, EditionRegister.stack(com.Momik.usless_mobs.registry.ModItems.NATURE_CRYSTAL), natureCrystalChance(entity, looting));
+            maybeDrop(event, EditionRegister.stack(ModItems.NATURE_CRYSTAL), natureCrystalChance(entity, looting));
             if (entity instanceof PolarBear) {
-                maybeDrop(event, new ItemStack(com.Momik.usless_mobs.registry.ModItems.BEAR_CLAW.get(), 1 + entity.getRandom().nextInt(1 + Math.max(1, looting + 1))), 0.70F + 0.08F * looting);
-                maybeDrop(event, com.Momik.usless_mobs.registry.ModItems.BEARCLAW_NECKLACE.get().getDefaultInstance(), 0.06F + 0.02F * looting);
+                maybeDrop(event, new ItemStack(ModItems.BEAR_CLAW.get(), 1 + entity.getRandom().nextInt(1 + Math.max(1, looting + 1))), 0.70F + 0.08F * looting);
+                maybeDrop(event, ModItems.BEARCLAW_NECKLACE.get().getDefaultInstance(), 0.06F + 0.02F * looting);
             }
         }
     }

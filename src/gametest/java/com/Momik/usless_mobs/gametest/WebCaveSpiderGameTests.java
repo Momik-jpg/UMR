@@ -84,6 +84,21 @@ public final class WebCaveSpiderGameTests {
         });
     }
 
+    /** With its own AI the spider webs its prey and then closes in to bite. */
+    @GameTest(template = "umr_combat_empty", batch = "umr_walk", timeoutTicks = 200)
+    public static void theSpiderReachesAndBitesItsPrey(GameTestHelper helper) {
+        floor(helper);
+        WebCaveSpiderEntity spider = helper.spawn(ModEntities.WEB_CAVE_SPIDER.get(), new Vec3(1.5, 1, 1.5));
+        Zombie target = dummy(helper, 6.5, 6.5);
+        helper.onEachTick(() -> {
+            if (spider.getTarget() != target) {
+                spider.setTarget(target);
+            }
+        });
+        helper.succeedWhen(() -> helper.assertTrue(target.getHealth() < target.getMaxHealth(),
+                "not bitten yet, distance " + spider.distanceTo(target) + ", aggressive " + spider.isAggressive()));
+    }
+
     @GameTest(template = "umr_combat_empty", timeoutTicks = 40)
     public static void aWebNeverReplacesABlock(GameTestHelper helper) {
         floor(helper);

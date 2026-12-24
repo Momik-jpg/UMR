@@ -1,26 +1,27 @@
 package com.Momik.usless_mobs.entity;
 
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.Momik.usless_mobs.event.CoreAdvancements;
 import com.Momik.usless_mobs.registry.ModEntities;
 import com.Momik.usless_mobs.registry.ModItems;
-import net.minecraft.advancements.Advancement;
+import com.Momik.usless_mobs.registry.ModSounds;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.axolotl.Axolotl;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * Dedicated UMR axolotl; vanilla axolotls retain their vanilla model. In UMR Core it stands in for the
@@ -88,7 +89,7 @@ public final class LivingAxolotlEntity extends Axolotl implements UmrBlockbenchM
             WaterShotProjectile shot = new WaterShotProjectile(this.level(), this, 2.0F, 40);
             shot.setPos(this.getX(), this.getEyeY() - 0.1D, this.getZ());
             this.level().addFreshEntity(shot.aimAt(target, 1.1F));
-            this.playSound(com.Momik.usless_mobs.registry.ModSounds.LIVING_AXOLOTL_BUBBLE.get(), 0.9F, 0.9F + this.random.nextFloat() * 0.2F);
+            this.playSound(ModSounds.LIVING_AXOLOTL_BUBBLE.get(), 0.9F, 0.9F + this.random.nextFloat() * 0.2F);
             this.bubbleCooldown = BUBBLE_COOLDOWN;
         }
     }
@@ -109,23 +110,13 @@ public final class LivingAxolotlEntity extends Axolotl implements UmrBlockbenchM
         this.triggerAnim(UmrBlockbenchMob.ACTION, "bubble");
         server.sendParticles(ParticleTypes.BUBBLE, player.getX(), player.getEyeY(), player.getZ(), 24, 0.3D, 0.3D, 0.3D, 0.05D);
         server.sendParticles(ParticleTypes.BUBBLE_POP, this.getX(), this.getY(0.6D), this.getZ(), 10, 0.3D, 0.2D, 0.3D, 0.02D);
-        this.playSound(com.Momik.usless_mobs.registry.ModSounds.LIVING_AXOLOTL_HEAL.get(), 0.9F, 1.2F);
-        if (player instanceof ServerPlayer serverPlayer) {
-            grantAdvancement(serverPlayer, AIR_SHARE_ADVANCEMENT);
-        }
+        this.playSound(ModSounds.LIVING_AXOLOTL_HEAL.get(), 0.9F, 1.2F);
+        CoreAdvancements.grant(player, AIR_SHARE_ADVANCEMENT);
         return true;
     }
 
     public int getAirShareCooldown() {
         return this.airShareCooldown;
-    }
-
-    private static void grantAdvancement(ServerPlayer player, String id) {
-        Advancement advancement = player.server.getAdvancements().getAdvancement(
-                ResourceLocation.tryBuild(com.Momik.usless_mobs.Usless_mobs.MODID, id));
-        if (advancement != null) {
-            player.getAdvancements().award(advancement, "trigger");
-        }
     }
 
     /** The baby of two Living Axolotls is a Living Axolotl (vanilla would hand back a plain axolotl). */
@@ -251,17 +242,17 @@ public final class LivingAxolotlEntity extends Axolotl implements UmrBlockbenchM
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getAmbientSound() {
-        return com.Momik.usless_mobs.registry.ModSounds.LIVING_AXOLOTL_AMBIENT.get();
+    protected SoundEvent getAmbientSound() {
+        return ModSounds.LIVING_AXOLOTL_AMBIENT.get();
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
-        return com.Momik.usless_mobs.registry.ModSounds.LIVING_AXOLOTL_HURT.get();
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return ModSounds.LIVING_AXOLOTL_HURT.get();
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getDeathSound() {
-        return com.Momik.usless_mobs.registry.ModSounds.LIVING_AXOLOTL_DEATH.get();
+    protected SoundEvent getDeathSound() {
+        return ModSounds.LIVING_AXOLOTL_DEATH.get();
     }
 }
