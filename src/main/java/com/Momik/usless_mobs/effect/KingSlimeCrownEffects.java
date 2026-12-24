@@ -153,10 +153,10 @@ public final class KingSlimeCrownEffects {
             player.heal(tier.healAmount);
         }
 
-        if (player.getHealth() <= player.getMaxHealth() * tier.guardThreshold && data.getInt(NEXT_GUARD_TICK_KEY) <= now) {
+        if (player.getHealth() <= player.getMaxHealth() * tier.guardThreshold && GuardCooldown.isReady(player, NEXT_GUARD_TICK_KEY)) {
             player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 220, tier == NETHERITE ? 1 : 0, true, false, true));
             player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, tier == NETHERITE ? 110 : 80, 0, true, false, true));
-            data.putInt(NEXT_GUARD_TICK_KEY, now + tier.guardCooldown);
+            GuardCooldown.start(player, NEXT_GUARD_TICK_KEY, tier.guardCooldown);
         }
 
         // Royal comfort: trims exhaustion occasionally, instead of deleting all hunger cost every tick.

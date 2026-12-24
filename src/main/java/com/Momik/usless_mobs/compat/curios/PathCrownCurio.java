@@ -1,5 +1,6 @@
 package com.Momik.usless_mobs.compat.curios;
 
+import com.Momik.usless_mobs.effect.GuardCooldown;
 import com.Momik.usless_mobs.allegiance.AllegianceUtil;
 import com.Momik.usless_mobs.effect.SlimePowerToggle;
 import com.Momik.usless_mobs.item.PathCrownItem;
@@ -55,11 +56,10 @@ public class PathCrownCurio implements ICurio {
             }
         }
 
-        int now = player.tickCount;
-        int nextGuard = player.getPersistentData().getInt(NEXT_GUARD_KEY + "_" + path.name());
-        if (player.getHealth() <= player.getMaxHealth() * 0.30F && nextGuard <= now) {
+        String cooldown = NEXT_GUARD_KEY + "_" + path.name();
+        if (player.getHealth() <= player.getMaxHealth() * 0.30F && GuardCooldown.isReady(player, cooldown)) {
             applyGuard(player);
-            player.getPersistentData().putInt(NEXT_GUARD_KEY + "_" + path.name(), now + 1400);
+            GuardCooldown.start(player, cooldown, 1400);
         }
     }
 

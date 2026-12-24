@@ -26,10 +26,9 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = Usless_mobs.MODID)
 public final class AllegianceQuestHandler {
 
-    private static final int VOID_TRIAL_KILLS      = 5;
-    private static final int CELESTIAL_TRIAL_KILLS = 5;
-    private static final int LIVING_TRIAL_KILLS    = 3;
-    private static final int MASTERY_KILLS         = 30;
+    public static final int MASTERY_KILLS          = 30;
+
+    private static final int HINT_INTERVAL_TICKS   = 1200;
 
     private AllegianceQuestHandler() {}
 
@@ -50,12 +49,7 @@ public final class AllegianceQuestHandler {
         // Stage PATH_CHOSEN → PATH_TRIAL: Kill path-specific boss N times
         if (stage == AllegianceStage.PATH_CHOSEN) {
             AllegiancePath path = AllegianceUtil.getPath(player);
-            int required = switch (path) {
-                case VOID      -> VOID_TRIAL_KILLS;
-                case CELESTIAL -> CELESTIAL_TRIAL_KILLS;
-                case LIVING    -> LIVING_TRIAL_KILLS;
-                default -> 0;
-            };
+            int required = trialKills(path);
             boolean isTarget = switch (path) {
                 case VOID      -> event.getEntity() instanceof EnderSlimeEntity;
                 case CELESTIAL -> event.getEntity() instanceof CelestialSlimeEntity;
@@ -96,10 +90,19 @@ public final class AllegianceQuestHandler {
         }
     }
 
+    /** Kills the trial of a path asks for. */
+    public static int trialKills(AllegiancePath path) {
+        return switch (path) {
+            case VOID, CELESTIAL -> 5;
+            case LIVING -> 3;
+            default -> 0;
+        };
+    }
+
     private static void spawnRitualGuardians(ServerPlayer player) {
         if (!(player.level() instanceof ServerLevel serverLevel)) return;
         AllegiancePath path = AllegianceUtil.getPath(player);
-        Component guardianName = Component.literal("Ascendant Guardian").withStyle(ChatFormatting.GOLD);
+        Component guardianName = Component.translatable("quest.usless_mobs.guardian_name").withStyle(ChatFormatting.GOLD);
 
         for (int i = 0; i < 2; i++) {
             double angle = i * Math.PI;
@@ -119,7 +122,7 @@ public final class AllegianceQuestHandler {
         }
 
         player.displayClientMessage(
-                Component.literal("The path stirs... Ascendant Guardians have awakened!")
+                Component.translatable("quest.usless_mobs.guardians_awake")
                         .withStyle(ChatFormatting.GOLD), false);
     }
 
@@ -173,9 +176,9 @@ public final class AllegianceQuestHandler {
 
         applyTalismans(player);
 
-        if (stage == AllegianceStage.NONE || stage == AllegianceStage.MASTERED) return;
+        if (stage == AllegianceStage.NONE || stage == AllegianceStage.MASTERED || player.tickCount % HINT_INTERVAL_TICKS != 0) return;
 
-        // Show current quest hint in action bar once per 5 seconds
+        // The HUD shows the stage all the time; the action bar only repeats now and then what to do next.
         AllegiancePath path = AllegianceUtil.getPath(player);
         String hintKey = switch (stage) {
             case NONE      -> "quest.usless_mobs.hint.none";

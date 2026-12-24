@@ -510,7 +510,8 @@ public class CorruptedSilverfishQueenEntity extends CorruptedSilverfishEntity {
     protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
         super.dropCustomDeathLoot(source, looting, recentlyHit);
         int safeLooting = Math.min(5, Math.max(0, looting));
-        this.spawnAtLocation(EditionRegister.stack(ModItems.CORRUPTED_SHARD, 6 + this.random.nextInt(4 + safeLooting)));
+        // One queen is always worth one corrupted crystal (9 shards).
+        this.spawnAtLocation(EditionRegister.stack(ModItems.CORRUPTED_SHARD, 9 + this.random.nextInt(4 + safeLooting)));
         this.spawnAtLocation(new ItemStack(ModItems.SILVER_DUST.get(), 4 + this.random.nextInt(4)));
     }
 

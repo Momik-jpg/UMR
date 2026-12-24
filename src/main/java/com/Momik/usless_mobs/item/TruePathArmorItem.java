@@ -5,6 +5,7 @@ import com.google.common.collect.Multimap;
 import com.Momik.usless_mobs.allegiance.AllegiancePath;
 import com.Momik.usless_mobs.allegiance.AllegianceUtil;
 import com.Momik.usless_mobs.client.WornTruePathArmorModel;
+import com.Momik.usless_mobs.effect.GuardCooldown;
 import com.Momik.usless_mobs.effect.SlimePowerToggle;
 import com.Momik.usless_mobs.Usless_mobs;
 import com.Momik.usless_mobs.world.TrueCrownTracker;
@@ -291,9 +292,8 @@ public class TruePathArmorItem extends ArmorItem {
     }
 
     private void applyEmergencyGuard(Level level, Player player) {
-        int now = player.tickCount;
-        int nextGuard = player.getPersistentData().getInt(NEXT_GUARD_KEY + "_" + path.name());
-        if (level.isClientSide || player.getHealth() > player.getMaxHealth() * 0.35F || nextGuard > now) {
+        String cooldown = NEXT_GUARD_KEY + "_" + path.name();
+        if (level.isClientSide || player.getHealth() > player.getMaxHealth() * 0.35F || !GuardCooldown.isReady(player, cooldown)) {
             return;
         }
 
@@ -314,7 +314,7 @@ public class TruePathArmorItem extends ArmorItem {
                 SlimePowerToggle.applyFiltered(player, MobEffects.DAMAGE_RESISTANCE, 180, 0);
             }
         }
-        player.getPersistentData().putInt(NEXT_GUARD_KEY + "_" + path.name(), now + 1200);
+        GuardCooldown.start(player, cooldown, 1200);
     }
 
     private void sendCrownParticles(Level level, Player player) {

@@ -7,11 +7,15 @@ import com.Momik.usless_mobs.registry.ModEntities;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -211,6 +215,24 @@ public final class BossFightGameTests {
             king.discard();
             helper.succeed();
         });
+    }
+
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 20)
+    public static void aCriticalHitOnTheKingIsNeverWeakerThanANormalOne(GameTestHelper helper) {
+        KingSlimeEntity king = boss(helper, ModEntities.KING_SCHLEIM.get(), 3.5, 3.5);
+        ServerPlayer player = TestPlayers.survival(helper);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+        float full = king.getHealth();
+        king.hurt(king.damageSources().playerAttack(player), 6.0F);
+        float normal = full - king.getHealth();
+        king.setHealth(full);
+        king.invulnerableTime = 0;
+        player.setOnGround(false);
+        player.fallDistance = 1.0F;
+        king.hurt(king.damageSources().playerAttack(player), 9.0F);
+        helper.assertTrue(full - king.getHealth() > normal, "normal " + normal + ", critical " + (full - king.getHealth()));
+        king.discard();
+        helper.succeed();
     }
 
     @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 40)

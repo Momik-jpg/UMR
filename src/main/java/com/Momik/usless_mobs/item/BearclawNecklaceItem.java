@@ -1,5 +1,6 @@
 package com.Momik.usless_mobs.item;
 
+import com.Momik.usless_mobs.effect.GuardCooldown;
 import com.Momik.usless_mobs.registry.EditionRegister;
 import java.util.List;
 import net.minecraft.network.chat.Component;
@@ -38,15 +39,13 @@ public class BearclawNecklaceItem extends Item {
         if (player.getHealth() > player.getMaxHealth() * threshold) {
             return false;
         }
-        int now = player.tickCount;
-        int next = player.getPersistentData().getInt(NEXT_BERSERK_KEY);
-        if (next > now) {
+        if (!GuardCooldown.isReady(player, NEXT_BERSERK_KEY)) {
             return false;
         }
         player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, awakened ? 220 : 160, awakened ? 1 : 0, true, false, true));
         player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, awakened ? 220 : 160, awakened ? 1 : 0, true, false, true));
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, awakened ? 220 : 160, 0, true, false, true));
-        player.getPersistentData().putInt(NEXT_BERSERK_KEY, now + (awakened ? 650 : 900));
+        GuardCooldown.start(player, NEXT_BERSERK_KEY, awakened ? 650 : 900);
         return true;
     }
 

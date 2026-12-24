@@ -31,6 +31,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -60,6 +61,7 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
 
     private static final ResourceKey<DamageType> SLIMED_DAMAGE_TYPE = ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.tryBuild(Usless_mobs.MODID, "slimed"));
     private static final int KING_SIZE = 8;
+    private static final int TARGET_MEMORY_TICKS = 300;
     private static final double BASE_HEALTH = 320.0D;
     private static final double BASE_ATTACK_DAMAGE = 9.0D;
     private static final double BASE_MOVEMENT_SPEED = 0.30D;
@@ -174,6 +176,15 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
                 .add(Attributes.MOVEMENT_SPEED, BASE_MOVEMENT_SPEED)
                 .add(Attributes.KNOCKBACK_RESISTANCE, KNOCKBACK_RESISTANCE)
                 .add(Attributes.FOLLOW_RANGE, FOLLOW_RANGE);
+    }
+
+    /** Vanilla slimes only notice players within four blocks of height, so a king on a ledge would give up the fight. */
+    @Override
+    protected void registerGoals() {
+        super.registerGoals();
+        NearestAttackableTargetGoal<Player> huntPlayers = new NearestAttackableTargetGoal<>(this, Player.class, true);
+        huntPlayers.setUnseenMemoryTicks(TARGET_MEMORY_TICKS);
+        this.targetSelector.addGoal(2, huntPlayers);
     }
 
     private Difficulty currentDifficulty() {
@@ -1780,18 +1791,8 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
             adjusted = Math.min(adjusted * 0.15F, 0.5F);
         }
 
+        // A critical hit counts in full (up to the cap); the king answers it by throwing the player back.
         if (this.isLikelyCriticalHit(player)) {
-            switch (this.currentDifficulty()) {
-                case EASY:
-                    adjusted *= 0.75F;
-                    break;
-                case HARD:
-                    adjusted *= 0.35F;
-                    break;
-                default:
-                    adjusted *= 0.55F;
-                    break;
-            }
             this.punishCloseCritical(player);
         }
 

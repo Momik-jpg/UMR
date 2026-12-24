@@ -9,6 +9,8 @@ public final class AllegianceUtil {
     private static final String STAGE_KEY      = "UslessMobs_AllegianceStage";
     private static final String PATH_KILLS_KEY = "UslessMobs_PathKillCount";
     private static final String SET_KILLS_KEY  = "UslessMobs_SetKillCount";
+    /** All of the above: what a player keeps when they die and what their HUD shows. */
+    public static final java.util.List<String> PROGRESS_KEYS = java.util.List.of(ALLEGIANCE_KEY, STAGE_KEY, PATH_KILLS_KEY, SET_KILLS_KEY);
 
     private AllegianceUtil() {}
 
