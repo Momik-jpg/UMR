@@ -7,7 +7,8 @@ import net.mysith.silverfish.CorruptedSilverfishQueenEntity;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
-/** The queen: the corrupted silverfish geometry and animation, scaled up, with the royal recolour of its atlas. */
+/** The queen: the corrupted silverfish geometry, scaled up, with the royal recolour of its atlas and her own attack clips
+ * (tools/silverfish/build_queen_animation.py). */
 public final class CorruptedSilverfishQueenRenderer extends GeoEntityRenderer<CorruptedSilverfishQueenEntity> {
     public CorruptedSilverfishQueenRenderer(EntityRendererProvider.Context context) {
         super(context, new Model());
@@ -23,7 +24,7 @@ public final class CorruptedSilverfishQueenRenderer extends GeoEntityRenderer<Co
     private static final class Model extends GeoModel<CorruptedSilverfishQueenEntity> {
         private static final ResourceLocation GEO = ResourceLocation.tryBuild("usless_mobs", "geo/silverfish_v07.geo.json");
         private static final ResourceLocation TEXTURE = ResourceLocation.tryBuild("usless_mobs", "textures/entity/silverfish_queen.png");
-        private static final ResourceLocation ANIMATION = ResourceLocation.tryBuild("usless_mobs", "animations/silverfish_v08.animation.json");
+        private static final ResourceLocation ANIMATION = ResourceLocation.tryBuild("usless_mobs", "animations/silverfish_queen.animation.json");
 
         @Override public ResourceLocation getModelResource(CorruptedSilverfishQueenEntity entity) { return GEO; }
         @Override public ResourceLocation getTextureResource(CorruptedSilverfishQueenEntity entity) { return TEXTURE; }

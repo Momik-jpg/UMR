@@ -33,7 +33,7 @@ def test_living_boss_routes_combat_balance_through_shared_profile():
     source = LIVING.read_text(encoding="utf-8")
 
     assert "BossDifficultyProfile difficultyProfile()" in source
-    assert source.count("difficultyProfile().cooldown(") >= 4
+    assert "this.moves.start(attack, difficultyProfile())" in source  # BossMoves scales every attack cooldown
     assert source.count("difficultyProfile().damage(") >= 5
     assert "difficultyProfile().livingSummonCap()" in source
     assert "difficultyProfile().rewardTier()" in source

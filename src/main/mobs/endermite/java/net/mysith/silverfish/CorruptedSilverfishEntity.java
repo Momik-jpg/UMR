@@ -291,7 +291,7 @@ public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
         boolean hurt = super.hurt(source, amount);
         if (hurt && !this.level().isClientSide && !this.isDeadOrDying()) {
             this.cancelCrystalAttack();
-            this.triggerAnim("action", "hurt");
+            if (this.flinches()) this.triggerAnim("action", "hurt");
             if (this.level().getGameTime() >= this.nextHurtEffectTick) {
                 this.nextHurtEffectTick = this.level().getGameTime() + 4;
                 this.emitCrystalEffect(CrystalEffect.HURT, this.getBoundingBox().getCenter());
@@ -534,12 +534,22 @@ public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
             state.getController().setAnimationSpeed(walking ? WALK_ANIMATION_SPEED : 1.0D);
             return state.setAndContinue(walking ? WALK_ANIM : IDLE_ANIM);
         }));
-        controllers.add(new AnimationController<>(this, "action", 2, state -> this.isDeadOrDying()
+        controllers.add(registerActionClips(new AnimationController<>(this, "action", 2, state -> this.isDeadOrDying()
                 ? state.setAndContinue(DEATH_ANIM)
-                : PlayState.STOP)
+                : PlayState.STOP)));
+    }
+
+    /** The clips the server can trigger; the queen adds her own. */
+    protected AnimationController<CorruptedSilverfishEntity> registerActionClips(AnimationController<CorruptedSilverfishEntity> action) {
+        return action
                 .triggerableAnim("attack", ATTACK_ANIM)
                 .triggerableAnim("hurt", HURT_ANIM)
-                .triggerableAnim("death", DEATH_ANIM));
+                .triggerableAnim("death", DEATH_ANIM);
+    }
+
+    /** Whether a hit plays the recoil; the queen does not flinch in the middle of an attack. */
+    protected boolean flinches() {
+        return true;
     }
 
     @Override

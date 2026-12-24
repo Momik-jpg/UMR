@@ -19,7 +19,7 @@ public final class UmrMobAnimationEvents {
     public static void onHurt(LivingHurtEvent event) {
         LivingEntity target = event.getEntity();
         if (event.isCanceled() || target.level().isClientSide) return;
-        if (target instanceof UmrBlockbenchMob mob && target.getHealth() - event.getAmount() > 0) {
+        if (target instanceof UmrBlockbenchMob mob && mob.umrHurtAnimation() && target.getHealth() - event.getAmount() > 0) {
             mob.triggerAnim(UmrBlockbenchMob.ACTION, "hurt");
         }
         Entity attacker = event.getSource().getEntity();

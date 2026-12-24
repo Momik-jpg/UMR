@@ -29,6 +29,11 @@ public interface UmrBlockbenchMob extends GeoEntity {
         return true;
     }
 
+    /** False while a hit must not replace the running clip (bosses in the middle of an attack). */
+    default boolean umrHurtAnimation() {
+        return true;
+    }
+
     /** Whether the movement controller should play {@code walk}; default: GeckoLib's moving test. */
     default boolean umrIsMoving(boolean geckoMoving) {
         return geckoMoving;
