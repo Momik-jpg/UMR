@@ -17,7 +17,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(Usless_mobs.MODID)
 @PrefixGameTestTemplate(false)
 public class PlayerProgressGameTests {
-    private static final String ARENA = "corrupted_silverfish_arena";
+    private static final String ARENA = "umr_combat_empty";
 
     @GameTest(template = ARENA, timeoutTicks = 20)
     public static void pathAndTrialSurviveDeathButSoulStacksDoNot(GameTestHelper helper) {
