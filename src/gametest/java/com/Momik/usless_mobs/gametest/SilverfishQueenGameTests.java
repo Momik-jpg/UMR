@@ -15,7 +15,7 @@ import net.mysith.silverfish.CorruptedSilverfishQueenEntity;
 
 /**
  * The Silberfisch-Königin: the lure is crafted from the common corrupted silverfish drops, calls her on deep stone,
- * she hatches brood up to her cap and her death always leaves 6 to 9 corrupted shards.
+ * she hatches brood up to her cap and her death always leaves 9 to 12 corrupted shards.
  */
 @GameTestHolder("usless_mobs")
 @PrefixGameTestTemplate(false)

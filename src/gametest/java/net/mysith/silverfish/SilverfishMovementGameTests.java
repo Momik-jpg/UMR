@@ -160,7 +160,10 @@ public final class SilverfishMovementGameTests {
         });
         h.runAtTickTime(90, () -> {
             Vec3 goal = h.absoluteVec(new Vec3(3.5, 2, 6.5));
-            h.assertTrue(mob.position().distanceTo(goal) < .9, "Stopped at step instead of following path: " + mob.position());
+            // moveTo is content one block before the goal, and a path point counts as reached 0.39 blocks from its centre.
+            h.assertTrue(mob.getNavigation().isDone(), "Still on the way after 85 ticks: " + mob.position());
+            h.assertTrue(mob.getY() == goal.y, "Not on top of the step: " + mob.position());
+            h.assertTrue(mob.position().distanceTo(goal) < 1.4, "Stopped at step instead of following path: " + mob.position());
             h.succeed();
         });
     }

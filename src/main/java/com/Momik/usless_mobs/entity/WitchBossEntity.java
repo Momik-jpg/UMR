@@ -2,6 +2,7 @@ package com.Momik.usless_mobs.entity;
 
 import com.mojang.logging.LogUtils;
 import com.Momik.usless_mobs.entity.boss.BossDifficultyProfile;
+import com.Momik.usless_mobs.entity.boss.BossRest;
 import com.Momik.usless_mobs.event.RabbitTransformationHandler;
 import com.Momik.usless_mobs.registry.EditionRegister;
 import com.Momik.usless_mobs.registry.ModEffects;
@@ -150,6 +151,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
     private int lifeBrewsThisPhase;
     static final int LIFE_BREWS_PER_PHASE = 2;
     private boolean ritualDone;
+    private final BossRest rest = new BossRest();
     private float channelDamage;
     private int stunTicks;
     private int noLevitateTicks;
@@ -267,6 +269,9 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         tickAura();
         if (!this.isAlive()) {
             return;
+        }
+        if (!qaMode && rest.tick(this)) {
+            startOver();
         }
         if (transitionTicks > 0) {
             tickTransition();
@@ -1141,6 +1146,17 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         }
     }
 
+    /** Nobody fought her for a while and she is healed: the fight begins again with the first phase. */
+    private void startOver() {
+        cancelAbility(null);
+        transitionTicks = 0;
+        ritualDone = false;
+        lifeBrewsThisPhase = 0;
+        this.entityData.set(DATA_PHASE, 1);
+        setFlag(FLAG_LEVITATING, false);
+        updateBossBar();
+    }
+
     private void updateBossBar() {
         int phase = phase();
         bossEvent.setColor(phase >= 3 ? BossEvent.BossBarColor.RED : phase == 2 ? BossEvent.BossBarColor.GREEN : BossEvent.BossBarColor.PURPLE);
@@ -1798,6 +1814,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         float scaled = stunTicks > 0 && ritualDone ? amount * 1.3F : amount;
         boolean hurt = super.hurt(source, scaled);
         if (hurt && !this.level().isClientSide && this.isAlive()) {
+            rest.disturbed();
             if (ability == Ability.RITUAL) {
                 channelDamage += scaled;
                 if (channelDamage >= ritualBreakThreshold()) {

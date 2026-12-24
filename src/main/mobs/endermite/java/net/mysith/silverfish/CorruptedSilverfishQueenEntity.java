@@ -56,7 +56,7 @@ import java.util.UUID;
  * <li>Brood: two corrupted silverfish hatch, up to {@link #BROOD_CAP} around her.</li>
  * <li>At half health her shell bursts: no more armour, but she and her brood become faster.</li>
  * </ul>
- * Her bite weakens, and her death always leaves 6 to 9 corrupted shards: the plannable source next to the 12 % drop
+ * Her bite weakens, and her death always leaves 9 to 12 corrupted shards: the plannable source next to the 12 % drop
  * of ordinary corrupted silverfish.
  */
 public class CorruptedSilverfishQueenEntity extends CorruptedSilverfishEntity {

@@ -3,6 +3,7 @@ package com.Momik.usless_mobs.gametest;
 import com.Momik.usless_mobs.entity.BlueSlimeEntity;
 import com.Momik.usless_mobs.entity.KingSlimeEntity;
 import com.Momik.usless_mobs.entity.LivingBossEntity;
+import com.Momik.usless_mobs.entity.WitchBossEntity;
 import com.Momik.usless_mobs.registry.ModEntities;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -94,6 +95,21 @@ public final class BossFightGameTests {
             reaper.kill();
             helper.assertFalse(reaper.isAlive(), "/kill works at any time");
             helper.succeed();
+        });
+    }
+
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 320)
+    public static void abandonedWitchStartsOver(GameTestHelper helper) {
+        WitchBossEntity witch = boss(helper, ModEntities.WITCH_BOSS.get(), 3.5, 3.5);
+        CompoundTag tag = new CompoundTag();
+        witch.addAdditionalSaveData(tag);
+        tag.putInt("UmrWitchPhase", 3);
+        tag.putFloat("Health", witch.getMaxHealth() * 0.95F);
+        witch.readAdditionalSaveData(tag);
+        helper.assertTrue(witch.phase() == 3, "the phase is saved, got " + witch.phase());
+        helper.succeedWhen(() -> {
+            helper.assertTrue(witch.getHealth() == witch.getMaxHealth(), "she heals while nobody fights her");
+            helper.assertTrue(witch.phase() == 1, "and begins again, phase " + witch.phase());
         });
     }
 

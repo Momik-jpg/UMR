@@ -1,4 +1,4 @@
-# UMR – Pfade, Bosse und Effekte (Stand 03.12.2026)
+# UMR – Pfade, Bosse und Effekte (Stand 24.12.2026)
 
 Übersicht für Andrin: wie man jeden Pfad durchspielt, wie jeder Boss gerufen wird und welche Effekte belegt sind.
 Die Tabelle am Ende erzeugt `python tools/umr_core/path_progress.py`; `tools/umr_core/tests/test_path_progress.py`
@@ -62,8 +62,8 @@ Pfad-Läufe setzen die Altar-Pfadwahlen und die Sensen-Einmaligkeit der Testwelt
   Generieren in `FeatureSites` (Weltdaten), ältere Chunks in 8 Chunks Umkreis werden beim Benutzen nachgescannt. Ohne
   bekannten Ort: Hinweis auf den nächsten Dschungel bzw. die äusseren End-Inseln. GameTest `aPlacedSlimeCaveIsFoundBySiteCompass`.
 - **Silberfisch-Königin** (Repath): Verderbter Lockruf (4 befallene Steinfragmente, 4 Silberstaub, Enderauge) auf tiefem
-  Stein unter Höhe 40 ruft sie. 90 Leben, Rüstung 6, Bossleiste, brütet alle 6 s zwei Verderbte Silberfische (höchstens
-  6), lässt **immer 6 bis 9 Verderbte Splitter** fallen: die planbare zweite Quelle. Modell und Animation des Verderbten
+  Stein unter Höhe 40 ruft sie. 130 Leben, Rüstung 6, Bossleiste, brütet zwei Verderbte Silberfische (Obergrenze um sie herum),
+  lässt **immer 9 bis 12 Verderbte Splitter** fallen, eine Königin reicht also für einen Verderbten Kristall: die planbare zweite Quelle. Modell und Animation des Verderbten
   Silberfischs, 2,4-fach, königlich umgefärbte Textur. GameTests `theLureCallsTheQueenAndSheAlwaysDropsShards`, `theLureRefusesShallowOrSoftGround`.
 - **Fortschritte** `paths/*` (10 Advancements): erste Erweckung, alle drei erweckten Kristalle, Verderbter Kristall,
   Königin besiegt, Balance-Katalysator, Balance-Rüstung, Ausbalancierte Krone, True-Ausrüstung, Königliche Pfadkrone,
@@ -86,6 +86,32 @@ Pfad-Läufe setzen die Altar-Pfadwahlen und die Sensen-Einmaligkeit der Testwelt
 
 Der Celestial Slime (Himmelskristall, Celestial-Vorlage) kommt aus den Spawnern der Himmelsturm-Struktur, über den
 Dunklen Kristall und als Gegner der Treue-Quest.
+
+## Wie die Bosse kämpfen (Stand 24.12.2026)
+
+Alle Bosse folgen denselben Regeln (`entity/boss/`): ein Angriff aufs Mal, jeder mit Pose und Bodenmarkierung angekündigt
+und ausweichbar. Ohne Gegner heilt ein Boss nach zehn Sekunden Ruhe (4 % pro Sekunde) und beginnt voll geheilt wieder in Phase 1
+(`BossRest`; nicht beim Celestial Slime). Spieler auf dem Pfad eines Bosses lässt er in Ruhe
+(Void Reaper: Void, Living Boss: Living).
+
+| Boss | Leben | Ablauf |
+|---|---|---|
+| Void Reaper | 240 | Phase 1: Sensenhieb, Void-Riss (Bahn), Seelenkette, Schattenschritt. Phase 2 (66 %): einmal Seelen-Endermiten, Rückhieb, drei Bahnen, Seelenentzug (genug Schaden unterbricht ihn, der Reaper taumelt). Phase 3 (33 %): Ernte mit Sog, Todesmal (Sichtlinie brechen) |
+| Living Boss | 220 | Phase 1: Geweihstoss, Wurzelwelle (grüne Gasse ist sicher), Wurzelkäfig, Herzpuls, Ansturm (endet er an einer Wand, taumelt er). Phase 2 (66 %): Bodenbruch, Netzspinnen. Phase 3 (33 %): Wurzelgeister heilen ihn, bis sie zerstört sind |
+| Silberfisch-Königin | 130 | Eingraben und Ausbruch unter dem Ziel (daneben: sie ist benommen), Kristallsalve in drei Reihen, Brut. Ab der Hälfte platzt der Panzer: keine Rüstung mehr, dafür schneller |
+| King Slime | 320 | Sprung mit Aufprallring, Stachelsalve, Königsfalle, Schockwelle, Aufsaugen kleiner Schleime; Wut, Schlussschild und Teilung |
+| Witch Boss | 240 | Trankhagel, Fluch, Wurzeln, Verwandlung, Spiegelbilder, Lebenstrank, Geister; Phasen bei 66 % und 33 %, zum Schluss ein Ritual, das man brechen muss |
+| Celestial Slime | nach Grösse | Lichtring mit Vorwarnung, ruft einmal unter der Hälfte Sternenschleime |
+
+Kampf im echten Client nachspielen: `./gradlew runClient -PumrQaBoss=<id> -PumrQaExit=true` (`void_reaper`, `living_boss`,
+`corrupted_silverfish_queen`, `king_schleim`, `celestial_slime`, `witch_boss`). Die QA legt eine eigene Welt an, meldet `BOSSQA`-Zeilen und
+speichert Bilder unter `run/screenshots/umr-bossqa-*`. Solange der Client läuft, nicht kompilieren: Klassen werden erst bei Gebrauch geladen.
+
+## Fortschritt des Spielers
+
+Pfad, Stufe, Prüfungs- und Meister-Kills überleben den Tod (`PlayerProgressHandler`); Seelenstapel nicht. Die Anzeige oben links
+nennt Pfad, Prüfung und Meisterschaft. Notfall-Effekte von Rüstung und Kronen haben Abklingzeiten in Weltzeit (`GuardCooldown`)
+und funktionieren darum auch direkt nach dem Einloggen.
 
 ## Die Pfade
 
