@@ -1,6 +1,7 @@
 package com.Momik.usless_mobs.gametest;
 
 import com.Momik.usless_mobs.entity.BlueSlimeEntity;
+import com.Momik.usless_mobs.entity.CelestialSlimeEntity;
 import com.Momik.usless_mobs.entity.KingSlimeEntity;
 import com.Momik.usless_mobs.entity.LivingBossEntity;
 import com.Momik.usless_mobs.entity.WitchBossEntity;
@@ -111,6 +112,27 @@ public final class BossFightGameTests {
             helper.assertTrue(witch.getHealth() == witch.getMaxHealth(), "she heals while nobody fights her");
             helper.assertTrue(witch.phase() == 1, "and begins again, phase " + witch.phase());
         });
+    }
+
+    /** Its dodge used to end on whatever ground lies below, two hundred blocks down from a tower. */
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 20)
+    public static void celestialSlimeNeverBlinksOffItsTower(GameTestHelper helper) {
+        for (int x = 2; x < 6; x++) {
+            for (int z = 2; z < 6; z++) {
+                helper.setBlock(x, 24, z, Blocks.STONE);
+            }
+        }
+        CelestialSlimeEntity slime = boss(helper, ModEntities.CELESTIAL_SLIME.get(), 3.5, 3.5);
+        Vec3 top = helper.absoluteVec(new Vec3(3.5, 25, 3.5));
+        slime.teleportTo(top.x, top.y, top.z);
+        for (int i = 0; i < 60; i++) {
+            slime.setHealth(slime.getMaxHealth());
+            slime.invulnerableTime = 0;
+            slime.hurt(helper.getLevel().damageSources().generic(), 1.0F);
+            helper.assertTrue(slime.getY() >= top.y - 0.01, "it blinked " + (top.y - slime.getY()) + " blocks down");
+        }
+        slime.discard();
+        helper.succeed();
     }
 
     @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 320)

@@ -4,6 +4,7 @@ import com.Momik.usless_mobs.registry.EditionRegister;
 import com.Momik.usless_mobs.registry.ModEntities;
 import com.Momik.usless_mobs.registry.ModSounds;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -46,6 +47,8 @@ public class EnderSlimeEntity extends Slime {
     private static final double ATTACK_DAMAGE_PER_SIZE = 1.0D;
     private static final double KNOCKBACK_RESISTANCE = 0.6D;
     private static final double TELEPORT_RANGE = 12.0D;
+    private static final int TELEPORT_ATTEMPTS = 6;
+    private static final int MAX_TELEPORT_DROP = 9;
     private static final float HURT_TELEPORT_CHANCE = 0.55F;
 
     public EnderSlimeEntity(EntityType<? extends Slime> entityType, Level level) {
@@ -144,11 +147,35 @@ public class EnderSlimeEntity extends Slime {
         }
     }
 
+    /**
+     * Tries a few spots around the slime. randomTeleport falls to the next ground however deep that is, so a spot
+     * without a floor close by is skipped: the slime must not vanish from a tower or the edge of an End island.
+     */
     private boolean tryRandomTeleport() {
+        for (int attempt = 0; attempt < TELEPORT_ATTEMPTS; attempt++) {
+            if (this.tryTeleportOnce()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean hasFloorNear(double x, double y, double z) {
+        int lowest = Mth.floor(this.getY()) - MAX_TELEPORT_DROP;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(Mth.floor(x), Mth.floor(y) - 1, Mth.floor(z));
+        for (; pos.getY() >= lowest; pos.move(Direction.DOWN)) {
+            if (this.level().getBlockState(pos).blocksMotion()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean tryTeleportOnce() {
         double tx = this.getX() + (this.random.nextDouble() - 0.5D) * TELEPORT_RANGE * 2.0D;
         double ty = this.getY() + (this.random.nextInt(16) - 8);
         double tz = this.getZ() + (this.random.nextDouble() - 0.5D) * TELEPORT_RANGE * 2.0D;
-        if (this.randomTeleport(tx, ty, tz, true)) {
+        if (this.hasFloorNear(tx, ty, tz) && this.randomTeleport(tx, ty, tz, true)) {
             if (this.level() instanceof ServerLevel serverLevel) {
                 serverLevel.sendParticles(ParticleTypes.PORTAL, this.getX(), this.getY() + 0.5D, this.getZ(),
                         24, 0.4D, 0.6D, 0.4D, 0.4D);

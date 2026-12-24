@@ -7,6 +7,7 @@ Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Da
 ### UMR Complete: Bosse
 - **Void Reaper, Living Boss und Silberfisch-Königin** haben neue Kämpfe mit Phasen, angekündigten Angriffen, eigenen Animationen und Bossleiste. Jeder Angriff ist am Boden oder an der Pose erkennbar und lässt sich vermeiden.
 - **King Slime und Celestial Slime** warnen vor jedem Angriff. Der King Slime verliert Spieler nicht mehr, die höher oder tiefer stehen, und kritische Treffer zählen voll.
+- Celestial und Ender Slime teleportieren sich beim Ausweichen nicht mehr von Türmen und Inselrändern in die Tiefe.
 - Wer flieht, trifft den Boss später geheilt in der ersten Phase wieder.
 - Die Silberfisch-Königin lässt 9 bis 12 Splitter fallen (vorher 6 bis 9): genug für einen Kristall.
 
