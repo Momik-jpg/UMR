@@ -40,14 +40,7 @@ public final class PlaytestFindingsGameTests {
     }
 
     private static void pool(GameTestHelper helper) {
-        for (int x = 0; x < 8; x++) {
-            for (int z = 0; z < 8; z++) {
-                helper.setBlock(x, 0, z, Blocks.STONE);
-                for (int y = 1; y <= 3; y++) {
-                    helper.setBlock(x, y, z, Blocks.WATER);
-                }
-            }
-        }
+        TestPools.fill(helper, 3);
     }
 
     /** Hit once, the octopus swims to its attacker and bites instead of fleeing like a squid. */

@@ -293,8 +293,28 @@ def prepareUmrGameTestStructures = tasks.register('prepareUmrGameTestStructures'
     from 'src/gametest/structures'
     into 'run-gametest/gameteststructures'
 }
+
+// The arenas stand at the bottom of the world. In a normal world that is rock below an ocean: gravel, water and
+// cave mobs got into them, and what one run left behind disturbed the next. So every run gets a new flat world,
+// with a stone roof high above because undead test targets burn in daylight.
+def prepareUmrGameTestWorld = tasks.register('prepareUmrGameTestWorld') {
+    doLast {
+        delete "run-gametest/${umrCore ? 'world_core' : 'world_repath'}"
+        file('run-gametest/server.properties').text = '''\
+level-type=minecraft\\:flat
+generator-settings={"biome"\\:"minecraft\\:plains","layers"\\:[{"block"\\:"minecraft\\:bedrock","height"\\:1},{"block"\\:"minecraft\\:dirt","height"\\:3},{"block"\\:"minecraft\\:air","height"\\:120},{"block"\\:"minecraft\\:stone","height"\\:1}]}
+level-seed=1
+generate-structures=false
+spawn-monsters=false
+spawn-animals=false
+spawn-npcs=false
+difficulty=normal
+gamemode=survival
+'''
+    }
+}
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {
-    dependsOn prepareUmrGameTestStructures
+    dependsOn prepareUmrGameTestStructures, prepareUmrGameTestWorld
 }
 
 repositories {

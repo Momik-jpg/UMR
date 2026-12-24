@@ -13,7 +13,8 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 
 public final class BigUnderwaterCaveFeature extends Feature<NoneFeatureConfiguration> {
     static final int MIN_HORIZONTAL_RADIUS = 10;
-    static final int MAX_HORIZONTAL_RADIUS = 18;
+    /** A feature may only write into the chunks next to its own: from any origin that is 16 blocks, more is cut off flat. */
+    static final int MAX_HORIZONTAL_RADIUS = 16;
     static final int MIN_VERTICAL_RADIUS = 6;
     static final int MAX_VERTICAL_RADIUS = 10;
 

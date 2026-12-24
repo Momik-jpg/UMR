@@ -43,14 +43,7 @@ public final class FishReworkGameTests {
 
     /** Fills the 8 x 8 test area with a stone floor and water up to {@code height}. */
     private static void pool(GameTestHelper helper, int height) {
-        for (int x = 0; x < 8; x++) {
-            for (int z = 0; z < 8; z++) {
-                helper.setBlock(x, 0, z, Blocks.STONE);
-                for (int y = 1; y <= height; y++) {
-                    helper.setBlock(x, y, z, Blocks.WATER);
-                }
-            }
-        }
+        TestPools.fill(helper, height);
     }
 
     private static AABB area(GameTestHelper helper) {

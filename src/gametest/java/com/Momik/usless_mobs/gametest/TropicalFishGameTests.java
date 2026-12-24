@@ -34,14 +34,7 @@ public final class TropicalFishGameTests {
     }
 
     private static void pool(GameTestHelper helper, int sizeX, int sizeZ, int height) {
-        for (int x = 0; x < sizeX; x++) {
-            for (int z = 0; z < sizeZ; z++) {
-                helper.setBlock(x, 0, z, Blocks.STONE);
-                for (int y = 1; y <= height; y++) {
-                    helper.setBlock(x, y, z, Blocks.WATER);
-                }
-            }
-        }
+        TestPools.fill(helper, sizeX, sizeZ, height);
     }
 
     private static AABB area(GameTestHelper helper) {

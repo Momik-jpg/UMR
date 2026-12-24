@@ -71,3 +71,8 @@ Testlage am 09.12.2026: CI (`.github/workflows/build.yml`) ist auf `main` grün 
 
 - Ignorierte Ordner im Worktree: `run` 1,6 GB, `bin`, `tmp`, `.codex-tmp`, `quality-packs`.
 - Git meldet viele unerreichbare lose Objekte; `git gc` bei Gelegenheit.
+
+## Spieltests und Wegfindung (Stand 2026-12-24)
+
+- `runGameTestServer` legt vor jedem Lauf eine neue flache Welt an (`prepareUmrGameTestWorld` in `build.gradle`). Schwimmbecken kommen aus `TestPools` und haben Glaswände.
+- Hitboxen zwischen 0,75 und 1 Block Breite brauchen `PathNavigationMixin`, sonst bleiben Mobs in der Blockmitte stehen. `WalkFromBlockCentreGameTests` prüft das; neue Läufer dort eintragen.

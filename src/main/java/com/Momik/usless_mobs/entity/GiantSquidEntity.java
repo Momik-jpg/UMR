@@ -520,7 +520,8 @@ public class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
     }
 
     private static boolean isValidPrey(Player player) {
-        return player.isAlive() && !player.isSpectator() && !player.isCreative();
+        return player.isAlive() && !player.isSpectator() && !player.isCreative()
+                && player.level().getDifficulty() != Difficulty.PEACEFUL;
     }
 
     private boolean isValidTarget(LivingEntity entity) {

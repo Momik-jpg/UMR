@@ -82,7 +82,8 @@ def test_big_underwater_cave_feature_is_bounded_flooded_and_depth_safe():
 
     assert 'FEATURES.register("big_underwater_cave"' in registry
     assert "MIN_HORIZONTAL_RADIUS = 10" in feature
-    assert "MAX_HORIZONTAL_RADIUS = 18" in feature
+    # A feature may only write one chunk beyond its own: from any origin that is 16 blocks.
+    assert "MAX_HORIZONTAL_RADIUS = 16" in feature
     assert "MIN_VERTICAL_RADIUS = 6" in feature
     assert "MAX_VERTICAL_RADIUS = 10" in feature
     assert "level.getSeaLevel() - 14" in feature

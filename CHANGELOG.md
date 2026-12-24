@@ -14,6 +14,11 @@ Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Da
 - **Ertrunkener:** Der Sog kündigt sich 0,8 Sekunden mit einer Blasenlinie an, geht nicht mehr durch Wände und macht 1 statt 3 Schaden. Wer aus der Sicht geht, entkommt.
 - **Korallenwoge** des Korallen-Ertrunkenen geht nicht mehr durch Wände.
 - **Oktopus und Tintenfisch** greifen nur noch an, wen sie im Wasser sehen, nicht im Zuschauermodus und nicht auf Friedlich.
+- **Riesenkalmare auf Friedlich:** sie jagen, packen und verdunkeln dort niemanden mehr.
+- **Grosse Unterwasserhöhle:** Radius höchstens 16 statt 18 Blöcke, damit die Weltgenerierung sie nicht mehr gerade abschneiden kann.
+- **Loslaufen aus der Blockmitte:** UMR-Mobs mit 0,75 bis 1 Block Breite blieben an ihrem ersten Wegpunkt stehen, wenn sie genau in der Blockmitte gespawnt waren (`PathNavigationMixin`, sieben Spieltests).
+- **Spieltests:** jeder Lauf bekommt eine neue flache Testwelt statt einer Zufallswelt im Gestein, Becken haben Glaswände. Die bisher wackligen Tests hingen daran.
+- **Ruhigere Texturen:** Das Fell des Eisbären hat weniger und feinere Striche, die Flügel des Allays haben keine Querlinien mehr (sie sahen aus wie eine Ziegelmauer).
 - **Code:** eine gemeinsame Stelle für Fortschritte und für Begleiter, alte Versuchsschalter entfernt, ungenutzte Importe und doppelter Code weg.
 - **Überprüfung:** neue GameTests in `CompanionsGameTests`, `test_ground_speed.py` vergleicht jede Gangart mit dem Wert im Mob.
 
