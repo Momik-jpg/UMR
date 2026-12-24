@@ -12,12 +12,16 @@ import com.Momik.usless_mobs.item.PathTalismanItem;
 import com.Momik.usless_mobs.item.TruePathArmorItem;
 import com.Momik.usless_mobs.registry.ModEntities;
 import com.Momik.usless_mobs.registry.ModItems;
+import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.registries.RegistryObject;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -153,14 +157,12 @@ public final class AllegianceQuestHandler {
         }
     }
 
-    /** Talisman passive: the first path talisman in the inventory works (only on its own path). */
-    public static void applyTalismans(net.minecraft.world.entity.player.Player player) {
-        for (var talisman : new net.minecraftforge.registries.RegistryObject[]{
-                ModItems.VOID_TALISMAN, ModItems.CELESTIAL_TALISMAN, ModItems.LIVING_TALISMAN}) {
-            if (player.getInventory().contains(new net.minecraft.world.item.ItemStack(
-                    (net.minecraft.world.item.Item) talisman.get()))) {
-                ((PathTalismanItem) talisman.get()).applyPassive(player);
-                break;
+    /** Talisman passive: each talisman only works for players of its own path, so carrying the others does no harm. */
+    public static void applyTalismans(Player player) {
+        for (RegistryObject<Item> talisman : List.of(ModItems.VOID_TALISMAN, ModItems.CELESTIAL_TALISMAN, ModItems.LIVING_TALISMAN)) {
+            if (talisman.get() instanceof PathTalismanItem item
+                    && player.getInventory().hasAnyMatching(stack -> stack.is(item))) {
+                item.applyPassive(player);
             }
         }
     }

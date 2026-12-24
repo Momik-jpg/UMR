@@ -12,6 +12,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -53,7 +54,9 @@ public class CrystalGearHandler {
                 && event.getSource().getDirectEntity() instanceof Projectile projectile
                 && defender.getRandom().nextFloat() < 0.22F) {
             event.setAmount(0.0F);
-            projectile.discard();
+            if (!(projectile instanceof ThrownTrident)) {
+                projectile.discard(); // a thrown trident belongs to someone and falls to the ground instead
+            }
             defender.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 35, 0, true, false, true));
             sendParticles(defender, defender, ParticleTypes.SCULK_SOUL);
         }
