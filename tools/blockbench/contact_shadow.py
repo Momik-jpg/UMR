@@ -11,6 +11,7 @@ Use in a mob spec: ``"details": lambda painter, geo: contact_shadow(painter, geo
 """
 from __future__ import annotations
 
+import json
 import math
 
 import numpy as np
@@ -87,11 +88,13 @@ def _texels(bones, mats):
     return np.array(pts), np.array(nrm), pix
 
 
-def occlusion(geo: dict, radius: float = 4.0, rays: int = 48, skip=(), min_caster: float = 1.0) -> dict[tuple[int, int], float]:
+def occlusion(geo: dict, radius: float = 4.0, rays: int = 48, skip=(), min_caster: float = 1.0,
+              lift: float = 0.02) -> dict[tuple[int, int], float]:
     """Texel (x, y) -> covered fraction 0..1 within ``radius`` model pixels. Cubes of bones whose
     name starts with one of ``skip`` cast no shadow (e.g. thin decorations), nor do cubes no thicker
     than ``min_caster`` pixels: bevel caps and one-pixel muscle plates would otherwise draw a dark
-    outline round themselves that reads as a seam."""
+    outline round themselves that reads as a seam. ``lift`` starts the rays that many pixels above the
+    surface: the half-pixel steps of a rounded block (mobs/_soft.py) then cast no shadow on each other."""
     bones = geo["minecraft:geometry"][0]["bones"]
     mats = _bone_matrices(bones)
     boxes = []
@@ -116,17 +119,22 @@ def occlusion(geo: dict, radius: float = 4.0, rays: int = 48, skip=(), min_caste
     t1 /= np.linalg.norm(t1, axis=1, keepdims=True)
     t2 = np.cross(nrm, t1)
     dirs = local[None, :, 0:1] * t1[:, None] + local[None, :, 1:2] * t2[:, None] + local[None, :, 2:3] * nrm[:, None]
-    orig = np.repeat((pts + nrm * 0.02)[:, None], rays, 1)
+    orig = pts + nrm * lift
     near = np.full(dirs.shape[:2], np.inf)
     for inv, lo, hi in boxes:
-        o = orig @ inv[:3, :3].T + inv[:3, 3]
-        d = dirs @ inv[:3, :3].T
+        local_o = orig @ inv[:3, :3].T + inv[:3, 3]
+        # texels further from the cube than the radius get no shadow from it
+        gap = np.maximum(np.maximum(lo - local_o, local_o - hi), 0)
+        idx = np.nonzero((gap ** 2).sum(-1) <= radius ** 2)[0]
+        if not len(idx):
+            continue
+        o, d = local_o[idx, None], dirs[idx] @ inv[:3, :3].T
         with np.errstate(divide="ignore", invalid="ignore"):
             ta, tb = (lo - o) / d, (hi - o) / d
         t_in = np.nanmax(np.minimum(ta, tb), -1)
         t_out = np.nanmin(np.maximum(ta, tb), -1)
-        hit = (t_out >= t_in) & (t_in > 1e-4)
-        near = np.where(hit & (t_in < near), t_in, near)
+        hit = (t_out >= t_in) & (t_in > 1e-4) & (t_in < near[idx])
+        near[idx] = np.where(hit, t_in, near[idx])
     cover = np.clip(1 - near / radius, 0, 1)
     cover[~np.isfinite(near)] = 0
     amount = cover.mean(1)
@@ -136,17 +144,29 @@ def occlusion(geo: dict, radius: float = 4.0, rays: int = 48, skip=(), min_caste
     return out
 
 
+_LAST: dict = {}
+
+
+def _occlusion_once(geo: dict, *args) -> dict[tuple[int, int], float]:
+    """``occlusion`` of the latest model, kept: the colour variants of a mob share one geometry."""
+    key = (json.dumps(geo, sort_keys=True), args)
+    if _LAST.get("key") != key:
+        _LAST.update(key=key, value=occlusion(geo, args[0], skip=args[1], min_caster=args[2], lift=args[3]))
+    return _LAST["value"]
+
+
 # Two shadow steps; a slight blue in the shadow, never strong (a strong blue read as seams).
 TINTS = ((0.20, (0.90, 0.90, 0.93)), (0.40, (0.80, 0.80, 0.86)))
 
 
-def contact_shadow(painter, geo: dict, radius: float = 4.0, tints=TINTS, skip=(), keep=None, min_caster: float = 1.0) -> int:
+def contact_shadow(painter, geo: dict, radius: float = 4.0, tints=TINTS, skip=(), keep=None, min_caster: float = 1.0,
+                   lift: float = 0.02) -> int:
     """Darken ``painter.img`` in place. ``keep(x, y)`` may protect texels (eyes, nose). Returns the
     number of shaded texels."""
     img = painter.img
     px = img.load()
     shaded = 0
-    for (x, y), a in occlusion(geo, radius, skip=skip, min_caster=min_caster).items():
+    for (x, y), a in _occlusion_once(geo, radius, skip, min_caster, lift).items():
         tint = None
         for limit, t in tints:
             if a >= limit:
