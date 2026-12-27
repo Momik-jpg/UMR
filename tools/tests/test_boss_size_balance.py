@@ -11,7 +11,7 @@ def test_registered_boss_sizes_match_their_verified_runtime_forms():
     assert 'ENTITY_TYPES.register("king_schleim"' in entities
     assert ".sized(2.04F, 2.04F)" in entities
     assert 'ENTITY_TYPES.register("living_boss"' in entities
-    assert ".sized(3.70F, 4.40F)" in entities
+    assert ".sized(3.70F, 3.50F)" in entities
     assert 'ENTITY_TYPES.register("witch_boss"' in entities
     assert ".sized(0.80F, 2.30F)" in entities
 

@@ -102,7 +102,7 @@ public final class ModEntities {
 
     public static final RegistryObject<EntityType<LivingBossEntity>> LIVING_BOSS = ENTITY_TYPES.register("living_boss",
             () -> EntityType.Builder.of(LivingBossEntity::new, MobCategory.MONSTER)
-                    .sized(3.70F, 4.40F)
+                    .sized(3.70F, 3.50F)
                     .clientTrackingRange(12)
                     .build(Usless_mobs.MODID + ":living_boss"));
 
