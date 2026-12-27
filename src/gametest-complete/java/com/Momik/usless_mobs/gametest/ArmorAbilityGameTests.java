@@ -85,6 +85,48 @@ public final class ArmorAbilityGameTests {
         return zombie;
     }
 
+    // ---- wings ------------------------------------------------------------------------------------------------
+
+    @GameTest(template = "umr_combat_empty", timeoutTicks = 20)
+    public static void wingsGlideOnlyWithTheFullSet(GameTestHelper helper) {
+        for (Item[] set : new Item[][]{voidSet(), celestialSet()}) {
+            ServerPlayer player = dress(TestPlayers.survival(helper), set);
+            player.setOnGround(false);
+            helper.assertTrue(player.tryToStartFallFlying(), set[1] + ": the full set glides");
+            player.stopFallFlying();
+            ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
+            for (int tick = 0; tick < 40; tick++) {
+                helper.assertTrue(chest.elytraFlightTick(player, tick), "keeps gliding");
+            }
+            helper.assertTrue(chest.getDamageValue() <= 2, "at most one durability a second, lost " + chest.getDamageValue());
+            chest.setDamageValue(chest.getMaxDamage() - 1);
+            helper.assertFalse(player.tryToStartFallFlying(), "worn out wings do not carry");
+            chest.setDamageValue(0);
+            player.setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY);
+            helper.assertFalse(player.tryToStartFallFlying(), "without boots no gliding");
+        }
+        for (Item[] set : new Item[][]{livingSet(), balanceSet()}) {
+            ServerPlayer player = dress(TestPlayers.survival(helper), set);
+            player.setOnGround(false);
+            helper.assertFalse(player.tryToStartFallFlying(), set[1] + " has no wings");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "umr_combat_empty", timeoutTicks = 20)
+    public static void starLeapPushesAGlidingPlayer(GameTestHelper helper) {
+        freePaths(helper);
+        ServerPlayer player = dress(TestPlayers.survival(helper), celestialSet());
+        player.setOnGround(false);
+        helper.assertTrue(player.tryToStartFallFlying(), "glides");
+        helper.assertTrue(ArmorAbilities.use(player), "the ability works in flight");
+        helper.assertTrue(player.isFallFlying(), "and does not end the flight");
+        helper.assertTrue(player.getDeltaMovement().length() > 1.0D, "it pushes");
+        ArmorAbilities.tickLeap(player);
+        helper.assertFalse(ArmorAbilities.isLeaping(player), "no landing strike after gliding");
+        helper.succeed();
+    }
+
     // ---- hearts -----------------------------------------------------------------------------------------------
 
     @GameTest(template = "umr_combat_empty", timeoutTicks = 20)

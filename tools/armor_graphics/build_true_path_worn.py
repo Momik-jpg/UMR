@@ -724,6 +724,21 @@ def feather(base: tuple, tip: tuple, quill: tuple, tip_rows: int = 2, tip_at_bot
     return pix(fn)
 
 
+def quiet_feather(base: tuple, tip: tuple, tip_at_bottom: bool = True) -> Painter:
+    """Broad feather for whole wings: light front edge, dark back edge, plain vane, one row of tip colour."""
+
+    def fn(n, x, y, w, h):
+        if n in ("up", "down"):
+            return tip[2] if (n == "down") == tip_at_bottom else base[2]
+        if (h - 1 - y if tip_at_bottom else y) == 0:
+            return tip[2]
+        if n in ("east", "west"):
+            return base[2]
+        return base[3] if x == 0 else base[1] if x == w - 1 else base[2]
+
+    return pix(fn)
+
+
 def leaf_clump(lg: dict[str, str]) -> Painter:
     """Vanilla-leaves canopy: 2x2 clumps lit top-left, dark gaps on a fixed rhythm, darker underside."""
 
@@ -766,15 +781,26 @@ def hang(bone: str, name: str, pivot, length: int, angle_deg: float, paint: Pain
     return pair(bone, name, (-w / 2, 0, z0, w, length, d), paint, offset=pivot, rot=(0.0, 0.0, round(a, 6)))
 
 
-def wing(bone: str, name: str, pivot, edge_len: int, edge_deg: float, feathers, edge_paint: Painter,
-         feather_paint: Painter, fw: int = 3, z_step: float = 0.25) -> list[Cube]:
-    """Leading-edge bone plus feathers hanging from points along it: (t along the edge, length, angle)."""
-    cubes, _ = branch(bone, f"{name}_edge", pivot, edge_len, edge_deg, edge_paint, w=2)
-    a = math.radians(edge_deg)
-    for i, (t, length, ang) in enumerate(feathers):
-        p = (pivot[0] + math.sin(a) * t, pivot[1] - math.cos(a) * t, pivot[2] + z_step * (i + 1))
-        cubes += hang(bone, f"{name}_f{i}", p, length, ang, feather_paint, w=fw)
-    return cubes
+# Wings fold on the back and open in flight: name of a right wing part -> (folded, open), each (x, y, z angle in rad).
+WING_POSES: dict[str, tuple[tuple[float, float, float], tuple[float, float, float]]] = {}
+
+
+def _reach(at, length: float, angle_deg: float):
+    """End of a bone of this length that starts at ``at`` and points up, turned by ``angle_deg``."""
+    a = math.radians(angle_deg)
+    return at[0] + math.sin(a) * length, at[1] - math.cos(a) * length
+
+
+def wing_part(name: str, boxes, folded, opened, paint: Painter) -> list[Cube]:
+    """Pair of wing parts that turn about their own joint. folded/opened = ((x, y), angle in degrees). The cubes of one
+    part share the joint; the static pose is the folded one, WornTruePathArmorModel.poseWings blends the two."""
+    (fx, fy), fa = folded
+    out = []
+    for i, box in enumerate(boxes):
+        n = f"{name}{i}" if len(boxes) > 1 else name
+        WING_POSES[n] = tuple((round(x, 4), round(y, 4), round(math.radians(ang), 6)) for (x, y), ang in (folded, opened))
+        out += pair("body", n, box, paint, offset=(round(fx, 4), round(fy, 4), 0.0), rot=(0.0, 0.0, round(math.radians(fa), 6)))
+    return out
 
 
 def split(light: Painter, dark: Painter, seam: tuple | None = None) -> Painter:
@@ -969,8 +995,8 @@ def _cel() -> dict[str, list[Cube]]:
                    "333dc321",
                    "111ba110",
                    "322dc221"]
-    fea = feather(HOLY, FIRE, GOLD)
-    fea_up = feather(HOLY, FIRE, GOLD, tip_at_bottom=False)
+    fea = quiet_feather(HOLY, GOLD)
+    fea_up = quiet_feather(HOLY, GOLD, tip_at_bottom=False)
 
     def halo_fn(n, x, y, w, h):
         rim = x in (0, w - 1) or y in (0, h - 1)
@@ -995,17 +1021,25 @@ def _cel() -> dict[str, list[Cube]]:
                offset=(-6.7 - 0.22 * i, y, -1.6 + 0.5 * i), rot=(tilt, 0.0, 0.0))],
         *pair("head", "celestial_wing_boss", (-7.6, -5.2, -3.2, 2, 3, 3), faces(gold, west=grid(["dec", "cqb", "cba"], fire))),
     ]
+    # one pair of angel wings: arm, hand and two layers of feathers
     edge = bar(GOLD)
+    plume = fea
+    covert = quiet_feather(HOLY, HOLY)
     wings: list[Cube] = []
-    # upper pair: rises beside and over the head (kept outside the helmet's sweep when looking up)
-    wings += wing("body", "celestial_wing_upper", (-2, 4, 6.0), 13, -44,
-                  [(3, 6, 26), (5, 8, 34), (7, 9, 42), (9, 10, 50), (11, 10, 58), (13, 9, 68)], edge, fea, fw=3)
-    # great pair: spread wide at shoulder height; the feathers hang only outside the arms' swing
-    wings += wing("body", "celestial_wing_great", (-2.5, 4, 7.2), 17, -76,
-                  [(7.5, 8, 6), (10.5, 11, 12), (13.5, 12, 18), (16.5, 10, 26)], edge, fea, fw=4)
-    # lower pair: sweeps down along the spine like a tail, between the arms and above the legs
-    wings += wing("body", "celestial_wing_lower", (-1, 5.5, 6.8), 2, -168,
-                  [(1, 3, 6), (2, 3, 18)], edge, fea, fw=2)
+    root, arm, hand = (-2.0, 4.0), (-38, -58), (-178, -84)   # (folded, open) angles of the two bones
+    wrist = [_reach(root, 7, a) for a in arm]
+    wings += wing_part("celestial_wing_arm", [(-1, -7.5, 5.2, 2, 8, 2)], (root, arm[0]), (root, arm[1]), edge)
+    wings += wing_part("celestial_wing_hand", [(-1, -6.5, 5.1, 2, 7, 2)], (wrist[0], hand[0]), (wrist[1], hand[1]), edge)
+    # flight feathers from the tip inwards: (bone, distance along it, length, folded angle, open angle)
+    flight = [("hand", 6, 11, -4, 78), ("hand", 4.6, 13, -6, 63), ("hand", 3.2, 13, -8, 49), ("hand", 1.8, 12, -10, 36),
+              ("hand", 0.4, 11, -12, 25), ("arm", 5, 10, -10, 14), ("arm", 3, 9, -8, 6), ("arm", 1, 7, -6, 0)]
+    short = [("hand", 5.4, 6, -5, 70), ("hand", 3.2, 6, -8, 48), ("hand", 1.0, 6, -11, 29), ("arm", 4.4, 5, -9, 11),
+             ("arm", 2, 5, -7, 3)]
+    for kind, feathers, z, paint in (("feather", flight, 5.45, plume), ("covert", short, 6.6, covert)):
+        for i, (bone, t, length, fold, spread) in enumerate(feathers):
+            at = [_reach(root, t, arm[k]) if bone == "arm" else _reach(wrist[k], t, hand[k]) for k in (0, 1)]
+            wings += wing_part(f"celestial_wing_{kind}{i}", [(-2, 0, z + 0.11 * i, 4, length, 1)],
+                               (at[0], fold), (at[1], spread), paint)
     pauldron = faces(plate(lg, trim_bottom=True), up=grid(["233332", "344333", "333332", "ddedcb",
                                                            "333332", "333322", "222221"], lg))
     chest = [
@@ -1015,7 +1049,7 @@ def _cel() -> dict[str, list[Cube]]:
              faces(gold, north=grid(["dedc", "eqpb", "dpnb", "cbba"], fire))),
         Cube("body", "celestial_gorget", (-3, -1.5, -3.5, 6, 2, 7),
              faces(trim(lg, rivets=True), up=ring_only(GOLD), down=clear)),
-        # wing mount: carries all six wings clear of the arms' swing
+        # wing mount: carries the wings clear of the arms' swing
         Cube("body", "celestial_wing_mount", (-3, 3, 3, 6, 6, 4),
              faces(gold, south=grid(["bcdecb", "cdqpcb", "eqpnmb", "dpnmkb", "cbmkba", "abbaaa"], fire))),
         *wings,
@@ -1165,6 +1199,7 @@ def _living() -> dict[str, list[Cube]]:
 # The horned prince of the abyss: obsidian that swallows light, curled horns, bat wings with three finger bones,
 # a maw on the belt and claws on the feet. Only the void itself shines: eyes, cracks, horn and spike tips glow.
 MAGENTA = ("#4a0850", "#9a1aa8", "#e040e6", "#ff9cf6", "#fff0ff")
+WING_SKIN = ("#2a1238", "#4b2266")
 HORN = ("#0e0a1c", "#241a36", "#3a2c52", "#5a4678", "#7e68a0")
 TEETH = ("#7c7290", "#cfc8dc", "#f4f0fa")
 
@@ -1229,10 +1264,8 @@ def _void() -> dict[str, list[Cube]]:
     horn = tipped(HORN, MAGENTA, 2)
     hornb = bar((HORN[0], HORN[1], HORN[2], HORN[3], HORN[2]))  # no light end faces at the joints
     spike = tipped(OBSIDIAN, MAGENTA, 1)
-    # calm membrane (13.12.2026): one flat skin tone, a dark leading edge and a single continuous vein instead of
-    # the dotted grid that flickered like a checkerboard at a distance
-    membrane = pix(lambda n, x, y, w, h: (MAGENTA[1] if x == w // 2 and 0 < y < h - 1
-                                          else HORN[2] if x == 0 or y == h - 1 else HORN[1]) if n in ("north", "south") else HORN[0])
+    # wing skin: one flat violet tone, only the trailing edge is darker
+    skin = pix(lambda n, x, y, w, h: WING_SKIN[1] if n in ("north", "south") else WING_SKIN[0])
     helmet = [helm("void_helm", shell(lg, obs, north=helm_front, south=HELM_BACK, side=HELM_SIDE,
                                       up=helm_up(lg, tex=obs)))]
     # ram-like horns: four overlapping pieces that turn upwards and get thinner, no visible joints
@@ -1269,12 +1302,22 @@ def _void() -> dict[str, list[Cube]]:
         *[c for i, (ln, ang, x) in enumerate(((4, -22, -3.5), (3, -60, -5.5))) for c in
           branch("right_arm", f"void_pauldron_spike{i}", (x, -3.4 - 0.22 * x, 0), ln, ang, spike)[0]],
     ]
-    # bat wing: three finger bones and two membranes, rooted on the mount behind the shoulder blades
-    root = (-1.5, 3.5, 8.0)
-    for i, (ln, ang) in enumerate(((15, -28), (17, -52), (14, -72))):
-        chest += branch("body", f"void_wing_finger{i}", root, ln, ang, horn, w=1, z0=0.12 * i)[0]
-    for i, (ln, ang, w) in enumerate(((14, -40, 6), (13, -62, 6))):
-        chest += branch("body", f"void_wing_membrane{i}", root, ln, ang, membrane, w=w, z0=-0.2 - 0.12 * i)[0]
+    # one pair of bat wings: arm, claw at the wrist, three finger bones and the skin between them in steps
+    root, arm = (-2.0, 4.0), (-40, -56)
+    wrist = [_reach(root, 8, a) for a in arm]
+    chest += wing_part("void_wing_arm", [(-1, -8.5, 5.2, 2, 9, 2)], (root, arm[0]), (root, arm[1]), hornb)
+    chest += wing_part("void_wing_claw", [(-0.5, -4, 5.7, 1, 4, 1)], (wrist[0], -8), (wrist[1], -28), spike)
+    fingers = ((16, -194, -84), (15, -189, -114), (12, -184, -144))
+    for i, (ln, fold, spread) in enumerate(fingers):
+        chest += wing_part(f"void_wing_finger{i}", [(-0.5, -ln, 6.2 + 0.13 * i, 1, ln, 1)],
+                           (wrist[0], fold), (wrist[1], spread), horn)
+    # the skin hangs from the finger above it and widens in steps towards the tips
+    for i, (steps, fold, spread) in enumerate((((3, 6, 10, 13), *fingers[0][1:]), ((3, 6, 10, 12), *fingers[1][1:]),
+                                               ((3, 5, 8, 10), *fingers[2][1:]), ((3, 5, 8), -181, -168))):
+        ends = (1, *steps[1:])
+        chest += wing_part(f"void_wing_skin{i}_", [(-w, -r1, 5.45 + 0.13 * i, w, r1 - r0, 1)
+                                                   for r0, r1, w in zip(ends, ends[1:], (3, 5, 7))],
+                           (wrist[0], fold), (wrist[1], spread), skin)
     legs = [
         belt("void_belt", shell(lg, obs, north=["dddedddc", "32m22221", "22222m11", "abbbbbba"],
                                 south=["dddedddc", "3222m221", "22222211", "abbbbbba"],
@@ -1495,6 +1538,11 @@ def java_cube(c: Cube) -> str:
 
 def java_source(b: Build) -> str:
     out = [JAVA_HEAD]
+    out.append("    /** Wing parts without _right/_left, and for the right one: x, y, z turn folded, then the same three open. */\n")
+    out.append("    private static final String[] WING_PARTS = {\n"
+               + "".join(f'            "{n}",\n' for n in WING_POSES) + "    };\n")
+    out.append("    private static final float[][] WING_POSES = {\n"
+               + "".join("            {" + ", ".join(jf(v) for v in (*f, *o)) + "},\n" for f, o in WING_POSES.values()) + "    };\n\n")
     for (set_name, slot), method in SLOT_METHOD.items():
         out.append(f"    private static void {method}(PartDefinition root) {{\n")
         for c in b.slots[set_name][slot]:
@@ -1516,6 +1564,7 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ArmorItem;
 
@@ -1624,8 +1673,11 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
             "balance_comb", "balance_scale_post", "balance_scale_beam", "balance_scale_finial",
             "balance_scale_chain_right", "balance_scale_chain_left", "balance_scale_pan_light", "balance_scale_pan_dark"};
 
-    /** Shows or hides the helmet's own crest; call after showForType. */
+    /** What depends on the wearer: the helmet's own crest (hidden under a crown) and the wings. Call after showForType. */
     public static void showCrest(HumanoidModel<?> model, ArmorItem.Type type, LivingEntity wearer) {
+        if (type == ArmorItem.Type.CHESTPLATE) {
+            poseWings(model, WornWings.openness(wearer));
+        }
         if (type != ArmorItem.Type.HELMET) {
             return;
         }
@@ -1634,6 +1686,26 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
             if (model.head.hasChild(part)) {
                 model.head.getChild(part).visible = crest;
             }
+        }
+    }
+
+    /** Turns the wings between folded on the back (0) and spread for gliding (1). Does nothing on sets without wings. */
+    private static void poseWings(HumanoidModel<?> model, float open) {
+        for (int i = 0; i < WING_PARTS.length; i++) {
+            if (!model.body.hasChild(WING_PARTS[i] + "_right")) {
+                continue;
+            }
+            float[] pose = WING_POSES[i];
+            float x = Mth.lerp(open, pose[0], pose[3]);
+            float y = Mth.lerp(open, pose[1], pose[4]);
+            float angle = Mth.lerp(open, pose[2], pose[5]);
+            ModelPart right = model.body.getChild(WING_PARTS[i] + "_right");
+            ModelPart left = model.body.getChild(WING_PARTS[i] + "_left");
+            right.x = x;
+            left.x = -x;
+            right.y = left.y = y;
+            right.zRot = angle;
+            left.zRot = -angle;
         }
     }
 

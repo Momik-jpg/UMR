@@ -37,6 +37,7 @@ import net.minecraft.world.item.ArmorMaterials;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import org.jetbrains.annotations.Nullable;
 
@@ -232,6 +233,30 @@ public class TruePathArmorItem extends ArmorItem implements HeartArmor {
         }
     }
 
+    /** The Void and Celestial chestplates have wings; the full set can glide with them. */
+    public boolean hasWings() {
+        return getType() == Type.CHESTPLATE && path != Path.LIVING;
+    }
+
+    @Override
+    public boolean canElytraFly(ItemStack stack, LivingEntity entity) {
+        return hasWings() && stack.getDamageValue() < stack.getMaxDamage() - 1
+                && entity instanceof Player player && hasFullSet(player, path);
+    }
+
+    /** Costs one durability a second like an elytra. */
+    @Override
+    public boolean elytraFlightTick(ItemStack stack, LivingEntity entity, int flightTicks) {
+        int next = flightTicks + 1;
+        if (!entity.level().isClientSide && next % 10 == 0) {
+            if (next % 20 == 0) {
+                stack.hurtAndBreak(1, entity, wearer -> wearer.broadcastBreakEvent(EquipmentSlot.CHEST));
+            }
+            entity.gameEvent(GameEvent.ELYTRA_GLIDE);
+        }
+        return true;
+    }
+
     /** Whether the player may wear the crown helmet of this path; the first wearer claims it. */
     public boolean claimOrValidatePath(ServerPlayer player) {
         AllegiancePath allegiancePath = toAllegiancePath();
@@ -324,6 +349,9 @@ public class TruePathArmorItem extends ArmorItem implements HeartArmor {
             case CELESTIAL -> ArmorSet.CELESTIAL.abilityTooltip();
             case LIVING -> ArmorSet.LIVING.abilityTooltip();
         });
+        if (hasWings()) {
+            tooltip.add(Component.translatable("item.usless_mobs.true_path.wings").withStyle(ChatFormatting.GOLD));
+        }
         if (getType() == Type.HELMET) {
             tooltip.add(Component.translatable("item.usless_mobs.true_path." + path.key + ".crown").withStyle(path.color));
             tooltip.add(Component.translatable("item.usless_mobs.true_path." + path.key + ".guard").withStyle(ChatFormatting.GOLD));

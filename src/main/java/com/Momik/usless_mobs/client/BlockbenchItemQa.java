@@ -206,6 +206,13 @@ public final class BlockbenchItemQa {
             player.yHeadRotO = 180F + headTurn[0];
             player.yBodyRot = 180F;
             player.yBodyRotO = 180F;
+            if (flying) {
+                player.startFallFlying();
+                player.setDeltaMovement(Vec3.ZERO);
+                player.setPos(stage.x, stage.y + 1.0D, stage.z);
+            } else if (player.isFallFlying()) {
+                player.stopFallFlying();
+            }
             if (walking) {
                 player.walkAnimation.setSpeed(0.9F);
                 player.walkAnimation.update(0.9F, 1.0F);
@@ -323,6 +330,11 @@ public final class BlockbenchItemQa {
     /** Head yaw against the body and pitch per case (token {@code look=}), and the one held right now. */
     private static final Map<String, float[]> HEAD_TURNS = new HashMap<>();
     private static float[] headTurn = STRAIGHT;
+    /** Token {@code fly}: the player lies in the air as when really gliding (client side only). */
+    private static final java.util.Set<String> FLY_CASES = new java.util.HashSet<>();
+    private static boolean flying;
+    /** Token {@code glide}: armour wings spread as in flight, while the player stands still for the pictures. */
+    private static final java.util.Set<String> GLIDE_CASES = new java.util.HashSet<>();
 
     private static List<Case> readCases() {
         String fileName = System.getProperty("umr.qa.bbcasesfile", "umr-bbqa-cases.txt");
@@ -354,6 +366,8 @@ public final class BlockbenchItemQa {
                     } else if (token.startsWith("health=")) health = Float.parseFloat(token.substring(7));
                     else if (token.startsWith("effect=")) effects.add(token.substring(7));
                     else if ("ability".equals(token)) ability = true;
+                    else if ("glide".equals(token)) GLIDE_CASES.add(name);
+                    else if ("fly".equals(token)) FLY_CASES.add(name);
                     else if ("eyeopen".equals(token)) EYE_OPEN_CASES.add(name);
                     else items.add(token);
                 }
@@ -390,6 +404,8 @@ public final class BlockbenchItemQa {
                 blocking = false;
                 walking = false;
                 headTurn = HEAD_TURNS.getOrDefault(c.name(), STRAIGHT);
+                flying = FLY_CASES.contains(c.name());
+                WornWings.forceOpen = GLIDE_CASES.contains(c.name());
                 minecraft.options.keyUse.setDown(false);
                 server.execute(() -> equip(c));
             });

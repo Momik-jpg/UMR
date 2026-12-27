@@ -81,6 +81,7 @@
   "key.categories.usless_mobs": "Usless Mobs",
   "key.usless_mobs.toggle_slime_effects": "Schleim-Effekte umschalten",
   "key.usless_mobs.armor_ability": "Rüstungs-Fähigkeit",
+  "item.usless_mobs.true_path.wings": "Flügel: mit vollem Set gleitest du wie mit Elytren (in der Luft springen)",
   "ability.usless_mobs.tooltip": "[%1$s] %2$s: %3$s",
   "ability.usless_mobs.void": "Leerenschritt",
   "ability.usless_mobs.void.desc": "springt bis 10 Blöcke in Blickrichtung, schneidet Gegner auf dem Weg, der nächste Treffer macht 50 % mehr Schaden (%s s)",

@@ -81,6 +81,7 @@
   "key.categories.usless_mobs": "Usless Mobs",
   "key.usless_mobs.toggle_slime_effects": "Toggle slime effects",
   "key.usless_mobs.armor_ability": "Armor Ability",
+  "item.usless_mobs.true_path.wings": "Wings: the full set glides like an elytra (jump in mid-air)",
   "ability.usless_mobs.tooltip": "[%1$s] %2$s: %3$s",
   "ability.usless_mobs.void": "Void Step",
   "ability.usless_mobs.void.desc": "step up to 10 blocks where you look, cutting enemies on the way; your next hit deals 50% more damage (%ss)",

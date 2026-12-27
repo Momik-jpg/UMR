@@ -20,6 +20,7 @@ GOLD = ramp("5e2c07", "8c4f0e", "b47411", "d99a1b", "eebb2e", "f9d549", "fdec78"
 NETHERITE = ramp("171417", "242023", "332d30", "423b3e", "51494c", "62595c", "7b7174", "a39a9b")
 SILVER = ramp("4a5478", "6f7fa6", "98a9c9", "bccae0", "d8e2ef", "ecf2f8", "f9fcff", "ffffff")
 OBSIDIAN = ramp("07040f", "120a20", "1f1236", "31204f", "48326e", "664a96", "9470c8", "d3b4f6")
+AMETHYST = ramp("24103a", "3a1c5c", "532c80", "6f42a4", "8d5cc4", "ab7ee0", "c9a6f4", "eadcff")
 BARK = ramp("1a0d08", "2e190d", "472a15", "633e20", "80562f", "9f7343", "c0955f", "e2c08a")
 
 LEAF = ramp("08240c", "11400f", "1f6418", "378a24", "5cb234", "8cd650", "c4f286", "f0ffd0")
@@ -146,8 +147,8 @@ def bezel(face, w, h, r=GOLD):
 THEMES = {
     "gold": dict(metal=GOLD, velvet=VELVET["crimson"], gem="ruby"),
     "netherite": dict(metal=NETHERITE, velvet=VELVET["wine"], gem="ruby"),
-    "void": dict(metal=OBSIDIAN, velvet=VELVET["violet"], gem="void", tip="void", glow=("jewel", "table", "tip", "heart", "orb")),
-    "celestial": dict(metal=SILVER, velvet=VELVET["sky"], gem="diamond", tip="topaz", cord=GOLD, glow=("jewel", "table", "tip", "orb")),
+    "void": dict(metal=OBSIDIAN, velvet=VELVET["violet"], gem="void", tip="void", cord=AMETHYST, glow=("jewel", "table", "tip", "heart", "orb")),
+    "celestial": dict(metal=GOLD, velvet=VELVET["sky"], gem="diamond", tip="topaz", cord=GOLD, glow=("jewel", "table", "tip", "orb")),
     "living": dict(metal=BARK, velvet=VELVET["forest"], gem="emerald", tip="slime", cord=LEAF, wood=True,
                    glow=("jewel", "table", "tip", "heart")),
     "balance": dict(metal=SILVER, velvet=VELVET["violet"], gem="diamond", tip="topaz", cord=GOLD, glow=("jewel", "table", "tip", "orb")),
