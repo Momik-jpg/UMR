@@ -1,4 +1,4 @@
-"""Witch Boss / Hexenmeisterin: an articulated old witch, drawn with round forms at two texels per pixel.
+"""Witch Boss / Hexenmeisterin: an articulated old witch, drawn with plain box forms at two texels per pixel.
 
 Owner direction: still Minecraft, not horror. So the head keeps the proportions of the vanilla witch (8 x 10 x 8)
 with the big nose and its wart, bushy grey brows and simple eyes; limbs are chunky.
@@ -1123,7 +1123,7 @@ SPEC = {
                "witch_boss/nova", "witch_boss/shriek"],
     "triggers": ["pulse", "summon", "brew", "curse", "phase", "blink", "mirror", "barrage_end", "rain_end", "hex_end",
                  "polymorph_end", "drain_end", "roots_end", "ritual_end", "ritual_break_end"],
-    "density": 2, "post_geo": finish, "details": light(1.1, 0.9, folds=True), "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 3.5),
+    "density": 2, "post_geo": finish, "details": light(folds=True), "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 3.5),
     "materials": [("*", KINDS.material(_paint()))],
     "texture_variants": {suffix: [("*", KINDS.material(_paint(suffix)))] for suffix in PHASES},
 }

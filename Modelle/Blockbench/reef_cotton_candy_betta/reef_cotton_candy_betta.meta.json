@@ -12,7 +12,6 @@
   "id": "reef_cotton_candy_betta",
   "scale": 0.45,
   "glow": false,
-  "baked_light": true,
   "clips": [
     "attack",
     "death",

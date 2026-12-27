@@ -15,7 +15,6 @@
   "id": "living_boss",
   "scale": 2.0,
   "glow": true,
-  "baked_light": true,
   "clips": [
     "attack",
     "charge",

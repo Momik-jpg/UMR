@@ -1,10 +1,10 @@
-"""Webbed Cave Spider (round forms and new skin 27.12.2026).
+"""Webbed Cave Spider (box forms and new skin 27.12.2026).
 
 Skeleton, leg lengths and foot positions come from web_cave_spider.py (variant F), the clips from
-web_cave_spider_anim.py. Here the body gets its shape (mobs/_form.py): a low round cephalothorax, a round
+web_cave_spider_anim.py. Here the body gets its shape (mobs/_form.py): a low cephalothorax, a square
 head with the eight eyes flat in it, a plump abdomen spun into a silk web, legs that taper from the hip
 to the claw. Texture at 2 texels per model pixel: calm dark teal, paler joints, the web as fine pale
-threads over the abdomen; the light of the round body is baked in.
+threads over the abdomen.
 """
 from __future__ import annotations
 
@@ -123,5 +123,5 @@ SPEC = {
     "sounds": [], "triggers": ["web_cast"],
     "bones": bones, "clips": clips, "post_geo": finish, "scale": 0.7, "bounds": (3, 2),
     "materials": [("*", surface_material(_paint))],
-    "details": light(1.2, 0.95, shadow=False, skip=("web_strand",), folds=True),
+    "details": light(shadow=False, folds=True, skip=("web_strand",)),
 }

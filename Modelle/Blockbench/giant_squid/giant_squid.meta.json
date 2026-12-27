@@ -19,7 +19,6 @@
   "id": "giant_squid",
   "scale": 1.6,
   "glow": true,
-  "baked_light": true,
   "clips": [
     "abyss",
     "attack",

@@ -12,7 +12,6 @@
   "id": "living_cod",
   "scale": 0.62,
   "glow": false,
-  "baked_light": true,
   "clips": [
     "attack",
     "death",

@@ -11,9 +11,9 @@ Attacks follow the real prey strike: arms open like a flower, the feeding tentac
 forward (bone scale lengthens them), the clubs snap shut and the arms close over the prey.
 Ink: the mantle contracts, the funnel aims, the squid jets backwards.
 
-Body: one round tube for the mantle and one for the head (mobs/_form.py), arms with rounded, tapering
+Body: four boxes for the mantle and one for the head (mobs/_form.py), arms of square, tapering
 segments, rounded terminal fins. Texture: _squid_paint.py at 2 texels per model pixel, coloured by the
-place on the animal, with the light of the round body baked in. Rendered at 1.6x: ~10 blocks from
+place on the animal. Rendered at 1.6x: ~10 blocks from
 mantle tip to tentacle clubs.
 """
 from __future__ import annotations
@@ -50,17 +50,15 @@ def _tube(height, width, p: float = 2.3):
     return tube([(z, 10 + h) for z, h in height], [(z, 10 - h) for z, h in height], width, p)
 
 
-def _round(x: float, y: float, z0: float, z1: float, t: float) -> list:
-    """One piece of an arm: a rod with cut corners (from 2 px on)."""
-    if t < 2:
-        return [box(x - t / 2, y - t / 2, z0, t, t, z1 - z0)]
-    return [box(x - t / 2, y - t / 2 + 0.5, z0, t, t - 1, z1 - z0), box(x - t / 2 + 0.5, y - t / 2, z0, t - 1, t, z1 - z0)]
+def _rod(x: float, y: float, z0: float, z1: float, t: float) -> list:
+    """One piece of an arm: a square rod."""
+    return [box(x - t / 2, y - t / 2, z0, t, t, z1 - z0)]
 
 
 def _segment(x: float, y: float, z: float, length: float, thick: float, tip: float) -> list:
     """Arm segment from z to z - length that tapers half way; it reaches a little into its parent."""
     mid = z - length // 2
-    return _round(x, y, mid, z + min(1.0, thick / 2), thick) + _round(x, y, z - length, mid, tip)
+    return _rod(x, y, mid, z + min(1.0, thick / 2), thick) + _rod(x, y, z - length, mid, tip)
 
 
 def bones(common: bool = False) -> list[Bone]:
@@ -69,13 +67,13 @@ def bones(common: bool = False) -> list[Bone]:
     end = 48 if common else 52
     fin, x0, z0 = FIN[common], 3, 20 if common else 27
     b = [Bone("root", None, (0, 0, 0)),
-         Bone("body", "root", (0, 10, 0), cubes=loft(head, 3, 17, -7, 5, step=2)),
+         Bone("body", "root", (0, 10, 0), cubes=loft(head, 3, 17, -7, 5, most=1)),
          Bone("beak", "body", (0, 10, -5), cubes=[box(-1.5, 8.5, -8, 3, 3, 1.5), box(-1, 8, -8.5, 2, 2, 1)]),
-         Bone("siphon", "body", (0, 5, 3), rotation=(-15, 0, 0), cubes=_round(0, 4.5, 1, 7, 3.5)),
-         Bone("mantle", "body", (0, 10, 4), cubes=loft(mantle, 1, 19, 4, 18.5, step=2)),
-         Bone("mantle_2", "mantle", (0, 10, 18), cubes=loft(mantle, 1, 19, 17.5, 32.5, step=2)),
-         Bone("mantle_3", "mantle_2", (0, 10, 32), cubes=loft(mantle, 1, 19, 31.5, 44.5, step=2)),
-         Bone("mantle_tip", "mantle_3", (0, 10, 44), cubes=loft(mantle, 1, 19, 43.5, end, step=2)),
+         Bone("siphon", "body", (0, 5, 3), rotation=(-15, 0, 0), cubes=_rod(0, 4.5, 1, 7, 3.5)),
+         Bone("mantle", "body", (0, 10, 4), cubes=loft(mantle, 1, 19, 4, 18.5, most=1)),
+         Bone("mantle_2", "mantle", (0, 10, 18), cubes=loft(mantle, 1, 19, 17.5, 32.5, most=1)),
+         Bone("mantle_3", "mantle_2", (0, 10, 32), cubes=loft(mantle, 1, 19, 31.5, 44.5, most=1)),
+         Bone("mantle_tip", "mantle_3", (0, 10, 44), cubes=loft(mantle, 1, 19, 43.5, end, most=1)),
          Bone("fin_left", "mantle_3", (5 if not common else 6, 10, 38), cubes=[box(x0, 10, z0, 13, 0, end - z0)]),
          # the eye lies almost flush in the round head; the lids slide over it
          Bone("eye_left", "body", (7, 10, -1), cubes=[box(5.75, 7.5, -2.5, 1, 5, 3), box(5.75, 8.5, -3.5, 1, 3, 5)]),
@@ -134,8 +132,8 @@ def squid_materials(mob_id: str, common: bool = False) -> list:
                           lambda z: body["width"](z) if z >= 4 else head[1](z), FIN[common], _arm_axes(common)))]
 
 
-SQUID_LIGHT = light(1.8, 0.85, shadow=False, skip=("eye_", "pupil_", "glint_"), folds=True, warm=0.15)
-CONTRAST = (60, "the light of the round body is baked softly instead of hard dark steps")
+SQUID_LIGHT = light(shadow=False, folds=True, skip=("eye_", "pupil_", "glint_"))
+CONTRAST = (60, "calm natural colours without hard dark steps")
 
 
 def common_bones() -> list[Bone]:

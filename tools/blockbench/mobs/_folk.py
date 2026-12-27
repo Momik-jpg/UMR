@@ -1,4 +1,4 @@
-"""Rounded people for block models: helpers shared by the humanoid mobs (density 2, light baked).
+"""People for block models: helpers shared by the humanoid mobs (density 2).
 
 * ``tag`` / ``Kinds``  every group of cubes carries the name of its material; ``Kinds.material(fn)`` paints each
                        texel with ``fn(kind, bone, point, normal)``,

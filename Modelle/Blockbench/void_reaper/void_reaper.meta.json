@@ -15,7 +15,6 @@
   "id": "void_reaper",
   "scale": 1.0,
   "glow": true,
-  "baked_light": true,
   "clips": [
     "cleave",
     "death",

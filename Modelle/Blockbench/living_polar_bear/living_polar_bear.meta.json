@@ -16,7 +16,6 @@
   "id": "living_polar_bear",
   "scale": 1.0,
   "glow": false,
-  "baked_light": true,
   "clips": [
     "attack",
     "charge",

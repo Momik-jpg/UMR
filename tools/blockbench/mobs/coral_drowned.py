@@ -3,7 +3,7 @@
 A slow, relentless guardian of the reef and its treasures - half man, half reef.
 Hitbox 1.40 x 1.95. Melee (trident or fist), a forward coral surge wave and a water-bending bend.
 
-Vanilla drowned proportions and pivots, drawn with round forms on a half-pixel grid (mobs/_form.py,
+Vanilla drowned proportions and pivots, drawn with plain box forms on a half-pixel grid (mobs/_form.py,
 mobs/_folk.py) at two texels per pixel. Faces -Z, model left = +X:
 * a round teal head with softly glowing eyes and a small nose, wet skin with lighter patches;
 * the sailor: a red dotted bandana with a knot and two torn tails, a striped Breton shirt with a V neck,
@@ -561,6 +561,6 @@ SPEC = {
     "abilities": ["Wasserbändigen: drei Wassergeschosse im Fächer", "Korallenwelle (Surge): hebt den Dreizack und ruft das Meer", "Dreizackstoss mit kräftigem Ausfallschritt", "Leuchtende Augen unter Wasser"],
     "sounds": ["coral_drowned/ambient", "coral_drowned/hurt", "coral_drowned/death", "coral_drowned/surge"],
     "triggers": ["surge", "bend"],
-    "density": 2, "post_geo": finish, "details": light(1.1, 0.9, folds=True), "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 3),
+    "density": 2, "post_geo": finish, "details": light(folds=True), "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 3),
     "materials": [("*", KINDS.material(_paint))],
 }

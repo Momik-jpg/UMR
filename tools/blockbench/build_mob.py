@@ -54,10 +54,7 @@ def build(mob_id: str, install: bool) -> bool:
             contact_shadow(p, geo, **shadow_args)
         if "details" in spec:
             spec["details"](p, geo)
-        if spec.get("baked_light", True) and not getattr(p, "baked", False):
-            from mobs._form import bake_light
-            bake_light(p, geo)
-        if spec.get("baked_light", True):
+        if spec.get("game_uv", True):
             umr_mob.balance_glow(p)
 
     finish(painter)
@@ -119,7 +116,6 @@ def build(mob_id: str, install: bool) -> bool:
             vglow.unlink()
     meta = {k: spec[k] for k in ("name", "name_de", "faction", "summary", "abilities", "sounds") if k in spec}
     meta.update({"id": mob_id, "scale": spec.get("scale", 1.0), "glow": has_glow,
-                 "baked_light": spec.get("baked_light", True),
                  "clips": sorted(c.rsplit(".", 1)[1] for c in anim["animations"]),
                  "triggers": spec.get("triggers", [])})
     (folder / f"{mob_id}.meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

@@ -1,4 +1,4 @@
-"""Void Reaper: a silent harvester of souls from the Void, drawn with round forms at two texels per pixel.
+"""Void Reaper: a silent harvester of souls from the Void, drawn with plain box forms at two texels per pixel.
 
 Hitbox 0.70 x 2.00. Keeps the entity's clip contract: idle, float_walk, cleave, rift_cast,
 death_mark, snare, siphon, shadow_step, reap, harvest, phase, stagger, hurt, death (VoidReaperEntity,
@@ -6,7 +6,7 @@ VoidReaperRenderer).
 
 Character: elegant, ominous, unhurried. It floats, it never runs, and the Void leaks from it.
 Build (faces -Z, model left = +X), vanilla skeleton proportions:
-* a rounded skull (``skull``, hinged ``jaw``) set back in a deep, closed, round hood whose pointed opening is
+* a skull (``skull``, hinged ``jaw``) set back in a deep, closed, square hood whose opening is
   trimmed in crimson - the skull sits in shadow, the crimson eyes glow; the hood runs into a bent peak;
 * skeleton arms split at the elbow (``arm_*`` upper arm in a sleeve, ``forearm_*`` with a wide bell
   cuff, bony wrist) and bony fists (``hand_*``) that close round the snath;
@@ -108,8 +108,8 @@ OVER_SKIRT = limb([(1.5, 0.2), (12, 0)], [(1.5, 6.0), (6, 5.4), (12.5, 4.4)], 0.
 
 
 def _opening(x: float, y: float) -> bool:
-    """The pointed opening of the hood round the face."""
-    return y < 32.2 - 0.17 * abs(x) ** 2 and abs(x) < 3.7
+    """The square opening of the hood round the face."""
+    return y < 32 and abs(x) < 3.5
 
 
 def _tongue(a: float) -> float:
@@ -171,17 +171,17 @@ def bones() -> list[Bone]:
         Bone("tatter_front", "robe_skirt", (0, 5, -3), cubes=tag("tatter", plate(lambda x, y: y > -0.4 + 1.4 * abs(x + 0.3), -1.5, 1.5, -1, 6, -3.75, -2.75))),
         Bone("tatter_back", "robe_skirt", (3, 5, 3), cubes=tag("tatter", plate(lambda x, y: y > -1 + 1.5 * abs(x - 2.7), 1.5, 4.5, -1, 6, 2.5, 3.5))),
         Bone("tatter_side", "robe_skirt", (-4, 5, 0), cubes=tag("tatter", plate(lambda z, y: y > -0.8 + 1.4 * abs(z), -1.5, 1.5, -1, 6, -4.75, -3.75, "x"))),
-        # the hood: one round, closed form; its thick front frames the face
+        # the hood: one closed block; its thick front frames the face
         Bone("head", "body", (0, 24, 0), cubes=[
             *tag("hood", loft(HOOD, 23, 34, -3, 6.5)),
-            *tag("hood", plate(lambda x, y: abs(x) < HOOD(y, -2.6) and not _opening(x, y), -5.5, 5.5, 23, 34, -5.25, -2.5)),
-            *tag("hood", plate(lambda x, y: abs(x) < HOOD(y, -3.6) and not _opening(x, y) and y > 24, -5.5, 5.5, 23.5, 34, -6.25, -4.75))]),
+            *tag("hood", plate(lambda x, y: abs(x) < 5 and 23.5 < y < 33.5 and not _opening(x, y), -5.5, 5.5, 23, 34, -5.25, -2.5)),
+            *tag("hood", plate(lambda x, y: abs(x) < 4.5 and 24 < y < 33 and not _opening(x, y), -5.5, 5.5, 23.5, 34, -6.25, -4.75))]),
         # the skull is its own bone so it can drop out of the empty hood in the death; the teeth and chin are the jaw
         Bone("skull", "head", (0, 24, 0), cubes=tag("skull", loft(SKULL, 26, 33, -4, 3))),
         Bone("jaw", "skull", (0, 26, 3), cubes=tag("jaw", loft(egg(26, -0.5, 3.7, 2.4, 3.6, 4), 24, 26, -4, 3))),
         # the hood's peak rises from the back of the crown and leans back
-        Bone("hood_peak", "head", (0, 32.5, -0.5), rotation=(PK, 0, 0), cubes=tag("hood", loft(
-            limb([(29.5, 0.5), (35, 1.6), (41, 0.2)], [(29.5, 4.2), (33, 3.9), (36, 2.5), (39, 1.3), (41, 0.6)], 1.0, 2.2), 29.5, 41, -4.5, 6))),
+        Bone("hood_peak", "head", (0, 32.5, -0.5), rotation=(PK, 0, 0), cubes=tag("hood", [
+            box(-3.5, 29.5, -3, 7, 4.5, 6.5), box(-2, 33.5, -1.5, 4, 4, 4)])),
         *_arm(1),
         *_arm(-1),
         # the scythe, pivot in the right fist; authored along +Y (snath) with the blade along -Z
@@ -686,7 +686,7 @@ def _paint(kind, bone, p, n):
             return _cloth(around(p, 0, 1, 3), y, 5, None, 2.6)
         if n[2] > -0.5 and _opening(x * 0.97, y - 0.1) and z < -2.9 or n[2] < -0.5 and -3.1 < z < -2.9:
             return _c(CLOTH[0])
-        edge = min(3.7 - abs(x), 32.2 - 0.17 * x * x - y)
+        edge = min(3.5 - abs(x), 32 - y)
         if z < -5.1 and -1.05 < edge < 0.1:
             return _c(TRIM[2 if edge > -0.55 else 1])
         return _cloth(around(p, 0, 1, 5), y, 3, None, 4.2)
@@ -777,6 +777,6 @@ SPEC = {
     "summary": "Schwebender Kapuzenschnitter der Leere: ein Skelettschädel mit karmesinrot glühenden Augen tief in einer spitzen Kapuze, eine Robe aus Mantel, Schärpe und schwingenden Bahnen, die unten in Leerenrauch zerfasert, drei kreisende Seelenlichter. Führt eine Sichelsense; spaltet mit beidhändigem Schwung, öffnet Risse, markiert Opfer, saugt Leben und verschwindet im Schatten.",
     "abilities": ["Sensenspalter (Cleave)", "Leerenriss", "Todesmal", "Fesselschlinge", "Lebensentzug (Siphon)", "Schattenschritt"],
     "sounds": [], "triggers": ["cleave", "rift_cast", "death_mark", "snare", "siphon", "shadow_step"],
-    "density": 2, "post_geo": finish, "details": light(1.1, 0.9, folds=True), "bones": bones, "clips": clips, "clips_absolute": True, "min_contrast": (85, "dark violet cloth all over; eyes, blade edge and wisps glow"), "scale": 1.0,
+    "density": 2, "post_geo": finish, "details": light(folds=True), "bones": bones, "clips": clips, "clips_absolute": True, "min_contrast": (85, "dark violet cloth all over; eyes, blade edge and wisps glow"), "scale": 1.0,
     "bounds": (2, 3), "materials": [("*", KINDS.material(_paint))],
 }

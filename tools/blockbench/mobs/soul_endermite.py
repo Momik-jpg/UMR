@@ -1,7 +1,7 @@
-"""Soul Endermite (round forms, 27.12.2026).
+"""Soul Endermite (box forms, 27.12.2026).
 
 A vanilla endermite corrupted into a soul-eating mite: the four vanilla segments in a row (head, body,
-abdomen, tail) at the vanilla lengths, as round forms (mobs/_form.py). On top of that, like a real
+abdomen, tail) at the vanilla lengths, as plain box forms (mobs/_form.py). On top of that, like a real
 mite / woodlouse:
 * three domed dorsal plates that arch over the body like roof tiles, plus a round head shield that
   overhangs the eyes like a brow;
@@ -11,7 +11,7 @@ mite / woodlouse:
 * a pair of mandibles and two-part antennae.
 Texture: 2 texels per model pixel: glossy black-violet chitin with a soft highlight along the back, a
 crimson rim on the rear edge of every plate (glowing), round glowing soul spots, two small glowing
-eyes with a highlight, a paler violet underside; the light of the round body is baked in.
+eyes with a highlight, a paler violet underside.
 Motion: alternating tetrapod gait (L0 R1 L2 R3 against R0 L1 R2 L3) with a real stance/swing
 cycle (the foot sweeps back on the ground, lifts and swings forward; the knee is solved every
 frame so the planted foot stays on the ground), the segments wiggle like the vanilla endermite,
@@ -488,5 +488,5 @@ SPEC = {
     "density": 2, "post_geo": finish,
     "materials": [("*", surface_material(_paint))],
     "min_contrast": (40, "glossy black chitin: the vanilla endermite itself is a near-black body; the crimson rims and glow carry the contrast"),
-    "details": light(1.0, 0.9, shadow=False, folds=True, warm=0.1),
+    "details": light(shadow=False, folds=True),
 }

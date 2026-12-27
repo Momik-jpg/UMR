@@ -2,12 +2,11 @@
 
 Build (faces -Z, left = +X, ground y = 0): a round head with two eye domes that grow out of it (golden
 eye with a bar pupil, painted flat), behind it the soft bulbous mantle that lies back over the body, six
-papillae that rise when it camouflages. Eight muscular arms with rounded corners radiate from under the
+papillae that rise when it camouflages. Eight muscular arms of square segments radiate from under the
 head, joined at the base by a scalloped web; each arm has five segments that taper to a thin tip which
-curls up at rest. A siphon on the right flank. Round forms from mobs/_form.py.
+curls up at rest. A siphon on the right flank. Box forms from mobs/_form.py.
 Skin (2 texels per model pixel): warm rust red, a few soft darker patches with pale dots, a paler flank,
-cream underside with two staggered rows of round suckers under each arm; the light of the round body is
-baked in. Camouflage: a near-white "_camo" texture variant with
+cream underside with two staggered rows of round suckers under each arm. Camouflage: a near-white "_camo" texture variant with
 the same UV layout that the renderer tints towards the colour of the ground (see OctopusEntity)
 while the papillae rise and the body flattens.
 Motion: every arm moves as a wave that runs from the base to the tip (each segment lags the one
@@ -54,10 +53,8 @@ def front_factor(i: int) -> float:
 
 
 def _rod(w: float, h: float, z0: float, z1: float) -> list:
-    """Piece of an arm that lies on the ground: flat below, rounded above."""
-    if w < 2:
-        return [box(-w / 2, 0, z0, w, h, z1 - z0)]
-    return [box(-w / 2, 0, z0, w, h - 0.5, z1 - z0), box(-w / 2 + 0.5, h - 1, z0, w - 1, 1, z1 - z0)]
+    """Piece of an arm that lies on the ground."""
+    return [box(-w / 2, 0, z0, w, h, z1 - z0)]
 
 
 def bones() -> list[Bone]:
@@ -418,6 +415,6 @@ SPEC = {
     "bones": bones, "clips": clips, "scale": 1.0, "bounds": (3, 2), "density": 2, "post_geo": finish,
     "materials": [("*", painter(NORMAL))],
     "texture_variants": {"_camo": [("*", painter(CAMO))]},
-    "details": light(1.3, 0.95, shadow=False, skip=("web",), folds=True, warm=0.2),
-    "min_contrast": (75, "the light of the round body is baked softly instead of hard dark steps"),
+    "details": light(shadow=False, folds=True, skip=("web",)),
+    "min_contrast": (75, "calm natural colours without hard dark steps"),
 }

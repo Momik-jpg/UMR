@@ -1,6 +1,6 @@
 """Living Warden (living_boss): a giant forest-guardian stag of living wood, moss and leafy antlers.
 
-A majestic elk (hitbox 3.70 x 2.95, rendered at 2x). Every part is a round form on a half-pixel grid
+A majestic elk (hitbox 3.70 x 2.95, rendered at 2x). Every part is a box form on a half-pixel grid
 (mobs/_form.py), so the stag reads as one grown body:
 - a deep chest, a tucked-up waist and a round rump under one back line, legs with a muscular top, a
   hock and a cloven hoof under a moss tuft;
@@ -10,7 +10,7 @@ A majestic elk (hitbox 3.70 x 2.95, rendered at 2x). Every part is a round form 
   with leaves and flowering azalea;
 - one moss blanket from the withers to the rump with a ragged fringe and small flowers, and a glowing
   sap heart in a crack of the breast.
-The bark grain follows the trunk and the limbs; the light is baked (BakedLightRenderer). Faces -Z,
+The bark grain follows the trunk and the limbs. Faces -Z,
 model left = +X.
 """
 from __future__ import annotations
@@ -110,7 +110,7 @@ SKULL = tube([(-29, 37.6), (-27, 38.4), (-23, 39.2), (-19.5, 40.2), (-17, 41.7),
 
 # ---------------------------------------------------------------- model
 def bones() -> list[Bone]:
-    trunk = loft(TRUNK, 14, 30, -16.5, 15, step=2)
+    trunk = loft(TRUNK, 14, 30, -16.5, 15)
     core = [
         Bone("root", None, (0, 0, 0)),
         Bone("body", "root", (0, 22, 0), cubes=trunk),
@@ -625,12 +625,12 @@ def clips() -> dict:
 
 
 SPEC = {
-    "min_contrast": (85, "calm wood and moss with baked light; eyes, heart and spores glow"),
+    "min_contrast": (85, "calm wood and moss; eyes, heart and spores glow"),
     "name": "Living Warden", "name_de": "Lebendiger Wächter", "faction": "Living", "boss": True,
     "summary": "Uralter Waldwächter in Gestalt eines riesigen Hirsches aus lebendem Eichenholz: Moos auf Schultern und Kruppe, ein gewaltiges verzweigtes Holzgeweih mit Laub und Azaleenblüten, leuchtende Augen und ein Saftherz im Riss der Brust. Wurzelwelle, Erdbruch, Wurzelkäfig und Herzpuls.",
     "abilities": ["Wurzelwelle (Aufbäumen und Stampfen)", "Erdbruch (Aufbäumen und Aufschlag)", "Wurzelkäfig (Röhren)",
                   "Herzpuls mit Wurzelring", "Geweihsturm (prallt er gegen eine Wand, taumelt er)", "Ruft Wurzelgeister und lebende Schwärme"],
     "sounds": [], "triggers": ["root_wave", "rupture", "root_cage", "roar", "pulse", "charge_intro", "charge", "stagger"],
-    "density": 2, "post_geo": _post, "details": light(1.5, 1.0, skip=("heart",), folds=True, warm=0.2), "bones": bones, "clips": clips, "scale": 2.0, "bounds": (5, 4),
+    "density": 2, "post_geo": _post, "details": light(folds=True, skip=("heart",)), "bones": bones, "clips": clips, "scale": 2.0, "bounds": (5, 4),
     "materials": [("*", surface_material(_paint))],
 }

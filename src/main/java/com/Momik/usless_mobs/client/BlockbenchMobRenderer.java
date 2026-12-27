@@ -6,7 +6,6 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Set;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -32,30 +31,20 @@ import software.bernie.geckolib.renderer.layer.BlockAndItemGeoLayer;
  * Shared renderer for Blockbench cuboid mobs: {@code geo/<id>.geo.json},
  * {@code textures/entity/<id>.png} (+ optional {@code _glowmask}), {@code animations/<id>.animation.json}.
  */
-public class BlockbenchMobRenderer<T extends Mob & UmrBlockbenchMob> extends GeoEntityRenderer<T>
-        implements BakedLightRenderer<T> {
-    /** Built with SPEC["baked_light"] = False (tools/blockbench). */
-    private static final Set<String> GAME_LIGHT = Set.of("living_ocelot");
+public class BlockbenchMobRenderer<T extends Mob & UmrBlockbenchMob> extends GeoEntityRenderer<T> {
     private final float adultShadowRadius;
-    private final boolean bakedLight;
 
     public BlockbenchMobRenderer(EntityRendererProvider.Context context, String id, float scale, float shadowRadius) {
         super(context, new Model<>(id));
         this.withScale(scale);
         this.shadowRadius = shadowRadius;
         this.adultShadowRadius = shadowRadius;
-        this.bakedLight = !GAME_LIGHT.contains(id);
         // Only mobs whose build produced a glowmask get the emissive layer.
         ResourceLocation glowmask = ResourceLocation.tryBuild("usless_mobs", "textures/entity/" + id + "_glowmask.png");
         if (context.getResourceManager().getResource(glowmask).isPresent()) {
             this.addRenderLayer(new PulsingGlowLayer<>(this));
         }
         this.addRenderLayer(new HeldItemLayer<>(this));
-    }
-
-    @Override
-    public boolean usesBakedLight() {
-        return this.bakedLight;
     }
 
     /** Additive glowmask layer (see {@link UmrEyesGlowLayer}) with the mob's {@link UmrBlockbenchMob#umrGlowAlpha} (default 1). */

@@ -4,7 +4,7 @@ Natural reference (a yellow pufferfish in the vanilla colours): a round ball of 
 a small pouting mouth, the dorsal and anal fin set far back over a short tail stalk, fluttering
 pectoral fins and spines all over the skin that stand up when it blows itself up.
 
-Build (faces -Z, left = +X): the body is one round ball (mobs/_form.py), the eyes lie flat on the
+Build (faces -Z, left = +X): the body is one cube, the eyes lie flat on the
 flanks and never stick out, a small mouth, tail stalk and a fan tail plane; 18
 pointed spikes (two crossed planes each) stick out of the skin and grow in "half" and "puff", where the
 body blows up 1.5x and 2.3x. One texel size (density 2): warm yellow back, white belly, a few olive
@@ -17,7 +17,7 @@ import math
 
 from mobs import _fish
 from mobs._marine_motion import loop_track
-from mobs._form import dilate, egg, finish, loft, round_light
+from mobs._form import egg, finish, light, loft
 from mobs._soft import tx
 from surface import hexc, surface_material
 from umr_mob import Bone, box, clip, kf, mirror
@@ -25,7 +25,7 @@ from umr_mob import Bone, box, clip, kf, mirror
 BACK, SIDE, LOW, CREAM, BELLY = "#eeb02c", "#f8c945", "#fbdd78", "#fdf0c4", "#fffaee"
 PATCH, PATCH_LT = "#86601f", "#b98a2c"
 FIN = ["#7cc9cd", "#4fabb4", "#235f6a"]
-RING, PUPIL, GLINT = "#fff6d6", "#1b1512", "#ffffff"
+RING, PUPIL, GLINT = "#b96a18", "#1b1512", "#ffffff"
 LIP, GAP = "#ee9a5c", "#8a4630"
 SPINE, SPINE_SHADE, SPINE_ROOT = "#f6eac6", "#dcc38a", "#d99a2c"
 
@@ -64,13 +64,7 @@ def _spike_planes():
 SPIKE_PLANES = _spike_planes()
 
 
-# a ball, a little longer than high, that runs out into the tail stalk; flat where the eyes lie
-_ball = egg(3.5, -0.25, 4.0, 3.6, 3.9, 2.3, back=4.0)
-EYE_Y, EYE_Z = 4.25, -1.75
-
-
-def _body_half(y, z):
-    return 3.5 if abs(y - EYE_Y) < 1.25 and abs(z - EYE_Z) < 1.25 else _ball(y, z)
+EYE_Y, EYE_Z = 4.25, -1.75                                # centre of the big eye on the flank
 
 
 def bones() -> list[Bone]:
@@ -79,7 +73,7 @@ def bones() -> list[Bone]:
               for name, planes in SPIKE_PLANES.items()]
     return [
         Bone("root", None, (0, 3.5, 0)),
-        Bone("body", "root", (0, 3.5, 0), cubes=loft(_body_half, -0.5, 7.5, -4.5, 4)),
+        Bone("body", "root", (0, 3.5, 0), cubes=[box(-3.5, 0, -4, 7, 7, 7.5)]),
         Bone("mouth", "body", (0, 2.5, -4), cubes=loft(egg(2.75, -4, 1.2, 0.85, 1.2, 2.4), 2, 3.5, -5, -3)),
         Bone("fin_dorsal", "body", (0, 6, 2.5), cubes=[box(0, 6, 1, 0, 2.5, 2.5)]),
         Bone("fin_anal", "body", (0, 1, 2.5), cubes=[box(0, -1.5, 1, 0, 2.5, 2.5)]),
@@ -159,11 +153,6 @@ def _paint(bone, p, n):
     return _body(p, n)
 
 
-def _light(painter, geo):
-    round_light(painter, geo, 1.1, skip=("spines",), warm=0.5)
-    dilate(painter, geo)
-
-
 def _spines(scale: float, period: float, jitter: float = 0.0) -> dict:
     return {name: {"scale": loop_track(period, lambda t, i=i: [scale + jitter * _fish._w(t / period, i * 0.2)] * 3)}
             for i, name in enumerate(SPINE_BONES)}
@@ -203,5 +192,5 @@ SPEC = {
     "bones": bones, "clips": clips, "scale": 0.6, "bounds": (1.5, 1.5),
     "density": 2, "min_contrast": (60, "a bright yellow fish; the dark tones are only in the eyes and patches"),
     "materials": [("*", surface_material(_paint))],
-    "post_geo": finish, "details": _light,
+    "post_geo": finish, "details": light(shadow=False, skip=("spines",)),
 }

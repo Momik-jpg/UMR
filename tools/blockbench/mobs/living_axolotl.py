@@ -12,7 +12,7 @@ tail): one smooth trunk from the shoulders to the tail tip (mobs/_form.py), cut 
 segments, a broad round head with the eyes flat in it, hinged jaw, gill rami as a stalk with a feathered
 frond plane, legs in upper/lower parts with flat splayed feet, fins as cut-out planes.
 Texture at 2 texels per model pixel: calm pink skin that is paler below, a soft dorsal band, a few faint
-freckles, costal folds along the flank and fin rays; the light of the round body is baked in.
+freckles, costal folds along the flank and fin rays.
 Gaits: walk (salamander S-bend with diagonal legs), swim (legs folded back, a travelling wave runs
 from the shoulders through the hips into the tail, gills stream back).
 """
@@ -450,5 +450,5 @@ SPEC = {
     "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 1),
     "density": 2, "min_contrast": (100, "a pale pink animal; the dark tones are only in the eyes and gills"),
     "materials": [("*", surface_material(_paint))],
-    "post_geo": finish, "details": light(1.1, 0.85, warm=0.1),
+    "post_geo": finish, "details": light(),
 }

@@ -12,7 +12,6 @@
   "id": "living_pufferfish",
   "scale": 0.6,
   "glow": false,
-  "baked_light": true,
   "clips": [
     "attack",
     "death",

@@ -12,7 +12,6 @@
   "id": "living_salmon",
   "scale": 0.68,
   "glow": false,
-  "baked_light": true,
   "clips": [
     "attack",
     "death",

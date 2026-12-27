@@ -31,7 +31,6 @@
   "id": "witch_boss",
   "scale": 1.0,
   "glow": true,
-  "baked_light": true,
   "clips": [
     "attack",
     "barrage_end",

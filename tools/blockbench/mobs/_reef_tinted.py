@@ -5,7 +5,7 @@ times the pattern colour (16 x 16 colours, 6 patterns per shape = 3072 looks). U
 so every vanilla fish keeps its colours and its pattern after the Core replacement:
 
 * ``<id>.png``            greyscale body, tinted with the base colour. It is light on purpose so dark dyes
-                          stay readable; scales, gill cover, fin rays and the round light are baked in.
+                          stay readable; scales, gill cover and fin rays are part of the texture.
 * ``<id>_<pattern>.png``  the pattern as an alpha mask with the same shading, tinted with the pattern colour.
 * ``<id>_face.png``       the eyes, never tinted.
 

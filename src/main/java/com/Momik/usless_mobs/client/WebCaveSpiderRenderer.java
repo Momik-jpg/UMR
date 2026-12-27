@@ -7,8 +7,7 @@ import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 /** Blockbench cuboid model (UMR rebuild pilot); eyes glow via the _glowmask texture. */
-public final class WebCaveSpiderRenderer extends GeoEntityRenderer<WebCaveSpiderEntity>
-        implements BakedLightRenderer<WebCaveSpiderEntity> {
+public final class WebCaveSpiderRenderer extends GeoEntityRenderer<WebCaveSpiderEntity> {
     // Same scale as vanilla's cave spider: keeps the 1.30 x 0.56 hitbox around the rendered body.
     private static final float MODEL_SCALE = 0.7F;
 

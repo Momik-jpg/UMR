@@ -1,4 +1,4 @@
-"""Cod and salmon: the closed round fish body of _reef.Species with their own fins, hinges and jaw.
+"""Cod and salmon: the box fish body of _reef.Species with their own fins, hinges and jaw.
 
 ``fins`` = {bone: (polygon, parent)}; a fin belongs to one body segment. ``pivots`` keeps the hinges the
 swim clips were written for. The lower jaw is a round part of its own under the snout.
@@ -48,7 +48,7 @@ class RiverFish(_reef.Species):
         s = self.base_spec()
         del s["animation_prefix"], s["triggers"]
         return s | {"clips": lambda: _reef._own_bones(self._clips(), self.bones()), "bounds": self.bounds,
-                    "min_contrast": (75, "soft round light: the darkest and lightest tones only cover a few texels"),
+                    "min_contrast": (75, "natural skin: the darkest and lightest tones only cover a few texels"),
                     "abilities": self.abilities, "materials": [("*", self.material())]}
 
 

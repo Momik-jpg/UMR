@@ -1,4 +1,4 @@
-"""Living Bat (rebuilt with round forms and new wings, 27.12.2026): a small fluffy microbat (brown
+"""Living Bat (rebuilt with plain box forms and new wings, 27.12.2026): a small fluffy microbat (brown
 long-eared look) in warm browns. One texel size (density 2) on the whole animal.
 
 Build (faces -Z, left = +X): an egg-shaped furred body, a big round head with a short snout (jaw opens)
@@ -396,7 +396,7 @@ SPEC = {
     "sounds": ["living_bat/ambient", "living_bat/hurt", "living_bat/death"],
     "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 1),
     "density": 2,
-    "min_contrast": (60, "soft brown coat and brown wings; the light is part of the texture"),
+    "min_contrast": (60, "brown coat and brown wings"),
     "materials": [("*", surface_material(_paint))],
-    "post_geo": finish, "details": light(1.0, skip=("wing_", "tail")),
+    "post_geo": finish, "details": light(skip=("wing_", "tail")),
 }

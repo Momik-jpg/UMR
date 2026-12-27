@@ -4,7 +4,7 @@ Built like the Living Polar Bear and the Living Bat: the vanilla strider's own c
 (strider.png / strider_cold.png / strider_saddle.png, sampled through surface.VanillaModel from the
 1.20.1 StriderModel cubes), redrawn at 2 texels per model pixel with real shape added:
 
-* body: the vanilla 16 x 15 x 16 block as one round, soft-cornered form (rider height and hitbox
+* body: the vanilla 16 x 15 x 16 block as one block (rider height and hitbox
   0.9 x 1.7 stay), mobs/_form.py;
 * the vanilla face: small eyes under a heavy brow and the deep vanilla frown over a pouting lip
   (Momik: it should read as a mob);
@@ -65,16 +65,16 @@ def _lock(y: float, z: float, length: float) -> list:
 
 def bones() -> list[Bone]:
     b = [Bone("root", None, (0, 0, 0)),
-         Bone("body", "root", (0, 16, 0), cubes=[*loft(BODY, 14, 29, -8, 8, step=1),
+         Bone("body", "root", (0, 16, 0), cubes=[*loft(BODY, 14, 29, -8, 8),
                                                  # heavy brows over the small eyes and a pouting lower lip
                                                  # under the frown: the face gets depth instead of paint only
                                                  box(-6.5, 21, -8.75, 4, 1, 1.5), box(2.5, 21, -8.75, 4, 1, 1.5),
                                                  box(-4, 15.5, -8.5, 8, 1, 1.5), box(-3, 15, -8.25, 6, 1, 1.25)]),
-         Bone("saddle", "body", (0, 29, 0), cubes=loft(SADDLE, 14, 29.5, -8.5, 8.5, step=1))]
-    left = [Bone("leg_left", "root", (4, 16, 0), cubes=[*loft(column(0, [(7, 2.0), (11, 2.1), (16, 2.8)]), 8, 16, -3, 3, 4),
+         Bone("saddle", "body", (0, 29, 0), cubes=loft(SADDLE, 14, 29.5, -8.5, 8.5))]
+    left = [Bone("leg_left", "root", (4, 16, 0), cubes=[*loft(column(0, [(7, 2.0), (11, 2.1), (16, 2.8)]), 8, 16, -3, 3),
                                                         # the knee: a round bulge at the joint
                                                         *blob(4, 8.5, -0.25, 2.5, 1.75, 2.6)]),
-            Bone("leg_left_lower", "leg_left", (4, 8, 0), cubes=loft(column(0, [(1, 2.2), (4, 1.8), (8, 2.0)]), 1, 8, -2.5, 2.5, 4)),
+            Bone("leg_left_lower", "leg_left", (4, 8, 0), cubes=loft(column(0, [(1, 2.2), (4, 1.8), (8, 2.0)]), 1, 8, -2.5, 2.5)),
             Bone("foot_left", "leg_left_lower", (4, 1, 0), cubes=[
                 box(2, 0, -2.5, 4, 1.5, 5), box(1.5, 0, -2, 5, 1, 4),
                 # three round toes, the middle one longest; a heel spur behind
@@ -315,5 +315,5 @@ SPEC = {
     "texture_variants": {"_cold": _mat(True, False), "_saddled": _mat(False, True), "_cold_saddled": _mat(True, True)},
     "triggers": ["rescue"],
     "min_contrast": (68.7, "vanilla strider.png itself measures p5-p95 = 68.7 (red skin, no glow); this one must not be flatter"),
-    "post_geo": finish, "details": light(1.4, 1.0, shadow=False, skip=("saddle",), folds=True, warm=0.1),
+    "post_geo": finish, "details": light(shadow=False, folds=True, skip=("saddle",)),
 }

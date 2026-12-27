@@ -4,8 +4,8 @@ Natural reference (Atlantic salmon, Salmo salar, male on the spawning run): a lo
 pointed head whose lower jaw grows into the hooked kype, black spots on a dark olive back, a copper-red
 flank with darker bars, a pale belly; the small adipose fin between dorsal fin and tail, a deeply forked tail.
 
-Build: the closed round fish body of mobs/_reef.py with its own fins (mobs/_river.py), 2 texels per pixel, a
-soft light baked into the skin and the round fish eye that lies flat on the head. Rendered at 0.68 (about 1.3
+Build: the box fish body of mobs/_reef.py with its own fins (mobs/_river.py), 2 texels per pixel and
+the round fish eye that lies flat on the head. Rendered at 0.68 (about 1.3
 blocks long, hitbox 0.7 x 0.4). Swims with a strong tail beat, leaps out of the water (clip "leap").
 """
 from __future__ import annotations

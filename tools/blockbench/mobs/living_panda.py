@@ -5,8 +5,8 @@ short broad muzzle, round black ears, black eye patches that slant down and out 
 a black band over the shoulders that runs down into the black forelegs, black hind legs and a
 short white tail. The white is creamy, the black a soft sooty brown-black.
 
-Model (faces -Z, left = +X): round free forms (mobs/_form.py). Chest and rump are cut out of one
-barrel with one back line, the head is a big ball with full cheeks and large round ears, the legs are
+Model (faces -Z, left = +X): plain box forms (mobs/_form.py). Chest and rump are two boxes with
+one back line, the head is a big cube with large ears, the legs are
 thick columns that reach into the trunk and into the paws.
 Texture at 2 texels per model pixel: calm fur with tufted borders and a few locks. Gene variants
 share the UV layout and differ only in the face (lazy half-closed eyes, worried brows, playful
@@ -20,7 +20,7 @@ from mobs._fk_gait import Rig, close_ends, eased, key_times, lift_clear, lift_ro
 from mobs._form import blob, column, egg, finish, light, loft, tube, union
 from mobs._soft import lock, tuft, tx
 from surface import hexc, surface_material
-from umr_mob import Bone, clip, cycle, kf, mirror, wave
+from umr_mob import Bone, box, clip, cycle, kf, mirror, wave
 
 D = 2  # texels per model pixel
 
@@ -52,8 +52,8 @@ def bones() -> list[Bone]:
     core = [
         Bone("root", None, (0, 10, 0)),
         # one barrel, cut into chest and rump; they overlap, so the back line never breaks
-        Bone("body", "root", (0, 13, 6), cubes=loft(_trunk, 6.5, 22, -14, 3, step=2)),
-        Bone("hips", "body", (0, 13, 6), cubes=loft(_trunk, 6.5, 22, -1, 14, step=2)),
+        Bone("body", "root", (0, 13, 6), cubes=[box(-8.5, 7.5, -13, 17, 14, 16)]),
+        Bone("hips", "body", (0, 13, 6), cubes=[box(-9, 7, 0, 18, 14.5, 12.5)]),
         # a big ball of a head with full cheeks low down
         Bone("head", "body", (0, 15, -11), cubes=loft(_skull, 9.5, 23, -20.5, -10.5)),
         Bone("snout", "head", (0, 13, -20.5), cubes=blob(0, 13.2, -21, 3.1, 2.2, 2.9, 2.6)),
@@ -65,7 +65,7 @@ def bones() -> list[Bone]:
         upper = f"leg_{label}_left"
         thigh = [(6, 3.4), (10, 3.7), (13, 3.9), (15, 3.4)] if label == "front" else [(6, 3.5), (9, 4), (12, 4.2), (15, 3.4)]
         # thick columns: elbow and knee sit at the belly line inside the body
-        left += [Bone(upper, parent, (LEG_X, 14, zc), cubes=loft(column(zc, thigh, 1.0), 6, 15, zc - 4.5, zc + 4.5, cx=LEG_X, step=2)),
+        left += [Bone(upper, parent, (LEG_X, 14, zc), cubes=loft(column(zc, thigh, 1.0), 6, 15, zc - 4.5, zc + 4.5, cx=LEG_X)),
                  Bone(f"{upper}_lower", upper, (LEG_X, 8.5, zc),
                       cubes=loft(column(zc, [(1, 3.3), (4, 3.2), (9, 3.3)], 1.0), 1, 9.5, zc - 3.5, zc + 3.5, cx=LEG_X)),
                  Bone(f"paw_{label}_left", f"{upper}_lower", (LEG_X, 2, zc),
@@ -399,7 +399,7 @@ SPEC = {
     "density": D,
     "materials": material("normal"),
     "texture_variants": {f"_{g}": material(g) for g in GENES if g != "normal"},
-    "post_geo": finish, "details": light(1.6, folds=True, warm=0.3),
+    "post_geo": finish, "details": light(folds=True),
     # tools/blockbench/form_check.py: the old crate build fails these (counter-test 2026-12-15)
     "form_check": {"trunk": ["body", "hips"], "paws": "paw_",
                    "joints": {f"leg_{k}_{s}": (f"leg_{k}_{s}_lower", f"paw_{k}_{s}")

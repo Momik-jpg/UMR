@@ -1,10 +1,10 @@
 """Frost Stray: a lonely, ancient frost archer, a frost king of the dead: cold, patient, deadly calm.
 
 Hitbox 1.10 x 1.95. Ranged: bow shot ("attack") and a charged ice volley ("volley").
-Vanilla skeleton proportions (8 px skull, thin limb bones, 32 px tall), drawn with round forms on a half-pixel
+Vanilla skeleton proportions (8 px skull, thin limb bones, 32 px tall), drawn with plain box forms on a half-pixel
 grid (mobs/_form.py, mobs/_folk.py) at two texels per pixel. Faces -Z, model left = +X:
 * a shaped skull with deep sockets and calm glowing eyes, the jaw hinged at the back;
-* a round hood whose pointed opening frames the face, the hood tail hanging from its back;
+* a square hood whose opening frames the face, the hood tail hanging from its back;
 * the ICE CROWN of five crystals on the hood, a snow-white fur collar with ice crystals on both shoulders;
 * a robe with an open breast that shows ribs and an ice gem, folds that run round the body, a torn and
   rimed hem with icicles, two cloak tails blown back in the wind;
@@ -103,8 +103,8 @@ SKULL = egg(29, -0.2, 4.2, 6.2, 4.1, 5, up=4.0)
 
 
 def _opening(x: float, y: float) -> bool:
-    """The pointed opening of the hood round the face."""
-    return y < 31.9 - 0.13 * abs(x) ** 2 and abs(x) < 3.6
+    """The square opening of the hood round the face."""
+    return y < 32 and abs(x) < 3.5
 
 
 def _arm(side: int) -> list[Bone]:
@@ -153,8 +153,8 @@ def bones() -> list[Bone]:
         Bone("head", "body", (0, 24, 0), cubes=[
             *tag("skull", loft(SKULL, 26, 33, -4, 3)),
             *tag("hood", loft(HOOD, 23, 34, -3, 6)),
-            *tag("hood", plate(lambda x, y: abs(x) < HOOD(y, -2.6) and not _opening(x, y), -5.5, 5.5, 23, 34, -5, -2.5)),
-            *tag("hood", plate(lambda x, y: abs(x) < HOOD(y, -3.4) - 0.4 and not _opening(x, y), -5.5, 5.5, 23.5, 33.5, -6, -4.5))]),
+            *tag("hood", plate(lambda x, y: abs(x) < 5 and 23.5 < y < 33.5 and not _opening(x, y), -5.5, 5.5, 23, 34, -5, -2.5)),
+            *tag("hood", plate(lambda x, y: abs(x) < 4.5 and 24 < y < 33 and not _opening(x, y), -5.5, 5.5, 23.5, 33.5, -6, -4.5))]),
         Bone("jaw", "head", JAW_PIVOT, cubes=tag("jaw", loft(egg(26, -0.5, 3.7, 2.4, 3.6, 4), 24, 26, -4, 3))),
         Bone("hood_peak", "head", (0, 32, 4), cubes=tag("hood", loft(limb([(29, 5), (34, 3.6)], [(28.5, 2.2), (32, 2.0), (34.5, 1)], 0.8), 28.5, 34.5, 2, 7))),
         Bone("frost_breath", "head", BREATH, cubes=tag("breath", box(-1, 24.5, -3, 2, 2, 2))),
@@ -748,7 +748,7 @@ def _paint(raid: bool):
         if kind == "hood":
             if n[2] > -0.5 and _opening(x * 0.97, y - 0.1) and z < -2.9 or n[2] < -0.5 and -3.1 < z < -2.9:
                 return _c(pal[0])
-            edge = min(3.6 - abs(x), 31.9 - 0.13 * x * x - y)
+            edge = min(3.5 - abs(x), 32 - y)
             if z < -4.9 and -1.1 < edge < 0.1:
                 return _c(FUR[1 if hash01(_m.floor(x * 2), _m.floor(y), 3) < 0.4 else 2])     # fur along the opening
             return _cloth(pal, around(p, 0, 1, 5), y, 3, None, 5.0)
@@ -841,7 +841,7 @@ SPEC = {
     "abilities": ["Eisbogen-Schuss mit Verlangsamung", "Aufgeladene Eissalve", "Leuchtende Eiskrone"],
     "sounds": ["frost_stray/ambient", "frost_stray/hurt", "frost_stray/death", "frost_stray/volley"],
     "triggers": ["volley"],
-    "density": 2, "post_geo": finish, "details": light(1.1, 0.9, folds=True), "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 3),
+    "density": 2, "post_geo": finish, "details": light(folds=True), "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 3),
     "materials": [("*", KINDS.material(_paint(False)))],
     "texture_variants": {"_raid": [("*", KINDS.material(_paint(True)))]},
 }

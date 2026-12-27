@@ -5,8 +5,8 @@ upper jaw; three rounded dorsal fins and two anal fins, a broad, almost square t
 round leopard spots that fade into a golden sand flank, the pale lateral line that arches over the pectoral
 fin, a cream belly.
 
-Build: the closed round fish body of mobs/_reef.py with its own fins (mobs/_river.py), 2 texels per pixel, a
-soft light baked into the skin and the round fish eye that lies flat on the head.
+Build: the box fish body of mobs/_reef.py with its own fins (mobs/_river.py), 2 texels per pixel and
+the round fish eye that lies flat on the head.
 Rendered at 0.62 (about 1.1 blocks long, hitbox 0.7 x 0.45).
 """
 from __future__ import annotations

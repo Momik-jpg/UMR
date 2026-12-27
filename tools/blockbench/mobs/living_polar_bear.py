@@ -5,8 +5,7 @@ shoulders, a straight muzzle with hardly any stop, small round ears on the sides
 that rises to the rump, columnar legs on big furred paws. Coat: warm white, cream towards the belly
 and the legs; black nose, dark eyes.
 
-Model (faces -Z, model left = +X): every part is a rounded block (mobs/_soft.py) whose edges step by
-one texel. Chest and rump share one width and one gently rising back line, the neck grows out of the
+Model (faces -Z, model left = +X): every part is one plain block. Chest and rump share one width and one gently rising back line, the neck grows out of the
 shoulders in two steps, the legs are straight columns that reach into the trunk and into the paws, so
 nothing opens when a joint bends.
 Texture at 2 texels per model pixel: one warm coat from the back down to the belly with tufted
@@ -20,7 +19,7 @@ from mobs._fk_gait import Rig, Sampler, close_ends, eased, key_times, lift_clear
 from mobs._form import blob, column, egg, finish, light, loft, tube, union
 from mobs._soft import lock, tuft, tx
 from surface import hexc, surface_material
-from umr_mob import Bone, clip, cycle, kf, mirror, wave
+from umr_mob import Bone, box, clip, cycle, kf, mirror, wave
 
 D = 2  # texels per model pixel
 
@@ -41,21 +40,21 @@ def bones() -> list[Bone]:
     core = [
         Bone("root", None, (0, 0, 0)),
         # rears around the hind legs: body and hips share the pivot over the hip joint
-        Bone("body", "root", (0, 14, 6), cubes=loft(_trunk, 7.5, 22.5, -15, 3, step=2)),
-        Bone("hips", "body", (0, 14, 6), cubes=loft(_trunk, 7.5, 22.5, 0, 13, step=2)),
+        Bone("body", "root", (0, 14, 6), cubes=[box(-7.5, 8.5, -14, 15, 12.5, 17)]),
+        Bone("hips", "body", (0, 14, 6), cubes=[box(-8, 8, 0, 16, 13.5, 12.5)]),
         # the neck grows out of the shoulders and slims down towards the head
-        Bone("neck", "body", (0, 17, -12), rotation=(12, 0, 0), cubes=loft(_neck, 9, 21.5, -22, -10, step=2)),
-        Bone("head", "neck", (0, 16.5, -20), rotation=(-10, 0, 0), cubes=loft(_skull, 11.5, 21, -26.5, -17.5)),
+        Bone("neck", "body", (0, 17, -12), rotation=(12, 0, 0), cubes=[box(-5.5, 10.5, -21, 11, 9.5, 11)]),
+        Bone("head", "neck", (0, 16.5, -20), rotation=(-10, 0, 0), cubes=[box(-4.5, 12, -26.5, 9, 8.5, 8)]),
         # a round straight muzzle, bending down a little from the brow
         Bone("snout", "head", (0, 15, -26), rotation=(4, 0, 0), cubes=blob(0, 14.4, -27.4, 2.9, 2.2, 3.7, 3)),
         Bone("jaw", "head", (0, 13.5, -25), cubes=loft(egg(12.6, -27, 2.4, 1.3, 3.2, 3), 11.5, 13.5, -30, -24)),
         Bone("tail", "hips", (0, 19, 12), rotation=(-25, 0, 0), cubes=blob(0, 18, 12.6, 1.9, 1.7, 1.7)),
     ]
-    left = [Bone("ear_left", "head", (3, 19, -22), cubes=loft(egg(19.4, -21.75, 1.75, 1.75, 0.8, 2.4), 17.5, 21.5, -22.5, -21, cx=3.5))]
+    left = [Bone("ear_left", "head", (3, 19, -22), cubes=[box(2.5, 19.5, -22.5, 2.5, 3, 1)])]
     for label, parent, zc in (("front", "body", -8), ("back", "hips", 7)):
         upper = f"leg_{label}_left"
         thigh = [(5, 3), (9, 3.25), (12, 3.6), (15, 3.4)] if label == "front" else [(5, 3), (8, 3.4), (12, 4), (15, 3.6)]
-        left += [Bone(upper, parent, (3.8, 15, zc), cubes=loft(column(zc, thigh, 1.05), 5, 15.5, zc - 4.5, zc + 4.5, cx=4, step=2)),
+        left += [Bone(upper, parent, (3.8, 15, zc), cubes=loft(column(zc, thigh, 1.05), 5, 15.5, zc - 4.5, zc + 4.5, cx=4)),
                  # same column down to the paw; it reaches up into the upper leg
                  Bone(f"{upper}_lower", upper, (3.8, 6.5, zc),
                       cubes=loft(column(zc, [(1, 3.1), (4, 2.9), (8, 2.9)], 1.0), 1, 8, zc - 3.5, zc + 3.5, cx=4)),
@@ -79,7 +78,7 @@ def _coat(a, y, bands, salt):
 
 
 def _fur(p, n, bands, salt, base=0):
-    """The tone follows the height on every face, so the steps of the rounded body do not show as bands."""
+    """The tone follows the height on every face, so neighbouring boxes match."""
     x, y, z = p
     a = z if abs(n[0]) > 0.5 else x if abs(n[2]) > 0.5 else z + x
     i = base + _coat(a, y, bands, salt)
@@ -122,7 +121,7 @@ def _paint(bone: str, p, n):
     if bone == "jaw":
         return hexc(GUM if n[1] > 0.5 and z < -26 else FLANK if n[1] > -0.5 else CREAM)
     if bone.startswith("ear_"):
-        if n[2] < -0.5 and math.hypot(abs(x) - 3.5, y - 19.4) < 1.1:
+        if n[2] < -0.5 and abs(abs(x) - 3.75) < 0.75 and y < 22:
             return hexc(EAR_IN)
         return hexc(COAT if y > 19.5 else FLANK)
     if bone == "tail":
@@ -374,7 +373,7 @@ SPEC = {
     "min_contrast": (55, "white fur: vanilla polarbear.png itself measures p5-p95 = 32.9"),
     "materials": [("*", surface_material(_paint))],
     # contact shadows from the cubes themselves: neck root, under the head, leg roots, between the legs
-    "post_geo": finish, "details": light(1.8, folds=True, warm=0.6),
+    "post_geo": finish, "details": light(folds=True),
     # tools/blockbench/form_check.py: the old crate build fails these (counter-test 2026-12-14)
     "form_check": {"trunk": ["body", "hips"], "neck": "neck", "paws": "paw_",
                    "joints": {f"leg_{k}_{s}": (f"leg_{k}_{s}_lower", f"paw_{k}_{s}")

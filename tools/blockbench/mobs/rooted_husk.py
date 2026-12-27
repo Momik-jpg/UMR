@@ -1,6 +1,6 @@
 """Rooted Husk: a desert nomad swallowed by an old tree spirit - half dead wanderer, half living tree.
 
-Hitbox 1.10 x 2.15. Vanilla husk proportions (8 px head, shoulders at 24, hips at 12), drawn with round forms
+Hitbox 1.10 x 2.15. Vanilla husk proportions (8 px head, shoulders at 24, hips at 12), drawn with plain box forms
 on a half-pixel grid (mobs/_form.py, mobs/_folk.py) at two texels per pixel. Faces -Z, model left = +X.
 
 Character:
@@ -875,7 +875,7 @@ SPEC = {
     "summary": "Ein Wüstenwanderer, den ein uralter Baumgeist verschluckt hat: halb toter Nomade, halb lebender Baum. Unter dem verblichenen Indigo-Turban glühen nur noch zwei grüne Augen, aus dem Kopf wachsen ein Wurzelgeweih und ein kleiner Eichensetzling, Rinde kriecht den linken Arm hinauf und das verwurzelte linke Bein schleift er hinter sich her. Mit seiner alten Holzfälleraxt holt er beidhändig über den Kopf aus – und fällt am Ende selbst wie ein gefällter Baum.",
     "abilities": ["Beidhändiger Holzfällerhieb über den Kopf", "Wurzelgeweih und Setzling", "Leuchtende grüne Augen"],
     "sounds": ["rooted_husk/ambient", "rooted_husk/hurt", "rooted_husk/death"],
-    "density": 2, "post_geo": finish, "details": light(1.1, 0.9, folds=True), "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 3),
+    "density": 2, "post_geo": finish, "details": light(folds=True), "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 3),
     "clips_absolute": True,
     "materials": [("*", KINDS.material(_paint))],
 }

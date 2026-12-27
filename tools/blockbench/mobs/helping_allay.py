@@ -1,14 +1,14 @@
 """Helping Allay: a guardian version of the vanilla allay.
 
 Hitbox 0.95 x 0.90. Support companion: reveal, shield, heal, bond, teleport actions.
-Build (faces -Z, model left = +X): the vanilla allay silhouette in round forms (mobs/_form.py): a big
+Build (faces -Z, model left = +X): the vanilla allay silhouette in plain box forms (mobs/_form.py): a big
 round head on a slim body that runs out into a wispy tail, thin arms with little hands, a golden
 circlet with a violet gem over the brow, a violet gem pendant on a gold chain at the chest and two
 pairs of long lacewing wings (zero-thickness planes).
 Texture: 2 texels per model pixel, coloured by the place on the body: pale crown and face, deeper blue
 towards the tail, two tall pale glowing eyes with a top highlight and no dark sockets, lilac cheeks,
 a tail that fades towards its tip, lacewing membranes with a bright leading vein, long veins and a lilac
-pterostigma. The light of the round body is baked in.
+pterostigma.
 Glowmask: eyes, gems and hands at full strength, the bright core of the body and the wing veins
 dimmed for a subtle inner glow. The entity renders translucent (umrTranslucent). The ``body`` bone
 keeps its name: HelpingAllayEntity carries the held item in front of the chest
@@ -49,8 +49,8 @@ def bones() -> list[Bone]:
         Bone("root", None, (0, 0, 0)),
         Bone("body", "root", (0, 8, 0), cubes=loft(column(0, [(6, 1.75), (8, 1.5), (9.5, 1.6), (10.5, 1.2)], 0.8), 6, 10.5, -1.5, 1.5)),
         Bone("pendant", "body", (0, 7.5, -1), cubes=[box(-0.5, 7.5, -1.75, 1, 1, 1)]),
-        Bone("head", "body", (0, 10, 0), cubes=loft(HEAD, 9.5, 15.5, -3, 3)),
-        Bone("circlet", "head", (0, 14, 0), cubes=loft(egg(13.75, 0, 3.4, 9, 3.4, 3.4), 13.25, 14.25, -3.5, 3.5)),
+        Bone("head", "body", (0, 10, 0), cubes=[box(-3, 9.5, -3, 6, 6, 6)]),
+        Bone("circlet", "head", (0, 14, 0), cubes=[box(-3.5, 13.25, -3.5, 7, 1, 7)]),
         Bone("circlet_gem", "circlet", (0, 13.75, -3), cubes=[box(-0.5, 13.25, -4, 1, 1, 1)]),
         Bone("tail", "body", (0, 6, 0), (TAIL_REST["tail"], 0, 0), cubes=loft(column(0, [(4, 1.3), (6, 1.75)], 0.8), 4, 6, -1.5, 1.5)),
         Bone("tail_mid", "tail", (0, 4, 0), (TAIL_REST["tail_mid"], 0, 0), cubes=loft(column(0, [(2, 0.8), (4, 1.3)], 0.85), 2, 4, -1, 1)),
@@ -371,6 +371,6 @@ SPEC = {
     "density": 2, "post_geo": finish, "bones": bones, "clips": clips, "clips_absolute": True,
     "scale": 1.0, "bounds": (1.5, 1.5),
     "materials": [("*", _material)],
-    "details": light(1.1, 0.75, shadow=False, skip=("wing_", "circlet_gem", "pendant")),
-    "min_contrast": (60, "a pale spirit in soft light; its eyes, gems and wings glow"),
+    "details": light(shadow=False, skip=("wing_", "circlet_gem", "pendant")),
+    "min_contrast": (60, "a pale spirit; its eyes, gems and wings glow"),
 }

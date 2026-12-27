@@ -18,6 +18,6 @@ SPEC = {
     "summary": "Violetter Sternenschleim: Glitzersterne im Gelee und leuchtende Augen; Ender-Teleport wie der Enderschleim.",
     "abilities": ["Teleportiert wie ein Enderschleim", "Sternenglitzer", "Leuchtende Augen"],
     "sounds": [],
-    "density": 2, "baked_light": False, "game_uv": False, "bones": _slime.bones, "clips": lambda: _slime.clips(1.0, pivot=0), "install_animation_when_locked": True, "scale": 1.0, "bounds": (4, 4),
+    "density": 2, "game_uv": False, "bones": _slime.bones, "clips": lambda: _slime.clips(1.0, pivot=0), "install_animation_when_locked": True, "scale": 1.0, "bounds": (4, 4),
     "materials": [("*", sheet_mat("celestial_slime", {"up": 0, "down": 2, "north": 3, "*": 1}, fit=(3,), glow=(3,), fit_faces=("north",)))],
 }
