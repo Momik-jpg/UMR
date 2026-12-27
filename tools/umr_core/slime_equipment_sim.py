@@ -13,10 +13,10 @@ from typing import Any, Dict, List, Optional
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "Modelle/Exports/model_qa/slime_equipment_distribution.json"
 
-BASE_WEAPON_CHANCE = 0.08
-BASE_SET_CHANCE = 0.08
+BASE_WEAPON_CHANCE = 0.16
+BASE_SET_CHANCE = 0.16
 FULL_SET_SIZE = 4  # BlueSlimeEntity.FULL_SET_SIZE: smaller slimes only fit a weapon
-EQUIPMENT_DROP_CHANCE = 0.085
+EQUIPMENT_DROP_CHANCE = 0.15
 
 DIFFICULTIES = {"easy": 0.25, "normal": 0.50, "hard": 1.00}
 ARMOR_SLOTS = 4

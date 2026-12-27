@@ -153,6 +153,7 @@ public class BlueSlimeEntity extends Slime {
 
     @Override
     protected void dropCustomDeathLoot(DamageSource damageSource, int looting, boolean recentlyHit) {
+        super.dropCustomDeathLoot(damageSource, looting, recentlyHit); // the swallowed gear, by its drop chance
         if (this.getSize() == MIN_SIZE) {
             int safeLooting = Math.min(5, Math.max(0, looting));
             ItemStack dropStack = new ItemStack(this.isGolden() ? ModItems.GOLDENER_SCHLEIMBALL.get() : ModItems.BLAUER_SCHLEIMBALL.get(),

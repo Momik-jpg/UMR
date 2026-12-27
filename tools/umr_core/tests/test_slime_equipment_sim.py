@@ -39,8 +39,8 @@ def test_no_forbidden_material_or_weapon_is_generated():
 def test_equipment_is_special_not_common():
     report = simulate(seed=90641, spawns_per_case=100_000)
     assert report["ordinary_size_3"]["any_equipment_rate"] < 0.30
-    assert report["cases"]["ordinary_size_4_normal"]["full_set_rate"] < 0.12
-    assert report["golden_max"]["full_set_rate"] < 0.25
+    assert report["cases"]["ordinary_size_4_normal"]["full_set_rate"] < 0.22
+    assert report["golden_max"]["full_set_rate"] < 0.45
 
 
 def test_small_slimes_carry_a_weapon_and_large_ones_a_full_set():

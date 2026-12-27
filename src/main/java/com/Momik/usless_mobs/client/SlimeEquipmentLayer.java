@@ -18,6 +18,7 @@ import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
@@ -30,14 +31,18 @@ import net.minecraftforge.client.ForgeHooksClient;
 
 /**
  * What a slime has swallowed, seen through its jelly. A small slime only fits a weapon: the blade is stuck inside and
- * the grip stands out of the top. A large one has swallowed the whole adventurer: the bones float in the jelly, curled
- * up, in their full armour and with the weapon still in hand, and everything is covered. The pieces are the player's
+ * the grip stands out of the top. A large one has swallowed the whole adventurer. Either the bones still float in the
+ * jelly, curled up, in their full armour and with the weapon in hand, or only the gear is left: every piece is stuck
+ * askew somewhere else. Which one, and where the pieces are, comes from the slime's UUID and never changes. The pieces are the player's
  * own armour shapes and textures, so every material works. The layer is drawn before the translucent shell and in the
  * space of the slime, so everything grows, squashes and jumps with it; on landing the find sloshes a little.
  */
 public class SlimeEquipmentLayer extends RenderLayer<Slime, SlimeModel<Slime>> {
 
     private static final ResourceLocation BONES = ResourceLocation.tryParse("minecraft:textures/entity/skeleton/skeleton.png");
+
+    /** Set by the model QA to look at a certain arrangement: even seeds show the bones, odd ones the scattered gear. */
+    static Long qaSeed;
 
     private final HumanoidModel<LivingEntity> outerArmor;
     private final HumanoidModel<LivingEntity> innerArmor;
@@ -73,11 +78,18 @@ public class SlimeEquipmentLayer extends RenderLayer<Slime, SlimeModel<Slime>> {
         if (!hasSwallowed(slime)) {
             return;
         }
+        if (((BlueSlimeEntity) slime).isGolden()) {
+            SlimeJellyLayer.farWalls(pose, buffers, light, slime, this.getParentModel(), this.getTextureLocation(slime));
+        }
         float slosh = Mth.clamp(Mth.lerp(partialTicks, slime.oSquish, slime.squish), -0.5F, 0.5F);
-        if (isLarge(slime)) {
+        long seed = qaSeed != null ? qaSeed : slime.getUUID().getLeastSignificantBits();
+        RandomSource random = RandomSource.create(seed);
+        if (!isLarge(slime)) {
+            swallowedWeapon(pose, buffers, light, slime, random, 0.55F);
+        } else if ((seed & 1L) == 0L) {
             swallowedAdventurer(pose, buffers, light, slime, slosh);
         } else {
-            swallowedWeapon(pose, buffers, light, slime);
+            scatteredGear(pose, buffers, light, slime, random);
         }
         if (buffers instanceof MultiBufferSource.BufferSource batch) {
             // items and glints are batched until the end of the frame; the shell drawn next would hide them
@@ -102,9 +114,10 @@ public class SlimeEquipmentLayer extends RenderLayer<Slime, SlimeModel<Slime>> {
         pose.scale(0.26F, 0.26F, 0.26F);
         pose.translate(0.0F, -5.5F / 16.0F, 0.0F);
         this.bones.renderToBuffer(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(BONES)), light, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
-        for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.CHEST, EquipmentSlot.HEAD}) {
-            armor(pose, buffers, light, slime, slot);
-        }
+        armor(pose, buffers, light, slime, EquipmentSlot.LEGS, true, true);
+        armor(pose, buffers, light, slime, EquipmentSlot.FEET, true, true);
+        armor(pose, buffers, light, slime, EquipmentSlot.CHEST, true, true);
+        armor(pose, buffers, light, slime, EquipmentSlot.HEAD, true, true);
         ItemStack weapon = slime.getMainHandItem();
         if (!weapon.isEmpty()) {
             this.bones.translateToHand(HumanoidArm.RIGHT, pose);
@@ -129,14 +142,75 @@ public class SlimeEquipmentLayer extends RenderLayer<Slime, SlimeModel<Slime>> {
         model.leftLeg.setRotation(-0.8F - slosh * 0.3F, -0.15F, 0.0F);
     }
 
+    /** Every piece sits half sunk in another side of the jelly; the front stays free for the face. */
+    private void scatteredGear(PoseStack pose, MultiBufferSource buffers, int light, Slime slime, RandomSource random) {
+        limp(this.bones);
+        int[] places = {0, 1, 2, 3}; // right, back, left, top
+        for (int i = places.length - 1; i > 0; i--) {
+            int j = random.nextInt(i + 1);
+            int place = places[i];
+            places[i] = places[j];
+            places[j] = place;
+        }
+        stuck(pose, buffers, light, slime, EquipmentSlot.HEAD, places[0], random, 0.46F, 0.0F, -4.0F, true, true);
+        stuck(pose, buffers, light, slime, EquipmentSlot.CHEST, places[1], random, 0.42F, 0.0F, 5.0F, true, true);
+        stuck(pose, buffers, light, slime, EquipmentSlot.LEGS, places[2], random, 0.42F, 0.0F, 18.0F, true, true);
+        stuck(pose, buffers, light, slime, EquipmentSlot.FEET, places[3], random, 0.42F, -1.9F, 21.0F, true, false);
+        stuck(pose, buffers, light, slime, EquipmentSlot.FEET, random.nextBoolean() ? 4 : 5, random, 0.38F, 1.9F, 21.0F, false, true);
+        swallowedWeapon(pose, buffers, light, slime, random, 0.6F);
+    }
+
+    private static void limp(HumanoidModel<LivingEntity> model) {
+        model.setAllVisible(true);
+        model.young = false;
+        model.head.setRotation(0.0F, 0.0F, 0.0F);
+        model.rightArm.setRotation(0.15F, 0.0F, 0.5F); // never flush with the chest, or the two faces flicker
+        model.leftArm.setRotation(-0.5F, 0.0F, -0.25F);
+        model.rightLeg.setRotation(-0.45F, 0.0F, 0.0F);
+        model.leftLeg.setRotation(0.0F, 0.0F, -0.2F);
+    }
+
+    /** Draws a piece with its centre at one of the places: 0 to 2 right, back and left side, 3 top, 4 and 5 the lower front corners. */
+    private void stuck(PoseStack pose, MultiBufferSource buffers, int light, Slime slime, EquipmentSlot slot, int place, RandomSource random,
+                       float scale, float centreX, float centreY, boolean right, boolean left) {
+        float turn = random.nextFloat() * 2.0F - 1.0F;
+        float lean = random.nextFloat() * 2.0F - 1.0F;
+        pose.pushPose();
+        if (place < 3) {
+            pose.translate(0.0F, (19.75F + lean) / 16.0F, 0.0F);
+            pose.mulPose(Axis.YP.rotationDegrees(place * -90.0F));
+            pose.translate(3.9F / 16.0F, 0.0F, turn / 16.0F);
+            pose.mulPose(Axis.ZP.rotationDegrees(62.0F + lean * 14.0F));
+            pose.mulPose(Axis.YP.rotationDegrees(turn * 45.0F));
+        } else if (place == 3) {
+            pose.translate(-1.5F / 16.0F, 15.5F / 16.0F, 1.5F / 16.0F);
+            pose.mulPose(Axis.ZP.rotationDegrees(-24.0F + lean * 12.0F));
+            pose.mulPose(Axis.YP.rotationDegrees(28.0F + turn * 30.0F));
+            pose.mulPose(Axis.XP.rotationDegrees(-14.0F));
+        } else {
+            float side = place == 4 ? -1.0F : 1.0F;
+            pose.translate(side * 3.2F / 16.0F, 22.5F / 16.0F, -4.0F / 16.0F);
+            pose.mulPose(Axis.ZP.rotationDegrees(side * -15.0F));
+            pose.mulPose(Axis.YP.rotationDegrees(side * -25.0F + turn * 15.0F));
+            pose.mulPose(Axis.XP.rotationDegrees(-75.0F + lean * 12.0F));
+        }
+        pose.scale(scale, scale, scale);
+        pose.translate(-centreX / 16.0F, -centreY / 16.0F, 0.0F);
+        armor(pose, buffers, light, slime, slot, right, left);
+        pose.popPose();
+    }
+
     /** The weapon went in point first: the blade ends inside the jelly, only the grip stands out of the top. */
-    private static void swallowedWeapon(PoseStack pose, MultiBufferSource buffers, int light, Slime slime) {
+    private static void swallowedWeapon(PoseStack pose, MultiBufferSource buffers, int light, Slime slime, RandomSource random, float scale) {
+        if (slime.getMainHandItem().isEmpty()) {
+            return;
+        }
         pose.pushPose();
         pose.translate(0.5F / 16.0F, 18.0F / 16.0F, 0.5F / 16.0F);
-        pose.mulPose(Axis.YP.rotationDegrees(-30.0F));
+        pose.mulPose(Axis.YP.rotationDegrees(-30.0F + random.nextFloat() * 60.0F));
         pose.mulPose(Axis.XP.rotationDegrees(180.0F));
         pose.mulPose(Axis.ZP.rotationDegrees(-157.0F)); // the item's own diagonal is 45 degrees: this points it down and askew
-        pose.scale(0.55F, 0.55F, 0.55F);
+        pose.scale(scale, scale, scale);
         item(pose, buffers, light, slime, slime.getMainHandItem(), ItemDisplayContext.NONE);
         pose.popPose();
     }
@@ -145,7 +219,7 @@ public class SlimeEquipmentLayer extends RenderLayer<Slime, SlimeModel<Slime>> {
         Minecraft.getInstance().getItemRenderer().renderStatic(stack, context, light, OverlayTexture.NO_OVERLAY, pose, buffers, slime.level(), slime.getId());
     }
 
-    private void armor(PoseStack pose, MultiBufferSource buffers, int light, Slime slime, EquipmentSlot slot) {
+    private void armor(PoseStack pose, MultiBufferSource buffers, int light, Slime slime, EquipmentSlot slot, boolean right, boolean left) {
         ItemStack stack = slime.getItemBySlot(slot);
         if (!(stack.getItem() instanceof ArmorItem armor) || armor.getEquipmentSlot() != slot) {
             return;
@@ -163,7 +237,7 @@ public class SlimeEquipmentLayer extends RenderLayer<Slime, SlimeModel<Slime>> {
             case HEAD -> new ModelPart[] {model.head, model.hat};
             case CHEST -> new ModelPart[] {model.body, model.rightArm, model.leftArm};
             case LEGS -> new ModelPart[] {model.body, model.rightLeg, model.leftLeg};
-            default -> new ModelPart[] {model.rightLeg, model.leftLeg};
+            default -> right && left ? new ModelPart[] {model.rightLeg, model.leftLeg} : new ModelPart[] {right ? model.rightLeg : model.leftLeg};
         };
         model.setAllVisible(true);
         if (armor instanceof DyeableLeatherItem dyed) {

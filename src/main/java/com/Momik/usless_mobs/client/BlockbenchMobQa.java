@@ -406,6 +406,11 @@ public final class BlockbenchMobQa {
             if (server != null) server.execute(() -> face(server, degrees));
             return;
         }
+        if (action.startsWith("swallow_")) {
+            // QA for what large slimes have swallowed (action swallow_<seed>): even seeds the bones, odd ones scattered gear
+            SlimeEquipmentLayer.qaSeed = Long.parseLong(action.substring(8));
+            return;
+        }
         if (action.startsWith("hold_") && subject != null) {
             // QA for held items (action hold_<namespace>.<item>, e.g. hold_minecraft.trident)
             ResourceLocation item = ResourceLocation.tryParse(action.substring(5).replaceFirst("[.]", ":"));

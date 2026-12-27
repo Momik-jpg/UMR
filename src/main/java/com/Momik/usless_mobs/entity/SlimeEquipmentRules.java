@@ -18,9 +18,9 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
  * adventurer with weapon and full armour of one material, or nothing.
  */
 final class SlimeEquipmentRules {
-    static final float BASE_WEAPON_CHANCE = 0.08F;
-    static final float BASE_SET_CHANCE = 0.08F;
-    static final float EQUIPMENT_DROP_CHANCE = 0.085F;
+    static final float BASE_WEAPON_CHANCE = 0.16F;
+    static final float BASE_SET_CHANCE = 0.16F;
+    static final float EQUIPMENT_DROP_CHANCE = 0.15F;
 
     private SlimeEquipmentRules() {
     }
