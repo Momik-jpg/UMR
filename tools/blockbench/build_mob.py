@@ -81,6 +81,7 @@ def build(mob_id: str, install: bool) -> bool:
     out_geo = copy.deepcopy(geo)
     if spec.get("fix_zfight", True):
         fix_zfight(out_geo)
+    umr_mob.game_uv(out_geo)
     (folder / f"{mob_id}.geo.json").write_text(json.dumps(out_geo, indent=2) + "\n", encoding="utf-8")
     (folder / f"{mob_id}.animation.json").write_text(json.dumps(anim, indent=2) + "\n", encoding="utf-8")
     painter.img.save(folder / f"{tex_name}.png")

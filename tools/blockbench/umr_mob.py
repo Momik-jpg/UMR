@@ -294,9 +294,27 @@ FACE_DIMS = {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "
 def faces_any(cube: dict) -> dict[str, tuple[int, int, int, int]]:
     """Face rectangles for box-UV cubes and for per-face UV dicts alike."""
     if isinstance(cube.get("uv"), dict):
-        return {k: (int(v["uv"][0]), int(v["uv"][1]), int(abs(v["uv_size"][0])), int(abs(v["uv_size"][1])))
+        return {k: (int(min(v["uv"][0], v["uv"][0] + v["uv_size"][0])), int(min(v["uv"][1], v["uv"][1] + v["uv_size"][1])),
+                    int(abs(v["uv_size"][0])), int(abs(v["uv_size"][1])))
                 for k, v in cube["uv"].items()}
     return faces(cube)
+
+
+def game_uv(geo: dict) -> None:
+    """Turn the rects of the top and bottom faces the way the game reads them.
+
+    The painter maps u to -x and v to +z on both faces. GeckoLib (like Blockbench) starts a per-face
+    top rect at the opposite corner and mirrors the bottom one, so a plain rect shows every top turned by
+    180 degrees. Negative sizes undo that. Call it on the geometry that gets written, after painting."""
+    for bone in geo["minecraft:geometry"][0]["bones"]:
+        for cube in bone.get("cubes", []):
+            uv = cube.get("uv")
+            for face in ("up", "down") if isinstance(uv, dict) else ():
+                if face not in uv or uv[face]["uv_size"][0] < 0:
+                    continue
+                (u, v), (w, h) = uv[face]["uv"], uv[face]["uv_size"]
+                uv[face] = ({"uv": [u + w, v + h], "uv_size": [-w, -h]} if face == "up"
+                            else {"uv": [u + w, v], "uv_size": [-w, h]})
 
 
 def to_geo_hd(bones: list[Bone], identifier: str, density: int = 4, bounds: tuple[float, float] = (3, 2),

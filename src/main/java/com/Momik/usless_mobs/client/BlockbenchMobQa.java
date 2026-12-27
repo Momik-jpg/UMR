@@ -377,6 +377,22 @@ public final class BlockbenchMobQa {
             lookYaw = Float.parseFloat(action.substring(5));
             return;
         }
+        if (action.startsWith("view_")) {
+            // orbit the camera to these degrees (0 = front), e.g. to see a wing from behind
+            MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
+            if (server != null) face(server, Float.parseFloat(action.substring(5)));
+            return;
+        }
+        if (action.startsWith("species_") && subject instanceof net.minecraft.world.entity.animal.TropicalFish) {
+            // one of the 22 named reef fish (index into the vanilla list), or any packed vanilla look
+            int look = Integer.parseInt(action.substring(8));
+            net.minecraft.nbt.CompoundTag tag = subject.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            tag.putInt("Variant", look < net.minecraft.world.entity.animal.TropicalFish.COMMON_VARIANTS.size()
+                    ? net.minecraft.world.entity.animal.TropicalFish.COMMON_VARIANTS.get(look).getPackedId() : look);
+            subject.load(tag);
+            subject.setAirSupply(subject.getMaxAirSupply()); // a long list of looks must not dry out on the stage
+            return;
+        }
         if ("baby".equals(action) && subject != null) {
             subject.setBaby(true);
             return;
