@@ -89,7 +89,7 @@ def beads(face, w, h, r):
     return {(i, j): _at(r, 1 if face == "down" else (6, 4, 2)[(i if w >= h else j) % 3]) for j in range(h) for i in range(w)}
 
 
-def engraved(face, w, h, r):
+def king_band(face, w, h, r):
     """Band with a groove along both edges and a row of small lozenges between them."""
     out = metal(face, w, h, r)
     if face in ("up", "down") or h < 6 or w < 8:
@@ -167,6 +167,18 @@ def bark(face, w, h, r=BARK):
             out[i, j] = _at(r, k)
             if face not in ("down",) and w > 6 and h > 3 and (i + 3) % 11 < 3 and j < 1 + (i + 3) % 11 % 2 + (face == "up"):
                 out[i, j] = _at(LEAF, 4 + (i + j) % 2)
+    return out
+
+
+def engraved(face, w, h, r):
+    """Crown band with a chased row of lozenges, one tone up and one tone down in the same metal."""
+    out = metal(face, w, h, r)
+    if face in ("up", "down") or h < 3 or w < 6:
+        return out
+    mid = h // 2
+    for i in range(1, w - 1):
+        k = min(i, w - 1 - i) % 4                       # mirrored from both ends, so the corners match
+        out[i, mid] = _at(r, {1: 6, 2: 5, 3: 2, 0: 1}[k])
     return out
 
 
@@ -269,7 +281,10 @@ def _king_face(name, kind, face, w, h, theme):
         if face == opposite:
             return metal(face, w, h, r, deep=True)
         if kind == "band" and t.get("engraved"):
-            return engraved(face, w, h, r)
+            return king_band(face, w, h, r)
+    if kind == "engraved":
+        opposite = {"front": "back", "back": "front", "left": "right", "right": "left"}[side]
+        return metal(face, w, h, r, deep=True) if face == opposite else bark(face, w, h, r) if t.get("wood") else engraved(face, w, h, r)
     if kind in ("jewel", "stone_a", "stone_b", "heart"):
         return gem(face, w, h, GEMS[t["gem"]])
     if kind == "table":
