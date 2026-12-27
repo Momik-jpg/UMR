@@ -8,8 +8,8 @@ the head and grows into a tall, laterally flat tail fin (with a smaller ventral 
 with four splayed toes in front and five behind.
 
 Build (faces -Z, left = +X, vanilla 1.20.1 AxolotlModel proportions: 8 px head, 10 px body, 12 px
-tail): one smooth trunk from the shoulders to the tail tip (mobs/_form.py), cut into body, hips and two tail
-segments, a broad round head with the eyes flat in it, hinged jaw, gill rami as a stalk with a feathered
+tail): a flat trunk that narrows in steps from the shoulders over the hips to the two tail segments, a broad
+flat head with a snout step and the eyes on its front corners, hinged jaw, gill rami as a stalk with a feathered
 frond plane, legs in upper/lower parts with flat splayed feet, fins as cut-out planes.
 Texture at 2 texels per model pixel: calm pink skin that is paler below, a soft dorsal band, a few faint
 freckles, costal folds along the flank and fin rays.
@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import math
 
-from mobs._form import curve, egg, finish, light, loft, tube
+from mobs._form import curve, finish, light
 from surface import hash01, hexc, surface_material
 from umr_mob import Bone, box, clip, cycle, death_topple, kf, mirror, wave
 
@@ -34,10 +34,11 @@ FIL_DARK, FIL_MID, FIL, FIL_LIGHT = "#a82b6a", "#c43a77", "#d94884", "#f06f9c"
 # fins: paler, translucent-looking skin with rays
 FIN_HI, FIN, FIN_RAY, FIN_LOW = "#fdeaf5", "#f8cde6", "#eab0d3", "#e7a4cb"
 CREAM = "#fff0f6"
-EYE, EYE_HI, LIP = "#170b12", "#ffffff", "#d583b0"
+EYE, EYE_HI, LIP = "#170b12", "#ffffff", "#b8508c"
 
-_TOP = curve([(-6, 5.6), (-3, 6.2), (1, 6.3), (5, 5.8), (9, 5.2), (17, 4.6)])
-_BOTTOM = curve([(-6, 2.6), (-3, 2.1), (1, 2.0), (5, 2.4), (9, 2.9), (17, 3.4)])
+# back and belly line of the flat trunk, for the paint
+_TOP = curve([(-6, 6), (4, 6), (6, 5.5), (9, 5), (17, 5)])
+_BOTTOM = curve([(-6, 2), (4, 2), (6, 2.5), (9, 3), (17, 3)])
 GILLS = ((5.5, 44, 34), (4.6, 22, 46), (3.7, 2, 56))  # (base y, lift X, outward Y) per ramus
 FRONT_Z, BACK_Z = -2.5, 5.5
 LEG_SPLAY = 25
@@ -45,24 +46,18 @@ DROP = 1.0
 
 
 # ---------------------------------------------------------------- model
-_trunk = tube(top=[(-6, 5.6), (-3, 6.2), (1, 6.3), (5, 5.8), (9, 5.2), (17, 4.6)],
-              bottom=[(-6, 2.6), (-3, 2.1), (1, 2.0), (5, 2.4), (9, 2.9), (17, 3.4)],
-              width=[(-6, 2.9), (-3, 3.4), (1, 3.7), (5, 2.9), (9, 1.8), (13, 1.2), (17, 0.9)], p=2.5)
-_skull = egg(4.5, -6.2, 5.1, 2.5, 3.4, 2.5, up=2.2, back=2.9)
-EYE_AT = (4.75, -7.75)                         # (y, z) of the round eye, flat on the side of the head
-
-
 def bones() -> list[Bone]:
     core = [
         Bone("root", None, (0, 4, 0)),  # pivot at mid-body height: the death roll keeps it on the ground
-        Bone("body", "root", (0, 4, 0), cubes=loft(_trunk, 1.5, 6.5, -5, 4.5)),
+        Bone("body", "root", (0, 4, 0), cubes=[box(-3.5, 2, -4.5, 7, 4, 9)]),
         Bone("dorsal_fin", "body", (0, 6, 0), cubes=[box(0, 5, -3, 0, 3, 7)]),
-        Bone("hips", "body", (0, 4, 4), cubes=[*loft(_trunk, 1.5, 6.5, 3, 8), box(0, 5, 4, 0, 3, 3)]),
-        Bone("head", "body", (0, 4.5, -4), cubes=loft(_skull, 3, 7, -10, -3)),
-        Bone("jaw", "head", (0, 3, -4.5), cubes=loft(_skull, 2, 3, -10, -3)),
-        Bone("tail", "hips", (0, 4, 7), cubes=[*loft(_trunk, 2, 6, 6.5, 12.5), box(0, 1, 7, 0, 7, 5)]),
+        Bone("hips", "body", (0, 4, 4), cubes=[box(-2.5, 2.5, 4, 5, 3, 3.5), box(0, 5, 4, 0, 3, 3)]),
+        # broad flat head, wider than the body, with a short step for the snout; the eyes sit on its front corners
+        Bone("head", "body", (0, 4.5, -4), cubes=[box(-4.5, 3, -8.5, 9, 3, 5), box(-3.5, 3, -9.5, 7, 2.5, 1.5)]),
+        Bone("jaw", "head", (0, 3, -4.5), cubes=[box(-3.5, 2, -9.25, 7, 1, 5.5)]),
+        Bone("tail", "hips", (0, 4, 7), cubes=[box(-1.5, 3, 6.5, 3, 2, 6), box(0, 1, 7, 0, 7, 5)]),
         # tail tip: the fin plane runs on past the muscle and closes symmetrically around the axis at z 19
-        Bone("tail_2", "tail", (0, 4, 12), cubes=[*loft(_trunk, 2.5, 5.5, 11.5, 16.5), box(0, 1, 12, 0, 7, 7)]),
+        Bone("tail_2", "tail", (0, 4, 12), cubes=[box(-1, 3, 12, 2, 2, 4), box(0, 1, 12, 0, 7, 7)]),
     ]
     left: list[Bone] = []
     for k, (y, rx, ry) in enumerate(GILLS):  # three gill rami per side: stalk + feathered frond plane
@@ -75,9 +70,9 @@ def bones() -> list[Bone]:
         foot = box(x + 0.5, 0.8, z - 2, 3, 0, 3) if label == "front" else box(x + 0.5, 0.8, z - 1.5, 3, 0, 3)
         # the forearm/shank splays outward (elbows out like a crawling salamander); the foot is
         # rotated back so it lies flat on the ground
-        left += [Bone(upper, parent, (x, 3, z), cubes=[box(x - 1, 2, z - 1, 3, 1.5, 2), box(x - 1, 2.5, z - 0.5, 3.5, 1, 1)]),
+        left += [Bone(upper, parent, (x, 3, z), cubes=[box(x - 1, 2.25, z - 0.75, 3, 1.5, 1.5)]),
                  Bone(f"{upper}_lower", upper, (x + 1.5, 3, z), rotation=(0, 0, -LEG_SPLAY),
-                      cubes=[box(x + 0.75, 0.75, z - 0.75, 1.5, 2.25, 1.5)]),
+                      cubes=[box(x + 0.75, 0.75, z - 0.5, 1.5, 2.25, 1)]),
                  Bone(f"paw_{label}_left", f"{upper}_lower", (x + 1.5, 0.75, z), rotation=(0, 0, LEG_SPLAY),
                       cubes=[foot])]
     # authored with the ground at y = DROP; the whole rig sits DROP lower so the belly hangs just
@@ -155,24 +150,22 @@ def _skin(p, grooves: bool = False):
     return hexc(TOP if v > 0.8 else SKIN if v > 0.45 else HI if v > 0.2 else CREAM)
 
 
-def _head(p):
+def _head(p, n):
     x, y, z = p
     ax = abs(x)
-    dy, dz = y - EYE_AT[0], z - EYE_AT[1]
-    if ax > 2.5 and max(abs(dy), abs(dz)) < 1 and math.hypot(dy, dz) < 1.0:
-        return hexc(EYE_HI if 0.25 < dy < 0.75 and -0.75 < dz < -0.25 else EYE)
-    # a fine smile where the jaw meets the snout; its corners run up towards the eyes
-    if z < -7.5 and 3 < y < 3.5 and ax < 3.5:
+    # the eye wraps round the front corner of the head
+    if ax > 3.5 and 4.5 < y < 6 and z < -7 and n[1] < 0.5:
+        return hexc(EYE_HI if y > 5.5 and ax > 4.4 and -8 < z < -7.5 else EYE)
+    # the wide smile between snout and jaw; its corners run back and up under the eyes
+    if z < -8 and 3 < y < 3.5 or ax > 4.4 and 3 < y < 3.5 and z < -7 or ax > 4.4 and 3.5 < y < 4 and -7 < z < -6:
         return hexc(LIP)
-    if y > 6 and ax < 1.2 and z > -7.5:
+    if y > 5.9 and ax < 1.5 and z > -8:
         return hexc(DORSAL)
-    if z < -8.8 and 5 < y < 5.5 and 0.5 < ax < 1:
+    if z < -9 and 4.5 < y < 5 and 1 < ax < 1.5:
         return hexc(MID)                              # nostrils
-    if ax > 3.5 and 3.5 < y < 4 and -6.5 < z < -5.5:
-        return hexc(TOP)                              # a hint of a warm cheek under the eye
     if _freckle(p) and z > -7:
         return hexc(DORSAL)
-    return hexc(TOP if y > 6 else SKIN if y > 4.4 else HI)
+    return hexc(TOP if n[1] > 0.5 else SKIN if y > 4.5 else HI)
 
 
 def _fronds(bone: str, p, n):
@@ -244,7 +237,7 @@ def _paint(bone: str, p, n):
     if bone in ("body", "hips", "tail", "tail_2"):
         return _skin(p, grooves=bone in ("body", "hips"))
     if bone == "head":
-        return _head(p)
+        return _head(p, n)
     if bone == "jaw":
         if n[1] > 0:
             return hexc(LIP)  # mouth floor, only seen when it opens

@@ -25,8 +25,8 @@ from umr_mob import Bone, box, clip, kf, mirror
 BACK, SIDE, LOW, CREAM, BELLY = "#eeb02c", "#f8c945", "#fbdd78", "#fdf0c4", "#fffaee"
 PATCH, PATCH_LT = "#86601f", "#b98a2c"
 FIN = ["#7cc9cd", "#4fabb4", "#235f6a"]
-RING, PUPIL, GLINT = "#b96a18", "#1b1512", "#ffffff"
-LIP, GAP = "#ee9a5c", "#8a4630"
+RING, IRIS, IRIS_LOW, PUPIL, GLINT = "#3e5422", "#b5b53a", "#7f8a2c", "#0c0a08", "#fbf8ee"
+LIP, GAP = "#c98438", "#e8b765"
 SPINE, SPINE_SHADE, SPINE_ROOT = "#f6eac6", "#dcc38a", "#d99a2c"
 
 SPINE_REST = 1.0  # Momik: the spikes stay out at rest, puffing blows the whole body up
@@ -86,16 +86,16 @@ def bones() -> list[Bone]:
 PATCHES = [(0, 7, -0.8, 1.6), (2.6, 6.2, 1.8, 1.4), (-2.6, 6.4, 1.4, 1.5), (3.5, 5.6, 1.6, 1.2), (-3.5, 5.6, 1.8, 1.2),
            (0.8, 6, 3.2, 1.4)]
 
-EYE = [".ooo.", "oWEEo", "oWEEo", "oEEEo", ".ooo."]         # rows top -> bottom, columns front -> back
+EYE = ["oooooo", "oWPPio", "oiPPio", "olPPlo", "olPPlo", "oooooo"]        # rows top -> bottom, columns front -> back
 
 
 def _body(p, n):
     x, y, z = p
     q = [(tx(v) + 0.5) / 2 for v in p]                      # texel centre
     if n[0] * x > 0.5 and abs(x) > 3.4:                     # big round eye, flat on the flank
-        r, c = tx(EYE_Y + 1.25 - y), tx(z - EYE_Z + 1.25)
-        if 0 <= r < 5 and 0 <= c < 5 and EYE[r][c] != ".":
-            return hexc({"o": RING, "E": PUPIL, "W": GLINT}[EYE[r][c]])
+        r, c = tx(EYE_Y + 1.75 - y), tx(z - EYE_Z + 1.75)
+        if 0 <= r < 6 and 0 <= c < 6:
+            return hexc({"o": RING, "i": IRIS, "l": IRIS_LOW, "P": PUPIL, "W": GLINT}[EYE[r][c]])
     if n[1] < -0.5 and y < 3:
         return hexc(BELLY)
     for px, py, pz, r in PATCHES:

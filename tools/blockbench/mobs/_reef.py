@@ -7,8 +7,8 @@ tinted pattern models.
 
 A fish is a ``Plan`` (its shape) plus paint functions:
 
-* ``top`` / ``bottom`` / ``width`` are smooth curves over z. The body is built from a few plain boxes on a
-  half-pixel grid (Species._block): muzzle, head, body, back part and tail stalk. The rear segments
+* ``top`` / ``bottom`` / ``width`` are smooth curves over z. The body is a flat block cut
+  to that outline in stretches of about two pixels (Species._block): snout, head, body, back part, tail stalk. The rear segments
   reach into the segment in front of them, so no gap opens while the body bends.
 * the fins are cut-out planes given as polygons. They always start inside the body and are kept in one
   piece (no loose texels, nothing under one pixel); a fin that runs over a joint of the body is cut there
@@ -35,6 +35,7 @@ from umr_mob import Bone, box, mirror, to_geo_hd
 from mobs import _form, _tropical
 
 PX = 0.5
+SLIM = 0.36                    # half thickness of the block per pixel of the plan's width: fish are flat
 
 
 @dataclass
@@ -50,7 +51,8 @@ class Plan:
     anal: list = field(default_factory=list)
     pectoral: tuple[float, float] = (3.0, 3.0)        # length, height
     pelvic: tuple[float, float] = (3.0, 2.5)
-    eye_size: float = 2.0
+    eye_size: float = 1.5
+    blunt: float = 0.6                                # height of the snout: 1 as drawn, less = more pointed
 
     def but(self, **k) -> "Plan":
         return replace(self, **k)
@@ -155,20 +157,14 @@ def mix(a, b, m: float):
     return tuple(round(x + (y - x) * m) for x, y in zip(a[:3], b[:3])) + (255,)
 
 
-# 8 x 8 texels: a round fish eye with a coloured iris, a big pupil and one glint, looking a little forward
-EYE = ("..rrrr..",
-       ".rRppRr.",
-       "rRppppRr",
-       "rpwwppps",
-       "rpwwppps",
-       "sRppppRs",
-       ".sRppRs.",
-       "..ssss..")
-
-
 def eye_texel(u: float, v: float, ring: str):
-    c = EYE[min(7, int(v * 8))][min(7, int(u * 8))]
-    return {".": None, "p": hexc("#0f0d10"), "w": hexc("#f6f4ee"), "r": _shade(ring, 0.86), "R": hexc(ring), "s": _shade(ring, 0.66)}[c]
+    """6 x 6 texels: a big black pupil with one glint towards the snout, a thin ring in the colour of the species."""
+    c, r = min(5, int(u * 6)), min(5, int(v * 6))
+    if c in (0, 5) and r in (0, 5):
+        return None
+    if c in (0, 5) or r in (0, 5):
+        return _shade(ring, 0.72 if r == 5 else 0.86)
+    return hexc("#e8e4d8" if (c, r) == (1, 1) else "#0c0a08")
 
 
 class Species:
@@ -180,53 +176,73 @@ class Species:
         self.swim, self.scale, self.min_contrast, self.extras = swim, scale, min_contrast, extras
         self.belly, self.scales = belly, scales
         self._extra_col: dict = {}
-        self.top, self.bottom, self.width = (_form.curve(c) for c in (plan.top, plan.bottom, plan.width))
         self.snout, self.root = plan.top[0][0], plan.top[-1][0]
         self.head_end, self.body_end, self.back_end = plan.seams
+        back, belly, self.width = (_form.curve(c) for c in (plan.top, plan.bottom, plan.width))
+        axis = (plan.top[0][1] + plan.bottom[0][1]) / 2 - 0.25
+
+        def taper(z: float) -> float:
+            t = min(1.0, max(0.0, (z - self.snout) / (self.head_end + 1 - self.snout)))
+            return plan.blunt + (1 - plan.blunt) * t
+
+        # the head narrows to the snout, more or less by ``blunt``
+        self.top = lambda z: axis + (back(z) - axis) * taper(z)
+        self.bottom = lambda z: axis + (belly(z) - axis) * taper(z)
         self.mid = (self.top(self.root) + self.bottom(self.root)) / 2
-        ey, ez = plan.eye
-        s = plan.eye_size / 2
+        ez, s = plan.eye[1], plan.eye_size / 2
+        ey = axis + (plan.eye[0] - axis) * taper(ez)
         self.eye = tuple(math.floor((c - s) * 2 + 0.5) / 2 + s for c in (ey, min(ez, self.head_end - s)))
         self.boxes = self._block()
         self.flank = self.boxes["head"][0][4]
         self._build_fins()
 
     # ---------------------------------------------------------------- form
-    def _box(self, z0: float, z1: float, slim: float = 0.0) -> list:
-        """One plain box [z0, z1, y0, y1, half width] for the stretch z0 .. z1 of the outline."""
-        zs = np.arange(z0 + 0.25, z1, 0.5)
+    def _slices(self, z0: float, z1: float, width: float) -> list:
+        """The outline between z0 and z1 as upright blocks [z0, z1, y0, y1, half width], each about two pixels
+        long. They share one width, so the flank stays a flat side; steps under one pixel are levelled out."""
         snap = lambda v: math.floor(v * 2 + 0.5) / 2  # noqa: E731
-        t, b = ([f(z) for z in zs] for f in (self.top, self.bottom))
-        y1, y0 = snap(0.5 * max(t) + 0.5 * np.mean(t)), snap(0.5 * min(b) + 0.5 * np.mean(b))
-        w = max(1.0, snap(0.46 * np.mean([self.width(z) for z in zs])) - slim)
-        return [z0, z1, y0, max(y1, y0 + 1), w]
+        n = max(1, round((z1 - z0) / (1.5 if z1 <= self.head_end else 2)))
+        cuts = [snap(z0 + (z1 - z0) * k / n) for k in range(n + 1)]
+        out = []
+        for a, b in zip(cuts, cuts[1:]):
+            zs = np.arange(a + 0.25, b, 0.5)
+            y0, y1 = snap(np.mean([self.bottom(z) for z in zs])), snap(np.mean([self.top(z) for z in zs]))
+            y1 = max(y1, y0 + 1)
+            if out:
+                last = out[-1]
+                y0, y1 = (last[2] if abs(y0 - last[2]) < 1 else y0), (last[3] if abs(y1 - last[3]) < 1 else y1)
+                if (y0, y1) == (last[2], last[3]):
+                    last[1] = b
+                    continue
+            out.append([a, b, y0, y1, width])
+        return out
 
     def _block(self) -> dict:
-        """The fish as a few plain boxes: muzzle, head (the whole eye lies on it), body, back part, tail stalk."""
+        """The fish as a flat block cut to the outline: snout, head (the whole eye lies on it), body, back part, stalk."""
         ey, ez = self.eye
         s = self.plan.eye_size / 2
+        wide = lambda a, b, k: max(1.0, math.floor(k * np.mean([self.width(z) for z in np.arange(a + 0.25, b, 0.5)]) * 2 + 0.5) / 2)  # noqa: E731
+        w = wide(self.head_end, self.body_end, SLIM)
         cut = max(self.snout, ez - s - 0.5)
         if cut - self.snout < 1:
             cut = self.snout
-        head = self._box(cut, self.head_end)
-        head[2], head[3] = min(head[2], ey - s - 0.5), max(head[3], ey + s)
-        body = self._box(self.head_end, self.body_end)
-        body[2], body[3] = min(body[2], head[2]), max(body[3], head[3])
-        head[4] = min(head[4], body[4])
-        parts = {"head": [head], "body": [body]}
+        head = self._slices(cut, self.head_end, max(1.0, w - 0.5))
+        for b in head:                              # the blocks under the eye are tall enough to carry all of it
+            if b[0] < ez + s and b[1] > ez - s:
+                b[2], b[3] = min(b[2], ey - s - 0.5), max(b[3], ey + s)
+        parts = {"head": head, "body": self._slices(self.head_end, self.body_end, w)}
         if cut > self.snout:
-            muzzle = self._box(self.snout, cut)
-            muzzle[1] += 0.5
-            muzzle[2], muzzle[3] = max(muzzle[2], head[2]), min(muzzle[3], head[3] - 0.5)
-            muzzle[4] = max(0.5, min(muzzle[4], head[4] - 0.5))
-            parts["head"].append(muzzle)
-        last = body
+            snout = self._slices(self.snout, cut, max(0.5, head[0][4] - 0.5))
+            snout[-1][1] += 0.5
+            parts["head"] = head + snout
+        last = parts["body"][-1]
         for name, z0, z1 in (("body_back", self.body_end, self.back_end), ("peduncle", self.back_end, self.root)):
-            b = self._box(z0, z1)
-            b[2], b[3], b[4] = max(b[2], last[2]), min(b[3], last[3]), min(b[4], last[4])
+            own = self._slices(z0, z1, min(last[4], wide(z0, z1, SLIM)))
+            b = own[0]
             # a slimmer plug fills the joint while the tail beats; it stays invisible at rest
-            parts[name] = [b, [z0 - 1, z0 + 0.5, b[2] + 0.5, b[3] - 0.5, max(0.5, b[4] - 0.5)]]
-            last = b
+            y0, y1 = max(b[2], last[2]) + 0.5, min(b[3], last[3]) - 0.5
+            parts[name] = own + [[z0 - 1, z0 + 0.5, y0, max(y1, y0 + 0.5), max(0.5, b[4] - 0.5)]]
+            last = own[-1]
         return parts
 
     def half(self, y: float, z: float) -> float:
@@ -389,7 +405,7 @@ class Species:
         return surface_material(self.material_fn())
 
     def eye_density(self) -> dict:
-        return {f"eye_{side}:{f}": round(8 / self.plan.eye_size) for side in ("left", "right") for f in ("west", "east")}
+        return {f"eye_{side}:{f}": round(6 / self.plan.eye_size) for side in ("left", "right") for f in ("west", "east")}
 
     def post_geo(self, geo: dict) -> None:
         desc = geo["minecraft:geometry"][0]["description"]

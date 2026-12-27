@@ -59,7 +59,7 @@ FUR = ["#573a26", "#6d4a31", "#835b3e", "#9d744f", "#ba9169", "#d8b68c", "#efd8b
 SKIN = ["#5d3b31", "#6d463a", "#7f5445", "#945f4e"]                # rim .. thin skin that lets light through
 FINGER, KNUCKLE = "#4a2f27", "#a77a62"
 EAR_IN, EAR_DEEP = "#e5a594", "#c67f72"
-EYE, EYE_LOW, GLINT, NOSE, MOUTH, TOOTH = "#17100d", "#3c281e", "#ffffff", "#b0605a", "#8e4540", "#f6eee0"
+EYE, GLINT, NOSE, MOUTH, TOOTH = "#0d0806", "#f6f2e8", "#1c110b", "#8e4540", "#f6eee0"
 CLAW = "#e2d0b0"
 
 WRIST = (8.0, -2.0)
@@ -128,7 +128,7 @@ def _coat(p, n, salt: int, belly: float = 8.6) -> tuple:
     return _fur(t - (1 if t < 4 and lock(a + (x if abs(n[1]) > 0.5 else 0), y + z, salt + 1, 7, 6) else 0))
 
 
-EYES = {(1, 0): "G", (2, 0): "E", (3, 0): "E", (1, 1): "E", (2, 1): "E", (3, 1): "E", (1, 2): "L", (2, 2): "E", (3, 2): "E"}
+EYES = {(2, 0): "G", (3, 0): "E", (2, 1): "E", (3, 1): "E"}           # small round beads, the glint towards the snout
 
 
 def _head(p, n) -> tuple:
@@ -137,13 +137,11 @@ def _head(p, n) -> tuple:
         a, r = tx(abs(x)), tx(12 - y)
         e = EYES.get((a, r))
         if e:
-            return hexc({"E": EYE, "G": GLINT, "L": EYE_LOW}[e])
-        if r == -1 and 1 < a < 4:
-            return _fur(4)                                           # light brows
+            return hexc({"E": EYE, "G": GLINT}[e])
     ax = abs(x)
     v = y + 0.25 * tuft(x if abs(n[2]) > 0.5 else z, 21) + (0.5 * (z + 7.5) if z > -7.5 else 0)
     if z < -6.4 and v < 10.2:
-        return _fur(5 if v < 9.4 or ax < 1.5 else 4)                 # pale cheeks and chin
+        return _fur(4 if v < 9.4 or ax < 1.5 else 3)                 # pale cheeks and chin
     t = 1 + sum(v < b for b in (12.6, 11.4, 10.0, 8.8))
     return _fur(t - (1 if lock(x if abs(n[2]) > 0.5 else z, y, 5, 7, 6) and t < 4 else 0))
 
@@ -152,12 +150,12 @@ def _snout(p, n) -> tuple:
     x, y, z = p
     if n[2] < -0.5:
         r, a = tx(10 - y), tx(abs(x))
-        return hexc(NOSE) if r == 0 and a == 0 else _fur(6)
+        return hexc(NOSE) if r == 0 and a == 0 else _fur(4)
     if n[1] > 0.5:
-        return hexc(NOSE) if z < -8.5 and abs(x) < 0.5 else _fur(5)
+        return hexc(NOSE) if z < -8.5 and abs(x) < 0.5 else _fur(4)
     if n[1] < -0.5:
         return hexc(TOOTH if z < -8.5 and abs(x) > 0.5 else MOUTH)   # two tiny fangs, seen when it bites
-    return _fur(6)
+    return _fur(4)
 
 
 def _ear(p, n) -> tuple:

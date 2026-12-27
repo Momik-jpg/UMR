@@ -173,23 +173,18 @@ SKIN = ["#655843", "#82735a", "#9d8d70", "#b8a886", "#cfc09d"]                  
 LEAF = ["#3a6f22", "#4f8f2d", "#68ae3a", "#8bcb52"]
 BRASS = ["#8f6a26", "#cfa549", "#f3dc8a"]
 GEM = ["#2f9a3a", "#a8f57a"]
-EYE = {"G": "#58d22e", "W": "#e2ffb0"}                                          # full-bright (glowmask)
+EYE = {"G": "#5fd22c", "W": "#c4ff74"}                                          # full-bright (glowmask)
 SOCKET = "#33291c"
 
-# the face, two texels per pixel, from the outer edge to the middle (mirrored); the turban covers rows 0-4
+# the face, one letter per vanilla pixel, from the outer edge to the middle (mirrored); the turban covers rows 0-4
 FACE = (
-    "mmmmmmmm", "mmmmmmmm", "mmmmmmmm", "mmmmmmmm", "mmddddmm",
-    "mddHHddm",
-    "mdHHHHHl",
-    "mHHGGGHl",
-    "mdHGWGHl",
-    "mmdHHddl",
-    "lmmmmmml",
-    "llmmmmdl",
-    "mllmmmmd",
-    "mmmddddd",
-    "mmmmmmmm",
-    "mmmmmmmm",
+    "mddm", "mddm",
+    "dmml",
+    "mdmm",
+    "dGWm",
+    "dmmH",
+    "dddd",
+    "ddHd",
 )
 FACE_TONE = {"d": SKIN[1], "m": SKIN[2], "l": SKIN[3], "H": SOCKET}
 
@@ -224,7 +219,7 @@ def _paint(kind, bone, p, n):
     if kind == "head":
         creep = 2.4 + 0.7 * math.sin(y * 1.7) - 0.25 * (z + 4)           # bark grows over the left cheek
         if n[2] < -0.5 and -4.6 < z < -3.4:
-            ch = pixels(FACE, p, 32, 4)
+            ch = pixels(FACE, p, 32, 4, 1)
             if ch in "GW":
                 return _c(EYE[ch]), True
             if ch != "H" and x > creep:

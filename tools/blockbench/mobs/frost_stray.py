@@ -684,29 +684,21 @@ WOOD = ["#3b4660", "#56657f", "#75869c"]                          # frost-darken
 LEATHER = ["#2e2934", "#4a4152", "#665a6e"]
 QUIVER = ["#33394f", "#495168", "#626d88", "#8894ac"]             # frost-dulled leather
 GOLD = "#d9b45c"
-EYES = {False: ["#5fb8ee", "#e2f8ff"], True: ["#bfe9ff", "#ffffff"]}   # glow: outer | inner
+EYES = {False: ["#8fd6f6", "#dcf6ff"], True: ["#bfe9ff", "#ffffff"]}   # glow: outer | inner
 
-# The face, two texels per pixel, from the outer edge to the middle (mirrored): round deep sockets with a
-# calm glow, a small nose hole, one row of teeth
+# The face, one letter per vanilla pixel, from the outer edge to the middle (mirrored): the vanilla stray, dark
+# sockets whose lower half glows, a small nose hole, the plain dark row of the mouth
 FACE = (
-    "ssmmllll",
-    "smmlllWW",
-    "smmllllW",
-    "smllllll",
-    "smllllll",
-    "smmsssml",
-    "msHHHHsl",
-    "mHHHHHHm",
-    "mHHeeEHm",
-    "mHHeEEHm",
-    "msHHHHsN",
-    "smmHHsmN",
-    "smmmmmmm",
-    "ssttHtHt",
-    "sssHHHHH",
-    "sssmllll",
+    "mmsm",
+    "mlls",
+    "llWm",
+    "mHHm",
+    "mEem",
+    "ssmN",
+    "dHHH",
+    "mmll",
 )
-FACE_TONE = {"s": BONE[1], "m": BONE[2], "l": BONE[3], "W": BONE[4], "t": BONE[4], "H": HOLLOW, "N": SOCKET}
+FACE_TONE = {"d": BONE[0], "s": BONE[1], "m": BONE[2], "l": BONE[3], "W": BONE[4], "H": HOLLOW, "N": SOCKET}
 
 
 def _ice(p, cx: float, y0: float, h: float, glow: bool):
@@ -738,7 +730,7 @@ def _paint(raid: bool):
         side = 1 if x > 0 else -1
         if kind == "skull" or kind == "jaw":
             if n[2] < -0.5 and z < -3.4:
-                ch = pixels(FACE, p, 32, 4)
+                ch = pixels(FACE, p, 32, 4, 1)
                 if ch in "Ee":
                     return _c(eye[ch == "e"]), True
                 return _c(FACE_TONE[ch])

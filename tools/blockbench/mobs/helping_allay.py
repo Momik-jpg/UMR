@@ -50,8 +50,8 @@ def bones() -> list[Bone]:
         Bone("body", "root", (0, 8, 0), cubes=loft(column(0, [(6, 1.75), (8, 1.5), (9.5, 1.6), (10.5, 1.2)], 0.8), 6, 10.5, -1.5, 1.5)),
         Bone("pendant", "body", (0, 7.5, -1), cubes=[box(-0.5, 7.5, -1.75, 1, 1, 1)]),
         Bone("head", "body", (0, 10, 0), cubes=[box(-3, 9.5, -3, 6, 6, 6)]),
-        Bone("circlet", "head", (0, 14, 0), cubes=[box(-3.5, 13.25, -3.5, 7, 1, 7)]),
-        Bone("circlet_gem", "circlet", (0, 13.75, -3), cubes=[box(-0.5, 13.25, -4, 1, 1, 1)]),
+        Bone("circlet", "head", (0, 14, 0), cubes=[box(-3.25, 14, -3.25, 6.5, 1.25, 6.5)]),
+        Bone("circlet_gem", "circlet", (0, 13.75, -3), cubes=[box(-0.5, 14, -3.75, 1, 1.25, 1)]),
         Bone("tail", "body", (0, 6, 0), (TAIL_REST["tail"], 0, 0), cubes=loft(column(0, [(4, 1.3), (6, 1.75)], 0.8), 4, 6, -1.5, 1.5)),
         Bone("tail_mid", "tail", (0, 4, 0), (TAIL_REST["tail_mid"], 0, 0), cubes=loft(column(0, [(2, 0.8), (4, 1.3)], 0.85), 2, 4, -1, 1)),
         Bone("tail_tip", "tail_mid", (0, 2, 0), (TAIL_REST["tail_tip"], 0, 0), cubes=[box(-0.5, 0, -0.5, 1, 2, 1)]),
@@ -75,12 +75,12 @@ def _head(p, n):
     x, y, z = p
     ax = abs(x)
     if n[2] < 0 and z < -1.5:
-        if 11 < y < 12.5 and 0.5 < ax < 1.5:  # two tall eyes with a highlight on top
-            col = hexc(EYE[2] if y > 12 else EYE[1] if y > 11.5 else EYE[0])
+        if 11.5 < y < 13 and 0.5 < ax < 1.5:  # two tall eyes with a highlight on top
+            col = hexc(EYE[2] if y > 12.5 else EYE[1] if y > 12 else EYE[0])
             return col, col
-        if 10.5 < y < 11 and 1.5 < ax < 2.5:
+        if 11 < y < 11.5 and 1.5 < ax < 2.5:
             return hexc(CHEEK)
-        if math.hypot(ax / 2.3, (y - 11.6) / 1.9) < 1:
+        if math.hypot(ax / 2.3, (y - 12) / 1.9) < 1:
             return hexc(BODY[4])                 # the soft, lighter face
     if n[2] > 0 and y < 11.5:
         return hexc(BODY[2])
@@ -95,9 +95,9 @@ def _paint(bone, p, n):
     if bone == "head":
         return _head(p, n)
     if bone == "circlet":
-        return hexc(GOLD[2] if y > 13.75 else GOLD[1]) if n[1] <= 0 else hexc(GOLD[3])
+        return hexc(GOLD[2] if y > 14.5 else GOLD[1]) if n[1] <= 0 else hexc(GOLD[3])
     if bone in ("circlet_gem", "pendant"):
-        col = hexc(GEM[3] if x < 0 and n[1] >= 0 and n[2] < 0 and (13.75 < y < 14.25 or 8 < y < 9) else GEM[2] if n[2] < 0 or n[1] > 0 else GEM[1])
+        col = hexc(GEM[3] if x < 0 and n[1] >= 0 and n[2] < 0 and (14.5 < y < 15.25 or 8 < y < 9) else GEM[2] if n[2] < 0 or n[1] > 0 else GEM[1])
         return col, _dim(col, 0.8)
     if bone == "body":
         if n[2] < 0 and abs(y - (8 + 1.4 * ax)) < 0.4 and y < 10.2:

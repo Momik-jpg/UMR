@@ -40,7 +40,8 @@ NORMAL = dict(dark="#7c2c20", base="#a8452d", light="#c05c3a", dot="#eba878", si
 CAMO = dict(dark="#b6b6b0", base="#d0d0ca", light="#deded8", dot="#f8f8f2", side="#e2e2dc", belly="#eeeee8",
             sucker="#fafaf6", groove="#d8d8d2", web="#d4d4ce", web_edge="#b4b4ae",
             beak="#8c8c86")  # near white: the renderer multiplies in the ground colour
-IRIS, PUPIL, GLINT = "#f0bf4a", "#160c08", "#fffaea"
+IRIS, IRIS_LOW, PUPIL, GLINT = "#e6b640", "#a8781f", "#160c08", "#fffaea"
+DISC = ("........", "..oooo..", ".oiWiio.", ".oPPPPo.", ".oiddio.", ".oddddo.", "..oooo..", "........")
 
 
 def arm_yaw(i: int) -> float:
@@ -125,15 +126,11 @@ def _arm(bone: str, p, n):
 
 def _eye(p, n):
     x, y, z = p
-    ax, dy = abs(x), y - EYE[1]
-    # one band of gold wraps round the outer front corner of the dome, the pupil is a bar in it
-    if -1.0 < dy < 1.0 and (n[2] < 0 or n[0] * x > 0) and z < -0.6 and ax > 2.6 and (ax > 3.5 or z < -2.4):
-        if (dy > 0.5 or dy < -0.5) and (z > -1.1 or ax < 3.1):
-            return "dark"
-        if -0.5 < dy < 0.5:
-            return GLINT if 0 < dy and n[2] < 0 and 4.0 < ax < 4.5 else PUPIL if z < -2.1 and 3.5 < ax else IRIS
-        return IRIS
-    return "light" if dy > 0.9 else "base"
+    # a round eye on the outer side and one on the front of the turret: pale lid ring, gold iris, bar pupil
+    if n[2] < 0 or n[0] * x > 0:
+        ch = DISC[min(7, max(0, math.floor((9.5 - y) * 2)))][min(7, max(0, math.floor((abs(x) - 2.0 if n[2] < 0 else z + 4) * 2)))]
+        return {".": "base", "o": "side", "i": IRIS, "d": IRIS_LOW, "P": PUPIL, "W": GLINT}[ch]
+    return "side" if n[1] > 0 else "base"
 
 
 def _web(p):

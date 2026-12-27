@@ -617,7 +617,7 @@ CLOTH = ["#1c1230", "#2a1c47", "#392760", "#4a357a", "#604896"]
 TRIM = ["#6e0f22", "#a01c34", "#cf3148", "#f0707c"]
 EYE = ["#d0162e", "#ff7a80"]
 BONE = ["#847d6c", "#aaa28d", "#cbc4ae", "#e6e0cd", "#f7f3e6"]
-HOLLOW, SOCKET = "#1a1320", "#4a4048"
+HOLLOW = "#1a1320"
 WOOD = ["#2e1f15", "#463020", "#5f432c", "#79583a"]
 WRAP = ["#4e0c1a", "#7c1a2c", "#a42b40"]
 IRON = ["#3a3a4a", "#5a5a70", "#80809a", "#b4b4ca"]
@@ -626,27 +626,27 @@ VOID = ["#0e0819", "#1a0f30", "#2c1a52", "#8a54e6"]
 SPECK = ["#c9a6ff", "#6fe3d6", "#f2eaff"]                      # End-sky specks: lilac, teal, white
 SOUL = ["#7c44e0", "#a676f4", "#d2b4ff", "#ffffff"]
 
-# The face, two texels per pixel, from the outer edge to the middle (mirrored): the hood's shadow on the brow,
-# deep sockets that slant inwards, crimson eyes, a nose hole, a row of teeth
+# The face, two texels per pixel, from the outer edge to the middle (mirrored): a gaunt skull that sinks into the
+# darkness of the hood, deep sockets with glowing slits, a nose hole, hollow cheeks, clenched teeth
 FACE = (
-    "sssssmmm",
-    "ssmmmmll",
-    "smmllllW",
-    "smlllllW",
-    "smllllll",
-    "smHmmlll",
-    "mHHHHHml",
-    "mHHHHHHm",
-    "mHHEeEHm",
-    "mHHEEEHm",
-    "msHHHHsN",
-    "smmHHsmN",
-    "smmmmmmm",
-    "ssttHtHt",
-    "sssHHHHH",
-    "sssmllll",
+    "HHHHaaaa",
+    "HHHaabbb",
+    "HHaabbcc",
+    "HHabbccd",
+    "HHabbccd",
+    "HHaHHHcc",
+    "HHHHHHHc",
+    "HHHEEeHb",
+    "HHHEEeHb",
+    "HHaHHHbH",
+    "HHabbcbH",
+    "HHHaabbb",
+    "HHHHaaaa",
+    "HHHHcHcH",
+    "HHHHbHbH",
+    "HHHHHaaa",
 )
-FACE_TONE = {"s": BONE[0], "m": BONE[1], "l": BONE[2], "W": BONE[3], "t": BONE[3], "H": HOLLOW, "N": SOCKET}
+FACE_TONE = {"a": "#4a4756", "b": "#75727c", "c": "#9b98a0", "d": "#b3b0b4", "H": HOLLOW}
 
 
 def _cloth(a: float, y: float, salt: int, top: float | None = None, width: float = 3.0, base: int = 2):
@@ -680,7 +680,7 @@ def _paint(kind, bone, p, n):
             return (_c(EYE[ch == "e"]), True) if ch in "Ee" else _c(FACE_TONE[ch])
         if kind == "jaw" and n[1] > 0.5 or kind == "skull" and n[1] < -0.5:
             return _c(HOLLOW)
-        return _c(BONE[1])
+        return _c(FACE_TONE["b"])
     if kind == "hood":
         if bone == "hood_peak":
             return _cloth(around(p, 0, 1, 3), y, 5, None, 2.6)
@@ -688,7 +688,7 @@ def _paint(kind, bone, p, n):
             return _c(CLOTH[0])
         edge = min(3.5 - abs(x), 32 - y)
         if z < -5.1 and -1.05 < edge < 0.1:
-            return _c(TRIM[2 if edge > -0.55 else 1])
+            return _c(TRIM[1] if edge < -0.55 else CLOTH[0])
         return _cloth(around(p, 0, 1, 5), y, 3, None, 4.2)
     if kind == "robe":
         if z < -2 and abs(x) < 1:

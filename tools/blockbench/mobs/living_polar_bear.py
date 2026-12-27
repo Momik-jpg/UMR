@@ -67,7 +67,7 @@ def bones() -> list[Bone]:
 # ---------------------------------------------------------------- texture
 SNOW, COAT, FLANK, CREAM, BELLY, DEEP = "#fffefa", "#f8f4ea", "#eee6d6", "#e0d4bb", "#cfc0a1", "#b9a988"
 NOSE, NOSE_HI = "#232227", "#777783"
-EYE, EYE_LOW, GLINT, EAR_IN, CLAW, PAD, GUM = "#17141a", "#3d3130", "#ffffff", "#dcb3a6", "#56504a", "#4b4446", "#b0686a"
+EYE, EYE_LOW, LIP, EAR_IN, CLAW, PAD, GUM = "#121014", "#b9aea0", "#3d3130", "#dcb3a6", "#56504a", "#4b4446", "#b0686a"
 RAMP = [SNOW, COAT, FLANK, CREAM, BELLY, DEEP]
 
 
@@ -87,17 +87,16 @@ def _fur(p, n, bands, salt, base=0):
     return hexc(RAMP[max(0, min(5, i))])
 
 
-# the eye: columns from |x| = 1.5 outwards, rows down from y = 18.5; the glint sits inside the black,
-# on white fur it would otherwise bite a corner out of the eye
-EYES = (".EE.", "EGEE", "EEEE", ".LL.")
+# the small dark eye beside the muzzle: columns from |x| = 2.5 outwards, rows down from y = 17.5
+EYES = ("EE", "EE", "LL")
 
 
 def _head(x, y, z, n):
     ax = abs(x)
     if n[2] < -0.5 and z < -26:
-        c, r = tx(ax - 1.5), tx(18.5 - y)
-        if 0 <= c < 4 and 0 <= r < 4 and EYES[r][c] != ".":
-            return hexc({"E": EYE, "G": GLINT, "L": EYE_LOW}[EYES[r][c]])
+        c, r = tx(ax - 2.5), tx(17.5 - y)
+        if 0 <= c < 2 and 0 <= r < 3:
+            return hexc({"E": EYE, "L": EYE_LOW}[EYES[r][c]])
     return _fur((x, y, z), n, (16.5, 14.0, 12.4), 51)
 
 
@@ -105,6 +104,8 @@ def _snout(x, y, z, n):
     ax = abs(x)
     if z < -30 and y > 14.5 and ax < 1.5 and not (y < 15 and ax > 1):
         return hexc(NOSE_HI if n[1] > 0.5 and 0 < x < 1 and z > -30.6 else NOSE)
+    if z < -30 and (ax < 0.5 and y > 13 or ax < 1.5 and y < 13):
+        return hexc(LIP)                                             # the split upper lip under the nose
     return hexc(SNOW if y > 15 else COAT if y > 13.6 else FLANK)
 
 

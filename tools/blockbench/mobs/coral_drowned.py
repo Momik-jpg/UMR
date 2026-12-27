@@ -429,23 +429,17 @@ BRAIN = ["#a9447a", "#e07fac", "#f7b0d0"]
 FAN = ["#a8872a", "#dcbf3e", "#f6df62", "#fff4a8"]
 TUBE = ["#141f5c", "#2c48b4", "#4568de", "#7f9cf6", "#b9ccff"]
 SHELL = "#d9d3c0"
-EYE = {"E": "#4fd9cf", "e": "#d6fff4"}                                       # full-bright (glowmask)
+EYE = {"E": "#8ff1d7", "e": "#31adb7"}                                       # full-bright (glowmask)
 SOCKET = "#143a38"
 
-# the face, two texels per pixel, from the outer edge to the middle (mirrored); rows 0-4 lie under the bandana
+# the face, one letter per vanilla pixel, from the outer edge to the middle (mirrored); rows 0-4 lie under the bandana
 FACE = (
-    "mmmmmmmm", "mmmmmmmm", "mmmmmmmm", "mmmmmmmm", "mmmmmmmm",
-    "mddddddm",
-    "mdHHHHdm",
-    "mHHEEEHl",
-    "mHEEeeHl",
-    "mdHEEHml",
-    "mmdddmll",
-    "lmmmmmll",
-    "llmmmmdd",
-    "mlmmdddd",
-    "mmllmmmm",
-    "mmmlllll",
+    "mmmm", "mmmm", "mmmm",
+    "mmmd",
+    "mEEm",
+    "meel",
+    "dmHH",
+    "dmmm",
 )
 FACE_TONE = {"d": SKIN[1], "m": SKIN[2], "l": SKIN[3], "H": SOCKET}
 BARNACLES = [("forearm_left", 7.6, 15.5, -0.5), ("shin_right", -2.6, 1.4, -2.2), ("arm_right", -7.4, 17, 0.6)]
@@ -471,7 +465,7 @@ def _paint(kind, bone, p, n):
     side = 1 if x > 0 else -1
     if kind == "head":
         if n[2] < -0.5 and -4.6 < z < -3.4:
-            ch = pixels(FACE, p, 32, 4)
+            ch = pixels(FACE, p, 32, 4, 1)
             if ch in "Ee":
                 return _c(EYE[ch]), True
             return _c(FACE_TONE[ch])

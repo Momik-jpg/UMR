@@ -179,8 +179,8 @@ class Skin:
             return _shade(self.skin(x, y), 1.0 if y > 21.5 else 0.8)   # brow
         if z < -8 and y < 16.6:
             return _shade(self.skin(x, y), 1.25)                        # lip
-        if 19 < y < 21 and 3 < ax < 5.5:
-            return hexc(PUPIL) if ax < 4.5 else hexc(EYE_WHITE)
+        if 20 < y < 21 and 4.5 < ax < 6.5:
+            return hexc(PUPIL) if ax < 5.5 else hexc(EYE_WHITE)
         if 17 < y < 18 and ax < 4.5 or 16 < y < 17.5 and 4.5 < ax < 5.5:
             return hexc(MOUTH)
         return None

@@ -168,7 +168,7 @@ def bones() -> list[Bone]:
         Bone("head", "chest", (0, 23, 0), rotation=(R_HEAD, 0, 0), cubes=[
             *tag("skull", loft(SKULL, 25, 33, -4.5, 4.5)),
             *tag("hair", loft(egg(29, 0.6, 4.6, 5, 4.5, 3.4, up=5.5), 24.5, 33, -1.5, 5.5)),
-            *[c for s in (1, -1) for c in tag("brow", rod([(0.9 * s, 29.6, -4.1), (2.6 * s, 30, -4.1), (3.6 * s, 30.4, -3.8)], (0.5, 0.5, 0.5)))],
+            *tag("brow", box(-3, 29.25, -4.75, 6, 1, 1)),
             *[c for s in (1, -1) for c in tag("skin", rod([(3.8 * s, 27.6, -1.6), (5.4 * s, 28.4, -1.3), (6.6 * s, 29.4, -0.9)], (1.1, 0.8, 0.5)))]]),
         Bone("jaw", "head", (0, 25, 3), cubes=[
             *tag("jaw", loft(JAW, 22.5, 25, -4.5, 3.5)), *tag("jaw", blob(0, 23, -4, 1.5, 0.9, 1.0, 2.2))]),
@@ -917,31 +917,21 @@ LIQUID = {"vial_green": ["#1f7a24", "#43c247", "#a2f58e"], "vial_red": ["#8c1830
 PHASES = {"_p2": (["#3cc81e", "#b4ff8a"], ["#1e6a12", "#46c22a", "#a8ff7a"]),
           "_p3": (["#d0142c", "#ff8a80"], ["#7a0a18", "#d42438", "#ff8690"])}
 
-# The face, two texels per pixel, from the outer edge to the middle (mirrored), y 33 down to 23: parted hair,
-# deep-set glowing eyes, high cheekbones, laugh lines beside the nose
+# The face, one letter per vanilla pixel, from the outer edge to the middle (mirrored), y 33 down to 23: the plain
+# vanilla witch with white and violet eyes under the heavy brow
 FACE = (
-    "hhHhhHhh",
-    "hHhhHhhh",
-    "hhhHhhhs",
-    "hhHhhsll",
-    "hHhhslll",
-    "hhsslllL",
-    "hssllllL",
-    "hsdddddl",
-    "hsdWVvdl",
-    "hsdWVVdl",
-    "hssdddsl",
-    "ssllllsl",
-    "sslLLllb",
-    "sslLLlbs",
-    "dssllbsl",
-    "dsssbsll",
-    "dssbslll",
-    "ddssslll",
-    "ddsssllL",
-    "dddsslll",
+    "hHhh",
+    "hbLL",
+    "bllb",
+    "blll",
+    "bWVl",
+    "blll",
+    "bdll",
+    "dbll",
+    "dbMM",
+    "ddbl",
 )
-FACE_TONE = {"d": SKIN[0], "b": SKIN[1], "s": SKIN[1], "l": SKIN[2], "L": SKIN[3], "h": HAIR[2], "H": HAIR[1], "W": "#efeaf6"}
+FACE_TONE = {"d": SKIN[0], "b": SKIN[1], "l": SKIN[2], "L": SKIN[3], "h": HAIR[2], "H": HAIR[1], "W": "#efeaf6", "M": MOUTH}
 
 MOON = ("..##", ".##.", "##..", "##..", ".##.", "..##")
 STARS = ((-0.6, 39.6), (3.2, 37.6), (-4.0, 38.0), (7.4, 38.4), (-8.4, 37.4), (1.6, 42.6))
@@ -984,7 +974,7 @@ def _paint(phase: str | None = None):
         side = 1 if x > 0 else -1
         if kind in ("skull", "jaw"):
             if n[2] < -0.5 and (z < -3.6 or kind == "jaw"):
-                ch = pixels(FACE, p, 33, 4)
+                ch = pixels(FACE, p, 33, 4, 1)
                 return (_c(iris[ch == "v"]), True) if ch in "Vv" else _c(FACE_TONE[ch])
             if n[1] > 0.5 and y > 24.8 and kind == "jaw" or n[1] < -0.5 and y < 25.2 and kind == "skull":
                 return _c(MOUTH)

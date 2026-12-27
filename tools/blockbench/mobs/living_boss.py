@@ -24,14 +24,13 @@ from umr_mob import Bone, box, clip, cycle, kf, mirror, wave
 
 # ---------------------------------------------------------------- palette (dark -> light)
 BARK = ["#3b2714", "#6b4d2c", "#8a6840", "#9c7a4e", "#b08d5e"]        # living oak bark
-PALE = ["#c4a274", "#dcbf90", "#efd9ad"]                              # bare wood round the mouth
 MOSS = ["#3f6a1f", "#5b8c2d", "#6fa53a", "#8cc24e"]
 LEAF = ["#3c7324", "#4f9130", "#68ac40", "#86c656"]
 BLOOM = ["#e07fcb", "#f7b4e6", "#fff0a8"]                             # flowering azalea
 DAISY = ["#fff8e6", "#f2c94a"]                                        # small flowers in the moss
 ANTLER = ["#8e7450", "#b89c70", "#d8c096", "#f3e6c4"]                 # weathered pale wood
 HOOF = ["#1d1611", "#3a2e25", "#554538"]
-NOSE, NOSE_HI, MOUTH = "#1e1713", "#6a584c", "#4a3420"
+NOSE, MOUTH = "#1e1713", "#4a3420"
 EAR_IN = "#e0b488"
 EYE = {"g": "#2fbf3a", "G": "#8dff6a", "W": "#f2ffe0"}                # full-bright (glowmask)
 SAP = ["#3a9a2c", "#8ff05a", "#e2ffb4"]                               # full-bright (glowmask)
@@ -229,26 +228,24 @@ def _antler(p):
     return hexc(ANTLER[i])
 
 
-EYE_GRID = [".gGG.", "gGWWG", "gGGWG", ".ggG."]    # rows top -> bottom, columns front -> back
+EYE_GRID = ["WGGg", "GGgg", "gggg"]              # rows top -> bottom, columns front -> back
 
 
 def _head(p, n):
     x, y, z = p
-    r, c = math.floor((39.5 - y) * 2), math.floor((z + 18.5) * 2)
+    r, c = math.floor((39 - y) * 2), math.floor((z + 18.5) * 2)
     if abs(x) > 2.4 and abs(n[1]) < 0.5:                    # glowing eye, flat on the side of the skull
-        if 0 <= r < 4 and 0 <= c < 5 and EYE_GRID[r][c] != ".":
+        if 0 <= r < 3 and 0 <= c < 4:
             return hexc(EYE[EYE_GRID[r][c]]), True
-        if -1 <= r < 5 and -1 <= c < 6 and not (r in (-1, 4) and c in (-1, 5)):
-            return hexc(BARK[0])                            # dark socket round the glow
-    if z < -27.4 and y > 36.1 and abs(x) < 1.6:             # nose
-        return hexc(NOSE_HI if y > 37.4 and 0 < x < 1 and z < -28 else NOSE)
-    if z < -28.4 and abs(x) < 0.26:
-        return hexc(PALE[0])
+        if r == -1 and -1 <= c < 5:
+            return hexc(BARK[0])                            # brow shadow over the eye
+    if z < -28 and y > 37 and abs(x) < 1.1:                 # small dark nose
+        return hexc(NOSE)
     muzzle = -24.6 + 0.9 * (37 - y) * 0.5 + 0.8 * (hash01(math.floor(y), 3, 1) - 0.5)
-    if z < muzzle:                                          # bare pale wood round the mouth
-        return hexc(PALE[2] if z < muzzle - 1.4 else PALE[1])
+    if z < muzzle:                                          # worn darker wood round the mouth
+        return hexc(BARK[1] if y > 35.5 else BARK[0])
     if y > 38 and abs(x) < 1 and z < -17.5:
-        return hexc(BARK[4] if z > -24 else PALE[0])        # light blaze down the bridge of the nose
+        return hexc(BARK[3])        # light blaze down the bridge of the nose
     if z > -16.5 and y > 40.4 + 0.5 * hash01(math.floor(x), math.floor(z), 2):
         return _moss(p, 23)                                 # moss cap between the antlers
     return _bark(_around(p, 0, 37.5, 4, "z"), z, 51, 3)
@@ -292,7 +289,7 @@ def _paint(bone: str, p, n):
     if bone == "jaw":
         if n[1] > 0.5:
             return hexc(MOUTH)
-        return hexc(PALE[1]) if z < -23.5 else _bark(x + 20, z, 53, 3)
+        return hexc(BARK[0]) if z < -23.5 else _bark(x + 20, z, 53, 3)
     if bone.startswith("ear_"):
         return hexc(EAR_IN) if n[2] < -0.5 and 38 < y < 40 and 4.5 < abs(x) < 8 else hexc(BARK[2])
     # legs: bark, a moss tuft over the cloven hoof

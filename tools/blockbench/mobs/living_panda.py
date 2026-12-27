@@ -31,8 +31,8 @@ PALETTES = {
     "brown": (("#f7ead3", "#ecdcc0", "#dcc8a6", "#c8b08b", "#a98f6c"),
               ("#96704f", "#7d5a3e", "#6a4a32", "#573b27", "#452e1e")),
 }
-NOSE, NOSE_HI, MOUTH, GUM, TONGUE = "#1c1a1f", "#77747e", "#6b5750", "#b5686c", "#e07f8a"
-EYE, EYE_LOW, GLINT, PAD, SNOT = "#0b0a0c", "#5b3a28", "#ffffff", "#8a6f74", "#a8dcef"
+NOSE, NOSE_HI, MOUTH, GUM, TONGUE = "#1c1a1f", "#77747e", "#4a3b37", "#b5686c", "#e07f8a"
+EYE, GLINT, PAD, SNOT = "#060607", "#ffffff", "#8a6f74", "#a8dcef"
 CLAW = "#b9b2a4"
 GENES = ("normal", "lazy", "worried", "playful", "aggressive", "weak", "brown")
 
@@ -110,11 +110,11 @@ class Painter:
 
     @staticmethod
     def eye_patch(ax: float, y: float) -> bool:
-        """Teardrop patch slanting down and out (ax = |x| on the face): round at the eye, narrower below."""
-        dx, dy, ang = ax - 4.0, y - 16.0, math.radians(42)
+        """Teardrop patch slanting down and out (ax = |x| on the face), fuller below."""
+        dx, dy, ang = ax - 3.75, y - 16.4, math.radians(-28)
         u = dx * math.cos(ang) - dy * math.sin(ang)
         v = dx * math.sin(ang) + dy * math.cos(ang)
-        return (u / 2.7) ** 2 + (v / (1.85 - 0.18 * u)) ** 2 <= 1.0
+        return (u / (2.35 + 0.6 * max(0.0, -v))) ** 2 + (v / 1.85) ** 2 <= 1.0
 
     # -- parts
     def paint(self, bone: str, p, n):
@@ -151,17 +151,17 @@ class Painter:
         x, y, z = p
         ax = abs(x)
         col, row = tx(ax), tx(y)
-        eye_c, eye_r = tx(3.0), tx(17.25)                    # inner column, upper row of the eye
+        eye_c, eye_r = tx(3.5), tx(17.0)                    # inner column, upper row of the eye
         g = self.gene
         if self.eye_patch(ax, y):
-            c, r = col - eye_c, eye_r - row                 # a round eye, 3 x 3 with a glint
-            if 0 <= c <= 2 and 0 <= r <= 2:
-                if g == "lazy" and r < 2:
+            c, r = col - eye_c, eye_r - row                 # a small eye, 2 x 2 with a glint
+            if 0 <= c <= 1 and 0 <= r <= 1:
+                if g == "lazy" and r < 1:
                     return self.tone(True, 0)               # heavy lid
-                if (c, r) == ((0, 0) if x > 0 else (1, 0)):
+                if (c, r) == (0, 0):
                     return hexc(SNOT if g == "weak" else GLINT)
-                return hexc(EYE_LOW if r == 2 and c == 1 else EYE)
-            return self.tone(True, 1)
+                return hexc(EYE)
+            return self.tone(True, 3 if y < 17 else 2)
         # brows (white forehead above the patches)
         if g == "worried" and row == tx(19.25) - (1 if col >= tx(3.4) else 0) and tx(2.0) <= col <= tx(4.4):
             return self.tone(False, 4)                      # inner ends raised
@@ -178,6 +178,8 @@ class Painter:
             return hexc(NOSE_HI if y > 14.5 and 0 < x < 1 and n[1] > 0.5 else NOSE)
         if self.gene == "weak" and z < -22.4 and 0 < x < 0.5 and 11.5 < y <= 13:
             return hexc(SNOT)
+        if z < -23 and (ax < 0.5 and 12 < y <= 13 or ax < 1.5 and 11.5 < y <= 12):
+            return hexc(MOUTH)
         return self.tone(False, 0 if y > 13.5 else 1 if y > 12 else 2)
 
     def paw(self, bone, p, n):

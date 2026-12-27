@@ -18,7 +18,10 @@ from umr_mob import box
 
 DEEP, SHELL, MID, HI = "#0e2a2f", "#1b4a50", "#2a6a6e", "#4d9a98"
 JOINT, BELLY, SILK, SILK_LOW = "#6fb7ae", "#3f7f80", "#eaf6f1", "#a9cfc8"
-EYE, EYE_HI, FANG, FANG_TIP = "#5fe0ff", "#ffffff", "#143a40", "#f3e6cf"
+FANG, FANG_TIP = "#143a40", "#f3e6cf"
+EYE = {"a": "#6fdcff", "d": "#0f4a5f", "W": "#effcff", "e": "#3fd0f2", "s": "#14608a"}
+# the eye plate, two texels per pixel, from the outer edge to the middle (mirrored): two big eyes, six small ones
+EYES = ("......", "ad.ad.", "dd.dd.", "..Wee.", "..eee.", "..sss.", "ad....", "dd....")
 
 BODY = egg(5.9, 0, 4.2, 2.0, 4.4, 2.6)
 HEAD = egg(6.9, -3.2, 3.2, 2.3, 2.2, 2.7)
@@ -80,11 +83,10 @@ def _web(x: float, y: float, z: float) -> bool:
 
 def _head(ax: float, y: float, n):
     if n[2] < 0:
-        for ex, ey, r in ((1.0, 7.0, 0.6), (2.25, 7.25, 0.4), (0.75, 8.25, 0.4), (1.75, 8.25, 0.4)):
-            if max(abs(ax - ex), abs(y - ey)) < r:
-                return (hexc(EYE_HI if r > 0.5 and y > ey and ax > ex else EYE), True)
-        if y < 5.6:
-            return hexc(DEEP)
+        ch = EYES[min(7, int((9 - y) * 2))][min(5, int((3 - ax) * 2))]
+        if ch != ".":
+            return hexc(EYE[ch]), True
+        return hexc(DEEP if y < 8.5 else SHELL)
     return hexc(MID if y > 8.3 else SHELL)
 
 
