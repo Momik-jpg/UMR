@@ -39,7 +39,7 @@ def bones():
         "body": [*loft(BODY, 4, 8, -4.5, 4.5), box(-1, 5, 4, 2, 2, 2)],
         "head": loft(HEAD, 4.5, 9.5, -5.5, -1),
         "abdomen": loft(ABDOMEN, 3.5, 12, 5, 16),
-        "spinnerets": [box(-1, 5.5, 15.5, 2, 1.5, 1.5)],
+        "spinnerets": [box(-1, 4.5, 14.5, 2, 2.5, 2.75)],
         "fang_left": [box(0.5, 2.25, -6, 1.5, 3, 1.5), box(0.75, 1, -5.75, 1, 1.5, 1)],
     }
     for b in out:

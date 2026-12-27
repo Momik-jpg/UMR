@@ -59,15 +59,16 @@ def _rod(w: float, h: float, z0: float, z1: float) -> list:
 
 def bones() -> list[Bone]:
     mantle = egg(**MANTLE)
+    sac = loft(mantle, 4, 14, 1, 12.5)
     b = [Bone("root", None, (0, 0, 0)),
          Bone("body", "root", (0, 4, 0), cubes=loft(egg(4.5, -0.5, 5.2, 3.6, 4.6, 2.5), 1, 8, -5, 4)),
-         Bone("web", "body", (0, 1, 0), cubes=[box(-7.5, 1.25, -7.5, 15, 0, 15)]),
+         Bone("web", "body", (0, 1, 0), cubes=[box(-7.5, 1.75, -7.5, 15, 0, 15)]),
          # one soft mantle sac that lies back over the body
-         Bone("mantle", "body", (0, 6, 2), rotation=(-7, 0, 0), cubes=loft(mantle, 4, 14, 1, 12.5)),
+         Bone("mantle", "body", (0, 6, 2), rotation=(-7, 0, 0), cubes=sac),
          Bone("siphon", "body", (-4, 4, 1), rotation=(0, 0, 18), cubes=[box(-6, 3, 0, 1.5, 2, 2.5)])]
     for k, (px, pz) in enumerate(PAPILLAE):
         # half sunk at rest (a low wart); camouflage raises them to 2.5 px horns
-        top = next(y / 2 for y in range(28, 10, -1) if mantle(y / 2 - 0.25, pz) >= abs(px) + 0.5)
+        top = max(o[1] + s[1] for o, s in sac if o[2] <= pz <= o[2] + s[2])
         b.append(Bone(f"papilla_{k}", "mantle", (px, top - 0.5, pz), cubes=[box(px - 0.5, top - 0.5, pz - 0.5, 1, 1, 1)]))
     x, y, z = EYE
     left = [Bone("eye_left", "body", EYE, cubes=blob(x, y, z, 2.0, 2.0, 2.2, 3.0)),

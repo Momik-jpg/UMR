@@ -63,11 +63,11 @@ def _segment(x: float, y: float, z: float, length: float, thick: float, tip: flo
 
 def bones(common: bool = False) -> list[Bone]:
     shape = SHAPE[common]
-    mantle, head = _tube(**shape), _tube(HEAD_H, HEAD_W)
+    mantle = _tube(**shape)
     end = 48 if common else 52
     fin, x0, z0 = FIN[common], 3, 20 if common else 27
     b = [Bone("root", None, (0, 0, 0)),
-         Bone("body", "root", (0, 10, 0), cubes=loft(head, 3, 17, -7, 5, most=1)),
+         Bone("body", "root", (0, 10, 0), cubes=[box(-6, 5.5, -6.5, 12, 9, 11.5)]),
          Bone("beak", "body", (0, 10, -5), cubes=[box(-1.5, 8.5, -8, 3, 3, 1.5), box(-1, 8, -8.5, 2, 2, 1)]),
          Bone("siphon", "body", (0, 5, 3), rotation=(-15, 0, 0), cubes=_rod(0, 4.5, 1, 7, 3.5)),
          Bone("mantle", "body", (0, 10, 4), cubes=loft(mantle, 1, 19, 4, 18.5, most=1)),

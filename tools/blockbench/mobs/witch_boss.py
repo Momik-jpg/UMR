@@ -145,12 +145,14 @@ def bones() -> list[Bone]:
         Bone("skirt_back", "hips", (0, 13, 3), cubes=tag("robe", panel["skirt_back"])),
         Bone("belt", "hips", (0, 13, 0), cubes=[
             *tag("belt", loft(limb(0, [(12, 4.75), (14, 4.55)], 0.82, 2.5), 12, 14, -4, 4)),
-            *tag("buckle", box(-1.5, 11.5, -4.75, 3, 3, 1))]),
+            *tag("buckle", box(-1.5, 11.5, -4.75, 3, 3, 1)),
+            # a short strap holds the big flask at her side
+            *tag("belt", box(4, 12, 0, 2.5, 1, 1))]),
         Bone("vial_green", "belt", (2.5, 12, -4.5), rotation=(0, 0, 4), cubes=_flask(2.9, 12.5, -5, 1.5, "vial_green")),
         Bone("vial_red", "belt", (-3, 12, -4.5), rotation=(0, 0, -5), cubes=_flask(-3.2, 12.5, -4.9, 1.3, "vial_red")),
         Bone("vial_violet", "belt", (5.5, 12, 0.5), cubes=_flask(6.2, 12.5, 0.5, 1.6, "vial_violet")),
         Bone("pouch", "belt", (-5.5, 12, 1.5), cubes=[
-            *tag("pouch", blob(-6.2, 9.7, 1.5, 1.6, 2.2, 2.1, 2.8)), *tag("flap", blob(-6.3, 11, 1.5, 1.8, 1, 2.3, 3)),
+            *tag("pouch", blob(-5.7, 9.7, 1.5, 1.6, 2.2, 2.1, 2.8)), *tag("flap", blob(-5.8, 11, 1.5, 1.8, 1, 2.3, 3)),
             *tag("gold", box(-8.5, 9.75, 1, 1, 1, 1))]),
         # torso: waist, a broader chest, a rounded upper back
         Bone("waist", "hips", (0, 13, 0), rotation=(R_WAIST, 0, 0), cubes=tag("bodice", loft(limb(0, [(13, 4.1), (15.5, 3.7), (18, 4.0)], 0.76, 2.7), 13, 18, -3.5, 3.5))),
