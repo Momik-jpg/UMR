@@ -71,10 +71,10 @@ def bones() -> list[Bone]:
                                                  box(-6.5, 21, -8.75, 4, 1, 1.5), box(2.5, 21, -8.75, 4, 1, 1.5),
                                                  box(-4, 15.5, -8.5, 8, 1, 1.5), box(-3, 15, -8.25, 6, 1, 1.25)]),
          Bone("saddle", "body", (0, 29, 0), cubes=loft(SADDLE, 14, 29.5, -8.5, 8.5))]
-    left = [Bone("leg_left", "root", (4, 16, 0), cubes=[*loft(column(0, [(7, 2.0), (11, 2.1), (16, 2.8)]), 8, 16, -3, 3),
+    left = [Bone("leg_left", "root", (4, 16, 0), cubes=[*loft(column(0, [(7, 2.0), (11, 2.1), (16, 2.8)]), 8, 16, -3, 3, 4),
                                                         # the knee: a round bulge at the joint
                                                         *blob(4, 8.5, -0.25, 2.5, 1.75, 2.6)]),
-            Bone("leg_left_lower", "leg_left", (4, 8, 0), cubes=loft(column(0, [(1, 2.2), (4, 1.8), (8, 2.0)]), 1, 8, -2.5, 2.5)),
+            Bone("leg_left_lower", "leg_left", (4, 8, 0), cubes=loft(column(0, [(1, 2.2), (4, 1.8), (8, 2.0)]), 1, 8, -2.5, 2.5, 4)),
             Bone("foot_left", "leg_left_lower", (4, 1, 0), cubes=[
                 box(2, 0, -2.5, 4, 1.5, 5), box(1.5, 0, -2, 5, 1, 4),
                 # three round toes, the middle one longest; a heel spur behind
