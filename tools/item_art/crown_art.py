@@ -68,16 +68,64 @@ def metal(face, w, h, r=GOLD, deep=False, phase=0):
     return out
 
 
-def smooth(face, w, h, r, tone, sides=False):
-    """Calm plate in one tone for the king's crown: its boxes make the edges, the light only marks top and left."""
+def forged(name, part, face, w, h, r):
+    """Goldsmith's metal at full texel density. Light from the top left; every tone belongs to a shape, none is noise.
+
+    edge   polished round moulding with a notch every fourth texel
+    band   sunk between the edges (shadow above, light caught below), a chased wreath that runs to the stone
+    point  ground to a ridge like a blade: lit flank, bright ridge, shaded flank. The dark shoulders lead
+           the eye from step to step, so the steps read as one tapering point
+    """
+    side = name.rsplit("_", 1)[-1]
     out = {}
+    if face == "down":
+        return {(i, j): _at(r, 1) for j in range(h) for i in range(w)}
+    if face == "up":                                    # bevelled top: bright rim, calm middle
+        return {(i, j): _at(r, 6 if min(i, j) == 0 else 4 if i == w - 1 or j == h - 1 else 5) for j in range(h) for i in range(w)}
+    inner = part != "point" and face == {"front": "back", "back": "front", "left": "right", "right": "left"}.get(side)
     for j in range(h):
         for i in range(w):
-            k = 1 if face == "down" else 6 if face == "up" else tone
-            if face not in ("up", "down") and sides and w > 1:
-                k += 1 if i == 0 else -1 if i == w - 1 else 0
+            m = min(i, w - 1 - i)                       # notches mirrored, so both ends of a side look alike
+            if inner:
+                k = 2 if j else 1
+            elif part == "edge":
+                k = 6 if j == 0 else 4
+                if w > 8 and m % 4 == 3:
+                    k -= 2
+            elif part == "band":
+                mark = CHASING[j][m % 4 if w > 8 else i % 4] if h == len(CHASING) else "."
+                k = {"#": 6, "o": 4, "x": 3, ".": 2}[mark]
+                if j == 0:
+                    k = 1
+                elif j == h - 1:
+                    k = 4
+            else:
+                x = i + 0.5 - w / 2
+                k = 6 if i == 0 else 2 if i == w - 1 else 5 if x < 0 else 3
+                if x == -0.5:
+                    k = 6 if w <= 4 else 7              # the ridge
+                if j == 0:
+                    k = min(6, k + 1)
+                if j >= h - 1:
+                    k -= 1                              # contact shadow
+                if w > 4 or len(side) == 2 or (face in ("front", "back")) == (side in ("front", "back")):
+                    top = {12: 8, 8: 4}.get(w, 2)       # the cut runs from this step's foot to the foot of the next one
+                    if abs(x) > (top + (w - top) * (j + 1) / h) / 2:
+                        k = 3 if x < 0 else 1
+            if part != "point" and side == face == "front":
+                d = abs(i + 0.5 - w / 2)                # painted setting: bright frame round the stone, then its shadow
+                k = 7 if 4 < d < 5 and i < w / 2 else 5 if 4 < d < 5 else 1 if 5 < d < 6 else k
             out[i, j] = _at(r, k)
     return out
+
+
+# the chased wreath of the band, one leaf every four texels, both halves point to the stone: # lit, o body, x shade, . ground
+CHASING = ("....",
+           "#o..",
+           ".#ox",
+           ".oox",
+           "ox..",
+           "....")
 
 
 def gem(face, w, h, g):
@@ -204,14 +252,14 @@ def king_boxes():
     return b
 
 
-KING_TONES = {"band": 4, "edge": 6, "point": 5}                 # tone of each part of the king's crown
+FORGED = ("band", "edge", "point")                          # metal parts of the king's crown, painted by forged()
 STONES = ("jewel", "table", "stone_a", "stone_b", "heart", "tip")
 
 
 def king_face(name, kind, face, w, h, theme="gold"):
     """Texels {(i, j): rgb} of one face, w x h sheet texels; drawn at half that density like the mobs (two per pixel).
     Only the stones use every texel, their facets need it."""
-    if kind in STONES or kind == "orb" and "glow" in THEMES[theme]:
+    if kind in STONES or theme in ("gold", "netherite") and kind in FORGED or kind == "orb" and "glow" in THEMES[theme]:
         return _king_face(name, kind, face, w, h, theme)
     lw, lh = max(1, (w + 1) // 2), max(1, (h + 1) // 2)
     art = _king_face(name, kind, face, lw, lh, theme)
@@ -221,8 +269,8 @@ def king_face(name, kind, face, w, h, theme="gold"):
 def _king_face(name, kind, face, w, h, theme):
     t = THEMES[theme]
     r = t["metal"]
-    if theme in ("gold", "netherite") and kind in KING_TONES:
-        return smooth(face, w, h, r, KING_TONES[kind], sides=kind == "point")
+    if theme in ("gold", "netherite") and kind in FORGED:
+        return forged(name, kind, face, w, h, r)
     trim = t.get("cord", r)
     side = name.rsplit("_", 1)[-1]
     if kind in ("band", "lip"):
