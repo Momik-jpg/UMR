@@ -39,6 +39,7 @@ public class LivingPigEntity extends Pig implements UmrBlockbenchMob {
     public static final int NOSE_REST_TICKS = 6000;
     /** How long a fed pig keeps looking for good soil. */
     public static final int SCENT_TICKS = 2400;
+    private static final BabyShape BABY = new BabyShape(1.25F, 1.0F, 0.85F, 0.8F, 6.5F, 2.25F);
     private static final EntityDataAccessor<Integer> DATA_COAT = SynchedEntityData.defineId(LivingPigEntity.class, EntityDataSerializers.INT);
 
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
@@ -254,6 +255,12 @@ public class LivingPigEntity extends Pig implements UmrBlockbenchMob {
             }
         }
         return true;
+    }
+
+    /** Piglet. */
+    @Override
+    public BabyShape umrBabyShape() {
+        return BABY;
     }
 
     @Override

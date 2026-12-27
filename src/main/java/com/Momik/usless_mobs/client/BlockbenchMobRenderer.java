@@ -139,6 +139,23 @@ public class BlockbenchMobRenderer<T extends Mob & UmrBlockbenchMob> extends Geo
         }
     }
 
+    /** Young mobs get their own proportions, see {@link BabyBones}. */
+    @Override
+    public void renderRecursively(PoseStack poseStack, T animatable, GeoBone bone, RenderType renderType, MultiBufferSource bufferSource,
+                                  VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay,
+                                  float red, float green, float blue, float alpha) {
+        boolean young = animatable.isBaby();
+        if (young) {
+            poseStack.pushPose();
+            BabyBones.shape(poseStack, bone, animatable.umrBabyShape());
+        }
+        super.renderRecursively(poseStack, animatable, bone, renderType, bufferSource, buffer, isReRender, partialTick,
+                packedLight, packedOverlay, red, green, blue, alpha);
+        if (young) {
+            poseStack.popPose();
+        }
+    }
+
     /** GeoBone#setHidden also hides the children, so every bone sets its own cubes and keeps its children drawn. */
     static void showBones(Iterable<GeoBone> bones, Predicate<String> shown) {
         for (GeoBone bone : bones) {

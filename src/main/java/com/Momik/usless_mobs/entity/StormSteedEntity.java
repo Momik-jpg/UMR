@@ -56,6 +56,7 @@ public class StormSteedEntity extends SkeletonHorse implements UmrBlockbenchMob 
     public static final float BONE_REPAIR = 6.0F;
     public static final float BONE_MEAL_REPAIR = 2.0F;
     /** Undead tougher than this are bosses and fear nobody's horse. */
+    private static final BabyShape BABY = new BabyShape(1.22F, 0.78F, 0.9F, 1.14F, 14.75F, 0.0F);
     private static final float BOSS_HEALTH = 100.0F;
     private static final int WATER_RIDE_TICKS = 100;
     private static final UUID CHARGE_ID = UUID.fromString("5b0a7f1e-6d0c-4b0e-9a63-2f6d1c1c7e52");
@@ -365,6 +366,12 @@ public class StormSteedEntity extends SkeletonHorse implements UmrBlockbenchMob 
             }
         }
         return true;
+    }
+
+    /** Foal: long legs, short neck. */
+    @Override
+    public BabyShape umrBabyShape() {
+        return BABY;
     }
 
     @Override

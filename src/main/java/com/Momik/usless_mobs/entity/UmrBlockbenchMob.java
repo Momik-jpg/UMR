@@ -53,6 +53,11 @@ public interface UmrBlockbenchMob extends GeoEntity {
         return "";
     }
 
+    /** Proportions of the young (client side, and for the pace of their steps). */
+    default BabyShape umrBabyShape() {
+        return BabyShape.SMALL_ADULT;
+    }
+
     /** True when {@link #umrShowBone} may hide parts of the model (saddle, bell, horns, chick body ...). */
     default boolean umrHasOptionalBones() {
         return false;
@@ -206,8 +211,8 @@ public interface UmrBlockbenchMob extends GeoEntity {
             double rate;
             if (ground > 0.0D && state.getAnimatable() instanceof Entity entity) {
                 double[] limits = umrLocomotionRateLimits(clip);
-                // half-sized young take half-sized steps, so they need twice the pace
-                double size = entity instanceof LivingEntity young && young.isBaby() ? 0.5D : 1.0D;
+                // half-sized young take half-sized steps (shorter still on stubby legs), so they need twice the pace
+                double size = entity instanceof LivingEntity young && young.isBaby() ? 0.5D * umrBabyShape().legs() : 1.0D;
                 rate = UmrGait.rate(entity, state.getPartialTick(), ground * size, limits[0], limits[1] / size);
             } else {
                 rate = umrLocomotionSpeed(clip, state.getLimbSwingAmount());

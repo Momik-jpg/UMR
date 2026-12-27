@@ -41,6 +41,7 @@ public class LivingCowEntity extends Cow implements UmrBlockbenchMob {
     /** Crop stages one feeding is good for, and the ticks between two of them. */
     public static final int MANURE_PER_FEEDING = 8;
     public static final int MANURE_INTERVAL = 60;
+    private static final BabyShape BABY = new BabyShape(1.35F, 1.0F, 0.9F, 0.84F, 12.5F, 2.5F);
     private static final EntityDataAccessor<Integer> DATA_COAT = SynchedEntityData.defineId(LivingCowEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_BELL = SynchedEntityData.defineId(LivingCowEntity.class, EntityDataSerializers.BOOLEAN);
 
@@ -281,6 +282,12 @@ public class LivingCowEntity extends Cow implements UmrBlockbenchMob {
             }
         }
         return true;
+    }
+
+    /** Calf. */
+    @Override
+    public BabyShape umrBabyShape() {
+        return BABY;
     }
 
     @Override

@@ -23,6 +23,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = Usless_mobs.MODID)
 public final class CaravanTraderReplacement {
     public static final float COMPLETE_SHARE = 0.5F;
+    public static final float CRIA_CHANCE = 0.25F;
     private static final double LLAMA_RANGE = 16.0D;
     private static final int HOME_RADIUS = 16;
 
@@ -59,6 +60,7 @@ public final class CaravanTraderReplacement {
             trader.restrictTo(old.getRestrictCenter(), HOME_RADIUS);
         }
         level.addFreshEntity(trader);
+        LivingLlamaEntity mother = null;
         for (TraderLlama oldLlama : level.getEntitiesOfClass(TraderLlama.class, old.getBoundingBox().inflate(LLAMA_RANGE),
                 llama -> llama.getLeashHolder() == old)) {
             LivingLlamaEntity llama = ModEntities.LIVING_LLAMA.get().create(level);
@@ -70,8 +72,12 @@ public final class CaravanTraderReplacement {
             llama.getPersistentData().putBoolean(CoreMobReplacement.ROLLED_KEY, true);
             level.addFreshEntity(llama);
             llama.joinTrader(trader, trader.getDespawnDelay());
+            mother = llama;
             oldLlama.dropLeash(true, false);
             oldLlama.discard();
+        }
+        if (mother != null && level.random.nextFloat() < CRIA_CHANCE) {
+            trader.bringCria(level, mother);
         }
         old.discard();
         trader.announceArrival();

@@ -70,6 +70,9 @@ def bones() -> list[Bone]:
         Bone("tail", "body", (0, 20, 10), rotation=(-22, 0, 0), cubes=[box(-1.5, 14, 9.5, 3, 7, 3)]),
         # caravan blanket (tinted pass), saddle pad, collar with a tassel, halter
         Bone("decor_top", "body", (0, 22, 0), cubes=[box(-7, 21.75, -7, 14, 1, 14), box(-4, 22.25, -5, 8, 1.5, 9)]),
+        # what a Caravan Trader's llama carries: two rolled rugs and a bundle, a lantern on the rump
+        Bone("trader_rugs", "body", (0, 23, 0), cubes=[box(-6, 23.5, -5.5, 12, 3.5, 3.5), box(-6, 23.5, 1.5, 12, 3.5, 3.5), box(-3.5, 23.5, -2, 7, 5, 3.5)]),
+        Bone("trader_lantern", "body", (0, 23, 8), cubes=[box(-1, 21.5, 6, 2, 3, 4), box(-1.5, 24.5, 6.5, 3, 4, 3), box(-1, 28.5, 7, 2, 1, 2)]),
         Bone("decor_collar", "neck", (0, 22, -7.5), cubes=[box(-4.5, 20.5, -12, 9, 2, 9), box(-1, 17.5, -12.5, 2, 3.5, 1)]),
         Bone("decor_halter", "head", (0, 31, -12), cubes=[box(-2, 29.5, -14, 4, 3.5, 1, inflate=0.25), box(-3, 29, -9, 6, 6, 1, inflate=0.25)]),
     ]
@@ -79,6 +82,7 @@ def bones() -> list[Bone]:
         Bone("ear_tip_left", "ear_left", (2, 37.5, -7.5), rotation=(0, 0, 26), cubes=[box(1, 37, -8, 2, 3, 1, inflate=-0.05)]),
         Bone("chest_left", "body", (8, 16, 3.5), cubes=[box(6, 12, 0, 4, 6.5, 8), box(6, 17.5, 0, 4, 2.5, 8, inflate=0.25),
                                                         box(9.5, 16.5, 3, 1, 2, 2)]),
+        Bone("trader_sack_left", "body", (8, 20, 2.5), cubes=[box(7, 12.5, -0.5, 4, 7.5, 7.5), box(7.5, 20, 1, 3, 1.5, 4.5)]),
         Bone("decor_flap_left", "body", (7, 21, -3.5), cubes=[box(6.25, 13.5, -7, 1, 9, 7)]),
         Bone("decor_band_left", "body", (7, 21, 3.5), cubes=[box(6.25, 20, -0.5, 1, 2.5, 7.5)]),
     ]
@@ -314,6 +318,39 @@ def _decor(bone: str, p, n, lo, hi):
     return hexc(WOOL[0] if band == 0 else WOOL[1] if zig else WOOL[3])
 
 
+RUGS = (["#a8362a", "#8a241d", "#6b1915"], ["#4d6aa6", "#3b5389", "#2b3f6c"])       # the trader's red and blue
+GOLD, CANVAS, ROPE = ["#f2c04a", "#c88c2a"], ["#cbb48a", "#b59c70", "#97805a", "#776346"], "#5c4327"
+
+
+def _wares(bone: str, p, n, lo, hi):
+    """The trader's goods: rolled rugs with a gold stripe, a bundle and sacks of canvas tied with rope, a lantern."""
+    x, y, z = p
+    end, side = abs(n[0]) > 0.5, abs(n[1]) < 0.5
+    a, span = (_t(z - lo[2]), _t(hi[2] - lo[2])) if end else (_t(x - lo[0]), _t(hi[0] - lo[0]))
+    if bone == "trader_lantern":
+        if hi[1] - lo[1] < 4:
+            return hexc(WOOD[3] if y < 24.5 else IRON[3])
+        if not side or a in (0, 5) or y < 25 or y > 28:
+            return hexc(IRON[3])
+        return hexc("#ffe7a0" if 26 < y < 27.5 and a in (2, 3) else "#f7b945")
+    if bone == "trader_rugs" and hi[0] - lo[0] > 10:
+        rug = RUGS[0 if lo[2] < 0 else 1]
+        if end:                                                # the end of the roll: rug and gold lining in rings
+            v = _t(y - lo[1])
+            ring = min(a, 6 - a, v, 6 - v)
+            return hexc((rug[1], GOLD[1], rug[2], rug[0])[ring])
+        if _t(abs(x)) in (8, 10):
+            return hexc(GOLD[0 if n[1] > 0.5 else 1])
+        return hexc(ROPE if _t(abs(x)) == 4 else rug[0 if n[1] > 0.5 else 2 if n[1] < -0.5 else 1])
+    if hi[1] - lo[1] < 2:                                      # the tied neck of a sack
+        return hexc(ROPE if side and y < 20.5 else CANVAS[0 if n[1] > 0.5 else 1])
+    if bone == "trader_rugs" and (a == span // 2 or side and _t(hi[1] - y) == 4):
+        return hexc(ROPE)
+    if n[1] > 0.5:
+        return hexc(CANVAS[0])
+    return hexc(CANVAS[1 + (y < lo[1] + 3) + (a in (0, span - 1))])
+
+
 def _painter(coat_name: str):
     coat = _Coat(coat_name)
 
@@ -323,6 +360,8 @@ def _painter(coat_name: str):
             p, lo, hi = (p[0], p[1] - LIFT, p[2]), (lo[0], lo[1] - LIFT, lo[2]), (hi[0], hi[1] - LIFT, hi[2])
         if bone.startswith("decor_"):
             return _decor(bone, p, n, lo, hi)
+        if bone.startswith("trader_"):
+            return _wares(bone, p, n, lo, hi)
         if bone.startswith("chest_"):
             return _chest(p, n, lo, hi)
         if bone == "body_fleece":
@@ -447,7 +486,7 @@ def clips() -> dict:
         death[f"leg_front_{side}_lower"] = {"rotation": eased({0: [0, 0, 0], 0.25: [60, 0, 0], 0.7: [34, 0, 0], 1.0: [36, 0, 0]})}
         death[f"leg_back_{side}"] = {"rotation": eased({0: [0, 0, 0], 0.3: [-4, 0, 0], 0.7: [10, 0, s * 3], 1.0: [14, 0, s * 4]})}
         death[f"leg_back_{side}_lower"] = {"rotation": eased({0: [0, 0, 0], 0.7: [-16, 0, 0], 1.0: [-18, 0, 0]})}
-    lift_root(_rig(), death, 1.0, skip=("decor_", "chest_"))
+    lift_root(_rig(), death, 1.0, skip=("decor_", "chest_", "trader_"))
     death = {**clip(1.0, death), "loop": "hold_on_last_frame"}
 
     return {"idle": clip(ip, idle, loop=True), "walk": clip(wp, walk, loop=True), "run": clip(rp, run, loop=True),
@@ -465,7 +504,7 @@ SPEC = {
     "density": D,
     "materials": [("*", surface_material(_painter("creamy")))],
     "texture_variants": {f"_{name}": [("*", surface_material(_painter(name)))] for name in ("white", "brown", "gray")},
-    "post_geo": finish, "details": light(skip=("decor_", "chest_")),
+    "post_geo": finish, "details": light(skip=("decor_", "chest_", "trader_")),
     "form_check": {"trunk": ["body"], "neck": "neck", "paws": "foot_",
                    "joints": {f"leg_{k}_{s}": (f"leg_{k}_{s}_lower", f"foot_{k}_{s}")
                               for k in ("front", "back") for s in ("left", "right")}},

@@ -16,6 +16,8 @@ Neun Mobs, die in 1.20.1 als veraltet gelten oder ungenutzt sind, haben eigene M
 - **Gewitterross** (statt Skelettpferd, in Core immer, in Complete jedes zweite): Mit Reiter läuft es über Wasser und taucht, wenn man nach unten schaut. Blitze heilen und beschleunigen es, Untote lassen den Reiter in Ruhe, solange er sie nicht schlägt, und Knochen flicken es.
 - **Spiegelmagier** (nur Complete, der ungenutzte Illusionist): Steht im Dunkelwald und zieht in Überfällen mit. Seine Spiegelbilder stehen um einen herum, nur der echte wirft einen Schatten. Er lässt eine **Spiegelscherbe** fallen, die ein eigenes Abbild als Köder hinstellt.
 - Das Hofhuhn ist 20 % kleiner.
+- **Jungtiere** haben eigene Körperformen statt halb so grosser Erwachsener: grosser Kopf und kurze Beine bei Kalb, Lamm, Ferkel, Eisbär, Panda und Ozelot, lange Beine und kurzer Hals bei Lama und Gewitterross, kurze Ohren beim Kaninchen.
+- **Händler-Lamas** tragen Teppichrollen, Säcke und eine Laterne. Auch aus dem Spawn-Ei kommt der Karawanenhändler mit zwei Lamas, und manchmal läuft ein Jungtier mit.
 - Neun neue Fortschritte in den Vanilla-Reitern Landwirtschaft und Abenteuer.
 
 ## [1.0.0] – Nachtrag 2026-12-27 (Modelle)

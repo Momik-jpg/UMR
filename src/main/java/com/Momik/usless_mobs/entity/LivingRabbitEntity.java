@@ -53,6 +53,7 @@ public class LivingRabbitEntity extends Rabbit implements UmrBlockbenchMob {
     public static final int THUMP_COOLDOWN = 300;
     public static final int GLOW_TICKS = 120;
     public static final int DIG_TICKS = 32;
+    private static final BabyShape BABY = new BabyShape(1.4F, 1.0F, 0.65F, 1.0F, 0.0F, 0.0F);
     private static final double OWNER_RANGE = 20.0D;
 
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
@@ -302,6 +303,12 @@ public class LivingRabbitEntity extends Rabbit implements UmrBlockbenchMob {
             }
         }
         return false;
+    }
+
+    /** Kit: the ears still have to grow. */
+    @Override
+    public BabyShape umrBabyShape() {
+        return BABY;
     }
 
     @Override

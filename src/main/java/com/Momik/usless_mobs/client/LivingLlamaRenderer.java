@@ -61,6 +61,8 @@ public final class LivingLlamaRenderer extends GeoEntityRenderer<LivingLlamaEnti
             bone.setHidden(true);
         } else if (name.startsWith("chest_")) {
             bone.setHidden(!llama.hasChest());
+        } else if (name.startsWith("trader_")) {
+            bone.setHidden(!llama.showsTraderPack());
         } else if (name.endsWith("_fleece")) {
             bone.setHidden(llama.isShorn());
         } else {
@@ -69,6 +71,23 @@ public final class LivingLlamaRenderer extends GeoEntityRenderer<LivingLlamaEnti
         bone.setChildrenHidden(false);
         for (GeoBone child : bone.getChildBones()) {
             showBaseBones(child, llama);
+        }
+    }
+
+    /** Young mobs get their own proportions, see {@link BabyBones}. */
+    @Override
+    public void renderRecursively(PoseStack poseStack, LivingLlamaEntity animatable, GeoBone bone, RenderType renderType, MultiBufferSource bufferSource,
+                                  VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay,
+                                  float red, float green, float blue, float alpha) {
+        boolean young = animatable.isBaby();
+        if (young) {
+            poseStack.pushPose();
+            BabyBones.shape(poseStack, bone, animatable.umrBabyShape());
+        }
+        super.renderRecursively(poseStack, animatable, bone, renderType, bufferSource, buffer, isReRender, partialTick,
+                packedLight, packedOverlay, red, green, blue, alpha);
+        if (young) {
+            poseStack.popPose();
         }
     }
 
@@ -87,7 +106,7 @@ public final class LivingLlamaRenderer extends GeoEntityRenderer<LivingLlamaEnti
         public void render(PoseStack poseStack, LivingLlamaEntity llama, BakedGeoModel model, RenderType renderType,
                            MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
             DyeColor swag = llama.getSwag();
-            if (swag == null || llama.isInvisible()) {
+            if (swag == null || llama.isInvisible() || llama.isBaby()) {
                 return;
             }
             Map<GeoBone, boolean[]> saved = new HashMap<>();

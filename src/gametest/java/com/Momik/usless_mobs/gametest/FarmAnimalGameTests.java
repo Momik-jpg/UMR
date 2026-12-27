@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.gametest;
 
+import com.Momik.usless_mobs.entity.BabyShape;
+import com.Momik.usless_mobs.entity.UmrBlockbenchMob;
 import com.Momik.usless_mobs.entity.LivingChickenEntity;
 import com.Momik.usless_mobs.entity.LivingCowEntity;
 import com.Momik.usless_mobs.entity.LivingPigEntity;
@@ -220,6 +222,20 @@ public final class FarmAnimalGameTests {
             two.moveTo(at);
             var young = one.getBreedOffspring(helper.getLevel(), two);
             helper.assertTrue(young != null && young.getType() == type, "young of " + type);
+        }
+        helper.succeed();
+    }
+
+    /** Young animals have their own proportions, and the body sinks by exactly what the legs lose. */
+    @GameTest(template = "umr_combat_empty", batch = "umr_baby_shapes")
+    public static void youngHaveTheirOwnShape(GameTestHelper helper) {
+        for (var type : List.of(ModEntities.LIVING_COW, ModEntities.LIVING_SHEEP, ModEntities.LIVING_PIG, ModEntities.LIVING_RABBIT, ModEntities.LIVING_LLAMA,
+                ModEntities.LIVING_POLAR_BEAR, ModEntities.LIVING_PANDA, ModEntities.LIVING_OCELOT, ModEntities.STORM_STEED)) {
+            BabyShape shape = ((UmrBlockbenchMob) type.get().create(helper.getLevel())).umrBabyShape();
+            helper.assertTrue(shape.head() > 1.0F && Math.abs(shape.scaleOf("head")[0] * shape.neck() - shape.head()) < 0.001F, type.getId() + " needs a larger head");
+            float[] leg = shape.scaleOf("leg_front_left");
+            float lost = leg == null ? 0.0F : shape.hip() * (1.0F - leg[1]);
+            helper.assertTrue(Math.abs(shape.drop() - lost) < 0.001F && shape.scaleOf("leg_front_left_lower") == null, type.getId() + " must stand on the ground");
         }
         helper.succeed();
     }

@@ -1,16 +1,24 @@
 package com.Momik.usless_mobs.entity;
 
 import com.Momik.usless_mobs.event.CoreAdvancements;
+import com.Momik.usless_mobs.event.CoreMobReplacement;
+import com.Momik.usless_mobs.registry.ModEntities;
 import com.Momik.usless_mobs.registry.ModSounds;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.animal.horse.Llama;
 import net.minecraft.world.entity.npc.VillagerTrades;
 import net.minecraft.world.entity.npc.WanderingTrader;
 import net.minecraft.world.entity.player.Player;
@@ -18,6 +26,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
@@ -33,9 +42,13 @@ public class CaravanTraderEntity extends WanderingTrader implements UmrBlockbenc
     public static final int PERCENT_PER_STEP = 5;
     public static final int MAX_PERCENT = 30;
     public static final String TRADES_KEY = "UmrCaravanTrades";
+    public static final int LLAMAS = 2;
+    /** Ticks a llama waits when its trader is gone (vanilla's own value). */
+    private static final int LLAMA_STAY = 47999;
 
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private boolean announce;
+    private boolean bringLlamas;
     @Nullable
     private UUID greeted;
 
@@ -115,6 +128,70 @@ public class CaravanTraderEntity extends WanderingTrader implements UmrBlockbenc
         }
     }
 
+    // ------------------------------------------------------------------ llamas
+
+    /** From a spawn egg or a command he brings his llamas too; the ones that walk into the world get them in the swap. */
+    @Nullable
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason,
+                                        @Nullable SpawnGroupData data, @Nullable CompoundTag tag) {
+        SpawnGroupData result = super.finalizeSpawn(level, difficulty, reason, data, tag);
+        this.bringLlamas = reason == MobSpawnType.SPAWN_EGG || reason == MobSpawnType.COMMAND || reason == MobSpawnType.DISPENSER;
+        return result;
+    }
+
+    /** Puts pack llamas on free ground next to him and takes them on the lead; returns how many found a place. */
+    public int bringLlamas(ServerLevel level, int count) {
+        int brought = 0;
+        for (int i = 0; i < count; i++) {
+            LivingLlamaEntity llama = ModEntities.LIVING_LLAMA.get().create(level);
+            BlockPos spot = llama == null ? null : this.llamaSpot(level, llama);
+            if (spot == null) {
+                continue;
+            }
+            llama.finalizeSpawn(level, level.getCurrentDifficultyAt(spot), MobSpawnType.EVENT, null, null);
+            llama.setAge(0);
+            this.lead(level, llama);
+            brought++;
+        }
+        return brought;
+    }
+
+    /** Now and then a cria walks along with its mother. */
+    public boolean bringCria(ServerLevel level, LivingLlamaEntity mother) {
+        LivingLlamaEntity cria = ModEntities.LIVING_LLAMA.get().create(level);
+        if (cria == null) {
+            return false;
+        }
+        cria.moveTo(mother.getX(), mother.getY(), mother.getZ(), mother.getYRot(), 0.0F);
+        cria.setVariant(mother.getVariant());
+        cria.setBaby(true);
+        this.lead(level, cria);
+        return true;
+    }
+
+    private void lead(ServerLevel level, LivingLlamaEntity llama) {
+        llama.getPersistentData().putBoolean(CoreMobReplacement.ROLLED_KEY, true);
+        level.addFreshEntity(llama);
+        llama.joinTrader(this, this.getDespawnDelay() > 0 ? this.getDespawnDelay() : LLAMA_STAY);
+    }
+
+    @Nullable
+    private BlockPos llamaSpot(ServerLevel level, LivingLlamaEntity llama) {
+        for (int attempt = 0; attempt < 16; attempt++) {
+            BlockPos column = this.blockPosition().offset(this.random.nextInt(7) - 3, 1, this.random.nextInt(7) - 3);
+            for (int down = 0; down < 3; down++) {
+                BlockPos spot = column.below(down);
+                llama.moveTo(spot.getX() + 0.5D, spot.getY(), spot.getZ() + 0.5D, this.getYRot(), 0.0F);
+                if (level.getBlockState(spot.below()).isFaceSturdy(level, spot.below(), Direction.UP) && level.noCollision(llama)
+                        && level.getFluidState(spot).isEmpty() && level.isUnobstructed(llama)) {
+                    return spot;
+                }
+            }
+        }
+        return null;
+    }
+
     // ------------------------------------------------------------------ arrival
 
     /** The next tick tells players nearby that he is here (set for traders that walk into the world by themselves). */
@@ -127,6 +204,10 @@ public class CaravanTraderEntity extends WanderingTrader implements UmrBlockbenc
         super.aiStep();
         if (!(this.level() instanceof ServerLevel level) || !this.isAlive()) {
             return;
+        }
+        if (this.bringLlamas) {
+            this.bringLlamas = false;
+            this.bringLlamas(level, LLAMAS);
         }
         if (this.announce) {
             this.announce = false;
@@ -203,6 +284,26 @@ public class CaravanTraderEntity extends WanderingTrader implements UmrBlockbenc
     @Override
     public float umrHeadLook() {
         return 0.9F;
+    }
+
+    /** Development QA (BlockbenchMobQa): his caravan as it walks into the world. */
+    @Override
+    public boolean umrQaAction(String action) {
+        if (!"caravan".equals(action) || !(this.level() instanceof ServerLevel level)) {
+            return false;
+        }
+        level.getEntitiesOfClass(LivingLlamaEntity.class, this.getBoundingBox().inflate(16.0D)).forEach(Entity::discard);
+        double[][] spots = {{1.9D, -0.6D}, {-1.9D, -0.6D}};
+        for (double[] at : spots) {
+            LivingLlamaEntity llama = ModEntities.LIVING_LLAMA.get().create(level);
+            llama.moveTo(this.getX() + at[0], this.getY(), this.getZ() + at[1], this.getYRot(), 0.0F);
+            llama.setYBodyRot(this.getYRot());
+            llama.setYHeadRot(this.getYRot());
+            llama.setNoAi(true);
+            llama.setVariant(at[0] > 0.0D ? Llama.Variant.WHITE : Llama.Variant.BROWN);
+            this.lead(level, llama);
+        }
+        return true;
     }
 
     @Override

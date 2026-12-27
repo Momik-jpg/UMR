@@ -29,6 +29,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 /** Dedicated UMR jungle hunter; vanilla ocelots retain their vanilla model. */
 public final class LivingOcelotEntity extends Ocelot implements UmrBlockbenchMob {
+    private static final BabyShape BABY = new BabyShape(1.4F, 1.0F, 1.0F, 0.86F, 7.25F, 0.0F);
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     public static final byte ACTION_IDLE = 0;
     public static final byte ACTION_POUNCE_BITE = 1;
@@ -295,6 +296,12 @@ public final class LivingOcelotEntity extends Ocelot implements UmrBlockbenchMob
     @Override
     public float umrHeadLook() {
         return 1.0F;
+    }
+
+    /** Kitten. */
+    @Override
+    public BabyShape umrBabyShape() {
+        return BABY;
     }
 
     @Override

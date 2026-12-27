@@ -41,6 +41,7 @@ public class LivingSheepEntity extends Sheep implements UmrBlockbenchMob {
     /** Meals of grass in full fleece until the winter wool is grown. */
     public static final int MEALS_FOR_WINTER_WOOL = 3;
     public static final double FLOCK_RANGE = 12.0D;
+    private static final BabyShape BABY = new BabyShape(1.45F, 1.0F, 0.9F, 0.86F, 12.0F, 1.0F);
     private static final int ANGER_TICKS = 160;
     private static final EntityDataAccessor<Boolean> DATA_THICK = SynchedEntityData.defineId(LivingSheepEntity.class, EntityDataSerializers.BOOLEAN);
 
@@ -290,6 +291,12 @@ public class LivingSheepEntity extends Sheep implements UmrBlockbenchMob {
             }
         }
         return true;
+    }
+
+    /** Lamb. */
+    @Override
+    public BabyShape umrBabyShape() {
+        return BABY;
     }
 
     @Override
