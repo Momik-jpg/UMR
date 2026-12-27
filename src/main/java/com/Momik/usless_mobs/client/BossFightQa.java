@@ -24,6 +24,7 @@ import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -65,6 +66,7 @@ import java.util.regex.Pattern;
 public final class BossFightQa {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final String BOSS = System.getProperty("umr.qa.boss", "");
+    private static final Difficulty DIFFICULTY = Difficulty.byName(System.getProperty("umr.qa.bossDifficulty", "normal"));
     private static final boolean EXIT = Boolean.parseBoolean(System.getProperty("umr.qa.exit", "false"));
     private static final int MAX_FIGHT = Integer.parseInt(System.getProperty("umr.qa.bossTicks", "3600"));
     private static final int SHOT_EVERY = 25;
@@ -157,7 +159,7 @@ public final class BossFightQa {
         try {
             ServerPlayer player = server.getPlayerList().getPlayers().get(0);
             ServerLevel level = player.serverLevel();
-            server.setDifficulty(Difficulty.NORMAL, true);
+            server.setDifficulty(DIFFICULTY, true);
             level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, server);
             level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);
             level.getGameRules().getRule(GameRules.RULE_WEATHER_CYCLE).set(false, server);
@@ -299,7 +301,7 @@ public final class BossFightQa {
             if (fight > 0 && fight % DAMAGE_EVERY == 0) {
                 float before = boss.getHealth();
                 boss.invulnerableTime = 0;
-                boss.hurt(boss.damageSources().playerAttack(player), boss.getMaxHealth() * DAMAGE_SHARE);
+                boss.hurt(boss.damageSources().playerAttack(player), (float) boss.getAttributeBaseValue(Attributes.MAX_HEALTH) * DAMAGE_SHARE);
                 LOGGER.info("BOSSQA_HIT_BOSS t={} hp {} -> {}", t, fmt(before), fmt(boss.getHealth()));
             }
             if (fight >= MAX_FIGHT) {

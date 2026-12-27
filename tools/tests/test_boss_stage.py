@@ -16,7 +16,7 @@ ASSETS = ROOT / "src/main/resources/assets/usless_mobs"
 def test_every_line_of_the_stage_is_translated(path, language):
     lines = json.loads((ASSETS / f"lang/{language}.json").read_text(encoding="utf-8"))
     source = path.read_text(encoding="utf-8")
-    boss = re.search(r'new BossStage\(this, [\w.]+, "(\w+)"\)', source).group(1)
+    boss = re.search(r'new BossStage\(this, [\w.]+, "(\w+)"(?:, false)?\)', source).group(1)
     wanted = {"title", "phase.2"} | set(re.findall(r'stage\.announce\("([\w.]+)"\)', source))
     if "stage.finale()" in source:
         wanted |= {"finale", "phase.3"}

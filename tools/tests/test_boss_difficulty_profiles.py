@@ -15,6 +15,8 @@ def test_profile_defines_three_distinct_complete_difficulty_tiers():
     for field in (
         "damageMultiplier",
         "cooldownMultiplier",
+        "pauseMultiplier",
+        "healthMultiplier",
         "livingSummonCap",
         "witchSpiritCount",
         "huntHoundCount",
@@ -22,9 +24,9 @@ def test_profile_defines_three_distinct_complete_difficulty_tiers():
     ):
         assert field in source
 
-    assert "case PEACEFUL, EASY -> new BossDifficultyProfile(0.72F, 1.25F, 2, 1, 2, 0)" in source
-    assert "case HARD -> new BossDifficultyProfile(1.30F, 0.78F, 6, 3, 4, 2)" in source
-    assert "default -> new BossDifficultyProfile(1.00F, 1.00F, 4, 2, 3, 1)" in source
+    assert "case PEACEFUL, EASY -> new BossDifficultyProfile(0.72F, 1.25F, 1.25F, 1.0D, 2, 1, 2, 0)" in source
+    assert "case HARD -> new BossDifficultyProfile(1.45F, 0.60F, 0.50F, 1.8D, 6, 3, 4, 2)" in source
+    assert "default -> new BossDifficultyProfile(1.15F, 0.90F, 0.85F, 1.3D, 4, 2, 3, 1)" in source
     assert "float damage(float baseDamage)" in source
     assert "int cooldown(int baseTicks)" in source
 

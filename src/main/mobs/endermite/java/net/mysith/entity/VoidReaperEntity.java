@@ -24,6 +24,10 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -151,6 +155,8 @@ public class VoidReaperEntity extends Monster implements GeoEntity {
     private static final double CLEAVE_RADIUS = 4.6D;
     private static final double CLEAVE_HALF_ANGLE = 75.0D;
     private static final double REAP_RADIUS = 5.0D;
+    private static final ResourceKey<DamageType> REAPING_DAMAGE =
+            ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation("usless_mobs", "reaping"));
     private static final double RIFT_LENGTH = 11.0D;
     private static final double RIFT_HALF_WIDTH = 1.1D;
     private static final double RIFT_FAN_DEGREES = 32.0D;
@@ -167,10 +173,10 @@ public class VoidReaperEntity extends Monster implements GeoEntity {
     private static final double ECLIPSE_HALF_WIDTH = 1.4D;
     private static final float ECLIPSE_HEALTH = 0.15F;
     /** Share of its health that breaks the eclipse. */
-    private static final float ECLIPSE_BREAK_SHARE = 0.06F;
+    private static final float ECLIPSE_BREAK_SHARE = 0.04F;
     private static final double ATTACK_DAMAGE = 11.0D;
     /** Share of its health that breaks the siphon channel. */
-    private static final float SIPHON_BREAK_SHARE = 0.05F;
+    private static final float SIPHON_BREAK_SHARE = 0.035F;
     private static final float STAGGER_DAMAGE_FACTOR = 1.25F;
 
     private static final RawAnimation IDLE_ANIM = RawAnimation.begin().thenLoop("animation.void_reaper.idle");
@@ -213,7 +219,7 @@ public class VoidReaperEntity extends Monster implements GeoEntity {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 240.0D)
+                .add(Attributes.MAX_HEALTH, 420.0D)
                 .add(Attributes.ARMOR, 4.0D)
                 .add(Attributes.ATTACK_DAMAGE, ATTACK_DAMAGE)
                 .add(Attributes.MOVEMENT_SPEED, 0.32D)
@@ -266,6 +272,21 @@ public class VoidReaperEntity extends Monster implements GeoEntity {
 
     private BossDifficultyProfile profile() {
         return BossDifficultyProfile.forDifficulty(this.level().getDifficulty());
+    }
+
+    /** The scythe cuts the soul: armour, its enchantments and resistance do not help, only stepping aside does. */
+    private DamageSource reaping() {
+        return new DamageSource(this.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
+                .getHolderOrThrow(REAPING_DAMAGE), this);
+    }
+
+    /** What really arrives at the player; the game does not scale this damage type, so the steps are set here. */
+    private float reapingDamage(float base) {
+        return base * switch (this.level().getDifficulty()) {
+            case PEACEFUL, EASY -> 0.6F;
+            case HARD -> 1.1F;
+            default -> 0.85F;
+        };
     }
 
     /** 1, 2 or 3. */
@@ -484,7 +505,7 @@ public class VoidReaperEntity extends Monster implements GeoEntity {
             }
         } else if (tick == REAP_HIT_TICK) {
             for (LivingEntity victim : BossZones.inRing(level, this.position(), REAP_RADIUS, 2.5D, this::isValidReaperTarget)) {
-                if (victim.hurt(this.damageSources().mobAttack(this), profile().damage(8.0F))) {
+                if (victim.hurt(reaping(), reapingDamage(8.0F))) {
                     victim.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 0), this);
                     BossZones.push(victim, this.position(), -0.6D, 0.1D);
                 }
@@ -522,7 +543,7 @@ public class VoidReaperEntity extends Monster implements GeoEntity {
         if (tick == RIFT_HIT_TICK) {
             this.playSound(ModSounds.VOID_REAPER_RIFT.get(), 1.2F, 0.8F);
             for (LivingEntity victim : BossZones.inRing(level, this.aimOrigin, RIFT_LENGTH + 1.0D, 2.5D, this::isValidReaperTarget)) {
-                if (inRift(victim) && victim.hurt(this.damageSources().indirectMagic(this, this), profile().damage(8.0F))) {
+                if (inRift(victim) && victim.hurt(reaping(), reapingDamage(8.0F))) {
                     victim.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 70, 0), this);
                     victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 1), this);
                 }
@@ -569,7 +590,7 @@ public class VoidReaperEntity extends Monster implements GeoEntity {
             drawChain(level, this.chained == null ? this.getEyePosition().add(this.aim.scale(SNARE_LENGTH)) : this.chained.getEyePosition());
         } else if (tick == SNARE_HAUL_TICK && this.chained != null && this.chained.isAlive()) {
             drawChain(level, this.chained.getEyePosition());
-            if (this.chained.hurt(this.damageSources().mobAttack(this), profile().damage(5.0F))) {
+            if (this.chained.hurt(reaping(), reapingDamage(5.0F))) {
                 double haul = Math.min(2.2D, this.distanceTo(this.chained) * 0.22D);
                 BossZones.push(this.chained, this.position(), -haul, 0.3D);
                 this.chained.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1), this);
@@ -601,7 +622,7 @@ public class VoidReaperEntity extends Monster implements GeoEntity {
             return;
         }
         for (LivingEntity victim : BossZones.inRing(level, this.position(), SIPHON_RADIUS, 3.0D, this::isValidReaperTarget)) {
-            if (this.hasLineOfSight(victim) && victim.hurt(this.damageSources().indirectMagic(this, this), profile().damage(3.0F))) {
+            if (this.hasLineOfSight(victim) && victim.hurt(reaping(), reapingDamage(3.0F))) {
                 this.heal(5.0F);
                 drawChain(level, victim.getEyePosition());
             }
@@ -661,7 +682,7 @@ public class VoidReaperEntity extends Monster implements GeoEntity {
         this.marked = null;
         victim.removeEffect(MobEffects.GLOWING);
         if (seen) {
-            victim.hurt(this.damageSources().indirectMagic(this, this), profile().damage(9.0F));
+            victim.hurt(reaping(), reapingDamage(9.0F));
             victim.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 1), this);
             this.playSound(ModSounds.VOID_REAPER_MARK.get(), 1.1F, 1.3F);
             level.sendParticles(ModParticles.VOID_WISP.get(), victim.getX(), victim.getY(0.8D), victim.getZ(),
@@ -691,7 +712,7 @@ public class VoidReaperEntity extends Monster implements GeoEntity {
                 this.playSound(ModSounds.VOID_REAPER_CLEAVE.get(), 1.3F, 0.8F);
             } else if (tick == hit) {
                 for (LivingEntity victim : BossZones.inRing(level, this.position(), HARVEST_RADIUS, 2.5D, this::isValidReaperTarget)) {
-                    victim.hurt(this.damageSources().mobAttack(this), profile().damage(8.0F));
+                    victim.hurt(reaping(), reapingDamage(8.0F));
                 }
                 level.sendParticles(ParticleTypes.SWEEP_ATTACK, this.getX(), this.getY(0.6D), this.getZ(), 12, 2.6D, 0.2D, 2.6D, 0.0D);
                 this.stage.shake(1.4F, 14.0D);
@@ -732,7 +753,7 @@ public class VoidReaperEntity extends Monster implements GeoEntity {
             if (along > Math.min(reach, before) - 1.0D && along < Math.max(reach, before) + 1.0D
                     && BossZones.inLane(victim, this.aimOrigin, this.aim, THROW_LENGTH + 1.0D, THROW_HALF_WIDTH)
                     && this.struck.add(victim.getUUID())) {
-                victim.hurt(this.damageSources().mobAttack(this), profile().damage(8.0F));
+                victim.hurt(reaping(), reapingDamage(8.0F));
             }
         }
         Vec3 at = this.aimOrigin.add(this.aim.scale(reach));
@@ -761,7 +782,7 @@ public class VoidReaperEntity extends Monster implements GeoEntity {
                 }
             }
             for (LivingEntity victim : torn) {
-                victim.hurt(this.damageSources().indirectMagic(this, this), profile().damage(9.0F));
+                victim.hurt(reaping(), reapingDamage(9.0F));
                 victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 0), this);
             }
             this.playSound(ModSounds.VOID_REAPER_RIFT.get(), 1.5F, 0.6F + 0.06F * cast);
@@ -801,7 +822,7 @@ public class VoidReaperEntity extends Monster implements GeoEntity {
             level.sendParticles(ParticleTypes.PORTAL, this.getX(), this.getY(0.6D), this.getZ(), 6, 0.6D, 0.8D, 0.6D, 0.6D);
         } else if (tick == PHASE_BURST_TICK) {
             for (LivingEntity victim : BossZones.inRing(level, this.position(), PHASE_RADIUS, 3.0D, this::isValidReaperTarget)) {
-                victim.hurt(this.damageSources().indirectMagic(this, this), profile().damage(4.0F));
+                victim.hurt(reaping(), reapingDamage(4.0F));
                 BossZones.push(victim, this.position(), 1.3D, 0.4D);
             }
             level.sendParticles(ParticleTypes.REVERSE_PORTAL, this.getX(), this.getY(0.5D), this.getZ(), 120, 0.5D, 0.6D, 0.5D, 0.6D);
@@ -851,8 +872,7 @@ public class VoidReaperEntity extends Monster implements GeoEntity {
         if (!(target instanceof LivingEntity living) || !isValidReaperTarget(living)) {
             return false;
         }
-        if (!living.hurt(this.damageSources().mobAttack(this),
-                profile().damage((float) this.getAttributeValue(Attributes.ATTACK_DAMAGE)))) {
+        if (!living.hurt(reaping(), reapingDamage((float) this.getAttributeValue(Attributes.ATTACK_DAMAGE)))) {
             return false;
         }
         living.addEffect(new MobEffectInstance(MobEffects.WITHER, 50, 0), this);

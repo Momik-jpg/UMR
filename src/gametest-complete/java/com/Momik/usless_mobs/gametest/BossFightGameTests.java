@@ -7,21 +7,31 @@ import com.Momik.usless_mobs.entity.LivingBossEntity;
 import com.Momik.usless_mobs.entity.WitchBossEntity;
 import com.Momik.usless_mobs.entity.boss.BossDifficultyProfile;
 import com.Momik.usless_mobs.entity.boss.BossMoves;
+import com.Momik.usless_mobs.entity.boss.BossStage;
 import com.Momik.usless_mobs.registry.ModEntities;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.BossEvent;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -29,6 +39,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.mysith.entity.VoidReaperEntity;
 import net.mysith.silverfish.CorruptedSilverfishQueenEntity;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -459,5 +470,75 @@ public final class BossFightGameTests {
         }
         helper.assertTrue(cleaves > 150 && cleaves < 350, "a third of its weight after cleave and reap: " + cleaves + " of 1000");
         helper.succeed();
+    }
+
+    /** The scythe cuts through armour, its enchantments and resistance; every other hit does not. */
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 20)
+    public static void armourDoesNotHelpAgainstTheReaper(GameTestHelper helper) {
+        VoidReaperEntity reaper = boss(helper, net.mysith.registry.ModEntities.VOID_REAPER.get(), 3.5, 3.5);
+        float bare = lossTo(helper, reaper, false);
+        float armoured = lossTo(helper, reaper, true);
+        helper.assertTrue(bare > 0.0F && Math.abs(bare - armoured) < 0.01F, "bare " + bare + ", in netherite " + armoured);
+        LivingBossEntity warden = boss(helper, ModEntities.LIVING_BOSS.get(), 3.5, 3.5);
+        helper.assertTrue(lossTo(helper, warden, true) < lossTo(helper, warden, false), "armour still helps against the others");
+        reaper.discard();
+        warden.discard();
+        helper.succeed();
+    }
+
+    /** Harder world, harder boss: more damage and more health on every step. */
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 20)
+    public static void bossesGrowWithTheDifficulty(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        Difficulty before = helper.getLevel().getDifficulty();
+        try {
+            for (EntityType<? extends Mob> type : List.of(net.mysith.registry.ModEntities.VOID_REAPER.get(), ModEntities.LIVING_BOSS.get())) {
+                float lastLoss = 0.0F;
+                float lastHealth = 0.0F;
+                for (Difficulty difficulty : List.of(Difficulty.EASY, Difficulty.NORMAL, Difficulty.HARD)) {
+                    server.setDifficulty(difficulty, true);
+                    Mob boss = boss(helper, type, 3.5, 3.5);
+                    float base = boss.getMaxHealth();
+                    float loss = lossTo(helper, boss, false);
+                    ServerPlayer player = TestPlayers.vulnerable(helper);
+                    boss.setTarget(player);
+                    BossStage stage = new BossStage(boss, new ServerBossEvent(Component.empty(),
+                            BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS), "test");
+                    helper.assertTrue(stage.tick(), "the fight begins when the player is in sight");
+                    float health = boss.getMaxHealth();
+                    helper.assertTrue(boss.getHealth() == health, "starts at full health");
+                    helper.assertTrue(loss > lastLoss * 1.2F && health > lastHealth * 1.2F,
+                            type + " on " + difficulty + ": hit " + lastLoss + " -> " + loss + ", health " + lastHealth + " -> " + health);
+                    stage.reset();
+                    helper.assertTrue(boss.getMaxHealth() == base, "a fight nobody continues begins again from scratch");
+                    lastLoss = loss;
+                    lastHealth = health;
+                    boss.discard();
+                }
+            }
+        } finally {
+            server.setDifficulty(before, true);
+        }
+        helper.succeed();
+    }
+
+    /** Health a fresh player loses to one plain hit of the boss, without or with enchanted netherite and resistance. */
+    private static float lossTo(GameTestHelper helper, Mob boss, boolean armoured) {
+        ServerPlayer player = TestPlayers.vulnerable(helper);
+        player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(PREY_HEALTH);
+        player.setHealth(PREY_HEALTH);
+        if (armoured) {
+            for (Item item : List.of(Items.NETHERITE_HELMET, Items.NETHERITE_CHESTPLATE, Items.NETHERITE_LEGGINGS, Items.NETHERITE_BOOTS)) {
+                ItemStack stack = new ItemStack(item);
+                stack.enchant(Enchantments.ALL_DAMAGE_PROTECTION, 4);
+                player.setItemSlot(Mob.getEquipmentSlotForItem(stack), stack);
+            }
+            for (EquipmentSlot slot : EquipmentSlot.values()) { // a fake player does not tick, so it never puts its armour on
+                player.getAttributes().addTransientAttributeModifiers(player.getItemBySlot(slot).getAttributeModifiers(slot));
+            }
+            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100, 1));
+        }
+        boss.doHurtTarget(player);
+        return PREY_HEALTH - player.getHealth();
     }
 }

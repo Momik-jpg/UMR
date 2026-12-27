@@ -1,5 +1,6 @@
 package com.Momik.usless_mobs.entity;
 
+import com.Momik.usless_mobs.entity.boss.BossDifficultyProfile;
 import com.Momik.usless_mobs.allegiance.AllegiancePath;
 import com.Momik.usless_mobs.allegiance.AllegianceUtil;
 import com.Momik.usless_mobs.entity.boss.BossZones;
@@ -96,12 +97,16 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
         }
     }
 
+    private BossDifficultyProfile difficultyProfile() {
+        return BossDifficultyProfile.forDifficulty(this.level().getDifficulty());
+    }
+
     private void applyCelestialStats(int size) {
         if (this.getAttribute(Attributes.MAX_HEALTH) != null) {
-            this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(BASE_HEALTH + HEALTH_PER_SIZE * size);
+            this.getAttribute(Attributes.MAX_HEALTH).setBaseValue((BASE_HEALTH + HEALTH_PER_SIZE * size) * difficultyProfile().healthMultiplier());
         }
         if (this.getAttribute(Attributes.ATTACK_DAMAGE) != null) {
-            this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(BASE_ATTACK_DAMAGE + ATTACK_DAMAGE_PER_SIZE * size);
+            this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(difficultyProfile().damage((float) (BASE_ATTACK_DAMAGE + ATTACK_DAMAGE_PER_SIZE * size)));
         }
         if (this.getAttribute(Attributes.MOVEMENT_SPEED) != null) {
             this.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.32D + size * 0.01D);
@@ -212,7 +217,7 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
                 living.addEffect(new MobEffectInstance(MobEffects.GLOWING, 90, 0));
                 living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 0));
                 living.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 0));
-                living.hurt(this.damageSources().mobAttack(this), 3.0F + this.getSize());
+                living.hurt(this.damageSources().mobAttack(this), difficultyProfile().damage(3.0F + this.getSize()));
             }
             serverLevel.sendParticles(ParticleTypes.END_ROD,
                     this.getX(), this.getY(0.12D), this.getZ(),
@@ -254,7 +259,7 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
                 }
                 living.addEffect(new MobEffectInstance(MobEffects.GLOWING, 120, 0));
                 living.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 90, 0));
-                living.hurt(this.damageSources().magic(), this.level().getDifficulty() == Difficulty.HARD ? 5.0F : 3.0F);
+                living.hurt(this.damageSources().indirectMagic(this, this), difficultyProfile().damage(4.0F));
             }
             this.heal(2.0F);
             serverLevel.sendParticles(ParticleTypes.END_ROD,
@@ -262,7 +267,7 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
                     48, 0.85D, 0.65D, 0.85D, 0.04D);
             serverLevel.playSound(null, this.blockPosition(), ModSounds.CELESTIAL_SLIME_RADIANCE.get(), SoundSource.HOSTILE, 0.75F, 1.45F);
         }
-        this.holyShineCooldown = this.level().getDifficulty() == Difficulty.HARD ? 95 : 125;
+        this.holyShineCooldown = difficultyProfile().cooldown(125);
     }
 
     private void tickStarfallWarmup() {
@@ -271,7 +276,7 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
                 && this.distanceToSqr(target) <= 18.0D * 18.0D) {
             this.starfallWarmup = 28;
             this.starfallPos = target.position();
-            this.starfallCooldown = this.level().getDifficulty() == Difficulty.HARD ? 145 : 190;
+            this.starfallCooldown = difficultyProfile().cooldown(190);
             if (this.level() instanceof ServerLevel serverLevel) {
                 serverLevel.playSound(null, target.blockPosition(), ModSounds.CELESTIAL_SLIME_CHIME.get(), SoundSource.HOSTILE, 1.0F, 0.9F);
             }
@@ -300,7 +305,7 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
                 player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100, 0, true, false, true));
                 continue;
             }
-            living.hurt(this.damageSources().magic(), this.level().getDifficulty() == Difficulty.HARD ? 9.0F : 6.0F);
+            living.hurt(this.damageSources().indirectMagic(this, this), difficultyProfile().damage(6.5F));
             living.addEffect(new MobEffectInstance(MobEffects.GLOWING, 120, 0));
             living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 90, 1));
         }

@@ -76,7 +76,9 @@ Testlage am 09.12.2026: CI (`.github/workflows/build.yml`) ist auf `main` grün 
 
 - Bausteine in `entity/boss/`: `BossStage` (Auftritt, Titel, Phasenansage, Trommeln, Gruppenleben, Kampfzeit), `BossMark` (Bodenwarnung, gezeichnet von `client/BossMarkRenderer`), `BossWaves` (Wellen zum Darüberspringen). Pakete 2 und 3 in `ModNetwork`, Protokoll `3`.
 - Regel: Ein Angriff malt genau die Form, die er trifft, und trifft auf dem Tick, auf dem die Warnung voll ist. Die Treffer-Ticks der Clips stehen im Kopf von `tools/blockbench/mobs/_fight_<mob>.py`; diese Dateien hängt `build_mob.py` an die Clips des Mobs an.
-- Celestial Slime und Riesenkalmare haben den neuen Aufbau nicht.
+- Schwierigkeit: `BossDifficultyProfile` (Schaden, Abklingzeit, Pause, Leben) gilt für alle Bosse ausser King Slime (`KingSlimeDifficultySettings`, Konfiguration). Minecraft rechnet auf Mob-Schaden selbst nochmals drauf. Der Sensenmann nutzt den eigenen Schadenstyp `usless_mobs:reaping`, der Rüstung umgeht und von Minecraft nicht skaliert wird.
+- Kampf-QA auf anderer Schwierigkeit: `-PumrQaBossDifficulty=hard`.
+- Celestial Slime und Riesenkalmare haben den neuen Aufbau (Auftritt, Bodenwarnung) nicht, nur die Schwierigkeit.
 
 ## Spieltests und Wegfindung (Stand 2026-12-24)
 

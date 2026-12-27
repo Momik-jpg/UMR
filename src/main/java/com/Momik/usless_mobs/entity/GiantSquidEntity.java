@@ -1,5 +1,8 @@
 package com.Momik.usless_mobs.entity;
 
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import com.Momik.usless_mobs.entity.boss.BossDifficultyProfile;
 import com.Momik.usless_mobs.registry.ModItems;
 import com.Momik.usless_mobs.registry.ModSounds;
 import com.Momik.usless_mobs.worldgen.WhaleRuinEncounterData;
@@ -229,6 +232,8 @@ public class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
     protected SoundEvent flopSound() {
         return ModSounds.GIANT_SQUID_FLOP.get();
     }
+
+    private static final UUID DIFFICULTY_HEALTH = UUID.fromString("7c1f7f52-3a0e-4f6b-9b0c-6b0a2a4c81d3");
 
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes()
@@ -964,7 +969,7 @@ public class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
 
     private int attackCooldownForDifficulty() {
         Difficulty difficulty = level().getDifficulty();
-        int base = difficulty == Difficulty.HARD ? 44 : difficulty == Difficulty.EASY ? 80 : 60;
+        int base = difficulty == Difficulty.HARD ? 34 : difficulty == Difficulty.EASY ? 80 : 56;
         return switch (phase()) {
             case STALKING -> base;
             case HUNT -> base * 4 / 5;
@@ -972,9 +977,9 @@ public class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
         };
     }
 
-    /** Damage of a hit: base (Normal) times the phase (x1.0 / x1.1 / x1.2); vanilla adds the difficulty. */
+    /** Damage of a hit: base (Normal) times the phase (x1.0 / x1.1 / x1.2) and the difficulty. */
     protected float phaseDamage(float base) {
-        return base * (1.0F + 0.1F * phase().ordinal());
+        return BossDifficultyProfile.forDifficulty(level().getDifficulty()).damage(base) * (1.0F + 0.1F * phase().ordinal());
     }
 
     protected boolean strike(LivingEntity victim, float base) {
@@ -1438,6 +1443,13 @@ public class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason,
                                         @Nullable SpawnGroupData data, @Nullable CompoundTag tag) {
         SpawnGroupData result = super.finalizeSpawn(level, difficulty, reason, data, tag);
+        AttributeInstance health = getAttribute(Attributes.MAX_HEALTH);
+        double factor = BossDifficultyProfile.forDifficulty(level.getDifficulty()).healthMultiplier();
+        if (health != null && factor > 1.0D && health.getModifier(DIFFICULTY_HEALTH) == null) {
+            health.addPermanentModifier(new AttributeModifier(DIFFICULTY_HEALTH, "UMR boss difficulty", factor - 1.0D,
+                    AttributeModifier.Operation.MULTIPLY_BASE));
+            setHealth(getMaxHealth());
+        }
         if (tag == null || !tag.contains(GLOWING_KEY)) {
             setGlowingVariant(level.getRandom().nextFloat() < GLOWING_VARIANT_CHANCE);
         }

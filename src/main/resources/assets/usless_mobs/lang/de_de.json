@@ -454,6 +454,8 @@
   "entity.usless_mobs.soul_endermite": "Seelen-Endermilbe",
   "entity.usless_mobs.void_reaper": "The Void Reaper",
   "death.attack.usless_mobs.reaped": "%1$s wurde von %2$s geerntet",
+  "death.attack.usless_mobs.reaping": "%1$s wurde von %2$s geerntet",
+  "death.attack.usless_mobs.reaping.item": "%1$s wurde von %2$s geerntet",
   "death.attack.usless_mobs.scythe_curse": "%1$s wurde vom Schnitter beansprucht",
   "death.attack.usless_mobs.scythe_curse.player": "%1$s griff zu oft",
   "mysith.rejection.title.1": "DU BIST NICHT WÜRDIG",

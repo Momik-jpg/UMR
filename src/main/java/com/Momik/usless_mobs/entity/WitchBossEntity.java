@@ -1234,7 +1234,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
     }
 
     private float ritualBreakThreshold() {
-        return this.getMaxHealth() * (0.09F + 0.03F * difficultyProfile().rewardTier());
+        return this.getMaxHealth() * (0.09F + 0.01F * difficultyProfile().rewardTier());
     }
 
     private void startRitual() {

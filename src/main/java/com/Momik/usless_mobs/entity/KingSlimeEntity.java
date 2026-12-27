@@ -180,7 +180,7 @@ public class KingSlimeEntity extends Slime implements GeoEntity {
             BossEvent.BossBarColor.PURPLE,
             BossEvent.BossBarOverlay.NOTCHED_10
     ).setDarkenScreen(true);
-    private final BossStage stage = new BossStage(this, this.bossEvent, "king_schleim");
+    private final BossStage stage = new BossStage(this, this.bossEvent, "king_schleim", false);
     private final BossWaves waves = new BossWaves();
     private int entranceTicks;
     private static final int ENTRANCE_TICKS = 44;

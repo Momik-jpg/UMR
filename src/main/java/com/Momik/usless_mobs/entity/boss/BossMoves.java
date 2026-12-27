@@ -25,6 +25,7 @@ public final class BossMoves<M extends Enum<M> & BossMoves.Move> {
     private M last;
     private int tick;
     private int pause;
+    private BossDifficultyProfile profile;
 
     public BossMoves(Class<M> type) {
         this.cooldowns = new EnumMap<>(type);
@@ -68,14 +69,15 @@ public final class BossMoves<M extends Enum<M> & BossMoves.Move> {
             this.last = move; // a follow-up, a phase change or a stagger does not hide which attack came before it
         }
         this.tick = 0;
+        this.profile = profile;
         this.cooldowns.put(move, profile.cooldown(move.cooldown()));
     }
 
-    /** Ends the running move; the next one may start after {@code pauseTicks}. */
+    /** Ends the running move; the next one may start after {@code pauseTicks}, sooner on Hard and later on Easy. */
     public void end(int pauseTicks) {
         this.current = null;
         this.tick = 0;
-        this.pause = pauseTicks;
+        this.pause = this.profile == null ? pauseTicks : this.profile.pause(pauseTicks);
     }
 
     /** Keeps a move back for at least {@code ticks}, e.g. so a fight does not open with it. */

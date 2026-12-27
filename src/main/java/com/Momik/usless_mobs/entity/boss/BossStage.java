@@ -11,6 +11,7 @@ import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -20,11 +21,11 @@ import net.minecraftforge.network.PacketDistributor;
 
 /**
  * The frame of a boss fight that all UMR bosses share: the entrance when the first player comes close, more health
- * for a group, the name of each phase on the screen, drums that rise with the phases, the shaking ground and the
+ * for a group and on a harder difficulty, the name of each phase on the screen, drums that rise with the phases, the shaking ground and the
  * farewell with the time the fight took. The boss itself only says when something happens.
  */
 public final class BossStage {
-    private static final UUID GROUP_HEALTH = UUID.fromString("2f0a6c1e-7b0f-4d0e-9a59-0c5f6d1b7e21");
+    private static final UUID FIGHT_HEALTH = UUID.fromString("2f0a6c1e-7b0f-4d0e-9a59-0c5f6d1b7e21");
     private static final double ENTRANCE_RANGE = 26.0D;
     private static final double FIGHT_RANGE = 48.0D;
     /** Every further player adds this share of the boss's health, up to {@link #MAX_EXTRA_PLAYERS}. */
@@ -34,6 +35,7 @@ public final class BossStage {
     private final Mob boss;
     private final ServerBossEvent bar;
     private final String key;
+    private final boolean healthByDifficulty;
     private boolean started;
     /** Ticks without an opponent. */
     private int quiet;
@@ -42,6 +44,12 @@ public final class BossStage {
 
     /** @param id texts are {@code boss.usless_mobs.<id>.title}, {@code .phase.2}, {@code .phase.3}, {@code .finale} */
     public BossStage(Mob boss, ServerBossEvent bar, String id) {
+        this(boss, bar, id, true);
+    }
+
+    /** @param healthByDifficulty false for a boss that sets its own health for each difficulty */
+    public BossStage(Mob boss, ServerBossEvent bar, String id, boolean healthByDifficulty) {
+        this.healthByDifficulty = healthByDifficulty;
         this.boss = boss;
         this.bar = bar;
         this.key = "boss.usless_mobs." + id + ".";
@@ -86,7 +94,7 @@ public final class BossStage {
         }
     }
 
-    /** More fighters, more health; the share of health it has left stays the same. */
+    /** More fighters or a harder difficulty, more health; the share of health it has left stays the same. */
     private void gatherStrength() {
         AttributeInstance health = this.boss.getAttribute(Attributes.MAX_HEALTH);
         if (health == null) {
@@ -95,10 +103,13 @@ public final class BossStage {
         int extra = (int) this.boss.level().players().stream()
                 .filter(p -> !p.isCreative() && !p.isSpectator() && p.distanceTo(this.boss) <= FIGHT_RANGE).count() - 1;
         float share = this.boss.getHealth() / this.boss.getMaxHealth();
-        health.removeModifier(GROUP_HEALTH);
-        if (extra > 0) {
-            health.addPermanentModifier(new AttributeModifier(GROUP_HEALTH, "UMR boss group",
-                    HEALTH_PER_PLAYER * Math.min(extra, MAX_EXTRA_PLAYERS), AttributeModifier.Operation.MULTIPLY_BASE));
+        health.removeModifier(FIGHT_HEALTH);
+        double factor = 1.0D + HEALTH_PER_PLAYER * Mth.clamp(extra, 0, MAX_EXTRA_PLAYERS);
+        if (this.healthByDifficulty) {
+            factor *= BossDifficultyProfile.forDifficulty(this.boss.level().getDifficulty()).healthMultiplier();
+        }
+        if (factor > 1.0D) {
+            health.addPermanentModifier(new AttributeModifier(FIGHT_HEALTH, "UMR boss fight", factor - 1.0D, AttributeModifier.Operation.MULTIPLY_BASE));
         }
         this.boss.setHealth(this.boss.getMaxHealth() * share);
     }
@@ -146,8 +157,8 @@ public final class BossStage {
             cue(BossCuePacket.Cue.DRUMS_END, 0.0F);
         }
         AttributeInstance health = this.boss.getAttribute(Attributes.MAX_HEALTH);
-        if (health != null && health.getModifier(GROUP_HEALTH) != null) {
-            health.removeModifier(GROUP_HEALTH);
+        if (health != null && health.getModifier(FIGHT_HEALTH) != null) {
+            health.removeModifier(FIGHT_HEALTH);
             this.boss.setHealth(this.boss.getMaxHealth());
         }
     }
