@@ -35,7 +35,7 @@ SIT = 13.75  # foot ring sinks a quarter pixel into the slime's top face (y 14)
 
 
 def crown_cubes() -> list:
-    return [box(x, y + SIT, z, w, h, d) for _, _, (x, y, z), (w, h, d) in crown_art.king_boxes(tall=True)]
+    return [box(x, y + SIT, z, w, h, d) for _, _, (x, y, z), (w, h, d) in crown_art.king_boxes()]
 
 
 # the preview model looks along -z, so its west face is the wearer's left (+x)
@@ -45,7 +45,7 @@ FACE = {"north": "front", "south": "back", "west": "left", "east": "right", "up"
 def main_faces():
     """Paint function for umr_mob.paint: cubes keep the order of king_boxes()."""
     names = {tuple(round(v, 3) for v in (x, y + SIT, z, w, h, d)): (n, k)
-             for n, k, (x, y, z), (w, h, d) in crown_art.king_boxes(tall=True)}
+             for n, k, (x, y, z), (w, h, d) in crown_art.king_boxes()}
 
     def material(p, cube, name):
         n, kind = names[tuple(round(v, 3) for v in (*cube["origin"], *cube["size"]))]

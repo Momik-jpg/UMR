@@ -11,7 +11,7 @@ A crown stays a closed ring of even points; what tells the paths apart is materi
 One source of truth: the box lists below produce
   * client/KingCrownWornModel.java and client/RoyalCrownWornModel.java   (worn models, 64 x 64 box UV)
   * textures/models/armor/<id>_worn.png (256 x 256, four texels per unit); royal crowns also <id>_worn_glow.png
-  * models/item + textures/item of king_slime_krone and netherite_kings_krone (taller, with orb and cross)
+  * models/item + textures/item of king_slime_krone and netherite_kings_krone
 The icons of the path crowns stay with tools/armor_graphics/build_curio_crowns.py.
 
 Groups named cap / orb / point_left / point_right are switched off by PathCrownCurioRenderer over path helms
@@ -47,8 +47,8 @@ class Box:
         self.uv = None
 
 
-def king(theme, tall=False, base=BASE):
-    return [Box(n, k, p, s, theme=theme, base=base) for n, k, p, s in crown_art.king_boxes(tall)]
+def king(theme, base=BASE):
+    return [Box(n, k, p, s, theme=theme, base=base) for n, k, p, s in crown_art.king_boxes()]
 
 
 class Circlet:
@@ -371,9 +371,9 @@ def item_model(cid, boxes):
         "textures": {"main": f"{NS}:item/{cid}", "particle": f"{NS}:item/{cid}"},
         "elements": els,
         "display": {
-            "gui": {"rotation": [8, 180, 0], "translation": [0, 0.75, 0], "scale": [0.95, 0.95, 0.95]},
+            "gui": {"rotation": [12, 180, 0], "translation": [0, 3.25, 0], "scale": [1.1, 1.1, 1.1]},
             "ground": {"translation": [0, 3, 0], "scale": [0.4, 0.4, 0.4]},
-            "fixed": {"rotation": [0, 180, 0], "scale": [0.85, 0.85, 0.85]},
+            "fixed": {"rotation": [0, 180, 0], "translation": [0, 2.5, 0], "scale": [0.85, 0.85, 0.85]},
             "head": {"translation": [0, 13.5, 0], "scale": [0.78, 0.78, 0.78]},
             "thirdperson_righthand": {"rotation": [60, 0, 0], "translation": [0, 3, 1], "scale": [0.45, 0.45, 0.45]},
             "thirdperson_lefthand": {"rotation": [60, 0, 0], "translation": [0, 3, 1], "scale": [0.45, 0.45, 0.45]},
@@ -440,8 +440,8 @@ def build():
 
 
 def build_items():
-    """The king's crown as an item: the tall form with orb and cross."""
-    items = {cid: king(theme, tall=True, base=-0.5) for cid, theme in KINGS.items()}
+    """The king's crown as an item: the same crown, seen from the front in the inventory."""
+    items = {cid: king(theme, base=-0.5) for cid, theme in KINGS.items()}
     for boxes in items.values():
         pack(boxes)
     return items

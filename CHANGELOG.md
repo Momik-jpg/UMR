@@ -10,7 +10,7 @@ Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Da
 - **Jeder fünfte Treffer** eines vollen Sets ist ein besonderer Schlag.
 - **Höhere Werte:** True-Rüstung hält dreimal, Kristall- und Balance-Rüstung doppelt so lange wie Netherit. Void schlägt härter, Himmel ist schneller und steigt ganze Blöcke, Leben hat am meisten Rüstung und Härte.
 - **Flügel:** Mit vollem Void- oder Celestial-Set gleitet man wie mit Elytren, für 1 Haltbarkeit pro Sekunde. Am Boden liegen die Flügel an, in der Luft klappen sie auf. Der Sternensprung schiebt im Flug an.
-- **King-Slime- und Netherit-Krone** haben schlanke Spitzen: vier Lilien mit feiner Klinge, Ecktürmchen mit Kugel und kleine Rubinspitzen dazwischen, dazu ein Perlrand und ein graviertes Band. Auch der King Slime trägt sie, und das Symbol im Inventar ist klarer.
+- **King-Slime- und Netherit-Krone** sind schlicht: ein glattes Band, acht klare Zacken und vorn ein Rubin. Auch der King Slime trägt sie, und das Symbol im Inventar ist klarer.
 - **True- und Balance-Rüstung schlanker:** sie liegt näher am Körper, mit schmaler Taille, dünnen Oberarmen und schmalen Unterarmschienen, flacheren Schulterplatten und kleinerem Helm.
 - **Pfadkronen neu geformt:** verziertes Band, schlanke Spitzen und eine Steinfarbe. Void hat Dornen mit Kristallspitzen, Himmel Lilien mit Goldkugeln, Leben Triebe mit Ranken und Knospen, Balance eine kleine Waage. Alle Kronen liegen als Reif um den Helm, der Schmuck oben auf dem Helm macht ihnen Platz.
 - **Neue Helme und Schultern** für Void, Celestial, Living und Balance: Stirnplatte, Wangen- und Nackenschutz, gebogene Hörner, Flügelhelm, Geweih, kleinere Waage. Die Schultern haben eine zweite Platte, neben dem Kopf ragen keine losen Federn und Äste mehr auf.
@@ -23,7 +23,7 @@ Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Da
 
 - **Wurzelgeist und Hexenhund** haben eigene Modelle und Animationen statt der Formen von Plagegeist und Wolf.
 - **Frost-Stray** trägt eine tiefe Stoffkapuze, **Lava-Strider** hat gerade eckige Beine und neue Stacheln.
-- **Kronen** bestehen aus Gold, Rubin und Samt. Die Netherit-Krone ist aus Netherit und hat kein Gold mehr.
+- **Kronen** bestehen aus Gold und Rubin. Die Netherit-Krone ist aus Netherit und hat kein Gold mehr.
 - **Edelsteine und Kristalle** der Kronen sind geschliffen, mit Facetten und Spitze.
 - **Blaue und goldene Schleime** zeigen, was sie verschluckt haben. In kleinen steckt eine Waffe, der Griff schaut oben heraus. In grossen (ab Grösse 4) schwebt entweder ein ganzer Abenteurer, das Skelett in voller Rüstung mit der Waffe in der Hand, oder Rüstung und Waffe stecken zufällig verteilt schräg im Gelee. Grosse Schleime tragen immer ein ganzes Set oder nichts, kleine nur eine Waffe.
 - Blaue und goldene Schleime sind in jeder Grösse grösser, die kleinsten um 45 %, die grössten um 20 %. Trefferbox und Reichweite wachsen mit, und grosse erscheinen nicht mehr in Wänden.
