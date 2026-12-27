@@ -81,9 +81,10 @@ def _surface(kind, yy, xx, h, w):
     return k
 
 
-def finish(img, materials, labels, factor=2):
+def finish(img, materials, labels, factor=2, relief=None):
     """img: authored atlas; materials: [(five-tone ramp, material name or None)]; labels: int array of the same size
-    giving every texel its cube face (areas never run across faces). Unknown and None colours are only enlarged."""
+    giving every texel its cube face (areas never run across faces); relief: strength of the
+    pattern per surface (metal, crystal, wood, leaf; default 1, 0 = a plain plate with a lit and a shaded edge). Unknown and None colours are only enlarged."""
     src = np.array(img.convert("RGBA"))
     h, w = src.shape[:2]
     table, names = {}, []
@@ -121,7 +122,7 @@ def finish(img, materials, labels, factor=2):
                 r = t - mean                            # authored lines stay, one-step speckle goes
                 k = mean * 0.55 + t[a].mean() * 0.45 + np.where(np.abs(r) >= 2.4, r * 0.8, r * 0.12)
                 yy, xx = np.mgrid[0:ph, 0:pw]
-                k = k + soft * _surface(kind, yy, xx, ph, pw)
+                k = k + (relief or {}).get(kind, 1.0) * soft * _surface(kind, yy, xx, ph, pw)
                 pad = np.pad(a, 1)
                 if ph > 2:
                     k = k + np.where(a & ~pad[:-2, 1:-1], 1.4, 0) - np.where(a & ~pad[2:, 1:-1], 1.4, 0)

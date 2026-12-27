@@ -135,16 +135,13 @@ def bark(face, w, h, r=BARK):
     return out
 
 
-def engraved(face, w, h, r):
-    """Crown band with a chased row of lozenges, one tone up and one tone down in the same metal."""
-    out = metal(face, w, h, r)
-    if face in ("up", "down") or h < 3 or w < 6:
-        return out
-    mid = h // 2
-    for i in range(1, w - 1):
-        k = min(i, w - 1 - i) % 4                       # mirrored from both ends, so the corners match
-        out[i, mid] = _at(r, {1: 6, 2: 5, 3: 2, 0: 1}[k])
-    return out
+PLAIN = {"plain_band": 4, "plain_point": 5, "plain_edge": 6}
+
+
+def plain(face, w, h, r, k, deep=False):
+    """One tone per part, lighter on top: the simple path crowns live from their shape."""
+    k = 1 if face == "down" else k + 1 if face == "up" else k - 2 if deep else k
+    return {(i, j): _at(r, k) for j in range(h) for i in range(w)}
 
 
 def bezel(face, w, h, r=GOLD):
@@ -233,9 +230,9 @@ def _king_face(name, kind, face, w, h, theme):
         opposite = {"front": "back", "back": "front", "left": "right", "right": "left"}[side]
         if face == opposite:
             return metal(face, w, h, r, deep=True)
-    if kind == "engraved":
-        opposite = {"front": "back", "back": "front", "left": "right", "right": "left"}[side]
-        return metal(face, w, h, r, deep=True) if face == opposite else bark(face, w, h, r) if t.get("wood") else engraved(face, w, h, r)
+    if kind in PLAIN:
+        inner = kind != "plain_point" and face == {"front": "back", "back": "front", "left": "right", "right": "left"}[side]
+        return plain(face, w, h, r, PLAIN[kind], deep=inner)
     if kind in ("jewel", "stone_a", "stone_b", "heart"):
         return gem(face, w, h, GEMS[t["gem"]])
     if kind == "table":

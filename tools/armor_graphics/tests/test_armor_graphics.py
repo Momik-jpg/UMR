@@ -1431,16 +1431,17 @@ class VisualBaselineContract(unittest.TestCase):
 
 
 class TripoWornArmorContract(unittest.TestCase):
+    # Leggings are a belt and two greaves, boots two sabatons: plain shapes on purpose.
     DETAIL_METHODS = {
         "addVoidHelmetDetails": ("head", 6),
         "addCelestialHelmetDetails": ("head", 6),
         "addLivingHelmetDetails": ("head", 6),
-        "addVoidLegDetails": ("right_leg", 6),
-        "addCelestialLegDetails": ("right_leg", 6),
-        "addLivingLegDetails": ("right_leg", 6),
-        "addVoidBootDetails": ("right_leg", 6),
-        "addCelestialBootDetails": ("right_leg", 6),
-        "addLivingBootDetails": ("right_leg", 6),
+        "addVoidLegDetails": ("right_leg", 3),
+        "addCelestialLegDetails": ("right_leg", 3),
+        "addLivingLegDetails": ("right_leg", 3),
+        "addVoidBootDetails": ("right_leg", 2),
+        "addCelestialBootDetails": ("right_leg", 2),
+        "addLivingBootDetails": ("right_leg", 2),
         "addCelestialChestDetails": ("body", 8),
         "addLivingChestDetails": ("body", 8),
     }
@@ -1451,7 +1452,7 @@ class TripoWornArmorContract(unittest.TestCase):
         for method, (primary_owner, minimum) in self.DETAIL_METHODS.items():
             with self.subTest(method=method):
                 geometry = worn_method_geometry(source, method)
-                self.assertGreaterEqual(len(geometry), minimum, f"{method} needs Tripo-level detail")
+                self.assertGreaterEqual(len(geometry), minimum, f"{method} lost a part")
                 owners = {entry[0] for entry in geometry.values()}
                 if "Chest" in method:
                     self.assertTrue(owners <= {"body", "right_arm", "left_arm"})

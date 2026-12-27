@@ -263,7 +263,7 @@ def plate(lg: dict[str, str], tex: Tex | None = None, *, trim_bottom: bool = Fal
     def paint(f: Face) -> None:
         rows = _letters(f, "01234", streak=streak)
         if trim_bottom and f.name not in ("up", "down") and f.h >= 2:
-            rows[-1] = "b" * (f.w - 1) + "a"
+            rows[-1] = "b" * (f.w - 1) + "a" if f.h >= 4 else "d" * f.w
             rows[-2] = "d" * f.w if f.h >= 4 else rows[-2]
         grid(rows, lg, tex)(f)
 
@@ -318,25 +318,6 @@ def gem(lg: dict[str, str]) -> Painter:
     return paint
 
 
-def strap(lg: dict[str, str], vertical: bool = False) -> Painter:
-    """Leather / cloth wrap: two-tone diagonal bands, darker edges (never dotted)."""
-
-    def paint(f: Face) -> None:
-        rows = []
-        for y in range(f.h):
-            line = ""
-            for x in range(f.w):
-                k = (y if vertical else x) + (x if vertical else y)
-                ch = "t" if k % 3 == 0 else "s"
-                if y == f.h - 1 and f.h >= 3:
-                    ch = "r"
-                line += ch
-            rows.append(line)
-        grid(rows, lg)(f)
-
-    return paint
-
-
 def open_face(rows: list[str]) -> list[str]:
     """Open visor (13.12.2026): the player's eyes, nose and mouth show through the helmet like through vanilla
     helmets, so players stay recognisable; brow and cheek guards stay plate. 14.12.2026 (Momik: "Helm verdeckt mein
@@ -348,124 +329,9 @@ def open_face(rows: list[str]) -> list[str]:
     return ["".join(r) for r in out]
 
 
-def calm(rows: list[str]) -> list[str]:
-    """Flat plate panels (round 3, 13.12.2026): every vertical run of plate texels becomes one flat base tone with a
-    lit top row and a shadowed bottom row. The per-texel gradients (3321 / 2210 ...) turned into dark vertical
-    stripes at density 2 and read as noise at a distance. Trims, gems, straps and one-row seams stay as authored."""
-    h, w = len(rows), len(rows[0])
-    out = [list(r) for r in rows]
-    for x in range(w):
-        y = 0
-        while y < h:
-            if rows[y][x] not in "01234":
-                y += 1
-                continue
-            y1 = y
-            while y1 < h and rows[y1][x] in "01234":
-                y1 += 1
-            n = y1 - y
-            if n >= 2:
-                for yy in range(y, y1):
-                    out[yy][x] = "3" if yy == y else ("1" if yy == y1 - 1 and n >= 3 else "2")
-            y = y1
-    return ["".join(r) for r in out]
-
-
 # ------------------------------------------------------------------------- shared authored grids
-# Helmet shell side (8 x 8): lit crown rim, band at visor height with contact shadow, rivets, lower trim.
-HELM_SIDE = ["cddddddb",
-             "34333321",
-             "33222221",
-             "bcccccca",
-             "21111110",
-             "32222221",
-             "32e22e21",
-             "abbbbbba"]
-HELM_BACK = ["cdddeddb",
-             "343dc321",
-             "332dc221",
-             "332dc211",
-             "222dc211",
-             "111za110",
-             "ddddddcb",
-             "abbbbbba"]
-CHEST_BACK = ["cdddeddb",
-              "343dc321",
-              "332dc221",
-              "332dc221",
-              "111za110",
-              "332dc221",
-              "221ba110",
-              "dddedddc",
-              "abbccbba",
-              "33333221",
-              "11111110",
-              "32222221"]
-CHEST_SIDE = ["eddc",
-              "3321",
-              "3st1",
-              "3rs1",
-              "3ec1",
-              "3st1",
-              "2110",
-              "dddc",
-              "abba",
-              "3321",
-              "1110",
-              "3221"]
-SLEEVE = ["1110",
-          "2210",
-          "3421",
-          "3321",
-          "dedc",
-          "abba",
-          "1110",
-          "3431",
-          "3321",
-          "3321",
-          "ddec",
-          "abba"]
-GREAVE = ["2210",
-          "3431",
-          "3421",
-          "3321",
-          "1110",
-          "dedc",
-          "abba",
-          "3431",
-          "3421",
-          "3321",
-          "2211",
-          "1110"]
-GREAVE_OUTER = ["2210",
-                "3431",
-                "3ts1",
-                "3sr1",
-                "1110",
-                "dedc",
-                "abba",
-                "3431",
-                "3ts1",
-                "3sr1",
-                "2211",
-                "1110"]
-SABATON = ["dedc",
-           "abba",
-           "3431",
-           "3321",
-           "2211",
-           "zaaz"]
-
-
 def helm_up(lg: dict[str, str], ridge: bool = True, tex: Tex | None = None) -> Painter:
-    rows = ["23333332",
-            "34433332",
-            "34333332",
-            "33333332",
-            "33333332",
-            "33333322",
-            "33333322",
-            "22222221"]
+    rows = ["3" * 8] * 8
     if ridge:
         rows = [r[:3] + "dc" + r[5:] for r in rows]
     return grid(rows, lg, tex)
@@ -598,11 +464,6 @@ def pauldron_box() -> tuple:
     return (-4.9, -3.1, -3, 5, 2, 6)
 
 
-def pauldron_top(rows: list[str]) -> list[str]:
-    """Authored 6 x 7 shoulder tops on the 5 x 6 plate: one inner row and column less."""
-    return [row[:2] + row[3:] for i, row in enumerate(rows) if i != 4]
-
-
 def belt(name: str, paint: Painter) -> Cube:
     return Cube("body", name, (-4, 8, -2, 8, 4, 4), paint, BELT_GROW)
 
@@ -628,23 +489,6 @@ def helm_guards(name: str, brow: Painter, cheek: Painter, neck: Painter, cheek_l
         *pair("head", f"{name}_cheek", (-5.5, -5.2, -5.2, 1, cheek_len, 3), cheek, 0.02),
         Cube("head", f"{name}_neck", (-5, 0, 0, 10, 3, 1), neck, -0.15, offset=(0, -1.6, 4.5), rot=(0.28, 0.0, 0.0)),
     ]
-
-
-def shoulder_lame(bone: str, name: str, paint: Painter) -> list[Cube]:
-    """Second, lower shoulder plate: closes the gap between the sloping pauldron and the sleeve."""
-    return pair(bone, name, (-4.1, -1.5, -2.5, 2, 3, 5), paint, 0.15, offset=(0, 0, 0), rot=(0.0, 0.0, -0.1))
-
-
-def rays(name: str, pivot: tuple[float, float, float], lengths_angles, paint: Painter) -> list[Cube]:
-    """Fan of 1 x L x 1 rays rotated around z about one pivot (sun rays, spikes). Angles in degrees."""
-    out = []
-    for i, (length, angle) in enumerate(lengths_angles):
-        rot = (0.0, 0.0, round(angle * 3.141592653589793 / 180.0, 7))
-        if angle == 0:
-            out.append(Cube("head", f"{name}_{i}", (-0.5, -length, 0, 1, length, 1), paint, offset=pivot, rot=rot))
-        else:
-            out += pair("head", f"{name}_{i}", (-0.5, -length, 0, 1, length, 1), paint, offset=pivot, rot=rot)
-    return out
 
 
 # ============================================================================== CROWN (frozen)
@@ -734,36 +578,6 @@ def tipped(r: tuple, tip: tuple, rows: int = 1, at_top: bool = True) -> Painter:
     return paint
 
 
-def feather(base: tuple, tip: tuple, quill: tuple, tip_rows: int = 2, tip_at_bottom: bool = True) -> Painter:
-    """Long feather: lit leading edge, white shaft (rachis), vane with diagonal barb bands, a notch every fourth
-    texel on the trailing edge, glowing tip, gold quill at the root."""
-
-    def fn(n, x, y, w, h):
-        if n in ("up", "down"):
-            return base[3] if n == "up" else base[1]
-        tip_y = (h - 1 - y) if tip_at_bottom else y
-        root_y = y if tip_at_bottom else (h - 1 - y)
-        if tip_y < tip_rows:
-            if tip_y == 0:
-                return tip[3] if x == 0 else tip[2]
-            return tip[2] if x == 0 else tip[1]
-        if root_y == 0:
-            return quill[3] if x == 0 else quill[2]
-        if w == 1:
-            return base[2]
-        shaft = 1 if w >= 3 else -1
-        if x == 0:
-            return base[3]
-        if x == shaft:
-            return base[4]
-        if x == w - 1:
-            return base[0] if root_y % 4 == 3 else base[1]
-        # barbs: one lighter diagonal band every third texel, slanting back from the shaft (no noise)
-        return base[3] if (root_y - x) % 3 == 0 else base[2]
-
-    return pix(fn)
-
-
 def quiet_feather(base: tuple, tip: tuple, tip_at_bottom: bool = True) -> Painter:
     """Broad feather for whole wings: light front edge, dark back edge, plain vane, one row of tip colour."""
 
@@ -812,13 +626,6 @@ def branch(bone: str, name: str, pivot, length: int, angle_deg: float, paint: Pa
         Cube(bone, name, box, paint, offset=pivot, rot=rot)]
     end = (pivot[0] + math.sin(a) * length, pivot[1] - math.cos(a) * length, pivot[2])
     return cubes, end
-
-
-def hang(bone: str, name: str, pivot, length: int, angle_deg: float, paint: Painter, w: int = 1, d: int = 1,
-         z0: float = 0.0) -> list[Cube]:
-    """Mirrored pair hanging down from ``pivot``; positive angles swing the tip outwards (away from x = 0)."""
-    a = math.radians(angle_deg)
-    return pair(bone, name, (-w / 2, 0, z0, w, length, d), paint, offset=pivot, rot=(0.0, 0.0, round(a, 6)))
 
 
 # Wings fold on the back and open in flight: name of a right wing part -> (folded, open), each (x, y, z angle in rad).
@@ -877,21 +684,6 @@ def split(light: Painter, dark: Painter, seam: tuple | None = None) -> Painter:
     return paint
 
 
-def mushroom_cap(red: tuple, spot: str, under: str) -> Painter:
-    """Fly agaric cap: white spots on top and rim, darker red lower rim, pale gills underneath."""
-
-    def fn(n, x, y, w, h):
-        if n == "down":
-            return under
-        if n == "up":
-            return spot if (x, y) in ((0, 1), (2, 0), (1, 2)) else (red[2] if x + y < 2 else red[1])
-        if y == h - 1:
-            return red[0]
-        return spot if (x + (1 if n in ("east", "west") else 0)) % 2 == 0 else red[2]
-
-    return pix(fn)
-
-
 # ============================================================================== BALANCE: Richter der Waage
 # Ivory (order) against onyx (chaos), split exactly on the centre line by a gold seam. The judge's scales ride
 # on the helmet (they follow the head, so they never cut the helmet when sneaking or looking down).
@@ -906,9 +698,8 @@ def _bal() -> dict[str, list[Cube]]:
     lg_g = legend(GOLD, GOLD, z=GOLD_DEEP, S=GOLD_SPARK)
     gold = trim(lg_g)
     # Ivory half: matt warm plate with a soft rim light. Onyx half: deep and cool with one crisp highlight only.
-    helm_front = ["cdddddcb", "34433221", "34333221", "33322211", "33222211", "32222110", "22111110", "abbbbbba"]
-    helm_back = ["".join(reversed(r)) for r in helm_front]
-    helm_front = open_face(helm_front)
+    helm_back = HELM_BACK
+    helm_front = open_face(panel(8, 8, 7))
 
     def half(lg: dict[str, str], *, open_top: bool, front: list[str], back: list[str], side: list[str]) -> Painter:
         return shell(lg, None, north=front, south=back, side=side, up=helm_up(lg, ridge=False), clear_up=open_top)
@@ -922,8 +713,6 @@ def _bal() -> dict[str, list[Cube]]:
         # Justitia's blindfold: one gold band round the head at eye height (open top and bottom)
         Cube("head", "balance_blindfold", (-5, -5.6, -5, 10, 1, 10),
              faces(gold, up=ring_only(GOLD), down=ring_only(GOLD)), HELM_GROW - 0.85),  # stands proud of the helm (no z-fight)
-        *pair("head", "balance_blindfold_tail", (-0.5, 0, 0, 1, 3, 1), bar(GOLD), offset=(-1, -5, 4.9),
-              rot=(0.3, 0.0, 0.3)),
         *[replace(c, paint=split(plate(lg_l), plate(lg_d), GOLD)) if c.name == "balance_guard_neck" else
           replace(c, paint=plate(lg_d, trim_bottom=True)) if c.name == "balance_guard_cheek_left" else c
           for c in helm_guards("balance_guard", gold, plate(lg_l, trim_bottom=True), plate(lg_l))
@@ -941,9 +730,7 @@ def _bal() -> dict[str, list[Cube]]:
         Cube("head", "balance_scale_pan_light", (-8.3, -10.5, -2, 4, 1, 4), faces(plate(lg_l), up=grid(pan, lg_l))),
         Cube("head", "balance_scale_pan_dark", (4.3, -10.5, -2, 4, 1, 4), faces(plate(lg_d), up=grid(pan, lg_d))),
     ]
-    chest_front = ["cdddddcb", "34433221", "34333221", "33322221", "33322211", "33222211", "22111110", "ddddddcc",
-                   "abbbbbba", "33332221", "11111110", "32222211"]
-    chest_back = ["".join(reversed(r)) for r in chest_front]
+    chest_front, chest_back = CHEST_FRONT, CHEST_BACK
 
     # emblem: the taijitu with seed dots in a gold frame (L light, D dark, g gold, G gold shadow)
     emblem = grid(["GLLLDG",
@@ -951,18 +738,15 @@ def _bal() -> dict[str, list[Cube]]:
                    "LLLLDD",
                    "LLDDDD",
                    "LLDLDD",
-                   "gLDDDG"], {"L": BAL_IVORY[3], "D": BAL_ONYX[2], "g": GOLD[3], "G": GOLD[1]})
-    pauldron_l = faces(plate(lg_l, trim_bottom=True), up=grid(pauldron_top(["233332", "344333", "333332", "333332",
-                                                                             "333322", "333322", "222221"]), lg_l))
-    pauldron_d = faces(plate(lg_d, trim_bottom=True), up=grid(pauldron_top(["233332", "333332", "333322", "333322",
-                                                                             "332222", "322221", "222211"]), lg_d))
+                   "gLDDDG"], {"L": BAL_IVORY[3], "D": BAL_ONYX[2], "g": GOLD[3], "G": GOLD[3]})
+    pauldron_l, pauldron_d = plate(lg_l, trim_bottom=True), plate(lg_d, trim_bottom=True)
     chest = [
         *breastplate("balance_breastplate",
                      split(half(lg_l, open_top=True, front=chest_front, back=chest_back, side=CHEST_SIDE),
                            half(lg_d, open_top=True, front=chest_front, back=chest_back, side=CHEST_SIDE), GOLD)),
         Cube("body", "balance_emblem", (-3, 1.5, -3.5, 6, 6, 1), faces(gold, north=emblem)),
         Cube("body", "balance_gorget", (-3, -1.2, -3, 6, 2, 6),
-             faces(trim(lg_g, rivets=True), up=ring_only(GOLD), down=clear)),
+             faces(trim(lg_g), up=ring_only(GOLD), down=clear)),
         *taper([Cube("right_arm", "balance_sleeve_light", (-3, -2, -2, 4, 12, 4),
                      shell(lg_l, None, north=SLEEVE, south=SLEEVE, side=SLEEVE)),
                 Cube("left_arm", "balance_sleeve_dark", (-1, -2, -2, 4, 12, 4),
@@ -970,26 +754,16 @@ def _bal() -> dict[str, list[Cube]]:
         Cube("right_arm", "balance_pauldron_light", pauldron_box(), pauldron_l, offset=(0, 0, 0), rot=PAULDRON_TILT),
         Cube("left_arm", "balance_pauldron_dark", (-0.1, -3.1, -3, 5, 2, 6), pauldron_d, mirror=True, offset=(0, 0, 0),
              rot=PAULDRON_TILT_LEFT),
-        *[c if c.bone == "right_arm" else replace(c, paint=plate(lg_d, trim_bottom=True))
-          for c in shoulder_lame("right_arm", "balance_lame", plate(lg_l, trim_bottom=True))],
-        Cube("right_arm", "balance_pauldron_light_rim", (-5, -3.9, -2.5, 4, 1, 5), faces(gold, down=clear),
-             0.15, offset=(0, 0, 0), rot=PAULDRON_TILT),
-        Cube("left_arm", "balance_pauldron_dark_rim", (1, -3.9, -2.5, 4, 1, 5), faces(gold, down=clear), 0.15,
-             mirror=True, offset=(0, 0, 0), rot=PAULDRON_TILT_LEFT),
     ]
     legs = [
         Cube("body", "balance_belt", (-4, 8, -2, 8, 4, 4),
              split(faces(plate(lg_l, trim_bottom=True), up=clear, down=clear),
                    faces(plate(lg_d, trim_bottom=True), up=clear, down=clear), GOLD), BELT_GROW),
-        Cube("body", "balance_buckle", (-1.5, 8.8, -3, 3, 3, 1),
-             faces(gold, north=grid(["dec", "4ce", "cba"], {**lg_g, "4": BAL_IVORY[4], "e": BAL_ONYX[2]}))),
         *taper([Cube("right_leg", "balance_greave_light", (-2, 0, -2, 4, 12, 4),
-             shell(lg_l, None, north=GREAVE, south=GREAVE, side=GREAVE, side_outer=GREAVE_OUTER, clear_up=True)),
+             shell(lg_l, None, north=GREAVE, south=GREAVE, side=GREAVE, side_outer=GREAVE, clear_up=True)),
              Cube("left_leg", "balance_greave_dark", (-2, 0, -2, 4, 12, 4),
-             shell(lg_d, None, north=GREAVE, south=GREAVE, side=GREAVE, side_outer=GREAVE_OUTER, clear_up=True), LEG_LIFT,
+             shell(lg_d, None, north=GREAVE, south=GREAVE, side=GREAVE, side_outer=GREAVE, clear_up=True), LEG_LIFT,
              mirror=True)], GREAVE_CUT),
-        *pair("right_leg", "balance_knee", (-2.2, 4.4, -2.9, 3, 3, 1),
-              faces(gold, north=grid(["dec", "e4a", "aba"], {**lg_g, "4": BAL_IVORY[4]})), 0.1),
     ]
     boots = [
         Cube("right_leg", "balance_sabaton_light", (-2, 6, -2, 4, 6, 4),
@@ -997,8 +771,6 @@ def _bal() -> dict[str, list[Cube]]:
         Cube("left_leg", "balance_sabaton_dark", (-2, 6, -2, 4, 6, 4),
              shell(lg_d, None, north=SABATON, south=SABATON, side=SABATON, clear_up=True, clear_down=False),
              BOOT_GROW + LEG_LIFT, mirror=True),
-        *pair("right_leg", "balance_toe", (-1.6, 10, -3.6, 3, 2, 1),
-              faces(gold, north=grid(["dSc", "aba"], lg_g)), 0.2),
     ]
     return {"HELMET": helmet, "CHESTPLATE": chest, "LEGGINGS": legs, "BOOTS": boots, "CROWN": _crown()}
 
@@ -1014,27 +786,8 @@ def _cel() -> dict[str, list[Cube]]:
     lg = legend(HOLY, GOLD, gem=FIRE, strap=(GOLD[0], GOLD[1], GOLD[2]), z=GOLD_DEEP, S=GOLD_SPARK)
     fire = legend(FIRE, GOLD, gem=FIRE, z=GOLD_DEEP)
     gold = trim(lg)
-    helm_front = ["cddeeddb",
-                  "34433321",
-                  "33333321",
-                  "32233221",
-                  "3d2332c1",
-                  "32d33c21",
-                  "322dc221",
-                  "abccccba"]
-    helm_front = open_face(helm_front)
-    chest_front = ["cddeeddb",
-                   "34d33d21",
-                   "343dc321",
-                   "3d3333c1",
-                   "33322221",
-                   "3d2222c1",
-                   "22d11c10",
-                   "dddedddc",
-                   "aztsstza",
-                   "333dc321",
-                   "111ba110",
-                   "322dc221"]
+    helm_front = open_face(panel(8, 8, 7))
+    chest_front = CHEST_FRONT
     fea = quiet_feather(HOLY, GOLD)
     fea_up = quiet_feather(HOLY, GOLD, tip_at_bottom=False)
 
@@ -1080,46 +833,29 @@ def _cel() -> dict[str, list[Cube]]:
             at = [_reach(root, t, arm[k]) if bone == "arm" else _reach(wrist[k], t, hand[k]) for k in (0, 1)]
             wings += wing_part(f"celestial_wing_{kind}{i}", [(-2, 0, z + 0.11 * i, 4, length, 1)],
                                (at[0], fold), (at[1], spread), paint)
-    pauldron = faces(plate(lg, trim_bottom=True), up=grid(pauldron_top(["233332", "344333", "333332", "ddedcb",
-                                                                        "333332", "333322", "222221"]), lg))
+    pauldron = plate(lg, trim_bottom=True)
     chest = [
         *breastplate("celestial_breastplate", shell(lg, None, north=chest_front, south=CHEST_BACK, side=CHEST_SIDE,
                                                    clear_up=True)),
         Cube("body", "celestial_coal", (-2, 2, -3.5, 4, 4, 1),
              faces(gold, north=grid(["dedc", "eqpb", "dpnb", "cbba"], fire))),
         Cube("body", "celestial_gorget", (-3, -1.2, -3, 6, 2, 6),
-             faces(trim(lg, rivets=True), up=ring_only(GOLD), down=clear)),
+             faces(trim(lg), up=ring_only(GOLD), down=clear)),
         # wing mount: carries the wings clear of the arms' swing
         Cube("body", "celestial_wing_mount", (-3, 3, 2.6, 6, 6, 4),
-             faces(gold, south=grid(["bcdecb", "cdqpcb", "eqpnmb", "dpnmkb", "cbmkba", "abbaaa"], fire))),
+             gold),
         *wings,
         *sleeves("celestial_sleeve", shell(lg, None, north=SLEEVE, south=SLEEVE, side=SLEEVE)),
         *pair("right_arm", "celestial_pauldron", pauldron_box(), pauldron, offset=(0, 0, 0), rot=PAULDRON_TILT),
-        *shoulder_lame("right_arm", "celestial_lame", plate(lg, trim_bottom=True)),
-        *pair("right_arm", "celestial_pauldron_feather", (-5.2, -1.2, -2, 1, 4, 4), fea, offset=(0, 0, 0), rot=PAULDRON_TILT),
     ]
     legs = [
-        belt("celestial_belt", shell(lg, None, north=["ddddeddc", "tssttsst", "rsrrsrrr", "abbbbbba"],
-                                     south=["ddddeddc", "tssttsst", "rsrrsrrr", "abbbbbba"],
-                                     side=["eddc", "tsst", "rsrr", "abba"], clear_up=True)),
-        Cube("body", "celestial_buckle", (-1.5, 8.8, -3, 3, 3, 1),
-             faces(gold, north=grid(["dec", "cqb", "cba"], fire))),
+        belt("celestial_belt", shell(lg, None, north=BELT, south=BELT, side=BELT_SIDE, clear_up=True)),
         *greaves("celestial_greave", shell(lg, None, north=GREAVE, south=GREAVE, side=GREAVE,
-                                           side_outer=GREAVE_OUTER, clear_up=True)),
-        # calf feathers on the outer shins, pointing down like the seraph's foot wings
-        *pair("right_leg", "celestial_calf_feather", (-0.5, 0, -1.5, 1, 5, 3), feather(HOLY, FIRE, GOLD, tip_rows=1),
-              offset=(-2.7, 2.2, 0.2), rot=(0.0, 0.0, 0.18)),
-        *pair("right_leg", "celestial_knee", (-2.2, 4.4, -2.9, 3, 3, 1),
-              faces(gold, north=grid(["dec", "qpb", "aba"], fire)), 0.1),
+                                           side_outer=GREAVE, clear_up=True)),
     ]
     boots = [
         *sabatons("celestial_sabaton", shell(lg, None, north=SABATON, south=SABATON, side=SABATON, clear_up=True,
                                              clear_down=False)),
-        # the two wings that cover the feet
-        *pair("right_leg", "celestial_foot_wing", (-2, 0, -0.5, 4, 4, 1), feather(HOLY, FIRE, GOLD, tip_rows=1),
-              offset=(-0.2, 7.6, -3.1), rot=(0.25, 0.0, 0.0)),
-        *pair("right_leg", "celestial_ankle_wing", (-0.5, -5, 0, 1, 5, 4), fea_up, offset=(-3.1, 8, -0.5),
-              rot=(0.0, 0.0, -0.45)),
     ]
     return {"HELMET": helmet, "CHESTPLATE": chest, "LEGGINGS": legs, "BOOTS": boots}
 
@@ -1131,30 +867,19 @@ def _cel() -> dict[str, list[Cube]]:
 OLDBARK = ("#1d1612", "#3a2d22", "#5a4733", "#7c6446", "#a08660")
 GREEN = ("#1a3416", "#2c5a1c", "#3f8a2c", "#62b03a", "#a6d85a")  # moss trim and canopy leaves share one ramp
 LIFE = ("#0c4f3c", "#169a63", "#4fdc95", "#c8ffe6")
-AGARIC = ("#6a1210", "#b8241c", "#e8503a")
-SPOT = "#f4efe2"
-FUNGUS = ("#6a4426", "#9a6c3c", "#c89a5c")
 
 
 def _old_bark(f: Face, x: int, y: int, ch: str) -> str | None:
     """Old-wood grain: vertical grooves stepping every four rows, never noise."""
     groove = (x + (y // 4) + (1 if f.name in ("west", "south") else 0)) % 3 == 0
     if ch == "2" and groove:
-        return OLDBARK[1] if (x * 5 + y) % 9 else OLDBARK[0]
+        return OLDBARK[1]
     if ch == "3" and groove:
         return OLDBARK[2]
     return None
 
 
-# Living limbs and back: calm bark plates, one moss band per piece (was two), moss trim one step darker than the
-# canopy so the leaves stay the brightest green and the body stops reading as camouflage stripes.
-GREEN_DIM = ("#142a12", "#1a3416", "#2c5a1c", "#3f8a2c", "#62b03a")
-LIVING_SLEEVE = ["1110", "2210", "3321", "3221", "3221", "3221", "2221", "2221", "2211", "2211", "dedc", "abba"]
-LIVING_GREAVE = ["2210", "3321", "3321", "3221", "2211", "1110", "3321", "3221", "3221", "2221", "2211", "1110"]
-LIVING_GREAVE_OUTER = ["2210", "3321", "3ts1", "3sr1", "2211", "1110", "3321", "3ts1", "3sr1", "2221", "2211", "1110"]
-LIVING_CHEST_BACK = ["cddddddb", "33322221", "33222221", "32222221", "22222211", "22222211", "22111110", "dddedddc",
-                     "abbccbba", "32222221", "22222211", "11111110"]
-LIVING_CHEST_SIDE = ["eddc", "3321", "3st1", "3rs1", "2221", "2211", "2110", "dddc", "abba", "3221", "2211", "1110"]
+GREEN_DIM = ("#142a12", "#1a3416", "#2c5a1c", "#3f8a2c", "#62b03a")  # moss trim, darker than the leaves
 
 
 def _living() -> dict[str, list[Cube]]:
@@ -1164,18 +889,7 @@ def _living() -> dict[str, list[Cube]]:
     leaves = leaf_clump(leaf_lg)
     wood = plate(lg, _old_bark)
     stick = bar(OLDBARK)
-    cap = mushroom_cap(AGARIC, SPOT, FUNGUS[2])
-    fungus = pix(lambda n, x, y, w, h: FUNGUS[2] if n == "up" else FUNGUS[0] if n == "down" else
-                 (SPOT if y == 0 and x % 3 == 0 else FUNGUS[1] if y == 0 else FUNGUS[0]))
-    helm_front = ["edcdddcb",
-                  "3b2cb221",
-                  "3200m021",
-                  "30qk0q01",
-                  "3200m021",
-                  "322c2221",
-                  "3c2b2c21",
-                  "abcbcbba"]
-    helm_front = open_face(helm_front)
+    helm_front = open_face(panel(8, 8, 7))
     # stag antlers: thick at the temple, one fork forward, young leaves at the tips
     antlers, a1 = branch("head", "living_antler_root", (-4.6, -5.0, 0), 5, -72, stick, w=2, d=2, z0=-1)
     more, a2 = branch("head", "living_antler_beam", (a1[0] + 0.6, a1[1] + 0.4, 0), 7, -22, stick, w=2, d=2, z0=-1.05)
@@ -1193,44 +907,28 @@ def _living() -> dict[str, list[Cube]]:
         # leaf cap that grows out of the helm, lower on one side
         Cube("head", "living_canopy", (-5, -11, -5, 10, 2, 10), leaves, 0.05),
         Cube("head", "living_canopy_top", (-4, -13, -3, 7, 2, 7), leaves),
-        Cube("head", "living_canopy_drop_back", (-4, -9, 4.3, 6, 3, 1), leaves, 0.1),
         *antlers,
     ]
-    stump = faces(wood, up=grid(pauldron_top(["eddddc", "dedcdb", "ddcdcb", "dcddcb", "ddcdcb", "dcdcbb", "cccbba"]), lg))
+    stump = faces(wood, up=trim(lg))
+    heart = panel(8, 12, 7)
+    heart[2:5] = ["222nn222", "22nqqn22", "222nn222"]
     chest = [
-        *breastplate("living_breastplate", shell(lg, _old_bark, north=["eddcddcb", "cbc3bcba", "32222221", "322nn221",
-                                                                      "32nqqn21", "322nm221", "22111110", "tststtsr",
-                                                                      "rsrrsrrr", "32222221", "11111110", "32222211"],
-                                                south=LIVING_CHEST_BACK, side=LIVING_CHEST_SIDE, clear_up=True)),
+        *breastplate("living_breastplate", shell(lg, _old_bark, north=heart,
+                                                south=CHEST_BACK, side=CHEST_SIDE, clear_up=True)),
         Cube("body", "living_moss_collar", (-3.5, -1.2, -3, 7, 2, 6), faces(trim(lg), up=ring_only(GREEN), down=clear)),
-        Cube("body", "living_back_trunk", (-2.5, 2, 2.3, 5, 8, 1), wood),
-        *[Cube("body", f"living_bracket{i}", (x, y, 3, w, 1, 2), fungus)
-          for i, (x, y, w) in enumerate(((-2.8, 3.5, 3), (0, 6, 3), (-2.5, 9, 2)))],
-        *sleeves("living_sleeve", shell(lg, _old_bark, north=LIVING_SLEEVE, south=LIVING_SLEEVE, side=LIVING_SLEEVE)),
+        *sleeves("living_sleeve", shell(lg, _old_bark, north=SLEEVE, south=SLEEVE, side=SLEEVE)),
         *pair("right_arm", "living_stump", pauldron_box(), stump),
-        *shoulder_lame("right_arm", "living_lame", wood),
         # a low bush on each shoulder; nothing reaches up beside the head
         *pair("right_arm", "living_shoulder_leaves", (-5.1, -4.4, -1, 3, 2, 4), leaves, 0.1),
-        *pair("right_arm", "living_shoulder_leaves_low", (-5.6, -2.9, 0.2, 1, 3, 3), leaves),
-        *pair("right_arm", "living_mushroom", (-4.6, -4.8, -2.9, 2, 2, 2), cap),
     ]
     legs = [
-        belt("living_belt", shell(lg, None, north=["eddcdddc", "tststtsr", "rsrrsrrr", "abbabbba"],
-                                  south=["eddcdddc", "tststtsr", "rsrrsrrr", "abbabbba"],
-                                  side=["eddc", "tstr", "rsrr", "abba"], clear_up=True)),
-        *greaves("living_greave", shell(lg, _old_bark, north=LIVING_GREAVE, south=LIVING_GREAVE, side=LIVING_GREAVE,
-                                        side_outer=LIVING_GREAVE_OUTER, clear_up=True)),
-        *pair("right_leg", "living_calf_root", (-0.5, 0, -0.5, 1, 6, 1), bar(OLDBARK), offset=(-2.6, 3, 0.8),
-              rot=(0.0, 0.0, 0.12)),
-        *pair("right_leg", "living_knee_mushroom", (-1.9, 3.7, -3.9, 2, 2, 2), cap),
+        belt("living_belt", shell(lg, _old_bark, north=BELT, south=BELT, side=BELT_SIDE, clear_up=True)),
+        *greaves("living_greave", shell(lg, _old_bark, north=GREAVE, south=GREAVE, side=GREAVE,
+                                        side_outer=GREAVE, clear_up=True)),
     ]
-    root = bar((OLDBARK[0], OLDBARK[0], OLDBARK[1], OLDBARK[2], OLDBARK[2]))  # dark wet roots, not twigs
     boots = [
         *sabatons("living_sabaton", shell(lg, _old_bark, north=SABATON, south=SABATON, side=SABATON, clear_up=True,
                                           clear_down=False)),
-        *pair("right_leg", "living_root_front", (-0.5, 0, -6, 1, 1, 6), root, offset=(-1, 11, -1), rot=(0.0, 0.5, 0.0)),
-        *pair("right_leg", "living_root_side", (-6, 0, -0.5, 6, 1, 1), root, offset=(-1.5, 11, 1), rot=(0.0, -0.4, 0.0)),
-        *pair("right_leg", "living_root_back", (-0.5, 0, 0, 1, 1, 5), root, offset=(-0.5, 11, 1.5), rot=(0.0, 0.3, 0.0)),
     ]
     return {"HELMET": helmet, "CHESTPLATE": chest, "LEGGINGS": legs, "BOOTS": boots}
 
@@ -1250,57 +948,32 @@ def _void_chips(f: Face, x: int, y: int, ch: str) -> str | None:
     return None
 
 
-# Void limbs: one calm obsidian plate each, a single cuff band (sleeve) or a dark knee seam (greave) instead of
-# two bright bands, so the set reads as plates at a distance and the glow stays the only bright accent.
-VOID_SLEEVE = ["1110", "2210", "3321", "3221", "3221", "3221", "2221", "2221", "2211", "2211", "dedc", "abba"]
-VOID_CHEST_BACK = ["cddddddb", "33322221", "33222221", "32222221", "22222211", "22222211", "22111110", "dddedddc",
-                   "abbccbba", "32222221", "22222211", "11111110"]
-VOID_CHEST_SIDE = ["eddc", "3321", "3221", "3221", "2221", "2211", "2110", "dddc", "abba", "3221", "2211", "1110"]
-VOID_GREAVE = ["2210", "3321", "3321", "3221", "2211", "0000", "3321", "3221", "3221", "2221", "2211", "1110"]
-# flat panels for every shared limb / back grid (see calm)
-HELM_SIDE = calm(HELM_SIDE)
-HELM_BACK = calm(HELM_BACK)
-CHEST_BACK = calm(CHEST_BACK)
-CHEST_SIDE = calm(CHEST_SIDE)
-SLEEVE = calm(SLEEVE)
-GREAVE = calm(GREAVE)
-GREAVE_OUTER = calm(GREAVE_OUTER)
-SABATON = calm(SABATON)
-LIVING_SLEEVE = calm(LIVING_SLEEVE)
-LIVING_GREAVE = calm(LIVING_GREAVE)
-LIVING_GREAVE_OUTER = calm(LIVING_GREAVE_OUTER)
-LIVING_CHEST_BACK = calm(LIVING_CHEST_BACK)
-LIVING_CHEST_SIDE = calm(LIVING_CHEST_SIDE)
-VOID_SLEEVE = calm(VOID_SLEEVE)
-VOID_CHEST_BACK = calm(VOID_CHEST_BACK)
-VOID_CHEST_SIDE = calm(VOID_CHEST_SIDE)
-VOID_GREAVE = calm(VOID_GREAVE)
+# Plain shells (27.12.2026, Momik: "simpel und gut aussehend"): one quiet plate per part, one trim line where a part ends.
+def panel(w: int, h: int, *lines: int, sole: bool = False) -> list[str]:
+    """Plate with a lit top row and a shaded foot; ``lines`` = rows that are trim (two rows running = a band)."""
+    rows = ["3" * w] + ["2" * w] * (h - 2) + ["1" * w]
+    for y in lines:
+        rows[y] = ("c" if y - 1 in lines else "d") * w
+    if sole:
+        rows[-1] = "0" * w
+    return rows
+
+
+HELM_SIDE = HELM_BACK = panel(8, 8, 7)
+CHEST_FRONT = CHEST_BACK = panel(8, 12, 7)
+CHEST_SIDE = panel(4, 12, 7)
+SLEEVE = panel(4, 12, 10, 11)
+GREAVE = panel(4, 12)
+SABATON = panel(4, 6, 0, sole=True)
+BELT, BELT_SIDE = panel(8, 4, 0), panel(4, 4, 0)
 
 
 def _void() -> dict[str, list[Cube]]:
     lg = legend(OBSIDIAN, AMETHYST_DIM, gem=MAGENTA, extra=(TEETH[0], TEETH[1], TEETH[2], MAGENTA[1], MAGENTA[2]))
     obs = _void_chips
-    helm_front = ["34333321",
-                  "32222221",
-                  "12222221",
-                  "21pnnp12",
-                  "21100112",
-                  "3n2112n1",
-                  "2w1w1w10",
-                  "1m1111m0"]
-    helm_front = open_face(helm_front)
-    chest_front = ["cddeeddb",
-                   "3m2222m1",
-                   "32m22m21",
-                   "322nn221",
-                   "32nqqn21",
-                   "322mm221",
-                   "1m1111m0",
-                   "dddedddc",
-                   "abbccbba",
-                   "322m2221",
-                   "111m1110",
-                   "322n2211"]
+    helm_front = open_face(panel(8, 8, 7))
+    chest_front = panel(8, 12, 7)
+    chest_front[2:5] = ["222nn222", "22nqqn22", "222nn222"]
     horn = tipped(HORN, MAGENTA, 2)
     hornb = bar((HORN[0], HORN[1], HORN[2], HORN[3], HORN[2]))  # no light end faces at the joints
     spike = tipped(OBSIDIAN, MAGENTA, 1)
@@ -1324,23 +997,17 @@ def _void() -> dict[str, list[Cube]]:
     helmet += [Cube("head", "void_crest", (-1, -10.6, -4, 2, 2, 8), plate(lg, obs)),
                *[Cube("head", f"void_crest_spike{i}", (-0.5, -ln, -0.5, 1, ln, 1), spike, offset=(0, -10, z), rot=(-0.5, 0.0, 0.0))
                  for i, (z, ln) in enumerate(((-3, 4), (0, 3), (3, 2)))]]
-    pauldron = faces(plate(lg, obs, trim_bottom=True), up=grid(pauldron_top(["233332", "344333", "33m332", "3m2m32",
-                                                                              "333m32", "333322", "222221"]), lg, obs))
+    pauldron = plate(lg, obs, trim_bottom=True)
     chest = [
-        *breastplate("void_breastplate", shell(lg, obs, north=chest_front, south=VOID_CHEST_BACK, side=VOID_CHEST_SIDE,
+        *breastplate("void_breastplate", shell(lg, obs, north=chest_front, south=CHEST_BACK, side=CHEST_SIDE,
                                               clear_up=True)),
         Cube("body", "void_gorget", (-3, -1.2, -3, 6, 2, 6),
-             faces(trim(lg, rivets=True), up=ring_only(AMETHYST), down=clear)),
-        # spine ridge that also carries the wings clear of the arms
-        Cube("body", "void_wing_mount", (-2, 3, 2.7, 4, 6, 5), faces(plate(lg, obs),
-                                                                   south=grid(["2mm2", "1nn1", "2mm2", "1kk1", "2mm2", "1kk1"], lg))),
-        *[Cube("body", f"void_spine{i}", (-0.5, -3, 0, 1, 3, 1), spike, offset=(0, y, 7.6), rot=(-0.5, 0.0, 0.0))
-          for i, y in enumerate((5.5, 8.5))],
-        *sleeves("void_sleeve", shell(lg, obs, north=VOID_SLEEVE, south=VOID_SLEEVE, side=VOID_SLEEVE)),
+             faces(trim(lg), up=ring_only(AMETHYST), down=clear)),
+        # carries the wings clear of the arms
+        Cube("body", "void_wing_mount", (-2, 3, 2.7, 4, 6, 4), plate(lg, obs)),
+        *sleeves("void_sleeve", shell(lg, obs, north=SLEEVE, south=SLEEVE, side=SLEEVE)),
         *pair("right_arm", "void_pauldron", pauldron_box(), pauldron, offset=(0, 0, 0), rot=PAULDRON_TILT),
-        *shoulder_lame("right_arm", "void_lame", plate(lg, obs, trim_bottom=True)),
-        *[c for i, (ln, ang, x) in enumerate(((4, -22, -2.6), (3, -60, -4.3))) for c in
-          branch("right_arm", f"void_pauldron_spike{i}", (x, -2.9 - 0.22 * x, 0), ln, ang, spike)[0]],
+        *branch("right_arm", "void_pauldron_spike", (-3.2, -2.2, 0), 4, -35, spike)[0],
     ]
     # one pair of bat wings: arm, claw at the wrist, three finger bones and the skin between them in steps
     root, arm = (-2.0, 4.0), (-40, -56)
@@ -1359,22 +1026,12 @@ def _void() -> dict[str, list[Cube]]:
                                                    for r0, r1, w in zip(ends, ends[1:], (3, 5, 7))],
                            (wrist[0], fold), (wrist[1], spread), skin)
     legs = [
-        belt("void_belt", shell(lg, obs, north=["dddedddc", "32m22221", "22222m11", "abbbbbba"],
-                                south=["dddedddc", "3222m221", "22222211", "abbbbbba"],
-                                side=["eddc", "3221", "2211", "abba"], clear_up=True)),
-        Cube("body", "void_belt_maw", (-2, 8.6, -3.1, 4, 3, 1), faces(trim(lg), north=grid(["wvwv", "mqqm", "vwvw"], lg))),
-        *greaves("void_greave", shell(lg, obs, north=VOID_GREAVE, south=VOID_GREAVE, side=VOID_GREAVE, clear_up=True)),
-        *pair("right_leg", "void_knee_spike", (-0.5, -2, -0.5, 1, 2, 1), spike, offset=(-0.3, 4.6, -2.7),
-              rot=(-0.6, 0.0, 0.0)),
+        belt("void_belt", shell(lg, obs, north=BELT, south=BELT, side=BELT_SIDE, clear_up=True)),
+        *greaves("void_greave", shell(lg, obs, north=GREAVE, south=GREAVE, side=GREAVE, clear_up=True)),
     ]
-    claw = bar((HORN[0], HORN[0], HORN[1], HORN[2], HORN[1]))  # dark claws: glowing ones looked like bare toes
     boots = [
         *sabatons("void_sabaton", shell(lg, obs, north=SABATON, south=SABATON, side=SABATON, clear_up=True,
                                         clear_down=False)),
-        *[c for i, x in enumerate((-1.5, 0, 1.5)) for c in
-          pair("right_leg", f"void_claw{i}", (-0.5, 0, -3, 1, 1, 3), claw, offset=(x - 0.1, 11, -2.6),
-               rot=(-0.35, 0.0, 0.0))],
-        *pair("right_leg", "void_heel_spike", (-0.5, -3, 0, 1, 3, 1), spike, offset=(-0.1, 10, 2.6), rot=(-1.0, 0.0, 0.0)),
     ]
     return {"HELMET": helmet, "CHESTPLATE": chest, "LEGGINGS": legs, "BOOTS": boots}
 
@@ -1493,7 +1150,7 @@ def material_ramps() -> list:
     """Painted ramp -> material of tools/item_art/armor_finish.py. Glowing ramps stay as painted."""
     return [(GOLD, "gold"), (WHITE, "ivory"), (ONYX, "onyx"), (OBSIDIAN, "obsidian"), (AMETHYST_DIM, "amethyst"),
             (AMETHYST, "amethyst"), (HOLY, "holy"), (OLDBARK, "wood"), (GREEN_DIM, "moss"), (GREEN, "moss"),
-            (FUNGUS, "fungus"), (HORN, "horn"), (TEETH, "bone"), (FIRE, None), (LIFE, None), (MAGENTA, None), (AGARIC, None)]
+            (HORN, "horn"), (TEETH, "bone"), (FIRE, None), (LIFE, None), (MAGENTA, None)]
 
 
 DENSITY = 2   # texels per model pixel, like the boss textures; the Java model keeps its 256 x 128 UV size
@@ -1510,7 +1167,7 @@ def material_surface(img: Image.Image, cubes: list) -> Image.Image:
         for x, y, w, h in face_rects(*c.tex, *c.dims).values():
             n += 1
             labels[y:y + h, x:x + w] = n
-    return armor_finish.finish(img, material_ramps(), labels, factor=DENSITY)
+    return armor_finish.finish(img, material_ramps(), labels, factor=DENSITY, relief={"metal": 0.0, "crystal": 0.0, "wood": 0.5, "leaf": 0.6})
 
 
 # ----------------------------------------------------------------------------------------- build
@@ -1709,7 +1366,7 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
 
     /** Parts that stand on top of a helmet; they make room while a crown is worn over it. */
     private static final String[] CREST_PARTS = {"void_crest", "void_crest_spike0", "void_crest_spike1", "void_crest_spike2",
-            "celestial_halo", "celestial_flame", "living_canopy", "living_canopy_top", "living_canopy_drop_back",
+            "celestial_halo", "celestial_flame", "living_canopy", "living_canopy_top",
             "balance_comb", "balance_scale_post", "balance_scale_beam", "balance_scale_finial",
             "balance_scale_chain_right", "balance_scale_chain_left", "balance_scale_pan_light", "balance_scale_pan_dark"};
 
