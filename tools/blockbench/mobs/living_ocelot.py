@@ -799,7 +799,7 @@ SPEC = {
     "summary": "Ein scheuer, neugieriger Dschungel-Ozelot: goldenes Fell mit offenen Rosetten und hellem Bauch, ein runder Katzenkopf mit grünen Augen, Stirnstreifen und kurzen runden Ohren und ein langer geringelter Schwanz. Setzt sich hin und putzt sich, schleicht geduckt mit angelegten Ohren an, springt mit einem grossen Satz an und teilt schnelle Prankenhiebe aus.",
     "abilities": ["Anschleichen (geduckt)", "Sprint", "Sprungangriff (Pounce)", "Prankenhieb"],
     "sounds": [], "triggers": ["pounce"],
-    "bones": bones, "clips": clips, "scale": 0.8, "bounds": (3, 2), "density": 2, "post_geo": post_geo,
+    "bones": bones, "clips": clips, "scale": 0.8, "bounds": (3, 2), "density": 2, "baked_light": False, "post_geo": post_geo,
     "clips_absolute": True,
     "materials": [("*", surface_material(_paint))], "details": details,
 }

@@ -548,7 +548,7 @@ SPEC = {
                   "Karawane folgt dem Reiter", "Spucke verlangsamt, schützt den Besitzer", "Scherbar: Wolle wächst nach"],
     "sounds": ["llama/ambient", "llama/hurt", "llama/death", "llama/spit"], "triggers": [],
     "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2.5, 2.5),
-    "density": D,
+    "density": D, "baked_light": False, "game_uv": False,
     "materials": [("*", surface_material(_painter("creamy")))],
     "texture_variants": {f"_{name}": [("*", surface_material(_painter(name)))] for name in ("white", "brown", "gray")},
     # contact shadow only on the animal: the pack chests and the carpet blanket are tinted gear

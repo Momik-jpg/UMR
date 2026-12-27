@@ -17,7 +17,8 @@ from __future__ import annotations
 import math
 
 from mobs._fk_gait import Rig, Sampler, close_ends, eased, key_times, lift_clear, lift_root, plant_chain, smooth
-from mobs._soft import lock, pad_rects, soft, soft_shadow, tuft, tx
+from mobs._form import blob, column, egg, finish, light, loft, tube, union
+from mobs._soft import lock, tuft, tx
 from surface import hexc, surface_material
 from umr_mob import Bone, box, clip, cycle, kf, mirror, wave
 
@@ -25,47 +26,50 @@ D = 2  # texels per model pixel
 
 
 # ---------------------------------------------------------------- model
-def _paw(z0: float) -> list:
-    """Broad furred paw (left side, toes at ``z0``): palm and a rounded toe front, a step lower."""
-    return [*soft(0.5, 0, z0 + 0.5, 6.5, 2.5, 6.5, keep=""), box(1, 0, z0, 5.5, 1.5, 1)]
+# one trunk from the chest to the seat: shoulders, a slight dip and the high rump; both bones cut their
+# part out of it and overlap round the hip joint
+_trunk = tube(top=[(-15, 17.5), (-13, 19.8), (-8, 21), (-2, 20.5), (6, 22), (10, 21), (13, 17)],
+              bottom=[(-15, 13), (-12, 10), (-6, 8.5), (1, 8), (7, 8.5), (10.5, 10.5), (13, 14)],
+              width=[(-15, 4), (-12, 6.5), (-6, 7.75), (1, 8.25), (7, 8.25), (10.5, 6.75), (13, 3.5)])
+_neck = tube(top=[(-22, 19.3), (-16, 20.8), (-10, 21)], bottom=[(-22, 12.4), (-16, 10.8), (-10, 9.5)],
+             width=[(-22, 4), (-16, 5.4), (-10, 6.5)])
+_skull = union(egg(16.2, -21.7, 4.9, 4.3, 4.7, 2.7, back=4.2), egg(14.6, -21.6, 5.6, 2.9, 3.6, 2.5),
+               lambda y, z: 4.0 if z < -25.5 and 14 < y < 19 else 0)      # flat face for the eyes
 
 
 def bones() -> list[Bone]:
     core = [
         Bone("root", None, (0, 0, 0)),
         # rears around the hind legs: body and hips share the pivot over the hip joint
-        Bone("body", "root", (0, 14, 6), cubes=soft(-7, 9, -14, 14, 11, 16, r=3)),
-        Bone("hips", "body", (0, 14, 6), cubes=[*soft(-7, 9.5, -2, 14, 11, 15, r=3), *soft(-6.5, 10, 1, 13, 11.5, 11.5, r=3)]),
+        Bone("body", "root", (0, 14, 6), cubes=loft(_trunk, 7.5, 22.5, -15, 3, step=2)),
+        Bone("hips", "body", (0, 14, 6), cubes=loft(_trunk, 7.5, 22.5, 0, 13, step=2)),
         # the neck grows out of the shoulders and slims down towards the head
-        Bone("neck", "body", (0, 17, -12), rotation=(12, 0, 0),
-             cubes=[*soft(-5, 11, -17, 10, 9, 7, r=2), *soft(-4, 12, -21, 8, 7.5, 7, r=1)]),
-        Bone("head", "neck", (0, 16.5, -20), rotation=(-10, 0, 0),
-             cubes=[*soft(-4, 12.5, -26, 8, 7, 7, r=2), *soft(-4.5, 12.5, -24.5, 9, 4, 4, r=1)]),   # skull, cheeks
-        # straight muzzle, bending down a little from the brow
-        Bone("snout", "head", (0, 15, -26), rotation=(4, 0, 0), cubes=soft(-2.5, 13, -30.5, 5, 3.5, 6)),
-        Bone("jaw", "head", (0, 13.5, -25), cubes=[box(-2, 12, -30, 4, 1.5, 6)]),
-        Bone("tail", "hips", (0, 19, 12), rotation=(-25, 0, 0), cubes=soft(-1.5, 16.5, 11.5, 3, 3, 2.5)),
+        Bone("neck", "body", (0, 17, -12), rotation=(12, 0, 0), cubes=loft(_neck, 9, 21.5, -22, -10, step=2)),
+        Bone("head", "neck", (0, 16.5, -20), rotation=(-10, 0, 0), cubes=loft(_skull, 11.5, 21, -26.5, -17.5)),
+        # a round straight muzzle, bending down a little from the brow
+        Bone("snout", "head", (0, 15, -26), rotation=(4, 0, 0), cubes=blob(0, 14.4, -27.4, 2.9, 2.2, 3.7, 3)),
+        Bone("jaw", "head", (0, 13.5, -25), cubes=loft(egg(12.6, -27, 2.4, 1.3, 3.2, 3), 11.5, 13.5, -30, -24)),
+        Bone("tail", "hips", (0, 19, 12), rotation=(-25, 0, 0), cubes=blob(0, 18, 12.6, 1.9, 1.7, 1.7)),
     ]
-    left = [Bone("ear_left", "head", (3, 19, -22), cubes=[box(2.25, 18, -23, 2.5, 2.5, 1), box(2.75, 20, -23, 1.5, 1, 1)])]
+    left = [Bone("ear_left", "head", (3, 19, -22), cubes=loft(egg(19.4, -21.75, 1.75, 1.75, 0.8, 2.4), 17.5, 21.5, -22.5, -21, cx=3.5))]
     for label, parent, zc in (("front", "body", -8), ("back", "hips", 7)):
         upper = f"leg_{label}_left"
-        d = 6 if label == "front" else 7
-        left += [Bone(upper, parent, (3.8, 15, zc), cubes=soft(0.75, 5.5, zc - 3, 6, 10, d, keep="y")),
-                 # same column down to the paw; it reaches 2 px up into the upper leg
-                 Bone(f"{upper}_lower", upper, (3.8, 6.5, zc), cubes=soft(0.75, 1.5, zc - 3, 6, 6.5, 6, keep="y", inflate=-0.05)),
-                 Bone(f"paw_{label}_left", f"{upper}_lower", (3.8, 2, zc), cubes=_paw(zc - 4))]
+        thigh = [(5, 3), (9, 3.25), (12, 3.6), (15, 3.4)] if label == "front" else [(5, 3), (8, 3.4), (12, 4), (15, 3.6)]
+        left += [Bone(upper, parent, (3.8, 15, zc), cubes=loft(column(zc, thigh, 1.05), 5, 15.5, zc - 4.5, zc + 4.5, cx=4, step=2)),
+                 # same column down to the paw; it reaches up into the upper leg
+                 Bone(f"{upper}_lower", upper, (3.8, 6.5, zc),
+                      cubes=loft(column(zc, [(1, 3.1), (4, 2.9), (8, 2.9)], 1.0), 1, 8, zc - 3.5, zc + 3.5, cx=4)),
+                 # broad furred paw, flat on the ground, toes a little ahead of the leg
+                 Bone(f"paw_{label}_left", f"{upper}_lower", (3.8, 2, zc),
+                      cubes=loft(egg(0, zc - 0.5, 3.5, 3.4, 3.6, 3), 0, 3.5, zc - 4.5, zc + 3.5, cx=4))]
     return core + left + mirror(left)
 
 
 # ---------------------------------------------------------------- texture
-SNOW, COAT, FLANK, CREAM, BELLY, DEEP = "#fffdf6", "#f8f3e6", "#efe7d4", "#e4d8bd", "#d6c7a6", "#c4b390"
-NOSE, NOSE_HI, MOUTH = "#26252a", "#6d6d78", "#8d7f74"
-EYE, GLINT, LID, EAR_IN, CLAW, PAD, GUM = "#1a1718", "#ffffff", "#dccfb2", "#d9bfb0", "#4a443f", "#4b4446", "#a8605f"
+SNOW, COAT, FLANK, CREAM, BELLY, DEEP = "#fffefa", "#f8f4ea", "#eee6d6", "#e0d4bb", "#cfc0a1", "#b9a988"
+NOSE, NOSE_HI = "#232227", "#777783"
+EYE, EYE_LOW, GLINT, EAR_IN, CLAW, PAD, GUM = "#17141a", "#3d3130", "#ffffff", "#dcb3a6", "#56504a", "#4b4446", "#b0686a"
 RAMP = [SNOW, COAT, FLANK, CREAM, BELLY, DEEP]
-
-# half of the face from the outer edge to the centre line, top to bottom from y = 18.5
-FACE = {18.0: "..lll...", 17.5: "..lEW...", 17.0: "..lEE...", 16.5: "..lEE..."}
-SNOUT = ["cNN", "NNN", "cNN", "ccM", "cMM", "ccc", "ccc"]
 
 
 def _coat(a, y, bands, salt):
@@ -75,81 +79,69 @@ def _coat(a, y, bands, salt):
 
 
 def _fur(p, n, bands, salt, base=0):
+    """The tone follows the height on every face, so the steps of the rounded body do not show as bands."""
     x, y, z = p
-    if n[1] > 0.5:
-        i = base + (1 if lock(z, x + 20, salt) else 0)
-    elif n[1] < -0.5 and y < bands[-1] + 1:
-        i = 4
-    else:
-        a = z if abs(n[0]) > 0.5 else x
-        i = base + _coat(a, y, bands, salt)
-        if lock(a, y, salt + 1):
-            i += 1
+    a = z if abs(n[0]) > 0.5 else x if abs(n[2]) > 0.5 else z + x
+    i = base + _coat(a, y, bands, salt)
+    if i < 4 and lock(a, y if abs(n[1]) < 0.5 else x + 20, salt + 1):
+        i += 1
     return hexc(RAMP[max(0, min(5, i))])
+
+
+# the eye: columns from |x| = 1.5 outwards, rows down from y = 18.5; the glint sits inside the black,
+# on white fur it would otherwise bite a corner out of the eye
+EYES = (".EE.", "EGEE", "EEEE", ".LL.")
 
 
 def _head(x, y, z, n):
     ax = abs(x)
-    if n[2] < -0.5 and z < -25.9:
-        row = FACE.get(math.floor(y * 2) / 2)
-        if row:
-            c = row[7 - min(7, tx(ax))]
-            if c != ".":
-                return hexc({"l": LID, "E": EYE, "W": GLINT}[c])
-        return hexc(COAT if y > 14.5 else FLANK)
-    return _fur((x, y, z), n, (16.5, 13.5), 51)
+    if n[2] < -0.5 and z < -26:
+        c, r = tx(ax - 1.5), tx(18.5 - y)
+        if 0 <= c < 4 and 0 <= r < 4 and EYES[r][c] != ".":
+            return hexc({"E": EYE, "G": GLINT, "L": EYE_LOW}[EYES[r][c]])
+    return _fur((x, y, z), n, (16.5, 14.0, 12.4), 51)
 
 
 def _snout(x, y, z, n):
     ax = abs(x)
-    if n[2] < -0.5 and z < -29.9:
-        r = min(6, tx(16.5 - y))
-        c = SNOUT[r][2 - min(2, tx(ax))] if ax < 1.5 else "c"
-        return hexc({"N": NOSE, "M": MOUTH, "c": COAT if r < 4 else FLANK}[c] if not (r == 0 and 0 < x < 0.5) else NOSE_HI)
-    if n[1] > 0.5:
-        if z < -29.5 and ax < 1:
-            return hexc(NOSE)
-        return hexc(SNOW)
-    if n[1] < -0.5:
-        return hexc(CREAM)
-    return hexc(COAT if y > 14.5 else FLANK)
+    if z < -30 and y > 14.5 and ax < 1.5 and not (y < 15 and ax > 1):
+        return hexc(NOSE_HI if n[1] > 0.5 and 0 < x < 1 and z > -30.6 else NOSE)
+    return hexc(SNOW if y > 15 else COAT if y > 13.6 else FLANK)
 
 
 def _paint(bone: str, p, n):
     x, y, z = p
     if bone in ("body", "hips"):
-        return _fur(p, n, (18.5, 14.5, 11.5, 10.0), 11)
+        return _fur(p, n, (18.0, 14.0, 11.0, 9.0), 11)
     if bone == "neck":
-        return _fur(p, n, (18.0, 14.5, 12.5), 31)
+        return _fur(p, n, (17.5, 14.0, 11.5), 31)
     if bone == "head":
         return _head(x, y, z, n)
     if bone == "snout":
         return _snout(x, y, z, n)
     if bone == "jaw":
-        return hexc(GUM if n[1] > 0.5 else CREAM if n[1] > -0.5 else BELLY)
+        return hexc(GUM if n[1] > 0.5 and z < -26 else FLANK if n[1] > -0.5 else CREAM)
     if bone.startswith("ear_"):
-        if n[2] < -0.5 and 18.5 < y < 20 and abs(abs(x) - 3.5) < 0.76:
+        if n[2] < -0.5 and math.hypot(abs(x) - 3.5, y - 19.4) < 1.1:
             return hexc(EAR_IN)
         return hexc(COAT if y > 19.5 else FLANK)
     if bone == "tail":
-        return hexc(COAT if n[1] > -0.5 and y > 17.5 else FLANK)
+        return hexc(COAT if y > 17.8 else FLANK)
     if bone.startswith("paw_"):
-        front = z < (-11.4 if "front" in bone else 3.6)
-        c = tx(abs(x) - 1)                              # 0 .. 10 across the toes
+        front = z - (-12.5 if "front" in bone else 2.5)              # 0 = tips of the toes
+        c = tx(abs(x) - 1.5)                                         # 0 .. 9 across the four toes
         if n[1] < -0.5:
-            zc = z - (-12 if "front" in bone else 3)
-            heel = 2.5 <= zc <= 5 and 2.2 < abs(x) < 5.3
-            return hexc(PAD if heel or (0.5 <= zc < 1.5 and c % 3 != 2 and 0 <= c < 11) else BELLY)
-        if front and n[2] < -0.5 and y < 1.5:
-            if c in (2, 5, 8):
-                return hexc(BELLY if y < 1 else CREAM)  # toe gaps
-            return hexc(CLAW if y < 0.5 and c in (0, 3, 7, 10) else COAT if y > 1 else FLANK)
-        return hexc(COAT if n[1] > 0.5 else FLANK if y > 1 else CREAM)
+            heel = 3 <= front <= 5.5 and 2.4 < abs(x) < 5.6
+            return hexc(PAD if heel or (1 <= front < 2 and c % 3 != 2 and 0 <= c < 11) else BELLY)
+        if front < 1.4 and n[2] < -0.5 and y < 2 and 0 <= c < 10:
+            if c in (2, 7) or (c in (4, 5) and c == 4 + (x < 0)):
+                return hexc(BELLY)                                   # toe gaps
+            if y < 0.5 and c in (0, 3, 6, 9):
+                return hexc(CLAW)
+        return hexc(COAT if y > 1.5 else FLANK)
     if bone.startswith("leg_"):
         inner = n[0] * x < -0.5
-        if n[1] < -0.5:
-            return hexc(BELLY)
-        return _fur(p, n, (8.5, 4.5) if not inner else (12, 8.5, 4.5), 41, base=1)
+        return _fur(p, n, (10.5, 4.0) if not inner else (13, 9, 4), 41, base=1)
     return hexc(COAT)
 
 
@@ -382,7 +374,7 @@ SPEC = {
     "min_contrast": (55, "white fur: vanilla polarbear.png itself measures p5-p95 = 32.9"),
     "materials": [("*", surface_material(_paint))],
     # contact shadows from the cubes themselves: neck root, under the head, leg roots, between the legs
-    "post_geo": pad_rects, "details": soft_shadow,
+    "post_geo": finish, "details": light(1.8, folds=True, warm=0.6),
     # tools/blockbench/form_check.py: the old crate build fails these (counter-test 2026-12-14)
     "form_check": {"trunk": ["body", "hips"], "neck": "neck", "paws": "paw_",
                    "joints": {f"leg_{k}_{s}": (f"leg_{k}_{s}_lower", f"paw_{k}_{s}")

@@ -13,6 +13,7 @@
   "id": "living_ocelot",
   "scale": 0.8,
   "glow": false,
+  "baked_light": false,
   "clips": [
     "attack",
     "death",

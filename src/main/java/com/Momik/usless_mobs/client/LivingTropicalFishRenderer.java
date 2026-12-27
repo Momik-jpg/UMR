@@ -24,7 +24,8 @@ import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
  * greyscale body with the base colour, the pattern mask ({@code <shape>_<pattern>.png}) with the pattern
  * colour; the face layer (eyes) stays untinted. All models share the bone and clip names.
  */
-public class LivingTropicalFishRenderer extends GeoEntityRenderer<LivingTropicalFishEntity> {
+public class LivingTropicalFishRenderer extends GeoEntityRenderer<LivingTropicalFishEntity>
+        implements BakedLightRenderer<LivingTropicalFishEntity> {
     private static final Map<String, ResourceLocation> CACHE = new HashMap<>();
 
     static ResourceLocation rl(String path) {

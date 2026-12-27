@@ -6,9 +6,9 @@ with a small set of interlocking cubes on a half-pixel grid (density 2).
 * ``blob``         a round part (muzzle, ear, paw, thigh) as cubes,
 * ``curve``        smooth outline through (z, value) points,
 * ``finish``       ``post_geo``: drops faces that lie inside the same bone, parts shared planes, packs UVs,
-* ``round_light``  paints every texel with the light its *rounded* surface would get. Minecraft lights an
-                   entity by face direction only (up 1.0, sides about 0.6), which turns the half-pixel steps
-                   of a round body into stripes; the correction makes them read as one curved surface.
+* ``round_light``  bakes the light of the smooth surface into the texture. Minecraft lights an entity by face
+                   direction only, which turns the half-pixel steps of a round body into stripes, so our
+                   renderers switch that off (BakedLightRenderer.java) and show the baked light.
 """
 from __future__ import annotations
 
@@ -112,6 +112,28 @@ def egg(cy: float, cz: float, rx: float, ry: float, rz: float, p: float = 2.4, *
     return f
 
 
+def tube(top, bottom, width, p: float = 2.6):
+    """Half width of a trunk, neck or tail that runs along z: back line, belly line and half width as
+    ``curve`` points; p rounds the cross section (2 = ellipse)."""
+    top, bottom, width = curve(top), curve(bottom), curve(width)
+
+    def f(y, z):
+        t, b = top(z), bottom(z)
+        r = 1 - abs((y - (t + b) / 2) / ((t - b) / 2)) ** p if t > b else 0
+        return width(z) * r ** (1 / p) if r > 0 else 0.0
+    return f
+
+
+def column(zc: float, radii, depth: float = 1.0, p: float = 2.6):
+    """Half width of an upright leg: ``radii`` = (y, radius) points, ``depth`` = its z radius / x radius."""
+    r = curve(radii)
+
+    def f(y, z):
+        q = 1 - abs((z - zc) / (r(y) * depth)) ** p
+        return r(y) * q ** (1 / p) if q > 0 else 0.0
+    return f
+
+
 def union(*fs):
     return lambda y, z: max(f(y, z) for f in fs)
 
@@ -156,13 +178,14 @@ def finish(geo: dict) -> None:
 
 
 # ------------------------------------------------------------------ light
-def _face_light(ny):
-    return np.where(ny > 0.7, 1.0, np.where(ny < -0.7, 0.42, 0.62))
-
-
-def round_light(painter, geo: dict, sigma: float = 1.3, strength: float = 0.85, lo: float = 0.62, hi: float = 1.16,
-                skip: tuple[str, ...] = (), steps: int = 24) -> None:
-    """Multiplies every texel by (light of the smooth surface) / (light Minecraft gives the face)."""
+def round_light(painter, geo: dict, sigma: float = 1.3, strength: float = 1.0, skip: tuple[str, ...] = (),
+                steps: int = 32, folds: bool = False, warm: float = 0.0) -> None:
+    """Bakes the light of the smooth, rounded surface into every texel: 1.0 on top, 0.8 on the flanks, a
+    little more in front and behind, 0.56 below. The renderer (BakedLightRenderer.java) adds no direction light of
+    its own, so half-pixel steps stay invisible. ``strength`` < 1 flattens the light.
+    ``folds`` also darkens creases and touching parts (neck, armpits, between the legs), measured on the
+    same solid: how much of the space in front of the texel is filled. Fast on models with many cubes.
+    ``warm`` lets shaded texels turn a little warmer (fur)."""
     bones = geo["minecraft:geometry"][0]["bones"]
     mats = _bone_matrices(bones)
     used = [b for b in bones if not b["name"].startswith(skip)] if skip else bones
@@ -192,14 +215,23 @@ def round_light(painter, geo: dict, sigma: float = 1.3, strength: float = 0.85, 
     grad = np.stack([map_coordinates(g, at, order=1) for g in np.gradient(smooth)], -1)
     length = np.linalg.norm(grad, axis=1)
     ny = np.where(length > 1e-4, -grad[:, 1] / np.maximum(length, 1e-6), nrm[:, 1])
-    want = np.where(ny > 0, 0.62 + 0.30 * ny, 0.62 + 0.18 * ny)
-    k = np.clip((want / _face_light(nrm[:, 1])) ** strength, lo, hi)
+    nz = np.where(length > 1e-4, np.abs(grad[:, 2]) / np.maximum(length, 1e-6), np.abs(nrm[:, 2]))
+    k = np.where(ny > 0, 0.79 + 0.20 * ny, 0.79 + 0.24 * ny) + 0.05 * nz * (1 - np.abs(ny))
+    k = np.clip(1 - (1 - k) * strength, 0, 1)
+    if folds:
+        near = gaussian_filter(occ, 2.0 / cell)
+        out = -grad / np.maximum(length, 1e-6)[:, None]
+        full = map_coordinates(near, ((pts + out * 2.0 - lo_c) / cell - 0.5).T, order=1)
+        k = k * (1 - 0.30 * np.clip((full - 0.24) / 0.35, 0, 1))
     k = np.round(k * steps) / steps
     px = painter.img.load()
     for (u, v), f in zip(pix.astype(int), k):
         r, g, b_, al = px[int(u), int(v)]
         if al:
-            px[int(u), int(v)] = (min(255, round(r * f)), min(255, round(g * f)), min(255, round(b_ * f)), al)
+            d = warm * max(0.0, 1 - f)
+            px[int(u), int(v)] = (min(255, round(r * f)), min(255, round(g * f * (1 - 0.35 * d))),
+                                  min(255, round(b_ * f * (1 - d))), al)
+    painter.baked = True
 
 
 def dilate(painter, geo: dict) -> None:
@@ -216,11 +248,19 @@ def dilate(painter, geo: dict) -> None:
                     px[u - 1, v + j], px[u + w, v + j] = px[u, v + j], px[u + w - 1, v + j]
 
 
-def light(sigma: float = 1.3, strength: float = 0.85, shadow: bool = True, skip: tuple[str, ...] = (), **k):
-    """``details``: round light, contact shadow in a warm tint, border texels."""
+def light(sigma: float = 1.3, strength: float = 1.0, shadow: bool = True, skip: tuple[str, ...] = (), folds: bool = False, **k):
+    """``details``: round light, contact shadow in a warm tint (``folds``: from the solid, for large
+    models), border texels."""
     def details(painter, geo):
-        round_light(painter, geo, sigma, strength, skip=skip, **k)
-        if shadow:
+        round_light(painter, geo, sigma, strength, skip=skip, folds=folds, **k)
+        if shadow and not folds:
             contact_shadow(painter, geo, tints=_soft.WARM_SHADE, lift=1.1)
         dilate(painter, geo)
     return details
+
+
+def bake_light(painter, geo: dict) -> None:
+    """Default for mobs whose ``details`` bake no light themselves (build_mob.py)."""
+    round_light(painter, geo, 1.0)
+    if geo.get("padded"):
+        dilate(painter, geo)

@@ -122,6 +122,7 @@ def pad_rects(geo: dict) -> None:
     for f, uv in zip(faces, pos):
         f["uv"] = uv
     desc["texture_width"] = desc["texture_height"] = size
+    geo["padded"] = True                 # dropped before writing (build_mob.py)
 
 
 WARM_SHADE = ((0.22, (0.93, 0.91, 0.88)), (0.42, (0.85, 0.82, 0.78)))

@@ -398,5 +398,5 @@ SPEC = {
     "density": 2,
     "min_contrast": (110, "soft brown coat without hard dark areas"),
     "materials": [("*", surface_material(_paint))],
-    "post_geo": finish, "details": light(1.0, 0.8, skip=("wing_", "tail")),
+    "post_geo": finish, "details": light(1.0, skip=("wing_", "tail")),
 }

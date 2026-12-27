@@ -54,6 +54,9 @@ def build(mob_id: str, install: bool) -> bool:
             contact_shadow(p, geo, **shadow_args)
         if "details" in spec:
             spec["details"](p, geo)
+        if spec.get("baked_light", True) and not getattr(p, "baked", False):
+            from mobs._form import bake_light
+            bake_light(p, geo)
 
     finish(painter)
     clips = spec["clips"]()
@@ -81,7 +84,9 @@ def build(mob_id: str, install: bool) -> bool:
     out_geo = copy.deepcopy(geo)
     if spec.get("fix_zfight", True):
         fix_zfight(out_geo)
-    umr_mob.game_uv(out_geo)
+    if spec.get("game_uv", True):
+        umr_mob.game_uv(out_geo)
+    out_geo.pop("padded", None)
     (folder / f"{mob_id}.geo.json").write_text(json.dumps(out_geo, indent=2) + "\n", encoding="utf-8")
     (folder / f"{mob_id}.animation.json").write_text(json.dumps(anim, indent=2) + "\n", encoding="utf-8")
     painter.img.save(folder / f"{tex_name}.png")
@@ -112,6 +117,7 @@ def build(mob_id: str, install: bool) -> bool:
             vglow.unlink()
     meta = {k: spec[k] for k in ("name", "name_de", "faction", "summary", "abilities", "sounds") if k in spec}
     meta.update({"id": mob_id, "scale": spec.get("scale", 1.0), "glow": has_glow,
+                 "baked_light": spec.get("baked_light", True),
                  "clips": sorted(c.rsplit(".", 1)[1] for c in anim["animations"]),
                  "triggers": spec.get("triggers", [])})
     (folder / f"{mob_id}.meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
