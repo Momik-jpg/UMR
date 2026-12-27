@@ -67,8 +67,9 @@ def ring_points(theme, centre, corner, side, kind="point", tip="tip"):
 
     def point(name, x, z, w, d, h, group="crown"):
         out.append(Box(name, kind, (x, 4, z), (w, h, d), group, theme))
-        t = 0.75 if min(w, d) <= 1 else 1.25
-        out.append(Box(name + "_tip", tip, (x + (w - t) / 2, 4 + h, z + (d - t) / 2), (t, t, t), group, theme))
+        t, p = (0.75, 0.5) if min(w, d) <= 1 else (1.25, 0.75)  # a standing crystal: shaft and a narrower point
+        out.append(Box(name + "_tip", tip, (x + (w - t) / 2, 4 + h, z + (d - t) / 2), (t, 1.5 * t, t), group, theme))
+        out.append(Box(name + "_top", tip, (x + (w - p) / 2, 4 + h + 1.5 * t, z + (d - p) / 2), (p, p, p), group, theme))
 
     point("pt_front", -1, -5, 2, 1, centre)
     point("pt_back", -1, 4, 2, 1, centre - 0.5)

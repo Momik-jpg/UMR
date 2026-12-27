@@ -5,7 +5,8 @@ hand) but is grown instead of dressed (density 2, faces -Z, model left = +X):
 * a stump of a head with a bark brow over two glowing eyes, a cap of leaves that hangs over its edge and two
   twig antlers with buds;
 * a knotted trunk with a glowing heart of sap, running out into three dangling roots;
-* root arms: the left one ends in a claw, the right one has grown into a thorn blade;
+* root arms: the left one ends in a claw, the right one holds a sword grown from a thorn, with a guard, a grip
+  and a vein of sap down the blade;
 * two leaf wings with a midrib.
 "_charging" uses the same UVs: while it dives through the walls its sap boils amber and shows in the bark.
 """
@@ -65,9 +66,13 @@ def bones() -> list[Bone]:
             *tag("claw", [box(1.5, 1, -1.25, 1, 2, 1), box(3, 1, -1.25, 1, 2, 1), box(2.25, 1, 0.25, 1, 2, 1)])]),
         Bone("forearm_right", "arm_right", (-2.75, 6, 0), cubes=[
             *tag("bark", box(-3.75, 3, -1, 2, 3, 2)), *tag("leaf", box(-4, 3, -1.5, 2.5, 1, 3))]),
-        # the thorn blade: held forward like the vex's sword
-        Bone("blade", "forearm_right", (-2.75, 3.5, 0), rotation=(-62, 0, 0), cubes=tag("blade", [
-            box(-3.25, -2.5, -1, 1, 6.5, 2), box(-3.25, -5, -0.5, 1, 3, 1), box(-3.25, 0.5, -2, 1, 1, 1.5), box(-3.25, -1.5, 0.5, 1, 1, 1.5)]))]
+        # the thorn sword, held forward like the vex's: pommel bud, bark grip, a guard of two thorns bent towards the
+        # tip, a broad flat blade that tapers in steps and a raised rib with a vein of sap down its middle
+        Bone("blade", "forearm_right", (-2.75, 3.5, 0), rotation=(-62, 0, 0), cubes=[
+            *tag("bud", box(-3.5, 6, -0.75, 1.5, 1.5, 1.5)), *tag("grip", box(-3.25, 1.5, -0.5, 1, 4.5, 1)),
+            *tag("guard", [box(-3.75, 0.5, -2.5, 2, 1.5, 5), box(-3.25, -1, -3, 1, 2, 1), box(-3.25, -1, 2, 1, 2, 1)]),
+            *tag("blade", [box(-3.25, -6, -1.5, 1, 6.5, 3), box(-3.25, -8, -1, 1, 2, 2), box(-3.25, -9.5, -0.5, 1, 1.5, 1)]),
+            *tag("rib", box(-3.5, -7, -0.5, 1.5, 7.5, 1))])]
     return KINDS.strip(out)
 
 
@@ -75,7 +80,7 @@ def bones() -> list[Bone]:
 BARK = ["#2b1a10", "#432a19", "#5d3c24", "#785133", "#966b45"]
 LEAF = ["#24451a", "#356324", "#4b8230", "#67a03e", "#8cbf57"]
 SAP = {False: ["#6fbf2a", "#b4ee4a", "#ecffb0"], True: ["#d8641a", "#ffa630", "#ffe9a0"]}
-THORN = ["#4a3a26", "#8a7650", "#c8b98a", "#ece2bd"]
+THORN = ["#4a3a26", "#7d6a45", "#b3a677", "#d6cb9f", "#fdf8e4"]
 
 
 def _i(v):
@@ -130,9 +135,21 @@ def _paint(charging: bool):
             return hexc(LEAF[k + (1 if h > 0.7 else -1 if h < 0.25 else 0)])
         if kind == "bud":
             return hexc(sap[1 if n[1] > 0 or n[2] < 0 else 0]), True
-        if kind == "blade":
-            edge = z < -0.5 or abs(z) < 0.5 and y < -2.5
-            return hexc(THORN[3 if edge else 2 if z < 0.5 else 1])
+        if kind == "blade":                                             # both edges ground bright, darker towards the rib
+            half = 1.5 if y > -6 else 1 if y > -8 else 0.5
+            if abs(n[0]) < 0.5 or half - abs(z) < 0.5:
+                return hexc(THORN[4 if z < 0 or n[1] < 0 else 3])
+            return hexc(THORN[3 if z < 0 and hash01(math.floor(y / 1.5), 6) > 0.35 else 2])
+        if kind == "rib":
+            if abs(n[0]) > 0.5 and z < 0:
+                return hexc(sap[2 if y > -2 else 1 if y > -5 else 0]), True
+            return hexc(THORN[1])
+        if kind == "guard":
+            if n[1] > 0 or y > 1.5 and not n[1]:
+                return hexc(BARK[4])
+            return hexc(THORN[2 if y < -0.5 else 1] if abs(z) > 2 else BARK[3 if _i(z + 9) % 3 else 1])
+        if kind == "grip":
+            return hexc(BARK[1 if _i(y + (z if n[0] else 0)) % 3 == 0 else 3])
         # wing: a leaf with a lit midrib and side veins
         mid = 9.5 + 3.2 * (z - 1.5) / 8.5
         if abs(y - mid) < 0.35:

@@ -7,6 +7,9 @@ Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Da
 - **Wurzelgeist und Hexenhund** haben eigene Modelle und Animationen statt der Formen von Plagegeist und Wolf.
 - **Frost-Stray** trägt eine tiefe Stoffkapuze, **Lava-Strider** hat gerade eckige Beine und neue Stacheln.
 - **Kronen** bestehen aus Gold, Rubin und Samt. Die Netherit-Krone ist aus Netherit und hat kein Gold mehr.
+- **Edelsteine und Kristalle** der Kronen sind geschliffen, mit Facetten und Spitze.
+- **Blaue und goldene Schleime** haben die Ausrüstung eines gefressenen Spielers im Leib: Schwert und Rüstung stecken schräg im Gelee, in jedem Material.
+- Der **Wurzelgeist** führt ein Dornenschwert mit Griff, Parierstange und leuchtender Ader.
 - **Trefferboxen** aller Mobs sind an den Modellen nachgemessen: Tintenfische, Oktopus, Allay und Humanoide sind schmaler oder flacher, Fledermaus, Waldboss und Hexe höher.
 
 ## [1.0.0] – Nachtrag 2026-12-24

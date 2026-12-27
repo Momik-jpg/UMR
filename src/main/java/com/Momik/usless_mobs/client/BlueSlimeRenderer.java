@@ -17,7 +17,8 @@ public class BlueSlimeRenderer extends SlimeRenderer {
 
     public BlueSlimeRenderer(EntityRendererProvider.Context context) {
         super(context);
-        this.addLayer(new SlimeEquipmentLayer(this));
+        // Before the vanilla outer shell: what the slime has swallowed shimmers through the jelly.
+        this.layers.add(0, new SlimeEquipmentLayer(this, context.getModelSet()));
         this.addLayer(new UmrEyesLayer<>(this, slime -> slime instanceof BlueSlimeEntity blue && blue.isStar() ? STAR_EYES : null));
     }
 

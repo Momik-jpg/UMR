@@ -68,21 +68,43 @@ def metal(face, w, h, r=GOLD, deep=False, phase=0):
 
 
 def gem(face, w, h, g):
-    """Square cut stone: light top edge, full colour, dark foot, one spark at the top left."""
+    """Step-cut stone: four bevels lit from the top left around a table that glows towards its lower right."""
+    out = {}
+    e = 0 if min(w, h) < 4 else 1 if min(w, h) < 6 else 2 if min(w, h) < 12 else min(w, h) // 5
+    for j in range(h):
+        for i in range(w):
+            left, top, right, foot = i, j, w - 1 - i, h - 1 - j
+            near = min(left, top, right, foot)
+            if face == "down":
+                k = 1
+            elif e == 0:
+                k = 4 if i + j == 0 else 2
+            elif near < e:                              # bevels meet in the corners like a cut stone
+                k = 4 if near == top else 3 if near == left else 0 if near == foot else 1
+            else:
+                x, y = (i - e + 0.5) / (w - 2 * e), (j - e + 0.5) / (h - 2 * e)
+                k = 2 if x + y < 1.25 else 3            # light that went through the stone and comes back
+                if 0.45 < x + y < 0.8:
+                    k = 4                               # sheen across the table
+            out[i, j] = _at(g, k)
+    if face != "down" and e:
+        out[e, e] = _at(g, 5)
+        if e > 1:
+            out[e + 1, e] = out[e, e + 1] = _at(g, 5)
+            out[w - 1 - e, h - 1 - e] = _at(g, 4)
+    return out
+
+
+def table(face, w, h, g):
+    """The raised top of a big stone: clear colour, a sheen from the top left, light coming back at the lower right."""
     out = {}
     for j in range(h):
         for i in range(w):
-            if face == "down":
-                k = 1
-            elif min(w, h) <= 2:
-                k = 4 if i + j == 0 else 2
-            else:
-                k = 3 if j == 0 or i == 0 else 1 if j == h - 1 or i == w - 1 else 2
+            x, y = (i + 0.5) / w, (j + 0.5) / h
+            k = {"down": 1, "up": 4, "left": 3, "right": 2}.get(face, 2)
+            if face in ("front", "back") or w > 4 and face in ("left", "right"):
+                k = 5 if x + y < 0.42 else 4 if x + y < 0.85 else 2 if x + y < 1.45 else 3
             out[i, j] = _at(g, k)
-    if face != "down" and min(w, h) > 2:
-        out[1, 1] = _at(g, 5)
-        if min(w, h) > 4:
-            out[2, 1] = out[1, 2] = _at(g, 4)
     return out
 
 
@@ -124,11 +146,11 @@ def bezel(face, w, h, r=GOLD):
 THEMES = {
     "gold": dict(metal=GOLD, velvet=VELVET["crimson"], gem="ruby"),
     "netherite": dict(metal=NETHERITE, velvet=VELVET["wine"], gem="ruby"),
-    "void": dict(metal=OBSIDIAN, velvet=VELVET["violet"], gem="void", tip="void", glow=("jewel", "tip", "heart", "orb")),
-    "celestial": dict(metal=SILVER, velvet=VELVET["sky"], gem="diamond", tip="topaz", cord=GOLD, glow=("jewel", "tip", "orb")),
+    "void": dict(metal=OBSIDIAN, velvet=VELVET["violet"], gem="void", tip="void", glow=("jewel", "table", "tip", "heart", "orb")),
+    "celestial": dict(metal=SILVER, velvet=VELVET["sky"], gem="diamond", tip="topaz", cord=GOLD, glow=("jewel", "table", "tip", "orb")),
     "living": dict(metal=BARK, velvet=VELVET["forest"], gem="emerald", tip="slime", cord=LEAF, wood=True,
-                   glow=("jewel", "tip", "heart")),
-    "balance": dict(metal=SILVER, velvet=VELVET["violet"], gem="diamond", tip="topaz", cord=GOLD, glow=("jewel", "tip", "orb")),
+                   glow=("jewel", "table", "tip", "heart")),
+    "balance": dict(metal=SILVER, velvet=VELVET["violet"], gem="diamond", tip="topaz", cord=GOLD, glow=("jewel", "table", "tip", "orb")),
 }
 THEMES["balance_dark"] = dict(THEMES["balance"], metal=OBSIDIAN, tip="void")
 
@@ -153,6 +175,7 @@ def king_boxes(tall=True):
     ring("rim", "rope", 3.5, 0.5, 5.25, 1)
     around("bezel", "bezel", 0, 1, 3, 2.5, 5.25, 0.5)
     around("jewel", "jewel", 0, 1.25, 2.5, 2, 5.75, 0.75)
+    around("jewel_table", "table", 0, 1.75, 1.5, 1, 6, 0.5)
     around("stone_a", "stone_a", -3.25, 1.5, 1.5, 1.5, 5.25, 0.5)
     around("stone_b", "stone_b", 3.25, 1.5, 1.5, 1.5, 5.25, 0.5)
     lift = 1 if tall else 0
@@ -175,8 +198,14 @@ def king_boxes(tall=True):
     return b
 
 
+STONES = ("jewel", "table", "stone_a", "stone_b", "heart", "tip")
+
+
 def king_face(name, kind, face, w, h, theme="gold"):
-    """Texels {(i, j): rgb} of one face, w x h sheet texels; drawn at half that density like the mobs (two per pixel)."""
+    """Texels {(i, j): rgb} of one face, w x h sheet texels; drawn at half that density like the mobs (two per pixel).
+    Only the stones use every texel, their facets need it."""
+    if kind in STONES or kind == "orb" and "glow" in THEMES[theme]:
+        return _king_face(name, kind, face, w, h, theme)
     lw, lh = max(1, (w + 1) // 2), max(1, (h + 1) // 2)
     art = _king_face(name, kind, face, lw, lh, theme)
     return {(i, j): art[min(lw - 1, i // 2), min(lh - 1, j // 2)] for j in range(h) for i in range(w)}
@@ -193,6 +222,8 @@ def _king_face(name, kind, face, w, h, theme):
             return metal(face, w, h, r, deep=True)
     if kind in ("jewel", "stone_a", "stone_b", "heart"):
         return gem(face, w, h, GEMS[t["gem"]])
+    if kind == "table":
+        return table(face, w, h, GEMS[t["gem"]])
     if kind == "tip" or kind == "orb" and "glow" in t:
         return gem(face, w, h, GEMS[t["tip"]])
     if kind == "bezel":
