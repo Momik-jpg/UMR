@@ -51,66 +51,81 @@ def king(theme, tall=False, base=BASE):
     return [Box(n, k, p, s, theme=theme, base=base) for n, k, p, s in crown_art.king_boxes(tall)]
 
 
-def circlet(theme, front, side, corner, point="point"):
-    """Path crown: a low band with a foot ring, one clear point per side, one per corner and a single stone in front.
+def circlet(theme, front, side, corner, crest="metal"):
+    """Path crown: a low band with a foot ring, slender points that taper to a tip, and a single stone in front.
 
-    front/side/corner = heights of the points above the band. No cap, no arches: the helmet or the hair shows inside."""
+    Each side has one tall point in the middle and a small one on either side, each corner a spear. front/side/corner =
+    heights of these points above the band; crest = what sits on every tall point: "metal" (nothing, a sharp tip),
+    "pearl" (a ball) or a kind of crown_art for the last step ("tip" crystal, "leaf" bud, "gold").
+    No cap, no arches: the helmet or the hair shows inside."""
     out = []
+    top = 2.5
 
     def add(name, kind, pos, size):
         out.append(Box(name, kind, pos, size, theme=theme))
+
+    def point(name, x, z, height, steps, sharp=True):
+        """Steps (width along x, along z, share of the height) stacked on the band, centred on x, z."""
+        y = top
+        for i, (w, d, part) in enumerate(steps):
+            last = i == len(steps) - 1
+            h = round(height * part * 4) / 4
+            kind = crest if sharp and last and crest not in ("metal", "pearl") else "point"
+            add(f"{name}_{i}", kind, (x - w / 2, y, z - d / 2), (w, h, d))
+            y += h
+        if sharp and crest == "pearl":
+            add(f"{name}_ball", "pearl", (x - 0.5, y - 0.25, z - 0.5), (1, 1, 1))
 
     for name, kind, y, h, r, t in (("lip", "lip", 0, 0.75, 5.25, 1.25), ("band", "band", 0.75, 1.75, 5, 1)):
         add(f"{name}_front", kind, (-r, y, -r), (2 * r, h, t))
         add(f"{name}_back", kind, (-r, y, r - t), (2 * r, h, t))
         add(f"{name}_left", kind, (r - t, y, -r + t), (t, h, 2 * r - 2 * t))
         add(f"{name}_right", kind, (-r, y, -r + t), (t, h, 2 * r - 2 * t))
-    top = 2.5
+    tall = ((3, 1, 0.2), (2, 1, 0.25), (1.25, 0.75, 0.3), (0.5, 0.5, 0.25))
+    small = ((1.25, 0.75, 0.5), (0.5, 0.5, 0.5))
     for name, height in (("front", front), ("back", side), ("left", side), ("right", side)):
-        y = top
-        for i, (w, part) in enumerate(((5, 0.3), (3, 0.35), (1, 0.35))):     # a stepped triangle, wide at the band
-            h = round(height * part * 4) / 4
-            pos, size = {"front": ((-w / 2, y, -5), (w, h, 1)), "back": ((-w / 2, y, 4), (w, h, 1)),
-                         "left": ((4, y, -w / 2), (1, h, w)), "right": ((-5, y, -w / 2), (1, h, w))}[name]
-            add(f"peak{i}_{name}", point, pos, size)
-            y += h
+        across = name in ("front", "back")
+        turn = (lambda steps: steps) if across else (lambda steps: [(d, w, part) for w, d, part in steps])
+        out_at = 4.5 if name in ("back", "left") else -4.5
+        for part, along, h, steps, sharp in (("mid", 0, height, tall, True), ("low_a", -2.5, 1.5, small, False),
+                                             ("low_b", 2.5, 1.5, small, False)):
+            x, z = (along, out_at) if across else (out_at, along)
+            point(f"{part}_{name}", x, z, h, turn(steps), sharp)
     for sx in (-1, 1):
         for sz in (-1, 1):
             n = f"{'l' if sx > 0 else 'r'}{'f' if sz < 0 else 'b'}"
-            add(f"corner_{n}", point, (3.25 if sx > 0 else -5, top, 3.25 if sz > 0 else -5), (1.75, corner * 0.5, 1.75))
-            add(f"corner_top_{n}", point, (4 if sx > 0 else -5, top + corner * 0.5, 4 if sz > 0 else -5), (1, corner * 0.5, 1))
-    add("setting", "bezel", (-1.5, 0.75, -5.5), (3, 3, 0.5))
-    add("stone", "jewel", (-1, 1.25, -5.75), (2, 2, 0.5))
+            point(f"corner_{n}", 4.25 * sx, 4.25 * sz, corner, ((1.5, 1.5, 0.35), (1, 1, 0.35), (0.5, 0.5, 0.3)))
+    add("setting", "bezel", (-1.5, 0.5, -5.5), (3, 3, 0.5))
+    add("stone", "jewel", (-1, 1, -5.75), (2, 2, 0.5))
     return out
 
 
 def design_void():
-    return circlet("void", 5, 3, 3)
+    """The highest points, each ending in a splinter of violet crystal."""
+    return circlet("void", 6, 4, 4.5, "tip")
 
 
 def design_celestial():
-    """Plain gold like the halo of the helm, one clear blue stone."""
-    return circlet("celestial", 4, 2.5, 2)
+    """Plain gold, a ball on every point, one clear blue stone."""
+    return circlet("celestial", 4.5, 3, 3, "pearl")
 
 
 def design_living():
-    """Bark band, a leaf on each side of the front point and at the corners."""
+    """Bark points that end in green buds, a leaf on each side of the stone."""
     t = "living"
-    out = circlet(t, 3.5, 2.5, 2)
-    for s, x in (("l", 2.5), ("r", -4.5)):
-        out.append(Box(f"leaf_{s}", "leaf", (x, 2, -5.5), (2, 1, 0.75), theme=t))
-        out.append(Box(f"leaf_up_{s}", "leaf", (x + (1 if x > 0 else 0), 3, -5.5), (1, 1, 0.75), theme=t))
+    out = circlet(t, 5, 3.5, 3.5, "leaf")
+    for s, x in (("l", 1.5), ("r", -3)):
+        out.append(Box(f"leaf_{s}", "leaf", (x, 1.5, -5.5), (1.5, 1, 0.75), theme=t))
     return out
 
 
 def design_balance():
-    """Ivory on the wearer's right, onyx on the left like the armour, the stone in gold where they meet."""
-    out = circlet("balance", 4, 3, 2.5)
+    """Ivory on the wearer's right, onyx on the left like the armour, gold tips and the stone in gold where they meet."""
     split = []
-    for b in out:
+    for b in circlet("balance", 5, 3.5, 3.5, "gold"):
         x, y, z = b.pos
         w, h, d = b.size
-        if b.kind in ("bezel", "jewel"):
+        if b.kind in ("bezel", "jewel", "gold"):
             split.append(b)
             continue
         for side, x0, x1 in (("light", x, min(0, x + w)), ("dark", max(0, x), x + w)):
