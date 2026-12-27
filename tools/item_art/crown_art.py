@@ -2,13 +2,16 @@
 
 crown_parts() is the one shape, paint() the one goldsmith's hand; THEMES only says which metals and stones go in.
 
-  shape    a band between two polished mouldings, eight blades that taper in fine steps to a ball (those on the corners
+  shape    a band between two polished mouldings, eight blades that taper in fine steps to a crystal (those on the corners
            stand across the corner), low bows with a pearl between them, one cut stone in a setting with four claws
   paint    eight texels per unit. Light comes from the top left and every tone belongs to a shape: no noise, no
            pattern without a reason. One motif, the cut lozenge, on the band and on the blades, with calm metal around
 """
 from __future__ import annotations
 
+import itertools
+import math
+import zlib
 from dataclasses import dataclass, field
 
 D = 8  # texels per model unit
@@ -53,19 +56,41 @@ def _mix(r, k):
 
 
 # fine = the crown itself, rim = mouldings, setting and bows, inlay = lozenges of the band, drop = lozenges of the
-# blades, tip = the balls (each default: the metal of the crown), gem = the stone, glow = parts that shine in the dark
+# blades (each default: the metal of the crown), gem = the stone and the splinters on the blades, glow = parts that shine in the dark
 THEMES = {
     "gold": dict(fine=FINE["gold"], drop=GEMS["ruby"], gem="ruby"),
     "netherite": dict(fine=FINE["netherite"], drop=GEMS["ruby"], gem="ruby"),
-    "void": dict(fine=FINE["obsidian"], rim=FINE["amethyst"], inlay=FINE["amethyst"], drop=GEMS["void"], tip=GEMS["void"], gem="void",
-                 glow=("stone", "ball")),
-    "celestial": dict(fine=FINE["gold"], inlay=FINE["ivory"], drop=FINE["ivory"], gem="diamond", glow=("stone",)),
-    "living": dict(fine=FINE["walnut"], rim=FINE["gold"], inlay=FINE["leaf"], drop=FINE["leaf"], tip=FINE["leaf"], gem="emerald",
-                   wood=True, glow=("stone",)),
-    "balance": dict(fine=FINE["ivory"], rim=FINE["gold"], inlay=FINE["gold"], drop=FINE["gold"], tip=FINE["gold"], gem="diamond",
-                    glow=("stone",)),
+    "void": dict(fine=FINE["obsidian"], rim=FINE["amethyst"], inlay=FINE["amethyst"], drop=GEMS["void"], gem="void",
+                 glow=("stone", "splinter")),
+    "celestial": dict(fine=FINE["gold"], inlay=FINE["ivory"], drop=FINE["ivory"], gem="diamond", glow=("stone", "splinter")),
+    "living": dict(fine=FINE["walnut"], rim=FINE["gold"], inlay=FINE["leaf"], drop=FINE["leaf"], gem="emerald",
+                   wood=True, glow=("stone", "splinter")),
+    "balance": dict(fine=FINE["ivory"], rim=FINE["gold"], inlay=FINE["gold"], drop=FINE["gold"], gem="diamond",
+                    glow=("stone", "splinter")),
 }
 THEMES["balance_dark"] = dict(THEMES["balance"], fine=FINE["onyx"])
+
+# Colour runs, three ramps each. "fine" climbs every blade from foot to crystal and lies on the band from the corners to
+# the middle of each side; "rim" runs along the mouldings the same way. All ramps of a run stay in one family.
+_GOLD = (ramp("300804", "5c1606", "923008", "c2540e", "e67c1c", "f8a63c", "ffd07a", "fff0cc"), FINE["gold"],
+         ramp("7a5210", "b0841c", "dcb438", "f6d858", "ffec84", "fff6b0", "fffcdc", "ffffff"))
+RUNS = {
+    "gold": dict(fine=_GOLD, rim=_GOLD),
+    "netherite": dict(fine=(ramp("0c0306", "1c060c", "340c16", "501624", "6e2636", "90404e", "ba747c", "ecc0c2"), FINE["netherite"],
+                            ramp("22222c", "3c3e4c", "5c6072", "7e869a", "a2acc0", "c4cedc", "e2eaf2", "ffffff"))),
+    "void": dict(fine=(ramp("02030c", "060a1e", "0b1436", "142254", "213678", "3854a2", "6a8cd6", "bcd4ff"),
+                       ramp("0e0420", "1e0a42", "361270", "5420a0", "7836cc", "a05cea", "ca94ff", "f0d8ff"),
+                       ramp("2a0430", "540a58", "86128a", "bc22b4", "e444cc", "ff78dc", "ffb2ec", "ffe8fb"))),
+    "celestial": dict(fine=(_GOLD[0], FINE["gold"],
+                            ramp("7a5420", "b08a48", "dcc07c", "f4e0a8", "fff0c8", "fff8e0", "fffdf2", "ffffff")), rim=_GOLD),
+    "living": dict(fine=(ramp("0c0504", "180a08", "2a120c", "3e1c12", "54281a", "6e3a26", "96583c", "c89468"), FINE["walnut"],
+                         ramp("0c2008", "1c3c0e", "34601a", "508a26", "74b03a", "9cd056", "c8ee86", "f0ffd0")), rim=_GOLD),
+    "balance": dict(fine=(ramp("4a3418", "7c5c30", "ac8a50", "d0b078", "e8d0a0", "f6e6c6", "fdf6e6", "ffffff"), FINE["ivory"],
+                          ramp("7c84a4", "a8b0c8", "ccd4e4", "e6ecf6", "f4f8fe", "fcfeff", "ffffff", "ffffff")), rim=_GOLD),
+    "balance_dark": dict(fine=(FINE["onyx"], ramp("0c0a24", "1a1644", "2c2668", "423a90", "5c54b6", "8480d8", "b4b2f4", "e4e4ff"),
+                               ramp("1c1440", "34286c", "52429a", "7460c4", "9a86e4", "bcaef6", "dcd4ff", "f6f2ff")), rim=_GOLD),
+}
+RUNS["netherite"]["rim"], RUNS["void"]["rim"] = RUNS["netherite"]["fine"], RUNS["void"]["fine"]
 
 
 # ------------------------------------------------------------------------------------------------------- shape
@@ -83,27 +108,30 @@ class Part:
 
 
 TOP = 2.5                                               # upper edge of the band; the points stand on it
+CRYSTAL = ((.5, .25), (.75, .5), (.5, .5), (.25, .5))  # a cut splinter, set on every blade
+
+
 def _steps(foot, top, height, bow=.0):
     """A blade as (width, height) steps, foot first: every step one texel narrower on each side. The foot flares, so
-    the lowest steps are flat and the upper ones long. On top a small ball with its tip."""
+    the lowest steps are flat and the upper ones long. On top the splinter."""
     n = round((foot - top) * 4) + 1
     weight = [1 + bow * i for i in range(n)]
     ends = [round(sum(weight[:i + 1]) / sum(weight) * height * D) for i in range(n)]
-    return [(foot - .25 * i, (e - (ends[i - 1] if i else 0)) / D) for i, e in enumerate(ends)] + [(.75, .5), (.375, .375)]
+    return [(foot - .25 * i, (e - (ends[i - 1] if i else 0)) / D) for i, e in enumerate(ends)] + list(CRYSTAL)
 
 
-FRONT, SIDE, CORNER = _steps(3, .5, 3.875, .3), _steps(2.75, .5, 2.75, .3), _steps(2.25, .5, 2, .3)
+FRONT, SIDE, CORNER = _steps(3, .75, 3.25, .3), _steps(2.75, .75, 2.25, .3), _steps(2.25, .75, 1.625, .3)
 
 
 def _blade(name, steps, x, z, turned=False, yaw=0):
     """turned = the broad side looks along x. Every step is a little thinner than the one below."""
-    out, y, blade = [], 0.0, steps[:-2]
+    out, y, blade = [], 0.0, steps[:-len(CRYSTAL)]
     art = dict(steps=blade)
     for i, (w, h) in enumerate(steps):
-        ball = i >= len(blade)
-        d = w if ball else 1 - .125 * (i // 3)
+        crystal = i >= len(blade)
+        d = w if crystal else 1 - .125 * (i // 3)
         sx, sz = (d, w) if turned else (w, d)
-        out.append(Part(f"{'ball' if ball else 'blade'}{i}_{name}", "ball" if ball else "blade", (x - sx / 2, TOP + y, z - sz / 2),
+        out.append(Part(f"{'splinter' if crystal else 'blade'}{i}_{name}", "splinter" if crystal else "blade", (x - sx / 2, TOP + y, z - sz / 2),
                         (sx, h, sz), yaw, (x, z), dict(art, y=y, turned=turned)))
         y += h
     return out
@@ -157,11 +185,22 @@ def _ball(i, j, w, h):
     return 4.5 - 1.6 * (x * .6 + y) - .8 * max(0, x * x + y * y - 1)
 
 
+def _cloud(x, y, z):
+    """Soft patches in polished metal, -1..1: value noise about one unit wide, drawn out sideways."""
+    def corner(*c):
+        return zlib.crc32(repr(c).encode()) / 0x7fffffff - 1
+
+    cell, part = zip(*((math.floor(v), v % 1) for v in (x / 1.5 + 40, y / .8 + 40, z / 1.5 + 40)))
+    ease = [f * f * (3 - 2 * f) for f in part]
+    return sum(corner(*(c + b for c, b in zip(cell, bits))) * math.prod(e if b else 1 - e for e, b in zip(ease, bits))
+               for bits in itertools.product((0, 1), repeat=3))
+
+
 def _tone(p, face, i, j, w, h):
     """(tone, material key) of one texel; i from the viewer's left, j from the top of the face."""
     k = p.kind
     if face == "down":
-        return 1.0, "fine" if k in ("band", "blade") else "tip" if k == "ball" else "gem" if k == "stone" else "rim"
+        return 1.0, "fine" if k in ("band", "blade") else "gem" if k in ("splinter", "stone") else "rim"
     if k == "edge":                                     # polished round moulding, one long soft highlight per side
         if face == "up":
             return (5.5 if min(i, j) == 0 else 4.5), "rim"
@@ -210,14 +249,20 @@ def _tone(p, face, i, j, w, h):
         a = steps[0][0] * 1.45
         mark = _lozenge(x, total * .36 - y, a, a * 1.75)
         if mark is not None:
-            return (mark, "drop") if mark else (1.0, "fine")
-        if inside < 1:
-            return (6.0 if x < 0 else 4.75), "fine"
-        if abs(x) < .6:
-            return 6.0, "fine"
-        return (4.25 if x < 0 else 2.75) + .75 * y / total, "fine"
-    if k == "ball":
-        return (5.5 if face == "up" else _ball(i, j, w, h) if w > 4 else 5.0 if i < w / 2 else 3.0), "tip"
+            glass = 1.5 * (y / total - .3)              # cut glass, light gathers towards its upper point
+            return (min(7, mark + glass), "drop") if mark else (1.0, "fine")
+        if inside < 1:                                  # polished rim, a groove beside it, then the plate
+            return (6.25 if x < 0 else 5.0), "lip"
+        if inside < 2 and half > 3:
+            return 1.25, "fine"
+        if half <= 3 and abs(x) < .6:
+            return 5.5, "fine"
+        return (4.25 if x < 0 else 2.75) + 1.0 * y / total, "fine"
+    if k == "splinter":                                 # two facets per side, light gathers in the point
+        up = (p.art["y"] - sum(s[1] for s in p.art["steps"]) + (h - j - .5) / D) / sum(c[1] for c in CRYSTAL) if face != "up" else .8
+        facet = 1.25 if i < w / 2 else -.75
+        ridge = 1.25 if abs(i + .5 - w / 2) < 1 and w > 4 and i < w / 2 else 0
+        return 3.0 + facet + ridge + 3.0 * up, "gem"
     if k in ("bow", "pearl"):
         return (5.5 if face == "up" else _ball(i, j, w, h) if k == "pearl" else (5.0, 3.0)[min(1, j)]), "rim"
     if k == "setting":
@@ -251,6 +296,34 @@ def material(theme, key):
     return t.get(key) or t["fine"]
 
 
+def _run(theme, key, v, tone):
+    """One texel of a colour run; v = 0 at its deep end, 1 at its bright end, in sixteen steps like hand-set pixels."""
+    stops = RUNS[theme].get(key)
+    if not stops:
+        return _mix(material(theme, key), tone)
+    v = round(max(0.0, min(1.0, v)) * 16) / 8
+    a, b = _mix(stops[min(1, int(v))], tone), _mix(stops[min(2, int(v) + 1)], tone)
+    k = v - min(1, int(v))
+    return tuple(round(x + (y - x) * k) for x, y in zip(a, b))
+
+
+def _at(p, face, i, j):
+    """Head position (x, z) of a texel, on the surface of the face it belongs to."""
+    (x, _, z), (w, _, d) = p.pos, p.size
+    u = (i + .5) / D
+    return {"front": (x + u, z), "back": (x + w - u, z + d), "left": (x + w, z + d - u), "right": (x, z + u)}.get(
+        face, (x + u, z + (j + .5) / D))
+
+
+def _place(p, face, i, j):
+    """Where the texel lies in the colour run of its crown."""
+    if p.kind == "blade":
+        y = p.art["y"] + p.size[1] - ((j + .5) / D if face not in ("up", "down") else 0)
+        return (y / sum(s[1] for s in p.art["steps"])) ** 1.25
+    along = 1 - min(map(abs, _at(p, face, i, j))) / 5   # 0 at the corners, 1 in the middle of a side
+    return along * (.5 if p.kind == "band" else .85)
+
+
 def paint(p, face, theme):
     """Texels {(i, j): rgb} of one face at D per unit. face as seen by the wearer: front, back, left, right, up, down.
     Balance is ivory on the wearer's right and onyx on the left, cut clean through the middle."""
@@ -263,10 +336,13 @@ def paint(p, face, theme):
             tone, key = _tone(p, face, i, j, fw, fh)
             name = theme
             if theme == "balance":
-                x = p.pos[0] + (i + .5) / D if face in ("front", "up", "down") else p.pos[0] + w - (i + .5) / D if face == "back" else p.pos[0] + w / 2
-                if (p.pivot[0] if p.yaw else x) > 0:
+                if (p.pivot[0] if p.yaw else _at(p, face, i, j)[0]) > 0:
                     name = "balance_dark"
             if key == "fine" and THEMES[name].get("wood") and face != "down" and (i + (j // 6) * 3) % 7 in (2, 3) and tone > 1:
                 tone -= .5                              # long fibres in the bare wood
-            out[i, j] = _mix(material(name, key), tone)
+            elif key == "fine" and p.kind in ("band", "blade") and 2 <= tone <= 5.25 and face not in ("up", "down"):
+                x, z = _at(p, face, i, j)
+                tone += round(_cloud(x, p.pos[1] + h - (j + .5) / D, z) * 2.6) / 2   # hammered by hand, polished after
+            v = _place(p, face, i, j)
+            out[i, j] = _run(name, "fine", v + .4, tone) if key == "lip" else _run(name, key, v, tone)
     return out

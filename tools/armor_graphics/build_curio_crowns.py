@@ -146,7 +146,8 @@ def _cube(
 
 
 # one finished 14 x 14 piece per material, each in its own 16 px cell of the 64 x 64 texture
-SWATCHES = ("band", "peak", "gem", "tip", "trim", "inlay", "peak_dark", "peak_split")
+SWATCHES = ("band", "peak", "gem", "tip", "trim", "inlay", "peak_dark", "peak_split",
+            "foot", "foot_dark", "foot_split", "top", "top_dark", "top_split")
 
 
 def _uv(swatch: str) -> tuple[float, float, float, float]:
@@ -183,14 +184,16 @@ def build_model(item_id: str, family: str, form: str) -> dict:
         if family == "balance":                         # ivory on the wearer's right, onyx on the left
             swatch = "peak_split" if middle else "peak" if x > 8 else "peak_dark"
         foot = wide * (1.15 if middle else 1.0)
-        # a blade like on the worn crown: it tapers in even steps to a small ball
+        # a blade like on the worn crown: it tapers in even steps to a crystal
         for step, (name, share) in enumerate((("shoulder", 0.22), ("waist", 0.45), ("neck", 0.68))):
             half = (foot - (foot - narrow) * step / 3) / 2
-            elements.append(_cube(f"{name}_{index:02d}", (x - half, ring_top - 0.25, 1.4 - 0.1 * step),
-                                  (x + half, ring_top + height * share, 2.6 + 0.1 * step), _uv(swatch)))
-        elements.append(_cube(f"peak_{index:02d}", (x - narrow / 2, ring_top - 0.25, 1.1), (x + narrow / 2, top, 2.9), _uv(swatch)))
-        elements.append(_cube(f"finial_{index:02d}", (x - narrow / 2 - 0.3, top - 0.7, 1.0),
-                              (x + narrow / 2 + 0.3, top + 0.1, 3.0), _uv("tip")))
+            tone = swatch.replace("peak", "foot") if step == 0 else swatch
+            elements.append(_cube(f"{name}_{index:02d}", (x - half, ring_top - 0.25, 1.1 + 0.1 * step),
+                                  (x + half, ring_top + height * share, 2.9 - 0.1 * step), _uv(tone)))
+        elements.append(_cube(f"peak_{index:02d}", (x - narrow / 2, ring_top - 0.25, 1.4), (x + narrow / 2, top, 2.6), _uv(swatch.replace("peak", "top"))))
+        elements.append(_cube(f"finial_{index:02d}", (x - narrow / 2 - 0.3, top - 0.9, 1.0),
+                              (x + narrow / 2 + 0.3, top - 0.2, 3.0), _uv("tip")))
+        elements.append(_cube(f"splinter_{index:02d}", (x - narrow / 2, top - 0.3, 1.05), (x + narrow / 2, top + 0.4, 2.95), _uv("tip")))
 
     middle, half = 8.0 + form_spec["ring_height"] / 2, 1.3
     elements.append(_cube("gem_mount", (8 - half - 0.45, middle - half - 0.3, 0.45), (8 + half + 0.45, middle + half + 0.3, 1.2), trim))
@@ -229,7 +232,7 @@ def build_texture(family: str, form: str) -> Image.Image:
     metal, dark = theme["fine"], crown_art.THEMES["balance_dark"]["fine"]
     trim, inlay = theme.get("rim") or metal, theme.get("inlay") or metal
     stone = crown_art.GEMS[theme["gem"]]
-    tip = {"void": crown_art.GEMS["void"], "living": crown_art.FINE["leaf"]}.get(family, crown_art.FINE["gold"])
+    runs = {id(metal): crown_art.RUNS[family]["fine"], id(dark): crown_art.RUNS["balance_dark"]["fine"]}
     split = family == "balance"
     size = 14
 
@@ -237,14 +240,16 @@ def build_texture(family: str, form: str) -> Image.Image:
         r = dark if split and i >= size // 2 else metal
         return r[1 if j < 2 else 3 if j < 11 else 4]
 
-    def point(r, right=None):                           # ground to a ridge: lit flank, bright ridge, shaded flank
+    def point(r, right=None, step=1):                           # ground to a ridge: lit flank, bright ridge, shaded flank
         def texel(i, j):
             ramp = right if right and i >= size // 2 else r
             if j >= size - 1:
                 return ramp[0]
             if form == "royal" and j == 0:              # royal points are cut to a bright edge
                 return ramp[7]
-            return ramp[(5 if right and i < 7 else 4) if i < 5 else 6 if i < 7 else 3 if i < 12 else 1]
+            tone = (5 if right and i < 7 else 4) if i < 5 else 6 if i < 7 else 3 if i < 12 else 1
+            deep, _, bright = runs[id(ramp)]            # the colour run of the worn blade in three clear steps
+            return (deep if step == 0 else bright if step == 2 else ramp)[tone]
         return texel
 
     def cut(i, j):                                      # slim bevels round a clear table, light coming back at the foot
@@ -255,10 +260,12 @@ def build_texture(family: str, form: str) -> Image.Image:
 
     painters = {
         "band": band, "gem": cut, "peak": point(metal), "peak_dark": point(dark), "peak_split": point(metal, dark),
-        "tip": lambda i, j: tip[4 if i < 5 else 5 if i < 8 else 2] if j > 3 else tip[4 if i < 10 else 3],
+        "tip": lambda i, j: stone[4 if i < 5 else 5 if i < 8 else 2] if j > 3 else stone[4 if i < 10 else 3],
         "trim": lambda i, j: trim[6 if j < 5 else 4 if j < 10 else 2],
         "inlay": lambda i, j: inlay[6 if i + j < 11 else 4 if i + j < 17 else 3],
     }
+    for step, part in ((0, "foot"), (2, "top")):
+        painters |= {f"{part}": point(metal, step=step), f"{part}_dark": point(dark, step=step), f"{part}_split": point(metal, dark, step)}
     image = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
     for swatch, painter in painters.items():
         u, v = (round(value * 4) for value in _uv(swatch)[:2])
