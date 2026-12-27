@@ -366,7 +366,8 @@ function partCube(c, W, H) {
   const polys = [[[F, E, A, B], f5, f10, f6, f11], [[C, D, Hh, G], f6, f11, f7, f10], [[A, E, Hh, D], f4, f11, f5, f12],
                  [[B, A, D, C], f5, f11, f6, f12], [[F, B, C, G], f6, f11, f8, f12], [[E, F, G, Hh], f8, f11, f9, f12]];
   const quads = [];
-  for (const [vs, a1, b1, a2, b2] of polys) {
+  for (const [k, [vs, a1, b1, a2, b2]] of polys.entries()) {
+    if (c.faces && !c.faces.includes("udwnes"[k])) continue;
     let verts = vs.map(p => p.map(n => n / 16));
     let uv = [[a2, b1], [a1, b1], [a1, b2], [a2, b2]].map(([uu, vv]) => [uu / W, 1 - vv / H]);
     if (c.mirror) { verts = verts.reverse(); uv = uv.reverse(); }

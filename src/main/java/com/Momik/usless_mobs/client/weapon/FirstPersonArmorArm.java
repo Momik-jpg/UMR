@@ -2,6 +2,7 @@ package com.Momik.usless_mobs.client.weapon;
 
 import com.Momik.usless_mobs.Usless_mobs;
 import com.Momik.usless_mobs.client.ArmorGlowRenderType;
+import com.Momik.usless_mobs.client.ArmorShine;
 import com.Momik.usless_mobs.client.WornArmorGlowLayer;
 import com.Momik.usless_mobs.item.ArmorOfBalanceItem;
 import com.Momik.usless_mobs.item.TruePathArmorItem;
@@ -17,7 +18,6 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
@@ -62,7 +62,7 @@ public final class FirstPersonArmorArm {
                 OverlayTexture.NO_OVERLAY);
         ResourceLocation glow = WornArmorGlowLayer.glowMask(player, chest, EquipmentSlot.CHEST);
         if (glow != null) {
-            float pulse = 0.78F + 0.22F * Mth.sin((player.tickCount + Minecraft.getInstance().getFrameTime() + player.getId() * 13) * 0.07F);
+            float pulse = ArmorShine.pulse(player, Minecraft.getInstance().getFrameTime());
             arm.render(ps, event.getMultiBufferSource().getBuffer(ArmorGlowRenderType.armorGlow(glow)), LightTexture.FULL_BRIGHT,
                     OverlayTexture.NO_OVERLAY, pulse, pulse, pulse, 1F);
         }
