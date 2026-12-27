@@ -1,0 +1,27 @@
+{
+  "name": "Witch Hound",
+  "name_de": "Hexenhund",
+  "faction": "Living",
+  "summary": "Der Jagdhund der Hexe des Lebens: hohe Schultern, gesträubter Rückenkamm, violett glimmende Augen und Schwanzspitze, am Lederhalsband der Amethyst seiner Herrin. Er hetzt verhexte Spieler im Rudel.",
+  "abilities": [
+    "Jagt verhexte Spieler",
+    "Verschwindet mit seiner Herrin"
+  ],
+  "sounds": [
+    "witch_hound/ambient",
+    "witch_hound/hurt",
+    "witch_hound/death"
+  ],
+  "id": "witch_hound",
+  "scale": 1.0,
+  "glow": true,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "run",
+    "walk"
+  ],
+  "triggers": []
+}

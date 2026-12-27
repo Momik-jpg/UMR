@@ -154,6 +154,8 @@ public final class BlockbenchMobQa {
         if (t == 1) {
             // a QA run must not stop on the pause menu when the window loses focus (runtime only)
             minecraft.options.pauseOnLostFocus = false;
+            // -PumrQaBbHitbox=true draws the hitbox (F3+B) around the model
+            minecraft.getEntityRenderDispatcher().setRenderHitBoxes(Boolean.getBoolean("umr.qa.bbhitbox"));
         }
         if (t == 30) capture("idle_front");
         else if (t == 32) server.execute(() -> face(server, 90));
@@ -377,6 +379,22 @@ public final class BlockbenchMobQa {
             lookYaw = Float.parseFloat(action.substring(5));
             return;
         }
+        if (action.startsWith("view_")) {
+            // orbit the camera to these degrees (0 = front), e.g. to see a wing from behind
+            MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
+            if (server != null) face(server, Float.parseFloat(action.substring(5)));
+            return;
+        }
+        if (action.startsWith("species_") && subject instanceof net.minecraft.world.entity.animal.TropicalFish) {
+            // one of the 22 named reef fish (index into the vanilla list), or any packed vanilla look
+            int look = Integer.parseInt(action.substring(8));
+            net.minecraft.nbt.CompoundTag tag = subject.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            tag.putInt("Variant", look < net.minecraft.world.entity.animal.TropicalFish.COMMON_VARIANTS.size()
+                    ? net.minecraft.world.entity.animal.TropicalFish.COMMON_VARIANTS.get(look).getPackedId() : look);
+            subject.load(tag);
+            subject.setAirSupply(subject.getMaxAirSupply()); // a long list of looks must not dry out on the stage
+            return;
+        }
         if ("baby".equals(action) && subject != null) {
             subject.setBaby(true);
             return;
@@ -386,6 +404,11 @@ public final class BlockbenchMobQa {
             float degrees = Float.parseFloat(action.substring(5));
             MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
             if (server != null) server.execute(() -> face(server, degrees));
+            return;
+        }
+        if (action.startsWith("swallow_")) {
+            // QA for what large slimes have swallowed (action swallow_<seed>): even seeds the bones, odd ones scattered gear
+            SlimeEquipmentLayer.qaSeed = Long.parseLong(action.substring(8));
             return;
         }
         if (action.startsWith("hold_") && subject != null) {
@@ -414,6 +437,23 @@ public final class BlockbenchMobQa {
             tag.putBoolean(action.substring(4), true);
             subject.load(tag);
             LOGGER.info("BBQA_NBT mob={} flag={}", MOB, action.substring(4));
+            return;
+        }
+        if (action.startsWith("size_") && subject instanceof net.minecraft.world.entity.monster.Slime slime) {
+            slime.setSize(Integer.parseInt(action.substring(5)), true);
+            return;
+        }
+        if (action.startsWith("hold_") && subject != null) {
+            // QA for a weapon alone (action hold_<item>, e.g. hold_iron_axe)
+            subject.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ForgeRegistries.ITEMS.getValue(ResourceLocation.tryParse("minecraft:" + action.substring(5)))));
+            return;
+        }
+        if (action.startsWith("wear_") && subject != null) {
+            // QA for worn armour (action wear_<material>, e.g. wear_iron): all four pieces and the sword
+            for (String piece : new String[] {"helmet", "chestplate", "leggings", "boots", "sword"}) {
+                net.minecraft.world.item.Item item = ForgeRegistries.ITEMS.getValue(ResourceLocation.tryParse("minecraft:" + action.substring(5) + "_" + piece));
+                if (item != Items.AIR) subject.setItemSlot(Mob.getEquipmentSlotForItem(new ItemStack(item)), new ItemStack(item));
+            }
             return;
         }
         if (action.startsWith("fx_") && subject != null && subject.level() instanceof net.minecraft.server.level.ServerLevel level) {

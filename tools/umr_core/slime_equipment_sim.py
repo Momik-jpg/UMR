@@ -7,21 +7,25 @@ from functools import lru_cache
 import json
 from pathlib import Path
 import random
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "Modelle/Exports/model_qa/slime_equipment_distribution.json"
 
-BASE_WEAPON_CHANCE = 0.08
-BASE_ARMOR_CHANCE = 0.12
-EQUIPMENT_DROP_CHANCE = 0.085
+BASE_WEAPON_CHANCE = 0.16
+BASE_SET_CHANCE = 0.16
+FULL_SET_SIZE = 4  # BlueSlimeEntity.FULL_SET_SIZE: smaller slimes only fit a weapon
+EQUIPMENT_DROP_CHANCE = 0.15
+CHAINMAIL_SHARE = 0.45
+DIAMOND_SHARE = 0.36
+ENCHANTED_DIAMOND_SHARE = 0.16
+SLIPPERY_CHANCE = 0.35
 
 DIFFICULTIES = {"easy": 0.25, "normal": 0.50, "hard": 1.00}
-SLOT_FACTORS = (1.00, 0.65, 0.45, 0.30)
+ARMOR_SLOTS = 4
 WEAPON_TYPES = ("sword", "axe", "hoe")
 ENCHANTABILITY = {
-    "leather": 15,
     "chainmail": 12,
     "iron": 14,
     "gold": 22,
@@ -33,29 +37,16 @@ def _rate(count: int, total: int) -> float:
     return round(count / total, 6) if total else 0.0
 
 
-def _weapon(rng: random.Random, golden: bool) -> Tuple[str, str]:
-    weapon_type = WEAPON_TYPES[rng.randrange(3)]
-    if not golden:
-        return "iron", weapon_type
-    return ("diamond" if rng.random() < 0.22 else "gold"), weapon_type
-
-
-def _armor(rng: random.Random, golden: bool, size: int) -> str:
-    roll = rng.random()
+def _armor(roll: float, golden: bool, diamond: bool) -> str:
     if golden:
-        diamond_chance = 0.32 if size >= 5 else 0.22 if size == 4 else 0.12
-        return "diamond" if roll < diamond_chance else "gold"
-    if size <= 3 and roll < 0.34:
-        return "leather"
-    if roll < (0.76 if size <= 3 else 0.48):
-        return "chainmail"
-    return "iron"
+        return "diamond" if diamond else "gold"
+    return "chainmail" if roll < CHAINMAIL_SHARE else "iron"
 
 
-def _enchanted(rng: random.Random, material: str, special: float) -> bool:
+def _enchanted(rng: random.Random, material: str, special: float, always: bool) -> bool:
     enchantability = ENCHANTABILITY[material]
     chance = min(0.34, max(0.0, 0.03 + enchantability / 100.0 + special * 0.08))
-    return enchantability > 0 and rng.random() < chance
+    return enchantability > 0 and (always or rng.random() < chance)
 
 
 @lru_cache(maxsize=8)
@@ -74,43 +65,43 @@ def simulate(seed: int, spawns_per_case: int) -> Dict[str, Any]:
 
     for golden in (False, True):
         variant = "golden" if golden else "ordinary"
-        for size in range(3, 7):
+        for size in range(1, 7):
             for difficulty, special in DIFFICULTIES.items():
                 any_equipment = 0
                 full_set = 0
                 equipped_slots = 0
                 enchanted_items = 0
 
-                size_factor = 1.0 + (size - 3) * 0.12
-                difficulty_factor = 0.65 + special
-                variant_factor = 1.20 if golden else 1.0
-                armor_difficulty = 0.35 + special * 0.75
+                large = size >= FULL_SET_SIZE
+                chance = (0.65 + special) * (
+                    BASE_SET_CHANCE * (1.0 + (size - FULL_SET_SIZE) * 0.15) * (1.20 if golden else 1.0)
+                    if large else BASE_WEAPON_CHANCE)
 
                 for _ in range(spawns_per_case):
                     spawn_slots = 0
                     armor_slots = 0
 
-                    if rng.random() < BASE_WEAPON_CHANCE * size_factor * difficulty_factor:
-                        material, weapon_type = _weapon(rng, golden)
+                    if rng.random() < chance:
+                        roll = rng.random()
+                        diamond = golden and roll < DIAMOND_SHARE
+                        always = golden and roll < ENCHANTED_DIAMOND_SHARE
+                        material = "diamond" if diamond else "gold" if golden else "iron"
+                        weapon_type = WEAPON_TYPES[rng.randrange(3)]
                         material_counts[material] += 1
                         weapon_type_counts[weapon_type] += 1
                         spawn_slots += 1
-                        is_enchanted = _enchanted(rng, material, special)
+                        is_enchanted = _enchanted(rng, material, special, always)
                         enchanted_items += int(is_enchanted)
                         if material in weapon_enchants:
                             weapon_enchants[material]["total"] += 1
                             weapon_enchants[material]["enchanted"] += int(is_enchanted)
 
-                    for slot_factor in SLOT_FACTORS:
-                        chance = (BASE_ARMOR_CHANCE * size_factor * armor_difficulty
-                                  * slot_factor * variant_factor)
-                        if rng.random() >= chance:
-                            continue
-                        material = _armor(rng, golden, size)
-                        material_counts[material] += 1
-                        spawn_slots += 1
-                        armor_slots += 1
-                        enchanted_items += int(_enchanted(rng, material, special))
+                        for _slot in range(ARMOR_SLOTS if large else 0):
+                            material = _armor(roll, golden, diamond)
+                            material_counts[material] += 1
+                            spawn_slots += 1
+                            armor_slots += 1
+                            enchanted_items += int(_enchanted(rng, material, special, always))
 
                     any_equipment += int(spawn_slots > 0)
                     full_set += int(armor_slots == 4)
@@ -142,8 +133,12 @@ def simulate(seed: int, spawns_per_case: int) -> Dict[str, Any]:
         "spawns_per_case": spawns_per_case,
         "constants": {
             "base_weapon_chance": BASE_WEAPON_CHANCE,
-            "base_armor_chance": BASE_ARMOR_CHANCE,
+            "base_set_chance": BASE_SET_CHANCE,
             "equipment_drop_chance": EQUIPMENT_DROP_CHANCE,
+            "chainmail_share": CHAINMAIL_SHARE,
+            "diamond_share": DIAMOND_SHARE,
+            "enchanted_diamond_share": ENCHANTED_DIAMOND_SHARE,
+            "slippery_chance": SLIPPERY_CHANCE,
         },
         "materials": sorted(name for name, count in material_counts.items() if count),
         "material_counts": material_counts,

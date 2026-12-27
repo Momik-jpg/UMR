@@ -1064,7 +1064,7 @@ public class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
         }
         dashTicks--;
         // contact and a clear line: the ram cannot hit through glass or walls (measured in QA)
-        if (!dashHit && getBoundingBox().inflate(0.3D).intersects(target.getBoundingBox()) && hasLineOfSight(target)) {
+        if (!dashHit && getBoundingBox().inflate(0.9D).intersects(target.getBoundingBox()) && hasLineOfSight(target)) {
             dashHit = true;
             strike(target, 12.0F);
         }
@@ -1333,7 +1333,7 @@ public class GiantSquidEntity extends Squid implements UmrBlockbenchMob {
             return;
         }
         breachTicks--;
-        if (!breachHit && getBoundingBox().inflate(0.5D).intersects(target.getBoundingBox())) {
+        if (!breachHit && getBoundingBox().inflate(1.1D).intersects(target.getBoundingBox())) {
             breachHit = true;
             target.stopRiding();
             strike(target, 10.0F);

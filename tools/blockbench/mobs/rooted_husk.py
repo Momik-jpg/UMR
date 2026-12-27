@@ -1,42 +1,34 @@
 """Rooted Husk: a desert nomad swallowed by an old tree spirit - half dead wanderer, half living tree.
 
-Hitbox 1.10 x 2.15. Build (faces -Z, model left = +X): the vanilla husk/zombie proportions (8x8x8
-head, 8x12x4 body, 4-wide limbs, shoulders at 24, hips at 12), pulled back to the Mojang look: the
-head is the plain vanilla cube carrying the vanilla husk face pixels (the eye pixels glow green), the
-limbs keep vanilla thickness and only split at elbow/wrist and knee, the clothes hang as chunky
-panels. Texture at vanilla density (1 texel per model pixel), 2-4 flat tones per material, light
-from above, a few deliberate detail pixels - the detail comes from the shapes and props.
+Hitbox 1.10 x 2.15. Vanilla husk proportions (8 px head, shoulders at 24, hips at 12), drawn with plain box forms
+on a half-pixel grid (mobs/_form.py, mobs/_folk.py) at two texels per pixel. Faces -Z, model left = +X.
 
 Character:
-- the nomad: a faded indigo turban over the forehead (half a pixel out like a vanilla hat layer)
-  and the veil worn as a scarf round the neck, so the vanilla husk face - glowing green eyes, nose,
-  mouth - stays bare; the scarf's pointed end hangs on the chest; a wrap tail down the back with a
-  bone bead; a sun-bleached robe (loose sleeves, front, back and side panels below an indigo sash
-  with a knot and a hanging end); a leather strap across the chest; linen leg wraps, a sandal,
-- the tree: root antlers as a crown out of the turban, a small oak sapling sprouting between them,
-  bark creeping up the left arm (bark forearm and a chunky bark fist, moss on the shoulder), the
-  left leg rooted (bark grown over the shin, a root-ball foot with root toes and a root dragging
-  behind the heel), a root strand painted up the back,
+- the nomad: a faded indigo turban of wound cloth with a brass brooch, a scarf round the neck whose point
+  hangs on the chest, a wrap tail down the back; a sun-bleached robe (loose sleeves, front, back and side
+  panels below an indigo sash with a knot and a hanging end); linen leg wraps and a sandal;
+- the tree: root antlers as a crown out of the turban, a small sapling with a round crown between them,
+  bark that creeps over one cheek and the whole left arm (moss on the shoulder), the left leg grown into a
+  root foot with toes and a root dragging behind the heel;
 - posture: root-bound and stiff, leaning onto the rooted left side, head cocked.
-Weapon: his old stone axe in the right fist (the wood-cutter's axe - the haft is now bound with
-roots). At rest it hangs beside the leg; the attack is a two-handed overhead chop with both fists
-on the haft; he dies felled like a tree.
+Weapon: his old stone axe in the right fist. At rest it hangs beside the leg; the attack is a two-handed
+overhead chop with both fists on the haft; he dies felled like a tree.
 """
 from __future__ import annotations
 
 import math
-import zlib
-from types import SimpleNamespace
+from functools import cache
 
-from surface import hexc
-from umr_mob import Bone, box, clip, kf, to_geo_hd
+from surface import cell_spots, hash01, hexc as _c
+from umr_mob import Bone, clip, kf
 
 from mobs._ease import ease_points
 from mobs._fk_gait import Rig, Sampler, plant_walk
+from mobs._folk import Kinds, around, flip, folds, limb, pixels, plate, rag, rod, tag
+from mobs._form import blob, egg, finish, light, loft
 
 
 # ------------------------------------------------------------------------------------- rest pose
-D = 1                         # texels per model pixel (vanilla)
 LEAN = 5.0                    # body rolls onto the rooted left side
 REST_ROT = {
     "body": (4, 0, LEAN),     # hunched a little, leaning left
@@ -61,697 +53,276 @@ REST_ROT = {
 }
 AXE_REST = (14, 0, 0)         # haft hanging down from the fist, head beside the shin, bit forward
 
-TAGS: dict = {}
+KINDS = Kinds()
+TURBAN = egg(31.2, 0, 4.9, 2.2, 4.9, 3.0, up=3.4)
 
 
 def _bone(name, parent, pivot, rotation=None, cubes=()):
-    out = []
-    for tag, cube in cubes:
-        TAGS[(name, tuple(round(v, 3) for v in cube[0]), tuple(cube[1]))] = tag
-        out.append(cube)
-    return Bone(name, parent, pivot, rotation if rotation is not None else REST_ROT.get(name, (0, 0, 0)), out)
+    return Bone(name, parent, pivot, rotation if rotation is not None else REST_ROT.get(name, (0, 0, 0)), list(cubes))
 
 
-def _antlers():
-    """Root antlers: per side a 2 px beam out of the turban leaning out and back, an outward tine
-    and a tip bending outwards - a crown of roots."""
+def _antlers() -> list[Bone]:
+    """Root antlers: a bent beam, a side tine and a tip on each side."""
     out = []
-    for side, s in (("left", 1), ("right", -1)):
-        def X(x0, w):                      # mirror a box x range to the right side
-            return x0 if s > 0 else -(x0 + w)
+    for side, n in ((1, "left"), (-1, "right")):
+        parts = {
+            "": tag("root", rod([(3, 32, 0), (3, 39.5, 0)], (1.15, 0.9))),
+            "_tine": tag("root", [*rod([(3.4, 36.7, 0), (6.8, 36.9, 0)], (0.85, 0.6)), *rod([(6.4, 36.8, 0), (7, 38.8, 0)], (0.6, 0.5))]),
+            "_tip": tag("root", [*rod([(3, 38.8, 0), (3, 42.5, 0)], (0.9, 0.5)), *rod([(3, 40, 0), (3.4, 41, -1.8)], (0.6, 0.5))]),
+        }
+        parts = {k: v if side > 0 else flip(v) for k, v in parts.items()}
         out += [
-            _bone(f"antler_{side}", "head", (3 * s, 33, 0), (-8, 0, 16 * s), [
-                ("antler", box(X(2, 2), 33, -1, 2, 6, 2))]),
-            _bone(f"antler_{side}_tine", f"antler_{side}", (4 * s, 36.5, 0), (0, 0, -40 * s), [
-                ("antler", box(X(4, 3), 36, -1, 3, 2, 2))]),
-            _bone(f"antler_{side}_tip", f"antler_{side}", (3 * s, 39, 0), (-12, 0, 26 * s), [
-                ("antler_tip", box(X(2, 2), 39, -1, 2, 3, 2))]),
-        ]
+            _bone(f"antler_{n}", "head", (3 * side, 33, 0), (-8, 0, 16 * side), parts[""]),
+            _bone(f"antler_{n}_tine", f"antler_{n}", (4 * side, 36.5, 0), (0, 0, -40 * side), parts["_tine"]),
+            _bone(f"antler_{n}_tip", f"antler_{n}", (3 * side, 39, 0), (-12, 0, 26 * side), parts["_tip"])]
     return out
 
 
-def _arm(side):
-    """A loose robe sleeve (5 px, like a vanilla outer layer) over a 4 px forearm and a chunky
-    block fist."""
-    s = 1 if side == "left" else -1
-    tag = "bark" if side == "left" else "skin"
-
-    def X(x0, w):
-        return x0 if s > 0 else -(x0 + w)
+def _arms() -> list[Bone]:
+    sleeve = tag("sleeve", loft(limb(0, [(17, 2.8), (20, 2.4), (22.5, 2.3), (24.3, 1.2)], 1.05), 17, 24, -3, 3, 6))
     return [
-        _bone(f"arm_{side}", "body", (5 * s, 22, 0), cubes=[("sleeve", box(X(3.5, 5), 17, -2.5, 5, 7, 5))]),
-        _bone(f"forearm_{side}", f"arm_{side}", (6 * s, 17.5, 0), cubes=[(f"forearm_{tag}", box(X(4, 4), 14, -2, 4, 4, 4))]),
-        _bone(f"hand_{side}", f"forearm_{side}", (6 * s, 13.5, 0), cubes=[(f"hand_{tag}", box(X(4, 4), 11, -2, 4, 3, 4))]),
+        _bone("arm_left", "body", (5, 22, 0), None, sleeve + tag("bark", loft(limb(0, [(15.5, 1.4), (17.5, 1.9), (20, 1.7)]), 15.5, 19, -2, 2, 6))),
+        _bone("forearm_left", "arm_left", (6, 17.5, 0), None, tag("bark", [
+            *loft(limb(0, [(13.5, 1.6), (15, 2.1), (16.5, 1.8), (18.5, 1.5)], 1.05), 13.5, 18.5, -2.5, 2.5, 6),
+            *rod([(7.6, 15.4, 0), (8.8, 16.8, 0.6)], (0.7, 0.5))])),
+        # a bark fist with root fingers
+        _bone("hand_left", "forearm_left", (6, 13.5, 0), None, tag("bark", [
+            *blob(6, 12.8, 0, 2.2, 1.7, 2.2, 2.8), *rod([(4.8, 12, -1.4), (4.6, 10.4, -1.9)], (0.7, 0.5)),
+            *rod([(6.2, 12, -1.6), (6.3, 10, -2.1)], (0.7, 0.5)), *rod([(7.4, 12, -1.2), (7.8, 10.4, -1.7)], (0.65, 0.5)),
+            *rod([(4.6, 12.6, 1), (4, 11, 1)], (0.6, 0.5))])),
+        _bone("arm_right", "body", (-5, 22, 0), None, flip(sleeve)),
+        _bone("forearm_right", "arm_right", (-6, 17.5, 0), None, tag("skin", loft(limb(0, [(13.5, 1.45), (15.5, 1.8), (18.5, 1.6)], 1.05), 13.5, 18.5, -2, 2, -6))),
+        _bone("hand_right", "forearm_right", (-6, 13.5, 0), None, tag("skin", [
+            *blob(-6, 12.5, 0, 1.9, 1.7, 2.0, 2.8), *blob(-4.4, 12.9, -1.3, 0.7, 1.1, 0.8, 2.2)])),
+        _bone("shoulder_moss", "arm_left", (6, 24, 0), None, tag("moss", blob(6.2, 23.7, 0, 2.6, 1.3, 2.6, 2.3))),
     ]
 
 
+def _blade(z: float, y: float) -> bool:
+    """The stone axe head: a narrow neck at the haft that flares to a curved edge."""
+    u = -z                                    # 0 at the haft, 6 at the edge
+    return 0 < u < 6.2 - 0.10 * (y - 4) ** 2 and abs(y - 4) < 1.6 + 0.085 * u ** 2
+
+
+@cache
 def bones() -> list[Bone]:
-    TAGS.clear()
-    b = [
-        _bone("root", None, (0, 0, 0)),
-        _bone("body", "root", (0, 12, 0), cubes=[
-            ("tunic", box(-4, 12, -2, 8, 12, 4)),
-            # the indigo sash round the waist with a knot on the left front
-            ("sash", box(-4.5, 12.5, -2.5, 9, 2, 5)),
-            ("sash_knot", box(1.5, 12, -3.5, 3, 3, 1))]),
-        _bone("sash_tail", "body", (2.75, 12, -3.75), cubes=[("sash_tail", box(2, 7, -4.5, 2, 5, 1))]),
-        # the robe hangs below the sash as panels: front and back in two parts (they bend at the
-        # knee line), one at each hip flaring out
-        _bone("robe_front", "body", (0, 12.5, -2.75), cubes=[("robe", box(-3.5, 9, -3.25, 7, 3, 1))]),
-        _bone("robe_front_hem", "robe_front", (0, 9, -2.75), cubes=[("robe_hem", box(-3.5, 6, -3.25, 7, 3, 1))]),
-        _bone("robe_back", "body", (0, 12.5, 2.75), cubes=[("robe", box(-3.5, 9, 2.25, 7, 3, 1))]),
-        _bone("robe_back_hem", "robe_back", (0, 9, 2.75), cubes=[("robe_hem", box(-3.5, 5, 2.25, 7, 4, 1))]),
-        _bone("robe_side_left", "body", (4.75, 12.5, 0), cubes=[("robe_side", box(4.25, 6.5, -2, 1, 6, 4))]),
-        _bone("robe_side_right", "body", (-4.75, 12.5, 0), cubes=[("robe_side", box(-5.25, 6.5, -2, 1, 6, 4))]),
-        _bone("head", "body", (0, 24, 0), cubes=[
-            # the plain vanilla 8x8x8 head carrying the husk face pixels
-            ("skull", box(-4, 24, -4, 8, 8, 8)),
-            # the head wrap, like a vanilla hat layer half a pixel out: a turban over the forehead
-            # (top two face rows) and the veil worn as a scarf round the neck, covering only the
-            # chin row - eyes, nose and mouth of the husk face stay bare
-            ("turban", box(-4.5, 30, -4.5, 9, 3, 9)),
-            ("turban_top", box(-4, 33, -4, 8, 1, 8)),
-            ("veil", box(-4.5, 23, -4.5, 9, 2, 9)),
-            ("turban_knot", box(0.5, 30, 4.5, 4, 2, 1))]),
-        _bone("veil_drape", "head", (0, 23, -5), cubes=[
-            ("drape", box(-3, 21, -5, 6, 2, 1)),
-            ("drape", box(-1, 20, -5, 2, 1, 1))]),
-        _bone("wrap_tail", "head", (2.5, 30, 5), cubes=[("tail", box(1, 23, 5, 3, 7, 1))]),
-        _bone("wrap_tail_end", "wrap_tail", (2.5, 23, 5.5), cubes=[("tail_end", box(1, 19, 5, 3, 4, 1))]),
-        # an oak sapling sprouting from the crown between the antlers
-        _bone("sapling", "head", (0, 34, 2), cubes=[("stem", box(-1, 34, 1, 2, 3, 2))]),
-        _bone("sapling_leaves", "sapling", (0, 37, 2), cubes=[("leaves", box(-2.5, 36, -0.5, 5, 3, 5)),
-                                                              ("leaves", box(-1.5, 39, 0.5, 3, 1, 3))]),
-    ]
-    b += _arm("left") + _arm("right")
-    b += [
-        # moss on the left shoulder where the bark arm meets the robe
-        _bone("shoulder_moss", "arm_left", (6, 24, 0), cubes=[("moss", box(4.5, 24, -1.5, 3, 1, 3))]),
-        # stone axe, the haft through the right fist (grip near the butt), head down beside the shin
+    out = [
+        Bone("root", None, (0, 0, 0)),
+        _bone("body", "root", (0, 12, 0), None, [
+            *tag("tunic", loft(limb(0, [(11.5, 4.2), (14, 3.9), (18, 4.0), (22, 4.3), (24.3, 3.0)], 0.62, 3.1), 11.5, 24, -3, 3)),
+            *tag("sash", loft(limb(0, [(12, 4.3), (13.4, 4.7), (14.8, 4.3)], 0.68, 3.0), 12, 15, -3.5, 3.5)),
+            *tag("sash", blob(3, 13.4, -3.0, 1.4, 1.4, 1, 2.4))]),
+        _bone("sash_tail", "body", (2.75, 12, -3.75), None, tag("sash_tail", plate(
+            lambda x, y: abs(x - 3) < 0.9 + (12.5 - y) * 0.08 and y > 6.6 + 0.7 * (x - 2), 1.5, 5, 6.5, 13, -4.25, -3.25))),
+        # the robe below the sash: front and back panels in two sections, two side panels
+        _bone("robe_front", "body", (0, 12.5, -2.75), None, tag("robe", plate(lambda x, y: abs(x) < 3.9 + (12.5 - y) * 0.06, -4.5, 4.5, 8.5, 13, -3.25, -2.25))),
+        _bone("robe_front_hem", "robe_front", (0, 9, -2.75), None, tag("robe_hem", plate(lambda x, y: abs(x) < 3.9 + (12.5 - y) * 0.06, -4.5, 4.5, 5, 9.5, -3.25, -2.25))),
+        _bone("robe_back", "body", (0, 12.5, 2.75), None, tag("robe", plate(lambda x, y: abs(x) < 3.9 + (12.5 - y) * 0.06, -4.5, 4.5, 8.5, 13, 2.25, 3.25))),
+        _bone("robe_back_hem", "robe_back", (0, 9, 2.75), None, tag("robe_hem", plate(lambda x, y: abs(x) < 3.9 + (12.5 - y) * 0.06, -4.5, 4.5, 4.5, 9.5, 2.25, 3.25))),
+        _bone("robe_side_left", "body", (4.75, 12.5, 0), None, tag("robe_side", plate(lambda z, y: abs(z) < 2.6 + (12.5 - y) * 0.06, -3, 3, 5.5, 13, 3.75, 4.75, axis="x"))),
+        _bone("robe_side_right", "body", (-4.75, 12.5, 0), None, tag("robe_side", plate(lambda z, y: abs(z) < 2.6 + (12.5 - y) * 0.06, -3, 3, 5.5, 13, -4.75, -3.75, axis="x"))),
+        _bone("head", "body", (0, 24, 0), None, [
+            *tag("head", loft(egg(28, 0, 4.1, 4.2, 4.1, 4.2), 24, 32, -4, 4)),
+            *tag("turban", loft(lambda y, z: TURBAN(y + 0.06 * z, z) + 0.35 * math.sin(2.3 * (y + 0.06 * z)) * (30 < y < 33.5), 29, 35, -5.5, 5.5)),
+            *tag("brooch", blob(0, 31.4, -5.1, 1.0, 1.1, 0.8, 2.0)),
+            *tag("scarf", loft(limb(0, [(22, 4.4), (23.6, 5.0), (25.6, 4.6)], 1.0, 3.0), 22, 25.5, -5, 5)),
+            *tag("turban_tail", blob(2.5, 30.8, 5, 1.8, 1.3, 1, 2.4))]),
+        _bone("veil_drape", "head", (0, 23, -5), None, tag("scarf_point", plate(lambda x, y: abs(x) < (y - 18.6) * 0.8, -4, 4, 18.5, 23.5, -5.25, -4.25))),
+        _bone("wrap_tail", "head", (2.5, 30, 5), None, tag("turban_tail", plate(lambda x, y: abs(x - 2.5) < 1.1 + (30 - y) * 0.06, 0.5, 4.5, 22.5, 31, 5, 6))),
+        _bone("wrap_tail_end", "wrap_tail", (2.5, 23, 5.5), None, tag("turban_tail", plate(
+            lambda x, y: abs(x - 2.5) < 1.6 and y > 18.6 + 0.9 * abs(x - 2.8), 0.5, 4.5, 18.5, 23.5, 5, 6))),
+        # the sapling
+        _bone("sapling", "head", (0, 34, 2), None, tag("stem", rod([(0, 33, 2), (0, 37.5, 2)], (0.75, 0.5)))),
+        _bone("sapling_leaves", "sapling", (0, 37, 2), None, tag("leaves", [
+            *blob(0, 38.6, 2, 3.0, 2.4, 3.0, 2.2), *blob(1.8, 37.6, 0.6, 1.7, 1.4, 1.7, 2.1), *blob(-1.6, 40, 2.8, 1.6, 1.4, 1.6, 2.1)])),
+        *_arms(),
         _bone("axe", "hand_right", (-6, 12.5, 0), AXE_REST, [
-            ("haft", box(-6.5, 0.5, -0.5, 1, 16, 1)),
-            ("lashing", box(-7, 2.5, -1, 2, 3, 2)),
-            ("cheek", box(-7, 1.5, -4, 2, 5, 3)),
-            ("bit", box(-6.5, 0.5, -6, 1, 7, 2))]),
-        _bone("leg_left", "root", (1.9, 12, 0), cubes=[("trousers", box(-0.1, 6, -2, 4, 6, 4))]),
-        _bone("shin_left", "leg_left", (1.9, 6.5, 0), cubes=[
-            ("shin_rooted", box(-0.1, 1, -2, 4, 5, 4)),
-            ("root_foot", box(-0.6, 0, -3, 5, 2, 5)),
-            ("prong", box(0.4, 0, -5, 1, 1, 2)),
-            ("prong", box(2.4, 0, -5, 1, 1, 2)),
-            ("prong", box(4.4, 0, -1.5, 1, 1, 2))]),
-        # a root dragging behind the heel (kept flat on the ground by the clips)
-        _bone("heel_root", "shin_left", (1.9, 0.5, 2), cubes=[
-            ("prong", box(0.9, 0, 2, 2, 1, 3)),
-            ("prong", box(1.4, 0, 5, 1, 1, 2))]),
-        _bone("leg_right", "root", (-1.9, 12, 0), cubes=[("trousers", box(-3.9, 6, -2, 4, 6, 4))]),
-        _bone("shin_right", "leg_right", (-1.9, 6.5, 0), cubes=[
-            ("shin_wrapped", box(-3.9, 1, -2, 4, 5, 4)),
-            ("sandal", box(-3.9, 0, -3, 4, 1, 5))]),
+            *tag("haft", rod([(-6, 0.5, 0), (-6, 16.5, 0)], (0.5, 0.5))),
+            *tag("axe_head", plate(_blade, -6.5, 0.5, 0, 8.5, -6.5, -5.5, axis="x")),
+            *tag("axe_head", loft(egg(4, -0.6, 1.0, 1.8, 2.2, 3.0), 2, 6, -3, 2, -6)),
+            *tag("binding", loft(limb(0, [(5, 0.9), (8, 0.8)]), 5.5, 8, -1, 1, -6))]),
+        # the rooted leg
+        _bone("leg_left", "root", (1.9, 12, 0), None, tag("trousers", loft(limb(0, [(5.5, 1.9), (9, 2.0), (13, 2.0)], 1.08), 5.5, 12.5, -2.5, 2.5, 2))),
+        _bone("shin_left", "leg_left", (1.9, 6.5, 0), None, tag("bark", [
+            *loft(limb(0, [(0, 2.7), (1.2, 2.3), (3, 1.9), (5, 2.0), (7, 1.7)], 1.1), 0, 7, -3.5, 3.5, 2),
+            *rod([(0.8, 1, -2), (0.5, 0.5, -5)], (0.75, 0.5)), *rod([(3, 1, -2), (3.4, 0.5, -5.2)], (0.75, 0.5)),
+            *rod([(4, 1, 0), (5.8, 0.5, -0.6)], (0.75, 0.5))])),
+        _bone("heel_root", "shin_left", (1.9, 0.5, 2), None, tag("bark", rod([(1.9, 1, 2), (1.9, 0.5, 5), (1.6, 0.5, 7.4)], (0.9, 0.6, 0.5)))),
+        # the wrapped leg with a sandal
+        _bone("leg_right", "root", (-1.9, 12, 0), None, tag("trousers", loft(limb(0, [(5.5, 1.9), (9, 2.0), (13, 2.0)], 1.08), 5.5, 12.5, -2.5, 2.5, -2))),
+        _bone("shin_right", "leg_right", (-1.9, 6.5, 0), None, [
+            *tag("wraps", loft(limb([(1, -0.3), (3, 0)], [(1, 1.7), (3, 1.7), (5, 1.95), (7, 1.7)], 1.08), 1, 7, -2.5, 2.5, -2)),
+            *tag("sandal", loft(limb(-0.6, [(0, 1.95), (2, 1.75)], 1.4, 2.8), 0, 1.5, -3.5, 2.5, -2))]),
+        *_antlers(),
     ]
-    return b + _antlers()
+    return KINDS.strip(out)
 
 
-def post_geo(geo: dict) -> None:
-    """Per-face UVs at vanilla density (1 texel per model pixel; build_mob only builds per-face UVs
-    above density 1 and the painter needs them)."""
-    hd = to_geo_hd(bones(), "geometry.rooted_husk", D, bounds=(2, 3), sizes=(64, 128, 256))
-    geo.clear()
-    geo.update(hd)
+# ------------------------------------------------------------------------------------- texture (dark -> light)
+BARK = ["#3d2814", "#5c3f22", "#7b5831", "#967043", "#b28d5c"]
+MOSS = ["#4a7024", "#648d30", "#7fab3e", "#9fc856"]
+STONE = ["#5c5e66", "#7e8189", "#9da0a6", "#c0c3c6", "#e4e5e2"]
+WOOD = ["#5b3f25", "#7c5a35", "#9a7547"]
+CLOTH = ["#2b365c", "#3b4a78", "#4f6196", "#677bb2", "#8597ca"]                 # indigo
+SAND = ["#a88e5e", "#c4aa74", "#dac28c", "#ecd9a8", "#f7eac4"]                  # sun-bleached robe
+TROUSER = ["#5a4930", "#776241", "#937c55", "#ad966c"]
+LINEN = ["#8d8166", "#bdb08e", "#d8cdac", "#ece4c8"]
+LEATHER = ["#4a3220", "#6f4e2d", "#93693f"]
+SKIN = ["#655843", "#82735a", "#9d8d70", "#b8a886", "#cfc09d"]                  # dry husk skin
+LEAF = ["#3a6f22", "#4f8f2d", "#68ae3a", "#8bcb52"]
+BRASS = ["#8f6a26", "#cfa549", "#f3dc8a"]
+GEM = ["#2f9a3a", "#a8f57a"]
+EYE = {"E": "#8ee63c", "e": "#e6ffc0"}                                          # full-bright (glowmask)
+SOCKET = "#33291c"
 
-
-# ------------------------------------------------------------------------------------- palette
-BARK = ["#24170c", "#36230f", "#4c3119", "#634123", "#7d5631", "#9a7042"]
-MOSS = ["#34501a", "#4a6d21", "#5f8a2a", "#79a735", "#97c247"]
-STONE = ["#47474b", "#5e5e63", "#77777b", "#929293", "#b0afaa", "#cbc9c0"]
-WOOD = ["#4e3520", "#6a4a2b", "#86613a", "#9f7a4a"]
-CLOTH = ["#1d2134", "#283049", "#36405f", "#475378", "#5c6990", "#7482a6"]      # faded indigo
-SAND = ["#5f4d2e", "#7f6b45", "#9c875a", "#b6a06c", "#cab47e", "#ddc995"]       # sun-bleached robe
-TROUSER = ["#33291b", "#463925", "#5b4b30", "#71603e", "#87744d"]
-LINEN = ["#6b604b", "#8b7f63", "#a89b7a", "#c0b38f", "#d6caa4"]
-LEATHER = ["#2b1d12", "#3f2b1a", "#573c23", "#6f4e2d", "#8a6439"]
-SKIN = ["#3f3627", "#524835", "#665a44", "#7b6d53", "#918163", "#a69574"]       # dry husk skin
-LEAF = ["#264a14", "#346419", "#467f22", "#5b9a2c", "#77b43c"]
-BRASS = ["#7a5a22", "#a8812f", "#cfa549", "#ead07a"]
-BONE = ["#a99f84", "#cfc6a8", "#ebe4cc"]
-EYE = {"dim": "#2f7a1a", "mid": "#5fc22c", "hot": "#c4ff74"}
-
-
-def _c(h):
-    return hexc(h)
-
-
-def _mix(a, b, t):
-    a, b = hexc(a), hexc(b)
-    return tuple(round(a[k] + (b[k] - a[k]) * t) for k in range(3)) + (255,)
-
-
-def _tone(ramp, x):
-    """Ramp colour at index ``x`` (clamped); a fractional index blends the two neighbours."""
-    x = min(max(x, 0.0), len(ramp) - 1.0)
-    lo = int(math.floor(x))
-    f = x - lo
-    if f < 0.05 or lo + 1 >= len(ramp):
-        return _c(ramp[lo])
-    return _mix(ramp[lo], ramp[lo + 1], f)
-
-
-# light from above and a little from the front-left (+X is the model's left = the "west" face)
-LIGHT = {"up": 1.0, "north": 0.0, "west": 0.0, "east": -0.5, "south": -0.5, "down": -2.0}
-_N = {"north": (0, 0, -1), "south": (0, 0, 1), "west": (1, 0, 0), "east": (-1, 0, 0), "up": (0, 1, 0), "down": (0, -1, 0)}
-_DIMS = {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": (0, 2), "down": (0, 2)}
-SIDES = ("north", "east", "south", "west")
-
-
-def _texels(cube, name):
-    """(tx, ty, ctx) for every texel: face, column i / row j in the face rect (row 0 = top), the
-    surface point p in rest geo coordinates, ``k`` a column index running once round the four side
-    faces (so patterns wrap round a cuboid) and the density ``den``."""
-    (x0, y0, z0), (sx, sy, sz) = cube["origin"], cube["size"]
-    size = (sx, sy, sz)
-    for face, uv in cube["uv"].items():
-        (u0, v0), (w, h) = uv["uv"], uv["uv_size"]
-        w, h = int(abs(w)), int(abs(h))
-        den = w / size[_DIMS[face][0]] if size[_DIMS[face][0]] else D
-        off = {"north": 0, "west": sx, "south": sx + sz, "east": 2 * sx + sz}.get(face, 0) * den
-        for j in range(h):
-            v = (j + 0.5) / h
-            for i in range(w):
-                u = (i + 0.5) / w
-                p = {"north": (x0 + u * sx, y0 + sy - v * sy, z0), "south": (x0 + sx - u * sx, y0 + sy - v * sy, z0 + sz),
-                     "west": (x0 + sx, y0 + sy - v * sy, z0 + u * sz), "east": (x0, y0 + sy - v * sy, z0 + sz - u * sz),
-                     "up": (x0 + sx - u * sx, y0 + sy, z0 + v * sz), "down": (x0 + sx - u * sx, y0, z0 + v * sz)}[face]
-                yield int(u0) + i, int(v0) + j, SimpleNamespace(
-                    face=face, i=i, j=j, w=w, h=h, p=p, n=_N[face], s=size, o=(x0, y0, z0), den=den,
-                    k=int(off) + i, bone=name, key=(name, tuple(cube["origin"]), face))
-
-
-# ------------------------------------------------------------------------------------- materials
-# Vanilla texel density: one texel per model pixel, 2-4 flat tones per material (top lighter, sides
-# a tone lower, undersides dark) and a few deliberate detail pixels - no gradients, no noise.
-def _shade(c):
-    return -0.5 if c.face in ("east", "south") else 0.0
-
-
-def _flat(ramp, c, base, up=1.0, down=-1.5):
-    if c.face == "up":
-        return _tone(ramp, base + up)
-    if c.face == "down":
-        return _tone(ramp, base + down)
-    return _tone(ramp, base + _shade(c))
-
-
-def _skin(c, base=3.0):
-    """Dry husk skin: flat tones, one dark crack pixel on wider faces."""
-    if c.face in SIDES and c.w >= 4 and c.h >= 3 and (c.i, c.j) in ((1, 1), (2, 2)):
-        return _tone(SKIN, base - 1.5)
-    return _flat(SKIN, c, base)
-
-
-def _bark(c, along="y", moss_top=False, base=3.0):
-    """Vanilla-log-like bark: ridges run along the part (lit ridge, flat, dark furrow every 3 px)
-    and moss on top if wanted."""
-    if c.face == "up":
-        if moss_top:
-            return _tone(MOSS, 3 if (c.i + c.j) % 3 else 2)
-        return _tone(BARK, base + 1)
-    if c.face == "down":
-        return _tone(BARK, base - 2)
-    t = base + _shade(c)
-    col, row = (c.k, c.j) if along == "y" else (c.j, c.k)
-    m = col % 3
-    if m == 2:
-        return _tone(BARK, t - 1.5)                          # furrow
-    if m == 0 and (row + col) % 5 != 4:
-        return _tone(BARK, t + 1)                            # lit ridge
-    return _tone(BARK, t)
-
-
-def _moss(c):
-    if c.face == "up":
-        return _tone(MOSS, 4 if (c.i + 2 * c.j) % 4 == 0 else 3)
-    if c.face == "down":
-        return _tone(MOSS, 0)
-    return _tone(MOSS, 2 if c.i % 2 else 1.5)
-
-
-def _cloth(c, ramp, base, fold=4, phase=0):
-    """Cloth: a flat tone with a darker fold column every ``fold`` px."""
-    if c.face == "up":
-        return _tone(ramp, base + 1)
-    if c.face == "down":
-        return _tone(ramp, base - 2)
-    t = base + _shade(c)
-    if fold and (c.k + phase) % fold == fold - 1:
-        t -= 1
-    return _tone(ramp, t)
-
-
-# ---- head
-#: the vanilla husk face (husk.png, head front 8x8); E0/E1 mark the eye pixels, which glow green here
-HUSK_FACE = [
+# the face, one letter per vanilla pixel, from the outer edge to the middle (mirrored); the turban covers rows 0-4
+# the face of the Minecraft husk, pixel for pixel (left to right); E and e are the eye pixels, which glow green here
+FACE = [row.split() for row in (
     "b09864 59503b 5d5543 b09864 b09864 d3b87d d3b87d c9ad70",
     "9e8b60 5d5543 6a5d4a 5d5543 5d5543 827455 b09864 b09864",
     "59503b 6a5d4a 6a5d4a 797061 6c6454 6c6454 6a5d4a 524835",
     "6a5d4a 5d5543 6c6454 6c6454 6c6454 6a5d4a 5d5543 6a5d4a",
-    "5d5543 E1 E0 6c6454 6a5d4a E0 E1 5d5543",
+    "5d5543 E e 6c6454 6a5d4a e E 5d5543",
     "59503b 6a5d4a 6a5d4a 463d2c 463d2c 6a5d4a 6a5d4a 59503b",
     "524835 59503b 4b4231 524835 524835 463d2c 59503b 524835",
     "4b4231 4b4231 463d2c 463d2c 4b4231 463d2c 524835 524835",
-]
-EYE_GLOW = {"E0": "#c4ff74", "E1": "#5fd22c"}               # inner (towards the nose) / outer pixel
-
-
-def _skull(c):
-    """The plain head with the vanilla husk face: rows 2-6 (eyes, nose, mouth) are bare; the
-    turban covers the forehead rows, the neck scarf the chin row."""
-    if c.face == "north":
-        col = min(max(int(c.p[0] + 4), 0), 7)
-        row = min(max(int(32 - c.p[1]), 0), 7)
-        px = HUSK_FACE[row].split()[col]
-        if px in EYE_GLOW:
-            return _c(EYE_GLOW[px]), True
-        return _c("#" + px)
-    src = _vanilla_husk()
-    if src is not None and c.face in HUSK_HEAD_UV:
-        u, v = HUSK_HEAD_UV[c.face]
-        return tuple(src.getpixel((u + min(c.i, 7), v + min(c.j, 7)))[:3]) + (255,)
-    return _flat(SKIN, c, 2.0)
-
-
-#: vanilla husk head box-UV origins (64x64 skin layout) for the other faces of the skull
-HUSK_HEAD_UV = {"east": (0, 8), "west": (16, 8), "south": (24, 8), "up": (8, 0), "down": (16, 0)}
-_HUSK_SRC: list = []
-
-
-def _vanilla_husk():
-    """The vanilla husk texture from the project references (None if it is missing)."""
-    if not _HUSK_SRC:
-        from pathlib import Path
-        path = Path(__file__).resolve().parents[3] / "Modelle/References/vanilla_1.20.1/husk.png"
-        try:
-            from PIL import Image
-            _HUSK_SRC.append(Image.open(path).convert("RGBA"))
-        except (OSError, ImportError):
-            _HUSK_SRC.append(None)
-    return _HUSK_SRC[0]
-
-
-def _turban(c):
-    """Wound indigo cloth: 1 px wraps stepping round the head on a slant, the lowest row in shadow
-    over the eyes, a brass pin in front, a little moss over the top edge."""
-    if c.face == "up":
-        return _tone(CLOTH, 4)
-    if c.face == "down":
-        return _tone(CLOTH, 0.5)
-    if c.face == "north" and c.i == 4 and c.j in (0, 1):
-        return _tone(BRASS, 3 if c.j == 0 else 1)           # brass pin
-    if c.face == "north" and c.j == 0 and c.i in (6, 7) and c.p[1] > 32:
-        return _tone(MOSS, 3 if c.i == 6 else 2)            # moss creeping over the top edge
-    if c.j == c.h - 1:
-        return _tone(CLOTH, 1.5)                             # the shadowed lowest wrap
-    t = 3 + _shade(c)
-    if (c.j + c.k // 4) % 2 == 1:
-        t -= 1                                               # the next wrap, a tone darker
-    return _tone(CLOTH, t)
-
-
-def _turban_top(c):
-    if c.face == "up":
-        moss = {(2, 3), (3, 4), (2, 4), (6, 4), (6, 5), (5, 3), (1, 5), (4, 6), (5, 2), (2, 5)}
-        cell = (int(c.p[0] + 4), int(c.p[2] + 4))
-        if cell in moss:
-            return _tone(MOSS, 3 if (cell[0] + cell[1]) % 2 else 2)
-        r = max(abs(c.p[0]), abs(c.p[2]))
-        return _tone(CLOTH, 4.5 if r > 3 else 3.5)
-    return _tone(CLOTH, 4 + _shade(c))
-
-
-def _veil(c):
-    """The veil worn as a scarf round the neck: a lit upper edge, a fold column or two."""
-    if c.face == "up":
-        return _tone(CLOTH, 3.5)
-    if c.face == "down":
-        return _tone(CLOTH, 0.5)
-    if c.j == 0:
-        return _tone(CLOTH, 3.5 + _shade(c))
-    return _cloth(c, CLOTH, 3, fold=4, phase=1)
-
-
-def _drape(c):
-    """The pointed veil end on the chest with a fringe."""
-    if c.face in ("up", "down"):
-        return _tone(CLOTH, 1)
-    if c.p[1] < 21:
-        return _tone(CLOTH, 1.5 if c.i % 2 else 3)          # fringe
-    if c.o[1] < 20.5 and c.j == c.h - 1:
-        return _tone(CLOTH, 1.5 if c.i % 2 else 2.5)        # fringe
-    return _cloth(c, CLOTH, 3, fold=3, phase=1)
-
-
-def _knot(c):
-    if c.face == "up":
-        return _tone(CLOTH, 4)
-    return _tone(CLOTH, 2 if c.k % 2 else 3)
-
-
-def _tail(c, end=False):
-    """The wrap tail down the back: a fold down the middle, a bone bead, a fringed end."""
-    if c.face in ("up", "down"):
-        return _tone(CLOTH, 1)
-    if end and c.face in ("south", "north") and c.j == 1 and c.i == 1:
-        return _tone(BONE, 2)                                # bone bead
-    if end and c.j == c.h - 1:
-        return _tone(CLOTH, 1.5 if c.i % 2 else 3)          # fringe
-    if c.face in ("south", "north") and c.i == 1:
-        return _tone(CLOTH, 2)
-    return _tone(CLOTH, 3 + _shade(c))
-
-
-# ---- body
-def _strap_d(x, y, back=False):
-    """Distance (px) from the leather strap running from the right shoulder to the left hip."""
-    xs = -x if back else x
-    return abs((xs + 3.5) * 10 - (24 - y) * 7.5) / math.hypot(10, 7.5)
-
-
-#: the root strand painted up the back to the left shoulder: (column seen from behind, row from the
-#: bottom) -> bark tone
-BACK_STRAND = {}
-for _x, _y in [(6, 1), (6, 2), (5, 3), (5, 4), (5, 5), (4, 6), (4, 7), (5, 8), (5, 9), (6, 10), (6, 11)]:
-    BACK_STRAND[(_x, _y)] = 4
-    BACK_STRAND[(_x + 1, _y)] = 1.5
-BACK_STRAND[(3, 6)] = 3                                      # a side rootlet
-BACK_STRAND[(2, 5)] = 2
-
-
-def _tunic(c):
-    """The robe's torso: sun-bleached cloth with a few fold columns, a leather strap across the
-    chest with a brass buckle, a root strand up the back."""
-    if c.face == "up":
-        return _tone(SAND, 4)
-    if c.face == "down":
-        return _tone(SAND, 1)
-    x, y = c.p[0], c.p[1]
-    if c.face == "north":
-        if _strap_d(x, y) < 1.0:
-            if (c.i, c.j) in ((5, 7), (6, 7), (5, 8)):
-                return _tone(BRASS, 2)                       # buckle
-            return _tone(LEATHER, 2 if (c.i + c.j) % 3 else 1.5)
-        if c.i == 3:
-            return _tone(SAND, 2)                            # the robe's overlap seam
-    if c.face == "south":
-        k = BACK_STRAND.get((c.i, c.h - 1 - c.j))
-        if k is not None:
-            return _tone(BARK, k)
-    t = 3 + _shade(c)
-    if c.j == 0:
-        t += 0.75                                            # shoulders catch the light
-    elif c.face in ("north", "south") and c.i in (1, 6) and c.j > 6:
-        t -= 1                                               # folds falling to the sash
-    return _tone(SAND, t)
-
-
-def _sash(c):
-    """Indigo sash wound round the waist: twists every few px, a lit top row."""
-    if c.face == "up":
-        return _tone(CLOTH, 3.5)
-    if c.face == "down":
-        return _tone(CLOTH, 0.5)
-    t = 3 + _shade(c)
-    if (c.k + c.j) % 3 == 0:
-        t -= 1
-    elif c.j == 0:
-        t += 0.5
-    return _tone(CLOTH, t)
-
-
-def _sash_knot(c):
-    if c.face == "up":
-        return _tone(CLOTH, 4)
-    if c.face == "north" and (c.i, c.j) == (1, 1):
-        return _tone(BRASS, 2)
-    return _tone(CLOTH, 2 if (c.i + c.j) % 2 else 3)
-
-
-def _sash_tail(c):
-    if c.face in ("up", "down"):
-        return _tone(CLOTH, 1)
-    if c.j == c.h - 1:
-        return _tone(CLOTH, 1.5 if c.i % 2 else 3)          # fringe
-    return _tone(CLOTH, 3 + _shade(c) - (1 if c.i == c.w - 1 else 0))
-
-
-def _robe(c, hem=False):
-    """Hanging robe panel: sand cloth with fold columns; the hem has an indigo woven stripe above a
-    frayed bottom row."""
-    if c.face == "up":
-        return _tone(SAND, 3.5)
-    if c.face == "down":
-        return _tone(SAND, 1)
-    if hem:
-        rows = c.h - 1 - c.j                                 # 0 = bottom row
-        if rows == 0:
-            return _tone(SAND, 1.5 if c.i % 2 else 2.5)      # frayed hem
-        if rows == 1:
-            return _tone(CLOTH, 2.5 if c.k % 3 else 1.5)    # woven indigo stripe
-    elif c.j == 0:
-        return _tone(SAND, 1.75)                             # shadow under the sash
-    return _cloth(c, SAND, 3, fold=3, phase=1)
-
-
-# ---- limbs
-def _sleeve(c):
-    """Robe sleeve with a frayed cuff. On the bark arm the bark has crept over the cuff and moss
-    sits on the shoulder."""
-    left = c.bone == "arm_left"
-    if c.face == "up":
-        if left and (c.i + c.j) % 3 != 0:
-            return _tone(MOSS, 3)
-        return _tone(SAND, 4)
-    if c.face == "down":
-        return _tone(BARK if left else SAND, 1)
-    rows = c.h - 1 - c.j                                     # 0 = bottom row
-    if left:
-        reach = 1 + (1 if c.k % 3 == 0 else 0) + (1 if c.k % 5 == 2 else 0)
-        if rows < reach:
-            return _bark(c, "y")                             # bark crawling over the cuff
-        if rows == reach:
-            return _tone(BARK, 4.5)                          # its lit, ragged edge
-        if c.j == 0 and c.k % 3 != 1:
-            return _tone(MOSS, 2)                            # moss on the shoulder
-    elif rows == 0:
-        return _tone(SAND, 1.5 if c.k % 2 else 2.5)         # frayed cuff
-    return _cloth(c, SAND, 3, fold=5, phase=2)
-
-
-def _forearm_skin(c):
-    """Husk skin with a linen wrap round the wrist (bottom row)."""
-    if c.face in SIDES and c.j == c.h - 1:
-        return _tone(LINEN, 3 if c.k % 3 else 2)
-    if c.face == "down":
-        return _tone(SKIN, 1)
-    return _skin(c, 3.0 if c.j > 0 else 2.0)
-
-
-def _hand(c, mat):
-    """A chunky block fist: knuckle row on top of the front, finger gaps, lit back of the hand."""
-    if mat == "bark":
-        if c.face == "up":
-            return _tone(MOSS, 2 if (c.i + c.j) % 3 else 3)
-        if c.face == "down":
-            return _tone(BARK, 1 if c.i in (1, 3) else 2.5)    # root finger tips curled under
-        if c.face == "north":
-            if c.i in (1, 3) and c.j >= 1:
-                return _tone(BARK, 1)                        # gaps between the root fingers
-            return _tone(BARK, 4 if c.j == 0 else 3)
-        if c.face == "west" and (c.i, c.j) == (2, 1):
-            return _tone(BARK, 5)                            # a burl on the back of the hand
-        return _bark(c, "y")
-    if c.face == "up":
-        return _tone(SKIN, 4)
-    if c.face == "down":
-        return _tone(SKIN, 1.5)
-    if c.face == "north":
-        if c.i in (1, 3) and c.j >= 1:
-            return _tone(SKIN, 1.5)                          # finger lines
-        return _tone(SKIN, 4 if c.j == 0 else 3)
-    return _flat(SKIN, c, 3.0)
-
-
-def _trousers(c):
-    if c.face == "up":
-        return _tone(TROUSER, 2)
-    if c.face == "down":
-        return _tone(TROUSER, 0)
-    t = 2.5 + _shade(c)
-    if c.j <= 1:
-        t -= 1                                               # in the robe's shadow
-    elif c.k % 4 == 3:
-        t -= 0.75                                            # a crease
-    return _tone(TROUSER, t)
-
-
-def _linen_wraps(c):
-    """Linen leg wraps bound round the shin on a slant: 2 px bands with a dark crease between."""
-    if c.face == "up":
-        return _tone(LINEN, 2)
-    if c.face == "down":
-        return _tone(LINEN, 0)
-    t = 3 + _shade(c)
-    if (c.j + c.k // 2) % 3 == 2:
-        t -= 1.5
-    return _tone(LINEN, t)
-
-
-def _shin_rooted(c):
-    """The rooted shin: bark grown up from the foot over the linen wraps, a ragged lit edge."""
-    if c.face in ("up", "down"):
-        return _tone(BARK, 2)
-    line = 2 + (1 if c.k % 3 == 0 else 0) + (1 if c.k % 5 == 1 else 0)      # bark height (rows from the bottom)
-    rows = c.h - 1 - c.j
-    if rows < line:
-        return _bark(c, "y")
-    if rows == line:
-        return _tone(BARK, 4.5)
-    return _linen_wraps(c)
-
-
-def _sandal(c):
-    """A leather sandal; a row of toes on top in front of the shin."""
-    if c.face == "up":
-        if c.p[2] < -2:
-            return _tone(SKIN, 1.5 if c.i % 2 else 3.5)    # toes
-        return _tone(LEATHER, 2)
-    if c.face == "down":
-        return _tone(LEATHER, 0)
-    return _tone(LEATHER, 2.5 + _shade(c))
-
-
-def _root_foot(c):
-    if c.face == "up":
-        return _tone(MOSS, 2) if (c.i + c.j) % 3 == 0 else _tone(BARK, 4)
-    if c.face == "down":
-        return _tone(BARK, 0)
-    if c.j == 0 and c.k % 3 != 2:
-        return _tone(MOSS, 2)
-    return _bark(c, "y", base=2.5)
-
-
-# ---- props
-def _stem(c):
-    if c.face in ("up", "down"):
-        return _tone(WOOD, 0)
-    return _tone(WOOD, 2 if c.k % 2 == 0 else 1)
-
-
-LEAF_TILE = ["32142", "21302", "43120", "12432", "30213"]
-
-
-def _leaves(c):
-    """Leaf clumps: tones in 2 x 2 cells (no per-pixel checkerboard), a few dark gaps between the
-    clumps, lit tops and a shaded lowest row."""
-    cell = zlib.crc32(repr((c.face, c.i // 2, c.j // 2)).encode()) % 7
-    t = 3 if cell < 3 else 2 if cell < 6 else 1
-    if c.face == "up":
-        t = 4 if cell < 3 else 3
-    elif c.face == "down":
-        t = 1
-    elif c.j == c.h - 1:
-        t = max(t - 1, 1)
-    if c.face in ("east", "south") and t > 1:
-        t -= 1
-    return _tone(LEAF, t)
-
-
-def _axe(c, tag):
-    f = c.face
-    if tag == "haft":                                        # worn wood, a grain line every few px
-        if f in ("up", "down"):
-            return _tone(WOOD, 0)
-        if c.j % 5 == 4:
-            return _tone(WOOD, 0.5)
-        return _tone(WOOD, 2 if f in ("north", "west") else 1.25)
-    if tag == "lashing":                                     # wound root bands
-        if f in ("up", "down"):
-            return _tone(BARK, 1)
-        return _tone(BARK, 4 if c.j % 2 == 0 else 2)
-    if tag == "cheek":                                       # knapped stone: lit top-front facets
-        if f == "up":
-            return _tone(STONE, 4)
-        if f == "down":
-            return _tone(STONE, 0.5)
-        if f in ("west", "east"):
-            k = c.i + c.j if f == "west" else (c.w - 1 - c.i) + c.j
-            tone = 4 if k <= 1 else 3 if k <= 3 else 2
-            if (c.i, c.j) == (1, 3):
-                tone -= 1                                    # a knapping scar
-            return _tone(STONE, tone + _shade(c))
-        return _tone(STONE, 2.5 if c.j == 0 else 1.5)
-    if f == "up":                                            # bit: pale where it is sharpened
-        return _tone(STONE, 3)
-    if f == "down":
-        return _tone(STONE, 1.5)
-    if f == "north":
-        return _tone(STONE, 5)
-    if f in ("west", "east"):
-        edge = c.i == 0 if f == "west" else c.i == c.w - 1
-        if edge:
-            return _tone(STONE, 5)                           # sharpened edge
-        return _tone(STONE, 2.5 if c.j in (0, c.h - 1) else 3.5)
-    return _tone(STONE, 1.5)
-
-
-# ------------------------------------------------------------------------------------- dispatch
-def _paint(bone, tag, c):
-    if bone == "axe":
-        return _axe(c, tag)
-    simple = {
-        "skull": _skull, "turban": _turban, "turban_top": _turban_top, "veil": _veil,
-        "drape": _drape, "turban_knot": _knot, "tail": _tail,
-        "tail_end": lambda c: _tail(c, True), "stem": _stem, "leaves": _leaves, "tunic": _tunic,
-        "sash": _sash, "sash_knot": _sash_knot, "sash_tail": _sash_tail, "robe": _robe,
-        "robe_hem": lambda c: _robe(c, True), "robe_side": lambda c: _robe(c, True), "sleeve": _sleeve,
-        "forearm_skin": _forearm_skin, "forearm_bark": lambda c: _bark(c, "y"),
-        "trousers": _trousers, "shin_wrapped": _linen_wraps, "shin_rooted": _shin_rooted, "sandal": _sandal,
-        "root_foot": _root_foot, "prong": lambda c: _bark(c, "x", base=3.0),
-        "moss": _moss, "antler": lambda c: _bark(c, "y"),
-        "antler_tip": lambda c: _bark(c, "y", base=3.5),
-    }
-    if tag in simple:
-        return simple[tag](c)
-    if tag.startswith("hand_"):
-        return _hand(c, tag[len("hand_"):])
-    return _bark(c)
-
-
-def _antler_moss(c, out):
-    """Moss on the lowest px of the antler beams where they grow out of the turban."""
-    if c.face in SIDES and c.p[1] < 35 and c.k % 3 != 2:
-        return _tone(MOSS, 2)
-    return out
-
-
-def _material(p, cube, name):
-    key = (name, tuple(round(v, 3) for v in cube["origin"]), tuple(cube["size"]))
-    tag = TAGS.get(key)
-    if tag is None:
-        bones()
-        tag = TAGS.get(key, "root")
-    for tx, ty, c in _texels(cube, name):
-        out = _paint(name, tag, c)
-        if tag == "antler" and name in ("antler_left", "antler_right"):
-            out = _antler_moss(c, out)
-        colour, glow = out if isinstance(out, tuple) and len(out) == 2 and not isinstance(out[0], int) else (out, False)
-        if colour is None:
-            continue
-        p.img.putpixel((tx, ty), colour)
-        if glow:
-            p.glow.putpixel((tx, ty), colour)
-
-
-# ------------------------------------------------------------------------------------- animation
-# All clips state full poses (clips_absolute): the build subtracts the rest rotations.
+)]
+
+
+def _bark(across: float, along: float, salt: int, base: int = 2):
+    """Bark: long darker and lighter strokes that run along the limb."""
+    lane = math.floor(across / 1.25)
+    u = across - lane * 1.25
+    along += 8 * hash01(lane, salt, 3)
+    k = math.floor(along / 4.0)
+    h = hash01(lane, k, salt)
+    if h < 0.5 and u < 0.5 and along / 4 - k < 0.5 + 0.4 * hash01(k, lane, salt):
+        return _c(BARK[base - 1])
+    return _c(BARK[base + 1] if h > 0.7 and u >= 0.5 else BARK[base])
+
+
+def _moss(p):
+    d, _ = cell_spots(p, 1.7, salt=6)
+    return _c(MOSS[3] if d < 0.24 else MOSS[2] if d < 0.6 else MOSS[1])
+
+
+def _band(ramp, v: float, a: float, salt: int, width: float = 1.4, base: int = 2):
+    """Wound cloth: overlapping bands with a dark lower edge and a lit upper one."""
+    k = math.floor(v / width)
+    u = v / width - k
+    return _c(ramp[base - 1] if u < 0.34 else ramp[base + 1] if u > 0.68 and hash01(k, math.floor(a / 3), salt) < 0.7 else ramp[base])
+
+
+def _paint(kind, bone, p, n):
+    x, y, z = p
+    side = 1 if x > 0 else -1
+    if kind == "head":
+        creep = 2.4 + 0.7 * math.sin(y * 1.7) - 0.25 * (z + 4)           # bark grows over the left cheek
+        if n[2] < -0.5 and -4.6 < z < -3.4:
+            c = FACE[min(7, max(0, math.floor(32 - y)))][min(7, max(0, math.floor(x + 4)))]
+            return (_c(EYE[c]), True) if c in EYE else _c("#" + c)
+        if x > creep:
+            return _bark(around(p, 0, 0, 4), y, 9)
+        d, _ = cell_spots(p, 2.4, salt=2)
+        return _c(SKIN[3] if z < -4.6 or d < 0.26 else SKIN[2] if d < 0.75 else SKIN[1])
+    if kind == "turban":
+        a = around(p, 0, 0, 4.7)
+        if y > 33.6:
+            return _band(CLOTH, x + 0.5 * z + 20, z, 3)
+        return _band(CLOTH, y + 0.10 * abs(a) + 0.06 * z + 40, a, 3)
+    if kind == "turban_tail":
+        if bone == "wrap_tail_end" and y < 19.8 + 0.9 * abs(x - 2.8):
+            return _c(CLOTH[4])
+        return _c(CLOTH[2 + folds(x, y, 4, 1.8)])
+    if kind == "brooch":
+        r = math.hypot(x, y - 31.4)
+        return (_c(GEM[1] if x < 0.1 and y > 31.4 else GEM[0]), True) if r < 0.6 else _c(BRASS[2] if y > 31.4 else BRASS[1])
+    if kind in ("scarf", "scarf_point"):
+        if kind == "scarf_point":
+            return _c(CLOTH[4] if (y - 18.6) * 0.8 - abs(x) < 0.6 else CLOTH[2])
+        return _band(CLOTH, y + 0.14 * around(p, 0, 0, 4.7) + 30, around(p, 0, 0, 4.7), 8)
+    if kind == "tunic":
+        a = around(p, 0, 0, 4)
+        s = (x + 4) * 0.95 - (y - 14)                                        # strap over one shoulder
+        if abs(s) < 0.8:
+            return _c(LEATHER[2] if abs(s) < 0.3 else LEATHER[1])
+        if z < 0 and abs(x) < 0.3 and y > 18:
+            return _c(SAND[0])
+        return _c(SAND[2 + folds(a, y, 1, 2.8)])
+    if kind == "sash":
+        return _band(CLOTH, y + 0.10 * around(p, 0, 0, 4.4) + 30, around(p, 0, 0, 4.4), 5, 1.2)
+    if kind == "sash_tail":
+        return _c(CLOTH[4] if y < 8 + 0.7 * (x - 2) else CLOTH[2 + folds(x, y, 7, 1.5)])
+    if kind in ("robe", "robe_hem", "robe_side"):
+        a = x if kind != "robe_side" else z + 9 * side
+        a += 5 if z > 0 and kind != "robe_side" else 0
+        low = {"robe_front_hem": 5.0, "robe_back_hem": 4.5}.get(bone, 5.5)
+        if kind != "robe":
+            end = low + rag(a, 5, 1.5, 1.5)
+            if y < end:
+                return None
+            if end + 0.9 < y < end + 1.5:
+                return _c(CLOTH[2])                                          # woven border
+        return _c(SAND[2 + folds(a, y, 2, 2.4)])
+    if kind == "sleeve":
+        a = around(p, 6 * side, 0, 2.4)
+        if y < 17 + rag(a, 4 + side, 0.5, 1.2):
+            return None
+        return _c(CLOTH[2]) if 18 < y < 18.6 else _c(SAND[2 + folds(a, y, 3 + side, 2.3)])
+    if kind == "skin":
+        d, _ = cell_spots(p, 2.0, salt=3)
+        if 13.7 < y < 14.8:
+            return _c(LINEN[2 if y > 14.2 else 1])
+        return _c(SKIN[3] if d < 0.3 else SKIN[2] if d < 0.8 else SKIN[1])
+    if kind == "bark":
+        leg = bone in ("shin_left", "heel_root")
+        if leg and y < 3 and hash01(math.floor(x), math.floor(z), 4) > 0.8 and n[1] > 0.5:
+            return _moss(p)
+        if bone == "forearm_left" and y > 16.6 and x > 6:
+            return _moss(p)
+        if leg and y < 1 or bone == "heel_root" or (bone == "hand_left" and y < 11.4):
+            return _c(BARK[3 if y > 0.6 and leg or n[1] > 0.5 else 2])
+        cx = 2 if leg else 6
+        return _bark(around(p, cx, 0, 2) + 9, y, 3)
+    if kind == "root":
+        ax = abs(x)
+        if bone.endswith(("left", "right")) and y < 34.6 + 0.6 * math.sin(3 * z + x):
+            return _moss(p)
+        if bone.endswith("_tine") and y > 38.2 or bone.endswith("_tip") and (y > 41.8 or z < -1.4):
+            return _c(LEAF[3])                                               # fresh buds
+        return _bark(ax + z + 9, y if not bone.endswith("_tine") else ax, 7, 2 + (bone.endswith("_tip") or bone.endswith("_tine")) * 1)
+    if kind == "moss":
+        return _moss(p)
+    if kind == "stem":
+        return _c(BARK[3])
+    if kind == "leaves":
+        d, cid = cell_spots(p, 1.5, salt=5)
+        if cid % 11 == 0 and d < 0.42:
+            return _c("#fff3d6" if d > 0.2 else BRASS[1])                    # small blossoms
+        return _c(LEAF[1 + cid % 3] if d < 0.6 else LEAF[0 if d > 0.82 else 1])
+    if kind == "haft":
+        return _c(WOOD[2 if hash01(math.floor(x * 2), math.floor(y / 2.5), 3) < 0.4 else 1])
+    if kind == "binding":
+        return _c(LEATHER[2 if (y + 0.4 * (x + z)) % 1 < 0.5 else 0])
+    if kind == "axe_head":
+        edge = 6.2 - 0.10 * (y - 4) ** 2 + z
+        if edge < 0.7:
+            return _c(STONE[4])
+        if edge < 1.4:
+            return _c(STONE[3])
+        d, _ = cell_spots((0, y, z), 1.9, salt=2)
+        return _c(STONE[1] if d > 0.62 else STONE[2])
+    if kind == "trousers":
+        return _c(TROUSER[2 + min(1, folds(around(p, 2 * side, 0, 2), y, 5, 2.4))])
+    if kind == "wraps":
+        return _band(LINEN, y + 0.25 * around(p, -2, 0, 1.9) + 20, 0, 4, 1.3)
+    # sandal: sole, foot and straps
+    if y < 0.5:
+        return _c(LEATHER[0])
+    return _c(LEATHER[1] if abs(z + 1.6) < 0.5 or abs(z - 0.6) < 0.5 else SKIN[3])
+
+
+# ------------------------------------------------------------------------------------- clips
 REST = {b.name: list(b.rotation) for b in bones()}
 _BONES = {b.name: b for b in bones()}
 FEET = ("leg_", "shin_", "heel_root")
@@ -1295,8 +866,7 @@ SPEC = {
     "summary": "Ein Wüstenwanderer, den ein uralter Baumgeist verschluckt hat: halb toter Nomade, halb lebender Baum. Unter dem verblichenen Indigo-Turban glühen nur noch zwei grüne Augen, aus dem Kopf wachsen ein Wurzelgeweih und ein kleiner Eichensetzling, Rinde kriecht den linken Arm hinauf und das verwurzelte linke Bein schleift er hinter sich her. Mit seiner alten Holzfälleraxt holt er beidhändig über den Kopf aus – und fällt am Ende selbst wie ein gefällter Baum.",
     "abilities": ["Beidhändiger Holzfällerhieb über den Kopf", "Wurzelgeweih und Setzling", "Leuchtende grüne Augen"],
     "sounds": ["rooted_husk/ambient", "rooted_husk/hurt", "rooted_husk/death"],
-    "density": D, "post_geo": post_geo, "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 3),
+    "density": 2, "post_geo": finish, "details": light(folds=True), "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 3),
     "clips_absolute": True,
-    "materials": [("*", _material)],
-    "contact_shadow": {"radius": 4.0},  # contact shadow of the cubes baked into the texture
+    "materials": [("*", KINDS.material(_paint))],
 }

@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "blockbench"))
 
 import asset_gate  # noqa: E402
-import web_cave_spider  # noqa: E402
 import web_cave_spider_anim  # noqa: E402
+from mobs import web_cave_spider  # noqa: E402
 
 ASSETS = ROOT / "src/main/resources/assets/usless_mobs"
 SOURCE = ROOT / "Modelle/Blockbench/web_cave_spider"
@@ -30,17 +30,12 @@ class WebCaveSpiderGeckoLibContract(unittest.TestCase):
             self.assertEqual(runtime.read_bytes(), source.read_bytes(), runtime.name)
 
     def test_sources_match_their_generators(self) -> None:
-        # The runtime geo is the HD (density 2, per-face UV) build of the same skeleton, so compare
-        # the rig (bone names, parents, pivots, rotations, cube boxes) rather than the UV layout.
-        def rig(geo: dict) -> list:
-            return [(b["name"], b.get("parent"), b["pivot"], b.get("rotation"),
-                     [(c["origin"], c["size"]) for c in b.get("cubes", [])])
-                    for b in geo["minecraft:geometry"][0]["bones"]]
-
-        geo = web_cave_spider.to_geo(web_cave_spider.build_bones(web_cave_spider.VARIANTS["F"]),
-                                     "geometry.web_cave_spider")
+        # The geometry clean-up drops hidden faces, so compare the rig the clips move, not the cubes.
+        rig = [(b.name, b.parent, [float(v) for v in b.pivot], [float(v) for v in b.rotation] if any(b.rotation) else None) for b in web_cave_spider.bones()]
         source = json.loads((SOURCE / "web_cave_spider.geo.json").read_text(encoding="utf-8"))
-        self.assertEqual(rig(source), rig(geo))
+        built = [(b["name"], b.get("parent"), b["pivot"], b.get("rotation"))
+                 for b in source["minecraft:geometry"][0]["bones"]]
+        self.assertEqual(rig, built)
         anim = web_cave_spider_anim.build()
         source_anim = json.loads((SOURCE / "web_cave_spider.animation.json").read_text(encoding="utf-8"))
         self.assertEqual(source_anim["animations"], anim["animations"])

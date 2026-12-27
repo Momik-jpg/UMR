@@ -1,18 +1,17 @@
-"""Soul Endermite (rework 28.11.2026, vanilla texel density).
+"""Soul Endermite (box forms, 27.12.2026).
 
-A vanilla endermite corrupted into a soul-eating mite. The vanilla silhouette stays: four
-segments in a row (head 4x3x2, body 6x4x5, abdomen 3x3x1, tail 1x2x1, exactly the vanilla
-EndermiteModel sizes and spacing). On top of that, like a real mite / woodlouse:
-* three overlapping dorsal plates (7x1x2) laid like roof tiles (front edge tucked under the
-  plate in front, rear edge raised) plus a head shield that overhangs the eyes like a brow;
+A vanilla endermite corrupted into a soul-eating mite: the four vanilla segments in a row (head, body,
+abdomen, tail) at the vanilla lengths, as plain box forms (mobs/_form.py). On top of that, like a real
+mite / woodlouse:
+* three domed dorsal plates that arch over the body like roof tiles, plus a round head shield that
+  overhangs the eyes like a brow;
 * four pairs of jointed legs (femur up and out to a high knee, tibia down to the ground), the
   front pairs reaching forward, the rear pairs back; the rest pose is solved so every foot
   stands on the ground;
 * a pair of mandibles and two-part antennae.
-Texture: 1 texel per model pixel (the face 2 for the eyes), painted by hand, no noise: glossy
-black-violet chitin, every plate with a specular line along its front, a dark gap under the
-plate in front and a crimson rim on its rear edge (glowing), glowing crimson soul spots in
-fixed positions, two small glowing eyes with a highlight, a paler violet underside.
+Texture: 2 texels per model pixel: glossy black-violet chitin with a soft highlight along the back, a
+crimson rim on the rear edge of every plate (glowing), round glowing soul spots, two small glowing
+eyes with a highlight, a paler violet underside.
 Motion: alternating tetrapod gait (L0 R1 L2 R3 against R0 L1 R2 L3) with a real stance/swing
 cycle (the foot sweeps back on the ground, lifts and swings forward; the knee is solved every
 frame so the planted foot stays on the ground), the segments wiggle like the vanilla endermite,
@@ -25,16 +24,17 @@ from __future__ import annotations
 
 import math
 
+from mobs._form import egg, finish, light, loft
 from surface import hexc, surface_material
 from mobs._fk_gait import Rig, Sampler, _mul, close_ends, eased, lift_root, newton, smooth
-from umr_mob import Bone, box, clip, cycle, kf, mirror, to_geo_hd, wave
+from umr_mob import Bone, box, clip, cycle, kf, mirror, wave
 
 # ---------------------------------------------------------------- palette (3-6 tones per material)
 VOID = "#07040a"                       # plate gaps, mouth, claw tips
 CH_DK, CH, CH_MID, CH_HI, GLOSS = "#1a0e22", "#2a1834", "#3a2448", "#523868", "#7e6296"  # chitin
 UND_DK, UND, UND_HI = "#4a3462", "#5e4478", "#78609a"                                   # underside
 RIM_DK, RIM, RIM_HI = "#5a0a16", "#a3142a", "#d4283a"                                   # crimson
-SOUL, SOUL_HI = "#f03644", "#ffc8bc"                                                    # glow
+SOUL, SOUL_HI, EYE = "#f03644", "#ffdcd6", "#ff5a78"                                                    # glow
 
 LEG_Z = (-1.9, -0.6, 0.7, 2.0)       # four leg pairs along the body segment
 LEG_YAW = (-46.0, -16.0, 16.0, 44.0)  # front pairs reach forward, rear pairs back
@@ -87,16 +87,25 @@ def _rest_tibia(i):
 
 
 # ---------------------------------------------------------------- geometry
+BODY = egg(2.4, 0, 3.1, 1.9, 3.0, 2.6, up=2.1)
+HEAD = egg(2.1, -3.0, 2.3, 1.6, 1.9, 2.8)
+
+
+def _arch(rx: float, ry: float, cy: float, low: float):
+    """Cross section of a dorsal plate: an arch over the body, open below ``low``."""
+    return lambda y, z: rx * max(0.0, 1 - (max(0.0, y - cy) / ry) ** 2.4) ** (1 / 2.4) if y > low else 0.0
+
+
 def bones() -> list[Bone]:
     b = [Bone("root", None, (0, 0, 0)),
-         Bone("body", "root", (0, 2.5, -0.5), cubes=[box(-3, 0.5, -2.5, 6, 4, 5)]),
-         Bone("head", "body", (0, 2, -2.5), cubes=[box(-2, 0.5, -4.5, 4, 3, 2)]),
-         Bone("head_shield", "head", (0, 3.5, -3.75), cubes=[box(-2.5, 3, -4.75, 5, 1, 2)]),
-         Bone("abdomen", "body", (0, 2, 2.5), cubes=[box(-1.5, 0.5, 2.5, 3, 3, 1)]),
-         Bone("tail", "abdomen", (0, 1.5, 3.5), cubes=[box(-0.5, 0.5, 3.5, 1, 2, 1)])]
-    for k, z0 in enumerate((-2.75, -0.75, 1.25)):
+         Bone("body", "root", (0, 2.5, -0.5), cubes=loft(BODY, 0.5, 4.5, -3, 3)),
+         Bone("head", "body", (0, 2, -2.5), cubes=loft(HEAD, 0.5, 4, -5, -2)),
+         Bone("head_shield", "head", (0, 3.5, -3.75), cubes=loft(lambda y, z: HEAD(2.1 + (y - 2.1) * 0.85, z * 0.9 - 0.3) + 0.4, 3, 4, -4.75, -2.25)),
+         Bone("abdomen", "body", (0, 2, 2.5), cubes=loft(egg(2.1, 2.5, 1.9, 1.6, 1.7, 2.5), 0.5, 3.5, 2.5, 4)),
+         Bone("tail", "abdomen", (0, 1.5, 3.5), cubes=[box(-0.5, 0.75, 3.5, 1, 1.5, 1.5)])]
+    for k, (z0, rx) in enumerate(((-2.75, 3.2), (-0.75, 3.6), (1.25, 3.2))):
         b.append(Bone(f"plate_{k}", "body", (0, 4.5, z0 + 1), rotation=(PLATE_TILT, 0, 0),
-                      cubes=[box(-3.5, 4, z0, 7, 1, 2)]))
+                      cubes=loft(_arch(rx, 2.4, 2.8, 2.5), 2.5, 5.5, z0, z0 + 2)))
     left = [Bone("antenna_left", "head", (1.25, 3.5, -4.5), rotation=_geo((-14, 24, 0)),
                  cubes=[box(0.75, 3, -7.5, 1, 1, 3)]),
             Bone("antenna_left_tip", "antenna_left", (1.25, 3.5, -7.5), rotation=_geo((20, 10, 0)),
@@ -109,19 +118,6 @@ def bones() -> list[Bone]:
                  Bone(f"leg_{i}_left_lower", f"leg_{i}_left", (6, LEG_Y, z), rotation=(0, 0, _rest_tibia(i)),
                       cubes=[box(6, LEG_Y - 0.5, z - 0.5, 3, 1, 1)])]
     return b + left + mirror(left)
-
-
-FACE_DENSITY = {"head:north": 2}  # the eyes: 1 px eyes with a highlight need 2 texels per pixel
-
-
-def _post_geo(geo: dict) -> None:
-    """Per-face UVs at 1 texel per model pixel (build_mob only builds per-face UVs above density 1)."""
-    desc = geo["minecraft:geometry"][0]["description"]
-    hd = to_geo_hd(bones(), desc["identifier"], density=1,
-                   bounds=(desc["visible_bounds_width"], desc["visible_bounds_height"]),
-                   sizes=(64, 128, 256), face_density=FACE_DENSITY)
-    geo.clear()
-    geo.update(hd)
 
 
 # ---------------------------------------------------------------- texture
@@ -144,120 +140,62 @@ def _c(h, glow=False):
     return (hexc(h), True) if glow else hexc(h)
 
 
-# soul spots (plate index -> top-row-1 columns): placed by hand, symmetric
-_PLATE_SPOTS = {0: (), 1: (1, 5), 2: (3,)}
+def _plate(k, p, n):
+    """Dark chitin that runs from violet at the front over black into a deep crimson rear edge."""
+    x, y, z = p
+    if n[2] > 0:
+        return _c(CH if y > 4.5 else CH_DK if y > 3.5 else VOID)
+    if n[2] < 0:
+        return _c(VOID if y < 4 else CH_DK)         # the gap under the plate in front
+    z -= (-2.75, -0.75, 1.25)[k]                    # 0 front .. 2 rear edge
+    top, stripe = y > 4, math.floor(abs(x) + 0.5) % 2 == 0
+    if k and math.hypot(abs(x) - (1.75 if k == 1 else 0.25), z - 0.75) < 0.4 and top:
+        return _c("#ff5a6c", True)                  # round glowing soul spots
+    if z > 1.5:
+        return _c(RIM if top and stripe else RIM_DK)  # the crimson rim
+    if z > 1:
+        return _c("#2c1026" if stripe and top else CH_DK)  # the violet sinks into black
+    if z > 0.5:
+        return _c(CH if top else CH_DK)
+    if top:
+        return _c(GLOSS if abs(x) < 0.5 else CH_HI if stripe else CH_MID)  # short highlight on the front edge
+    return _c(CH_MID if y > 3.4 else CH)
 
 
-def _plate(k, lp, n):
-    cx, cz = int(lp[0]), int(lp[2])                 # column 0..6, row 0 (front) / 1 (rear)
-    if n[1] > 0:
-        if cz == 0:                                 # specular line along the front of the plate
-            return _c(GLOSS if cx == 3 else CH_HI if 2 <= cx <= 4 else CH_MID if cx in (1, 5) else CH)
-        if cx in _PLATE_SPOTS[k]:
-            return _c(SOUL, True)                   # glowing soul spot
-        return _c(RIM_DK if cx in (0, 6) else CH_DK)
-    if n[2] > 0:                                    # rear edge: crimson rim (glows)
-        return _c(RIM if cx in (0, 6) else RIM_HI, True)
-    if n[2] < 0 or n[1] < 0:
-        return _c(VOID)                             # tucked front edge / underside: dark gap
-    return _c(CH if cz == 0 else RIM)               # flank ends of the plate
+def _body(p):
+    if p[1] < 1.5:
+        return _c(UND_HI if p[1] < 1 else UND)
+    if p[1] < 2.0 and abs(p[2] % 1.5 - 0.75) < 0.3 and abs(p[0]) > 2:
+        return _c(RIM, True)                        # small glowing spiracles along the flank
+    return _c(CH if p[1] > 2.5 else CH_DK)
 
 
-def _body(lp, n):
-    lx, ly, lz = lp
-    row = 3 - int(ly)                               # 0 = top row
-    col = int(lz)                                   # 0 (front) .. 4 (rear)
-    if n[1] < 0:                                    # belly: pale violet sternites
-        return _c(UND_DK if col in (1, 3) else UND_HI if 1 <= lx < 5 else UND)
-    if n[0] != 0:                                   # flanks: pleural plates under the dorsal shingles
-        if row == 0:
-            return _c(CH_DK)                        # shadowed under the plate overhang
-        if row == 1:
-            return _c(CH_MID if col in (0, 2, 4) else CH)
-        if row == 2:
-            if col == 2:
-                return _c(RIM_HI, True)             # glowing spiracle (soul vent)
+def _head(p, n):
+    x, y, z = p
+    ax = abs(x)
+    if n[2] < 0 or z < -4:
+        if 2 < y < 3 and 0.5 < ax < 1.5 and n[2] < 0:  # eyes: 2 x 2 texels with a highlight upper outer
+            return _c(SOUL_HI if y > 2.5 and ax > 1 else EYE, True)
+        if y < 1.2:
+            return _c(RIM_DK)
+        if y > 1.9 and ax < 2:
             return _c(CH_DK)
-        return _c(UND if col in (0, 2, 4) else UND_DK)  # wraps into the pale underside
-    if n[2] < 0:
-        return _c(CH if row == 1 else CH_DK if row < 3 else UND_DK)
+    return _c(UND if y < 1.2 else CH_MID if y > 1.9 else CH)
+
+
+def _shield(p, n):
+    if n[1] > 0 and p[2] > -2.75:
+        return _c(RIM_DK)
     if n[1] > 0:
-        return _c(CH_DK)
-    return _c(RIM_DK if row == 0 else CH_DK if row < 3 else UND_DK)  # rear face behind the abdomen
+        return _c(GLOSS if p[2] < -4 and abs(p[0]) < 0.5 else CH_HI if p[2] < -3.5 else CH_MID)
+    return _c(CH_MID if n[2] < 0 and abs(p[0]) < 1 else CH)
 
 
-def _head(lp, n):
-    lx, ly, lz = lp
-    if n[2] < 0:                                    # the face, 8 x 6 texels
-        col, row = int(lx * 2), int((3 - ly) * 2)
-        mx = min(col, 7 - col)                      # 0 = outer edge .. 3 = centre
-        if row in (1, 2) and mx in (1, 2):          # eyes: 2x2 each, highlight upper outer
-            if row == 1 and mx == 1:
-                return _c(SOUL_HI, True)
-            if row == 2 and mx == 2:
-                return _c(RIM_HI, True)
-            return _c(SOUL, True)
-        if row == 0:
-            return _c(VOID)                         # shadow under the brow
-        if row in (1, 2):
-            return _c(VOID if mx == 0 else CH_DK)   # dark eye sockets
-        if row == 3:
-            return _c(CH_MID if mx >= 2 else CH)    # clypeus
-        if mx >= 2:
-            return _c(RIM_DK if row == 5 and mx == 3 else VOID)  # mouth with a red throat
-        return _c(CH_DK)
-    if n[1] < 0:
-        return _c(UND)
-    if n[1] > 0:
-        return _c(CH_DK)
-    if n[2] > 0:
-        return _c(CH_DK)
-    row = int(3 - ly)                               # cheeks
-    return _c(CH if row == 0 else CH_DK if row == 1 else UND_DK)
-
-
-def _shield(lp, n):
-    cx, cz = int(lp[0]), int(lp[2])
-    if n[1] > 0:
-        if cz == 0:
-            return _c(GLOSS if cx == 2 else CH_HI if 1 <= cx <= 3 else CH_MID)
-        return _c(RIM_DK if cx in (0, 4) else CH_DK)
-    if n[2] > 0:
-        return _c(RIM_HI if 1 <= cx <= 3 else RIM, True)
-    if n[2] < 0:
-        return _c(CH_MID if 1 <= cx <= 3 else CH)   # brow edge catches the light
-    if n[1] < 0:
-        return _c(VOID)
-    return _c(CH if cz == 0 else RIM)
-
-
-def _abdomen(lp, n):
-    lx, ly, _ = lp
-    col, row = int(lx), int(3 - ly)
-    if n[1] > 0:
-        return _c(GLOSS if col == 1 else CH_HI)
-    if n[1] < 0:
-        return _c(UND)
-    if n[2] > 0:
-        if row == 0:
-            return _c(RIM_HI, True)                 # crimson rim of the abdomen plate
-        if row == 1:
-            return _c(SOUL if col == 1 else CH_DK, col == 1)
-        return _c(UND_DK)
-    if n[2] < 0:
-        return _c(CH_DK)
-    return _c(CH_MID if row == 0 else CH_DK if row == 1 else UND_DK)
-
-
-def _tail(lp, n):
-    row = int(2 - lp[1])
-    if n[2] > 0:
-        return _c(SOUL if row == 0 else RIM, True)  # glowing tail tip
-    if n[1] > 0:
-        return _c(CH_HI)
-    if n[1] < 0:
-        return _c(UND)
-    return _c(CH if row == 0 else UND_DK)
+def _abdomen(p):
+    x, y, z = p
+    if y > 2.5:
+        return _c(CH_MID if z < 3.4 else CH)
+    return _c(UND_DK if y < 1.2 else CH)
 
 
 def _leg(lower, lp, n):
@@ -297,9 +235,7 @@ def _mandible(lp, n):
     if i == 0 and n[0] < 0:
         return _c(RIM)                              # red biting edge on the inner side
     if n[2] < 0:
-        return _c(RIM_DK)                           # dark red point
-    if i == 0:
-        return _c(RIM_DK)
+        return _c(CH_HI)                            # glossy point
     return _c(CH_MID if n[1] > 0 else CH_DK)
 
 
@@ -308,17 +244,17 @@ def _paint(bone, p, n):
     if "_right" in bone:
         n = (-n[0], n[1], n[2])  # mirrored: paint the right side as the left
     if bone.startswith("plate_"):
-        return _plate(int(bone[-1]), lp, n)
+        return _plate(int(bone[-1]), p, n)
     if bone == "body":
-        return _body(lp, n)
+        return _body(p)
     if bone == "head":
-        return _head(lp, n)
+        return _head(p, n)
     if bone == "head_shield":
-        return _shield(lp, n)
+        return _shield(p, n)
     if bone == "abdomen":
-        return _abdomen(lp, n)
+        return _abdomen(p)
     if bone == "tail":
-        return _tail(lp, n)
+        return _c(SOUL, True) if p[2] > 4.5 else _c(CH_MID if p[1] > 1.2 else CH)
     if bone.startswith("leg_"):
         return _leg(bone.endswith("_lower"), lp, n)
     if bone.startswith("antenna_"):
@@ -561,8 +497,8 @@ SPEC = {
     "summary": "Eine verderbte Endermilbe, die Seelen frisst: glänzende schwarz-violette Chitinplatten wie Dachziegel mit glühend karmesinroten Rändern, Seelenpunkte und Augen, vier gegliederte Beinpaare im Wechselschritt und schnappende Mandibeln.",
     "abilities": ["Schneller Mandibelbiss", "Glühende Seelenpunkte", "Schwärmt um Leerenkreaturen"],
     "sounds": [], "bones": bones, "clips": clips, "scale": 1.0, "bounds": (1.5, 1),
-    "density": 1, "face_density": FACE_DENSITY, "post_geo": _post_geo,
+    "density": 2, "post_geo": finish,
     "materials": [("*", surface_material(_paint))],
     "min_contrast": (40, "glossy black chitin: the vanilla endermite itself is a near-black body; the crimson rims and glow carry the contrast"),
-    "contact_shadow": {"radius": 2.0},  # contact shadow of the cubes baked into the texture
+    "details": light(shadow=False, folds=True),
 }

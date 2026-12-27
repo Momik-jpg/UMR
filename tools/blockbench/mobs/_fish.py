@@ -76,14 +76,22 @@ def hurt(body: str = "body", tail: str = "tail", rear: str | None = "body_back",
     return clip(0.3, out)
 
 
-def dart(body: str = "body", tail: str = "tail", rear: str | None = "body_back") -> dict:
-    """'attack': a quick sideways dart (the school scatters, the pufferfish snaps)."""
-    out = {body: {"rotation": kf({0: [0, 0, 0], 0.08: [0, -14, 0], 0.2: [0, 10, 0], 0.4: [0, 0, 0]}),
-                  "position": kf({0: [0, 0, 0], 0.1: [0, 0, -1.5], 0.4: [0, 0, 0]})},
-           tail: {"rotation": kf({0: [0, 0, 0], 0.08: [0, 45, 0], 0.18: [0, -40, 0], 0.28: [0, 20, 0], 0.4: [0, 0, 0]})}}
+def dart(body: str = "body", tail: str = "tail", rear: str | None = "body_back",
+         fins: tuple[str, ...] = PECTORALS) -> dict:
+    """'attack' (0.55 s, triggered as the bite lands): the fish coils back into an S, shoots forward
+    with one tail stroke and folded fins, shakes the prey twice and brakes with spread fins."""
+    z = [0, 0, 0]
+    out = {body: {"rotation": kf({0: z, 0.05: [-4, 16, 0], 0.12: [9, -6, 0], 0.18: [6, 14, 6], 0.25: [5, -13, -6],
+                                  0.32: [2, 7, 3], 0.42: [-3, -2, 0], 0.55: z}),
+                  "position": kf({0: z, 0.05: [0, 0.2, 1.5], 0.12: [0, -0.2, -5], 0.25: [0, -0.1, -4], 0.4: [0, 0.2, -1], 0.55: z})},
+           tail: {"rotation": kf({0: z, 0.05: [0, 42, 0], 0.12: [0, -48, 0], 0.19: [0, 34, 0], 0.27: [0, -28, 0], 0.36: [0, 16, 0], 0.55: z})}}
     if rear:
-        out[rear] = {"rotation": kf({0: [0, 0, 0], 0.08: [0, 20, 0], 0.2: [0, -18, 0], 0.4: [0, 0, 0]})}
-    return clip(0.4, out)
+        out[rear] = {"rotation": kf({0: z, 0.05: [0, 24, 0], 0.12: [0, -26, 0], 0.19: [0, 16, 0], 0.27: [0, -14, 0], 0.36: [0, 8, 0], 0.55: z})}
+    for name in fins:
+        s = 1 if "_left" in name else -1
+        out[name] = {"rotation": kf({0: z, 0.05: [0, s * 15, s * 20], 0.12: [0, s * -45, s * -10], 0.25: [0, s * -35, 0],
+                                     0.36: [0, s * 30, s * 25], 0.55: z})}
+    return clip(0.55, out)
 
 
 def death(root: str = "root", tail: str = "tail", lift: float = 2.0, rear: str | None = "body_back",
@@ -133,3 +141,29 @@ def eye_pixel(u: float, v: float, *, skin: str, ring: str, pupil: str = "#0c0a08
     if iu == 1 and iv == 1:
         return glint
     return pupil
+
+
+# ---------------------------------------------------------------- shared fish colouring
+def texel(v: float) -> int:
+    """Index of the 0.5 px texel that contains v."""
+    return math.floor(v * 2 + 1e-4)
+
+
+def colour(rgba, *, light: float = 1.0, saturation: float = 1.0, cool: float = 0.0):
+    """Brightness, saturation and a cool tint (0..1, toward deep-water blue) of one colour."""
+    r, g, b, a = rgba
+    grey = 0.3 * r + 0.59 * g + 0.11 * b
+    out = []
+    for c, water in ((r, 22), (g, 44), (b, 92)):
+        c = grey + (c - grey) * saturation
+        out.append(max(0, min(255, round((c + (water - c) * cool) * light))))
+    return (*out, a)
+
+
+def scale_row(z: float, y: float) -> float:
+    """Staggered scales, four texels long and two high: a lit front edge and a shaded rear edge."""
+    row = texel(y) // 2
+    k = (texel(z) + 2 * (row % 2)) % 4
+    if k == 3:
+        return 0.91
+    return 1.05 if k == 0 and texel(y) % 2 else 1.0

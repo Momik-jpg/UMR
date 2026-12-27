@@ -23,9 +23,9 @@ from __future__ import annotations
 import math
 from typing import Callable
 
-from surface import hash01, hexc, surface_material
+from surface import hexc, surface_material
 from umr_mob import Bone, box, mirror, to_geo_hd
-from mobs import _fish, _tropical
+from mobs import _fish, _soft, _tropical
 
 
 def half_px(v: float) -> float:
@@ -52,15 +52,18 @@ def _shade(h: str, k: float) -> tuple[int, int, int, int]:
 
 
 def _countershade(rgba, v: float):
-    """Real reef fish are countershaded: a darker back and a pale belly. Two half-pixel steps at the
-    flank edges (back x0.78, belly mixed 35 % toward a pale cream) give dark one-colour species
-    (black/yellow tang) the light-dark range that reads at game distance."""
-    r, g, b, a = rgba
+    """Real reef fish are countershaded: a darker, cooler back, a lit upper flank and a pale belly. The
+    steps sit on the texel grid, so they read as painted bands and not as a blur."""
     if v >= 0.84:
-        return (round(r * 0.84), round(g * 0.84), round(b * 0.86), a)
-    if v < 0.2:
-        m = 0.35 if v < 0.1 else 0.2
-        return (round(r + (236 - r) * m), round(g + (230 - g) * m), round(b + (214 - b) * m), a)
+        return _fish.colour(rgba, light=0.9, cool=0.12)
+    if v >= 0.7:
+        return _fish.colour(rgba, light=0.95, cool=0.06)
+    if v >= 0.5:
+        return _fish.colour(rgba, light=1.09)
+    if v < 0.22:
+        m = 0.42 if v < 0.11 else 0.2
+        r, g, b, a = rgba
+        return (round(r + (246 - r) * m), round(g + (236 - g) * m), round(b + (216 - b) * m), a)
     return rgba
 
 
@@ -158,11 +161,22 @@ class Species:
             return [box(-w / 2, b + 1, z0, w, t - b - 2, length), box(-(w - 1) / 2, b, z0, w - 1, t - b, length)]
         return [box(-w / 2, b, z0, w, t - b, length)]
 
+    def _plug(self, z: float, into: int) -> list:
+        """A core that reaches one pixel into the neighbouring segment, so a joint never opens a slit
+        when the fish bends."""
+        a, b = self.col(z - 0.5), self.col(z + 0.5)
+        lo, hi, w = max(a[0], b[0]) + 0.5, min(a[1], b[1]) - 0.5, min(a[2], b[2])
+        if hi - lo < 1:
+            return []
+        w = w - 0.5 if w >= 1.5 else w
+        return [box(-w / 2, lo, z if into > 0 else z - 1, w, hi - lo, 1)]
+
     def bones(self) -> list[Bone]:
         mid = self.mid
         ez_y, ez_z, ex = self.eye_box()
         pw = self.col(self.head_end + 0.5)[2] / 2  # the pectoral fin sits on the flank where it starts
         tb = self.tail_height
+        plug = self._plug
         left = [
             # the eye is a flat plane on the flank, never a block that stands off the head
             Bone("eye_left", "head", (ex, ez_y, ez_z), cubes=[box(ex + 0.02, ez_y - self.eye_size / 2, ez_z - self.eye_size / 2, 0, self.eye_size, self.eye_size)]),
@@ -179,9 +193,9 @@ class Species:
         bones = [
             Bone("root", None, (0, mid, 0)),
             Bone("body", "root", (0, mid, self.head_end), cubes=self._columns(self.head_end, self.body_end)),
-            Bone("head", "body", (0, mid, self.head_end), cubes=self._columns(self.snout, self.head_end)),
-            Bone("body_back", "body", (0, mid, self.body_end), cubes=self._columns(self.body_end, self.back_end)),
-            Bone("peduncle", "body_back", (0, mid, self.back_end), cubes=self._columns(self.back_end, self.tail_root)),
+            Bone("head", "body", (0, mid, self.head_end), cubes=self._columns(self.snout, self.head_end) + plug(self.head_end, 1)),
+            Bone("body_back", "body", (0, mid, self.body_end), cubes=self._columns(self.body_end, self.back_end) + plug(self.body_end, -1)),
+            Bone("peduncle", "body_back", (0, mid, self.back_end), cubes=self._columns(self.back_end, self.tail_root) + plug(self.back_end, -1)),
             Bone("tail", "peduncle", (0, mid, self.tail_root),
                  cubes=[box(0, mid - tb / 2, self.tail_root, 0, round(tb), round(self.tail_len))]),
         ]
@@ -278,7 +292,8 @@ class Species:
                 u, v = self.uv(p)
                 return _shade(self.paint_fn("body", p, n, u, v), 0.95)
             if bone.startswith(("fin_", "tail")):
-                t = self.fin_t(bone, p)
+                flat = 1 if bone.startswith("fin_pectoral") else 0
+                t = self.fin_t(bone, p) if n[flat] != 0 else None  # a fin is one plane: its rim has no faces
                 if t is None:
                     return None
                 part = "fin_pectoral" if bone.startswith("fin_pectoral") else "fin_pelvic" if bone.startswith("fin_pelvic") else bone
@@ -287,10 +302,12 @@ class Species:
                     t = min(t, 0.5)  # small paired fins: no dark rim, which would read as loose specks
                 c = (self.fin_paint_fn or self.paint_fn)(part, p, n, t, (z - self.snout) / (self.tail_root - self.snout))
                 ray = math.floor((y if bone == "tail" else z) * 2 + 1e-4) % 2 == 0
-                k = 0.93 if ray else 1.0
+                k = 0.9 if ray else 1.04
                 if t > 0.85:
                     k *= 0.82
-                return _shade(c, k)
+                elif t < 0.2 and not paired:
+                    k *= 0.86  # the fin grows out of the body: a shaded root
+                return _fish.colour(_shade(c, k), saturation=1.12)
             u, v = self.uv(p)
             c = self.paint_fn("body", p, n, u, v)
             if n[1] > 0:
@@ -303,10 +320,15 @@ class Species:
                 k = 0.95
             else:
                 k = 0.9 if v < 0.18 else 1.04 if v > 0.82 else 1.0
-            # a faint, staggered scale grain (like vanilla mob textures) so big flanks never look flat
-            grain = hash01(tx(z), tx(y), 1 if x > 0 else 0)
-            k *= 0.96 if grain < 0.22 else 1.03 if grain > 0.85 else 1.0
-            return _countershade(_shade(c, k), v if n[1] == 0 else (1.0 if n[1] > 0 else 0.0))
+            if n[0] != 0 and z > self.head_end and 0.2 < v < 0.86:
+                k *= _fish.scale_row(z, y)
+            elif n[0] != 0 and 0.18 < v < 0.76:
+                # the gill cover: a curved shaded edge with a lit rim in front of it
+                edge = self.head_end - 0.5 - (0.5 if v > 0.6 or v < 0.32 else 0.0)
+                gap = tx(z) - tx(edge)
+                k *= 0.74 if gap == 0 else 1.1 if gap == -1 else 1.0
+            lit = _fish.colour(_shade(c, k), saturation=1.12)
+            return _countershade(lit, v if n[1] == 0 else (1.0 if n[1] > 0 else 0.0))
         return surface_material(fn)
 
     def eye_density(self) -> dict:
@@ -322,13 +344,15 @@ class Species:
             geo.clear()
             geo.update(to_geo_hd(bones(), desc["identifier"], density=2, bounds=(1.2, 1.2),
                                  sizes=(64, 128, 256), face_density=self.eye_density()))
+            _soft.pad_rects(geo, planes=False)
 
         return {
             "name": self.name, "name_de": self.name_de, "faction": "Living", "summary": self.summary,
             "abilities": ["Riff-Lotse", "Putzerfisch", "Bunte Schuppen"], "sounds": [],
             "bones": bones, "clips": lambda: _own_bones(_tropical.clips(*self.swim), bones()), "scale": self.scale,
             "bounds": (1.2, 1.2), "contact_shadow": {"radius": 2.0},
-            "density": 1, "post_geo": post_geo, "animation_prefix": "living_tropical_fish",
+            "fix_zfight": False,  # overlapping faces carry the same colour; shrinking them would open slits
+            "density": 1, "post_geo": post_geo, "details": _soft.fill_borders, "animation_prefix": "living_tropical_fish",
             "min_contrast": (self.min_contrast, "natural one-colour reef fish (e.g. yellow or black tang); the look is its true colour"),
             "materials": [("*", self.material())],
             "triggers": ["guide", "nibble"],

@@ -103,6 +103,6 @@ SPEC = {
     "summary": "Königsblauer Riesenschleim mit Goldkrone; springt wuchtig und teilt sich in kleinere Schleime.",
     "abilities": ["Wuchtige Sprünge", "Stachelsalve und Schockwelle", "Teilt sich beim Tod", "Krone als Beute (Curios)"],
     "sounds": [], "texture_name": "king_slime_geo",
-    "density": 2, "bones": _slime.bones, "clips": clips, "post_geo": post_geo, "verbatim_bones": ["crown"], "install_animation_when_locked": True, "scale": 1.0, "bounds": (8, 8),
+    "density": 2, "game_uv": False, "bones": _slime.bones, "clips": clips, "post_geo": post_geo, "verbatim_bones": ["crown"], "install_animation_when_locked": True, "scale": 1.0, "bounds": (8, 8),
     "materials": [("*", sheet_mat("king_slime", {"up": 0, "down": 2, "north": 3, "*": 1}, fit=(3,), fit_faces=("north",)))],
 }

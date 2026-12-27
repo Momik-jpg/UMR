@@ -18,8 +18,8 @@ def paint(part, p, n, u, v):
     if n[0] != 0:
         if -4.0 <= z < -1.5 and abs((y - 3.6) + (z + 4.0) * 0.45) < 0.3:
             return BLUE  # the line from the eye down to the pectoral fin
-        if 0.5 <= z < 4.0 and 0.3 < v < 0.65:
-            return "#9ccbe8" if (_reef.tx(z) - _reef.tx(y)) % 4 == 0 else BLACK  # black wedge, slanted pale-blue lines
+        if 0.0 <= z < 4.0 and 0.18 < v < 0.62:
+            return "#a8d4ee" if (_reef.tx(z) + _reef.tx(y)) % 4 == 0 else BLACK  # black wedge, slanted pale-blue lines
         if 4.0 <= z < 5.5 and 0.35 < v < 0.6:
             return BLACK
     if z < -6.5 and v < 0.5:

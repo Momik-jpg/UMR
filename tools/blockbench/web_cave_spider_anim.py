@@ -273,29 +273,29 @@ def _e(points: dict) -> dict:
 
 
 def attack() -> dict:
-    """Triggered as the bite lands (doHurtTarget): a quick rear-back (0.05 s), the lunge and the
-    fang snap at 0.1 s with the front legs striking forward, follow-through, settle by 0.5 s. The
-    six other claws stay planted."""
+    """Triggered as the bite lands (doHurtTarget): the spider rears up with both front legs high and the
+    fangs spread (0.07 s), pounces and drives the fangs in at 0.14 s, clutches the prey with the front legs
+    and wrings it (to 0.32 s), then lets go and settles by 0.6 s. The six other claws stay planted."""
     z = [0, 0, 0]
+    end = 0.6
     bones: dict = {
-        "body": {"rotation": _e({0: z, 0.05: [-12, 0, 0], 0.1: [7, 0, 0], 0.2: [2, 0, 0], 0.5: z}),
-                 "position": _e({0: z, 0.05: [0, 1.0, 0.8], 0.1: [0, -0.3, -2.4], 0.2: [0, 0, -1.0], 0.5: z})},
-        "abdomen": {"rotation": _e({0: z, 0.05: [9, 0, 0], 0.12: [-5, 0, 0], 0.24: [2, 0, 0], 0.5: z})},
-        "spinnerets": {"rotation": _e({0: z, 0.08: [8, 0, 0], 0.2: [-4, 0, 0], 0.5: z})},
-        "fang_left": {"rotation": _e({0: z, 0.05: [-25, 0, -15], 0.1: [30, 0, 10], 0.22: [6, 0, 2], 0.5: z})},
-        "fang_right": {"rotation": _e({0: z, 0.05: [-25, 0, 15], 0.1: [30, 0, -10], 0.22: [6, 0, -2], 0.5: z})},
-        "palp_left": {"rotation": _e({0: z, 0.05: [-20, -12, 0], 0.1: [10, 0, 0], 0.26: [-3, 0, 0], 0.5: z})},
-        "palp_right": {"rotation": _e({0: z, 0.05: [-20, 12, 0], 0.1: [10, 0, 0], 0.26: [-3, 0, 0], 0.5: z})},
-        "head": {"rotation": _e({0: z, 0.05: [-4, 0, 0], 0.1: [5, 0, 0], 0.25: [0, 0, 0], 0.5: z})},
+        "body": {"rotation": _e({0: z, 0.07: [-20, 0, 0], 0.14: [11, 0, 0], 0.2: [8, 6, 3], 0.27: [8, -6, -3], 0.36: [3, 0, 0], end: z}),
+                 "position": _e({0: z, 0.07: [0, 1.4, 1.2], 0.14: [0, -0.5, -3.0], 0.27: [0, -0.4, -2.6], 0.4: [0, 0, -0.8], end: z})},
+        "abdomen": {"rotation": _e({0: z, 0.07: [14, 0, 0], 0.15: [-9, 0, 0], 0.22: [-4, -6, 0], 0.29: [-4, 6, 0], 0.42: [2, 0, 0], end: z})},
+        "spinnerets": {"rotation": _e({0: z, 0.1: [12, 0, 0], 0.22: [-6, 0, 0], end: z})},
+        "fang_left": {"rotation": _e({0: z, 0.07: [-34, 0, -20], 0.14: [34, 0, 12], 0.3: [30, 0, 10], 0.42: [-8, 0, -4], end: z})},
+        "fang_right": {"rotation": _e({0: z, 0.07: [-34, 0, 20], 0.14: [34, 0, -12], 0.3: [30, 0, -10], 0.42: [-8, 0, 4], end: z})},
+        "palp_left": {"rotation": _e({0: z, 0.07: [-26, -16, 0], 0.14: [14, 6, 0], 0.3: [10, 4, 0], end: z})},
+        "palp_right": {"rotation": _e({0: z, 0.07: [-26, 16, 0], 0.14: [14, -6, 0], 0.3: [10, -4, 0], end: z})},
+        "head": {"rotation": _e({0: z, 0.07: [-8, 0, 0], 0.14: [8, 0, 0], 0.3: [5, 0, 0], end: z})},
     }
     for side in SIDES:
-        bones[f"leg_front_{side}"] = {"rotation": _e({0: leg_rot(side, 0, 0), 0.05: leg_rot(side, 6, 40),
-                                                     0.1: leg_rot(side, 18, 28), 0.22: leg_rot(side, 8, 14), 0.36: leg_rot(side, 2, 5),
-                                                     0.5: leg_rot(side, 0, 0)})}
-        bones[f"leg_front_{side}_lower"] = {"rotation": _e({0: fold(side, 0), 0.05: fold(side, -20),
-                                                           0.1: fold(side, 4), 0.22: fold(side, 2), 0.5: fold(side, 0)})}
-    _plant_legs(bones, [(p, sd) for p in ("mid_front", "mid_back", "back") for sd in SIDES], 0.5)
-    return {"animation_length": 0.5, "bones": bones}
+        bones[f"leg_front_{side}"] = {"rotation": _e({0: leg_rot(side, 0, 0), 0.07: leg_rot(side, 10, 58), 0.14: leg_rot(side, 26, 30),
+                                                     0.3: leg_rot(side, 24, 26), 0.42: leg_rot(side, 8, 14), end: leg_rot(side, 0, 0)})}
+        bones[f"leg_front_{side}_lower"] = {"rotation": _e({0: fold(side, 0), 0.07: fold(side, -26), 0.14: fold(side, 22),
+                                                           0.3: fold(side, 24), 0.42: fold(side, 4), end: fold(side, 0)})}
+    _plant_legs(bones, [(p, sd) for p in ("mid_front", "mid_back", "back") for sd in SIDES], end)
+    return {"animation_length": end, "bones": bones}
 
 
 def web_cast() -> dict:

@@ -34,7 +34,7 @@ class OctopusContract(unittest.TestCase):
         self.assertIn("refreshDimensions()", entity)
         self.assertIn("getDimensions(Pose pose)", entity)
         self.assertIn("EntityDimensions.scalable(0.62F, 0.48F)", entity)
-        self.assertIn(".sized(1.50F, 1.40F)", registry)
+        self.assertIn(".sized(1.30F, 0.85F)", registry)
         self.assertIn('tag.putInt("OctopusCarriedTicks", carriedObjectTicks)', entity)
         self.assertIn('carriedObjectTicks = tag.getInt("OctopusCarriedTicks")', entity)
         self.assertIn("AABB normalProbe", entity)

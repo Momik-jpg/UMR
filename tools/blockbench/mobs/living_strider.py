@@ -4,15 +4,15 @@ Built like the Living Polar Bear and the Living Bat: the vanilla strider's own c
 (strider.png / strider_cold.png / strider_saddle.png, sampled through surface.VanillaModel from the
 1.20.1 StriderModel cubes), redrawn at 2 texels per model pixel with real shape added:
 
-* body on the vanilla 16 x 14 x 16 (rider height and hitbox 0.9 x 1.7 stay), a lit top edge and a
-  shaded belly so the block reads round;
-* the vanilla face, sharpened: small eyes under a heavy lid and the deep vanilla frown at full
-  strength (Momik: it should read as a mob and may be creepy); the mottling elsewhere is halved;
-* legs split at the knee (upper / lower) into a broad ash foot with three toes; the grey ash of the
-  vanilla legs climbs up from the foot;
-* three rows of hair per side, as chunky 3D locks instead of vanilla's flat planes, red at the root,
-  tan in the middle, cream at the tip, like the vanilla strands;
-* the vanilla saddle as an overlay on the body (inflated 0.5 like vanilla's saddle layer),
+* body: the vanilla 16 x 15 x 16 block as one block (rider height and hitbox
+  0.9 x 1.7 stay), mobs/_form.py;
+* the vanilla face: small eyes under a heavy brow and the deep vanilla frown over a pouting lip
+  (Momik: it should read as a mob);
+* the plain square 4 x 16 x 4 legs of the vanilla strider, only cut at the knee, red above and ash grey below,
+  on one flat square foot;
+* three rows of quills per side that open like a fan and sweep back: strong at the root, three straight blocks
+  that taper to a point, the outer half bent up by a joint (no stair steps), red at the root, cream at the point;
+* the vanilla saddle as an overlay on the body (half a pixel outside the body),
   transparent without a saddle.
 
 Variants share one UV layout: ``_cold`` (strider_cold colours), ``_saddled``, ``_cold_saddled``.
@@ -27,6 +27,7 @@ from __future__ import annotations
 import math
 import zlib
 
+from mobs._form import egg, finish, light, loft
 from mobs._fk_gait import Rig, plant_walk
 from surface import VanillaModel, VanillaPart, hexc, surface_material
 from umr_mob import Bone, box, clip, cycle, kf, mirror, wave
@@ -42,42 +43,49 @@ PARTS = [
 STRAND_WARM = ["#b8463f", "#d9785a", "#eeb985", "#f8dfbd", "#fff4e2"]
 STRAND_COLD = ["#8e6a80", "#b08c96", "#d8bda4", "#efe0cc", "#fbf1e4"]
 ASH = ["#3a363c", "#4f4a52", "#6f686f", "#8d878c"]
-CLAW = "#221e22"  # blackened claw tips on the toes
 EYE_WHITE, PUPIL, MOUTH = "#f2ede6", "#1a1010", "#4a1a1c"
 
-BRISTLES = (("top", 27.5, 40), ("mid", 23.5, 55), ("low", 19.5, 68))  # (row, pivot y, rise degrees, as vanilla)
+# (row, pivot y, rise degrees): the rows open like a fan, the middle row stands in the gaps of the other two
+BRISTLES = (("top", 26.0, 44), ("mid", 21.5, 22), ("low", 17.5, 4))
+ROOTS = {"top": (-5, 0, 5), "mid": (-2.5, 2.5), "low": (-5, 0, 5)}
 
-LOCK_LEN = {"top": 6, "mid": 7, "low": 5}
+SPIKE_LEN = {"top": 11, "mid": 10, "low": 7}
+SPIKE_THICK = {"top": 3, "mid": 3, "low": 2.5}
+SWEEP, BEND = 14, 20            # every quill leans back; its outer half bends up
+BODY = egg(21.5, 0, 8.4, 7.6, 8.3, 4.0)
+SADDLE = egg(21.5, 0, 8.9, 8.1, 8.8, 4.0)
+
+
+def _quill(row: str, k: int, y: float, z: float) -> list:
+    """One quill along +X in two bones: the root block, then the bent half with the middle block and the point."""
+    ln, t = SPIKE_LEN[row], SPIKE_THICK[row]
+    half = round(ln * 0.45 * 2) / 2
+    m, tip = t - 1, max(1, t - 2)
+    x = 7.5 + half
+    name = f"bristle_{row}_left_{k}"
+    sweep = SWEEP + (z + 5) * 1.6                  # the hind quills sweep back further
+    return [Bone(name, f"bristle_{row}_left", (7.5, y, z), rotation=(0, -sweep, 0), cubes=[
+                box(7, y - t / 2, z - t / 2, half + 0.5, t, t)]),
+            Bone(f"{name}_tip", name, (x, y, z), rotation=(0, 0, -BEND), cubes=[
+                box(x - 1, y - m / 2, z - m / 2, half * 0.5 // 0.5 * 0.5 + 1.5, m, m),
+                box(x, y - tip / 2, z - tip / 2, ln - half, tip, tip)])]
 
 
 def bones() -> list[Bone]:
     b = [Bone("root", None, (0, 0, 0)),
-         Bone("body", "root", (0, 16, 0), cubes=[box(-8, 15, -8, 16, 14, 16),
-                                                 # rounded belly: one pixel step under the block
-                                                 box(-7, 14, -7, 14, 1, 14),
+         Bone("body", "root", (0, 16, 0), cubes=[*loft(BODY, 14, 29, -8, 8),
                                                  # heavy brows over the small eyes and a pouting lower lip
                                                  # under the frown: the face gets depth instead of paint only
-                                                 box(-7.5, 20.5, -9, 4, 1, 1), box(3.5, 20.5, -9, 4, 1, 1),
-                                                 box(-5, 15, -9, 10, 1, 1)]),
-         Bone("saddle", "body", (0, 29, 0), cubes=[box(-8, 15, -8, 16, 14, 16, inflate=0.5)])]
-    left = [Bone("leg_left", "root", (4, 16, 0), cubes=[box(2, 8, -2, 4, 8, 4),
-                                                        # the knee: a bony bulge at the joint
-                                                        box(1.5, 8, -2.5, 5, 2, 5)]),
+                                                 box(-6.5, 21, -8.75, 4, 1, 1.5), box(2.5, 21, -8.75, 4, 1, 1.5),
+                                                 box(-4, 15.5, -8.5, 8, 1, 1.5), box(-3, 15, -8.25, 6, 1, 1.25)]),
+         Bone("saddle", "body", (0, 29, 0), cubes=loft(SADDLE, 14, 29.5, -8.5, 8.5))]
+    left = [Bone("leg_left", "root", (4, 16, 0), cubes=[box(2, 7.5, -2, 4, 9, 4)]),
             Bone("leg_left_lower", "leg_left", (4, 8, 0), cubes=[box(2, 1, -2, 4, 7, 4)]),
-            Bone("foot_left", "leg_left_lower", (4, 1, 0), cubes=[box(1.5, 0, -2.5, 5, 1.5, 5),
-                                                                  # three toes splayed a little, the middle one
-                                                                  # longest; a heel spur behind
-                                                                  box(1.5, 0, -4, 1, 1, 1.5),
-                                                                  box(3.5, 0, -4.5, 1, 1, 2),
-                                                                  box(5.5, 0, -4, 1, 1, 1.5),
-                                                                  box(3.5, 0, 2.5, 1, 1, 1)])]
+            Bone("foot_left", "leg_left_lower", (4, 1, 0), cubes=[box(1.5, 0, -3.5, 5, 2, 6)])]
     for row, y, rise in BRISTLES:
-        # three chunky locks per row (real 3D hair instead of flat vanilla planes), the middle one longest
-        locks = []
-        for z0 in (-5, 0, 5):  # a 2 x 2 lock that ends in a thin 1 x 1 tip: tapered hair, not sticks
-            ln = LOCK_LEN[row] + (1 if z0 == 0 else 0)
-            locks += [box(8, y - 1, z0 - 1, ln, 2, 2), box(8 + ln, y - 0.5, z0 - 0.5, 2, 1, 1)]
-        left.append(Bone(f"bristle_{row}_left", "body", (8, y, 0), rotation=(0, 0, -rise), cubes=locks))
+        left.append(Bone(f"bristle_{row}_left", "body", (8, y, 0), rotation=(0, 0, -rise)))
+        for k, z0 in enumerate(ROOTS[row]):
+            left += _quill(row, k, y, z0)
     return b + left + mirror(left)
 
 
@@ -105,23 +113,17 @@ def _cells(a: float, b: float, size: float = 4.0):
     return ds[0], ds[1]
 
 
-def _crust(c, p, n, ember: bool = True):
+def _crust(c, a: float, b: float, top: bool, ember: bool = True):
     """Cooled-lava crust over the back and upper flanks: plates of about 4 px with dark seams and a lit
-    plate edge and a few warm ember glints in the top seams (not on the cold variant), fading out towards the belly (a strider lives in heat; vanilla is plain red here)."""
-    x, y, z = p
-    if n[1] > 0:
-        a, b, fade = x, z, 1.0
-    elif n[1] < 0:
-        return c
-    else:
-        a, b = (z if n[0] != 0 else x), y
-        fade = max(0.0, min(1.0, (y - 19) / 6))
+    plate edge and a few warm ember glints in the top seams (not on the cold variant), fading out towards
+    the belly (a strider lives in heat; vanilla is plain red here)."""
+    fade = 1.0 if top else max(0.0, min(1.0, (b - 19) / 6))
     if fade <= 0:
         return c
     d1, d2 = _cells(a + 0.25, b + 0.25)
     gap = d2 - d1
     if gap < 0.55:  # the seam: dark, with a warm ember glint where it runs deepest
-        if ember and gap < 0.2 and n[1] > 0 and zlib.crc32(repr((math.floor(a / 3), math.floor(b / 3))).encode()) % 5 < 2:
+        if ember and gap < 0.3 and top and zlib.crc32(repr((math.floor(a / 3), math.floor(b / 3))).encode()) % 5 < 2:
             return (214, 96, 44, c[3])
         return _shade(c, 1 - 0.3 * fade)
     if gap < 1.1:
@@ -157,85 +159,52 @@ class Skin:
 
     def body(self, p, n):
         x, y, z = p
-        c = self.calm(self.sample(p, n, ["body"]))
-        if not (n[2] < 0 and y < 24):  # the face keeps its vanilla look below the brow
-            c = _crust(c, p, n, ember=not self.cold)
-        if n[2] < 0:
-            face = self.face(x, y)
+        if z < -4:
+            face = self.face(x, y, z)
             if face:
                 return face
-        if n[1] > 0:  # top: a lit rim
-            rim = max(abs(x), abs(z)) > 7.25
-            return _shade(c, 1.12 if rim else 1.0)
-        if n[1] < 0:
-            return _shade(c, 0.7)
-        row = 29 - y  # sides: lit top row, belly shadow at the bottom (reads rounder)
-        f = 1.1 if row < 0.5 else 1.0 if row < 10 else 0.9 if row < 12.5 else 0.78
-        return _shade(c, f)
+        # the flanks are unrolled round the body, the back is seen from above: no seams on the steps
+        top = y > 27.5
+        a, b = (x, z) if top else (math.atan2(x, -z) * 8.5, y)
+        c = _crust(self.skin((a + 200) % 12 - 6, b if not top else 20 + (b + 8) / 2), a, b, top, ember=not self.cold)
+        return _shade(c, 1.12 if y > 27 else 1.05 if y > 18 else 0.95)
 
     def skin(self, x: float, y: float):
         """Plain face skin (vanilla noise) from the clean forehead rows, for repainting the lower face."""
         return self.calm(self.sample((x, 26.5 - ((29 - y) % 2.0), -8), (0, 0, -1), ["body"]))
 
-    def face(self, x: float, y: float):
-        """The vanilla strider face, sharpened: its small eyes where vanilla has them (white outside,
-        pupil inside, a dark lid over them) and the deep vanilla frown at full strength.
-        32 x 28 texels; c from the left, r from the top."""
-        c, r = _i((x + 8) * 2), _i((29 - y) * 2)
-        a = min(c, 31 - c)  # mirrored: 0 at the outer edge, 15 at the middle
-        if r == 17 and 1 <= a <= 6:
-            return _shade(self.skin(x, y), 0.6)  # heavy lid
-        if 18 <= r <= 19 and 2 <= a <= 5:
-            if a >= 4:
-                return hexc(PUPIL)
-            return hexc(EYE_WHITE) if r == 18 else _shade(hexc(EYE_WHITE), 0.82)
-        if 20 <= r <= 27:  # the vanilla frown, not softened
-            return self.sample((x, y, -8), (0, 0, -1), ["body"])
+    def face(self, x: float, y: float, z: float):
+        """Small eyes (white outside, pupil inside) in the shade of the brows, the deep vanilla frown
+        with its corners pulled down, a lit lip below it."""
+        ax = abs(x)
+        if z < -8 and y > 20.9:
+            return _shade(self.skin(x, y), 1.0 if y > 21.5 else 0.8)   # brow
+        if z < -8 and y < 16.6:
+            return _shade(self.skin(x, y), 1.25)                        # lip
+        if 20 < y < 21 and 4.5 < ax < 6.5:
+            return hexc(PUPIL) if ax < 5.5 else hexc(EYE_WHITE)
+        if 17 < y < 18 and ax < 4.5 or 16 < y < 17.5 and 4.5 < ax < 5.5:
+            return hexc(MOUTH)
         return None
 
     # legs ---------------------------------------------------------------------
     def leg(self, p, n, name: str):
         x, y, z = p
-        side = "leg_left" if "_left" in name else "leg_right"
         if name.startswith("foot"):
-            if z < -2.5 - 1e-3 or z > 2.5 + 1e-3:  # toes and heel spur: pale knuckles, dark claw tips
-                tip = z < -3.5 or z > 3.0
-                if n[1] < 0:
-                    return hexc(ASH[0])
-                if n[2] != 0 and abs(z) > 3.0:
-                    return hexc(CLAW) if _i(y * 2) == 0 else hexc(ASH[2])
-                if n[1] > 0:
-                    return hexc(ASH[3] if not tip else ASH[2])
-                return hexc(ASH[1] if _i(y * 2) == 0 else ASH[2])
-            if n[1] < 0:
-                return hexc(ASH[0])
-            if n[1] > 0:  # top of the foot: a lighter rim round the ankle
-                return hexc(ASH[3] if abs(abs(x) - 4) > 2.0 or abs(z) > 2.0 else ASH[2])
-            return hexc(ASH[2] if _i(y * 2) == 2 else ASH[1] if _i(y * 2) == 1 else ASH[0])
-        c = self.sample(p, n, [side])
-        if n[1] < 0:
-            return _shade(c, 0.6)
-        if "lower" in name and y > 7.0:
-            return _shade(c, 0.82)  # knee crease
-        if "lower" not in name and y < 9.0:
-            return _shade(c, 1.08)  # knee cap, lit
-        return c
+            toe = z < -2.5 and n[1] <= 0 and _i(abs(x) * 2) in (6, 9)      # two gaps between three plain toes
+            return hexc(ASH[0] if toe else ASH[2] if y > 1.5 or n[1] > 0 else ASH[1])
+        edge = 5 + (_i((x if n[2] else z) + 20) * 5 % 3) * 0.5               # ash climbs up from the foot in blocks
+        if y < edge:
+            return hexc(ASH[1] if y < 3 else ASH[2])
+        return _shade(self.skin(x, 24), 1.0 if y > 8 else 0.92)
 
     # bristles -----------------------------------------------------------------
     def bristle(self, p, n, name: str):
-        """Chunky soft locks: warm red at the root, peach in the middle, cream at the tip; lit on top,
-        a lighter tip cap, shaded underneath."""
-        x, y, z = p
-        out = abs(x) - 8.0  # 0 at the body
-        t = out / (LOCK_LEN[name.split("_")[1]] + 3)
-        if n[0] != 0 and abs(x) > 8.5:  # the tip cap
-            return hexc(self.strand[4])
-        tone = self.strand[0] if t < 0.3 else self.strand[1] if t < 0.5 else self.strand[2] if t < 0.75 else self.strand[3]
-        if n[1] > 0:
-            return hexc(tone)
-        if n[1] < 0:
-            return _shade(hexc(tone), 0.72)
-        return _shade(hexc(tone), 0.9)
+        """Red at the skin, then peach, tan and a cream point; lit above, in shade below."""
+        row = name.split("_")[1]
+        t = (abs(p[0]) - 8) / (SPIKE_LEN[row] - 0.5)
+        c = hexc(self.strand[0 if t < 0.24 else 1 if t < 0.42 else 2 if t < 0.62 else 3 if t < 0.84 else 4])
+        return _shade(c, 1.08 if n[1] > 0 else 0.76 if n[1] < 0 else 1.0)
 
     # saddle -------------------------------------------------------------------
     def saddle(self, p, n):
@@ -308,14 +277,17 @@ def clips() -> dict:
     rescue.update(_bristles(lambda i, s: kf({0: [0, 0, 0], 0.15: [0, 0, s * (28 + 6 * i)], 0.4: [0, 0, s * (20 + 6 * i)],
                                              0.6: [0, 0, s * 4], 0.8: [0, 0, 0]})))
 
-    # Attack (not used by the AI, a defensive bump for completeness): rear back, shove with the brow.
-    attack = {"body": {"rotation": kf({0: [0, 0, 0], 0.15: [-10, 0, 0], 0.3: [12, 0, 0], 0.5: [0, 0, 0]}),
-                       "position": kf({0: [0, 0, 0], 0.15: [0, 0, 1.5], 0.3: [0, 0, -2], 0.5: [0, 0, 0]})}}
+    # Attack (0.7 s): rears back with folded bristles, shoves with the brow while every bristle flares out
+    # row by row, holds the threat and settles.
+    z = [0, 0, 0]
+    attack = {"body": {"rotation": kf({0: z, 0.14: [-16, 0, 0], 0.24: [20, 0, 0], 0.36: [15, 0, 0], 0.5: [-3, 0, 0], 0.7: z}),
+                       "position": kf({0: z, 0.14: [0, -0.8, 2.2], 0.24: [0, 0.4, -4], 0.36: [0, 0, -3], 0.5: [0, 0, 0.3], 0.7: z})}}
     for side in ("left", "right"):  # knees bend to load the shove, then push the body forward
-        attack[f"leg_{side}"] = {"rotation": kf({0: [0, 0, 0], 0.15: [-8, 0, 0], 0.3: [10, 0, 0], 0.5: [0, 0, 0]})}
-        attack[f"leg_{side}_lower"] = {"rotation": kf({0: [0, 0, 0], 0.15: [16, 0, 0], 0.3: [2, 0, 0], 0.5: [0, 0, 0]})}
-        attack[f"foot_{side}"] = {"rotation": kf({0: [0, 0, 0], 0.15: [-8, 0, 0], 0.3: [-10, 0, 0], 0.5: [0, 0, 0]})}
-    attack.update(_bristles(lambda i, s: kf({0: [0, 0, 0], 0.15: [0, 0, s * (14 + 4 * i)], 0.3: [0, 0, -s * 10], 0.5: [0, 0, 0]})))
+        attack[f"leg_{side}"] = {"rotation": kf({0: z, 0.14: [-12, 0, 0], 0.24: [14, 0, 0], 0.36: [11, 0, 0], 0.7: z})}
+        attack[f"leg_{side}_lower"] = {"rotation": kf({0: z, 0.14: [24, 0, 0], 0.24: [2, 0, 0], 0.36: [4, 0, 0], 0.7: z})}
+        attack[f"foot_{side}"] = {"rotation": kf({0: z, 0.14: [-12, 0, 0], 0.24: [-14, 0, 0], 0.36: [-12, 0, 0], 0.7: z})}
+    attack.update(_bristles(lambda i, s: kf({0: z, 0.14: [0, 0, -s * (16 + 4 * i)], 0.24 + 0.02 * i: [0, -s * 14, s * (26 - 4 * i)],
+                                             0.42: [0, -s * 10, s * (18 - 3 * i)], 0.7: z})))
 
     hurt = {"body": {"rotation": kf({0: [0, 0, 0], 0.08: [-8, 6, -5], 0.18: [3, -4, 3], 0.3: [0, 0, 0]})}}
     hurt.update(_bristles(lambda i, s: kf({0: [0, 0, 0], 0.08: [0, 0, -s * 18], 0.18: [0, 0, s * 6], 0.3: [0, 0, 0]})))
@@ -332,13 +304,13 @@ def clips() -> dict:
     death.update(_bristles(lambda i, s: kf({0: [0, 0, 0], 0.6: [0, 0, s * 8], 1.0: [0, 0, s * 14]})))
 
     return {"idle": clip(idle_p, idle, loop=True), "walk": clip(walk_p, walk, loop=True),
-            "shiver": clip(sh_p, shiver, loop=True), "rescue": clip(0.8, rescue), "attack": clip(0.5, attack),
+            "shiver": clip(sh_p, shiver, loop=True), "rescue": clip(0.8, rescue), "attack": clip(0.7, attack),
             "hurt": clip(0.3, hurt), "death": clip(1.0, death, loop="hold_on_last_frame")}
 
 
 SPEC = {
     "name": "Lava Strider", "name_de": "Lava-Schreiter", "faction": "Living",
-    "summary": "Core-Ersatz für den Schreiter in den Vanilla-Farben, neu aufgebaut: Knie, Aschefüsse mit Zehen, einzelne gelockte Borsten, schärferes Gesicht, Vanilla-Sattel. Rettet Gegenstände und den gestürzten Reiter aus der Lava, wartet nach dem Absteigen und lässt dich vom Sattel aus in der Lava fischen.",
+    "summary": "Core-Ersatz für den Schreiter in den Vanilla-Farben, neu aufgebaut: gerade eckige Beine mit Aschefüssen, kräftige nach hinten gelegte Stacheln, schärferes Gesicht, Vanilla-Sattel. Rettet Gegenstände und den gestürzten Reiter aus der Lava, wartet nach dem Absteigen und lässt dich vom Sattel aus in der Lava fischen.",
     "abilities": ["Lavataxi: schneller, Reiter brennt nicht", "Rettet Gegenstände aus der Lava",
                   "Fängt den gestürzten Reiter auf", "Wartet nach dem Absteigen", "Lava-Fischen vom Sattel"],
     "sounds": ["entity.strider.*"],
@@ -348,5 +320,5 @@ SPEC = {
     "texture_variants": {"_cold": _mat(True, False), "_saddled": _mat(False, True), "_cold_saddled": _mat(True, True)},
     "triggers": ["rescue"],
     "min_contrast": (68.7, "vanilla strider.png itself measures p5-p95 = 68.7 (red skin, no glow); this one must not be flatter"),
-    "contact_shadow": {"radius": 4.0},  # contact shadow of the cubes baked into the texture
+    "post_geo": finish, "details": light(shadow=False, folds=True, skip=("saddle",)),
 }

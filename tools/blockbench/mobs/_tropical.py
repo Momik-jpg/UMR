@@ -104,13 +104,15 @@ def shade(shape: Shape, bone: str, p, n) -> int | None:
     """Grey value of a texel, None = cut out (outside a fin outline)."""
     x, y, z = p
     if bone.startswith(FIN_BONES):
+        if n[1 if bone.startswith("fin_pectoral") else 0] == 0:
+            return None  # a fin is one plane: its rim has no faces
         t = shape.fin_shape(bone, p, n)
         if t is None:
             return None
         if t > 0.78:
             return 168  # the fin rim reads darker
-        ray = math.floor((z if bone != "tail" else y) * 1.0 + 1e-4) % 2 == 0
-        return (226 if ray else 242) - (14 if t > 0.5 else 0)
+        ray = _fish.texel(z if bone != "tail" else y) % 2 == 0
+        return (214 if ray else 242) - (22 if t < 0.2 else 0)
     if bone.startswith("eye"):
         return 220 if n[1] <= 0 else 205
     u, v = shape.uv(p)
@@ -124,10 +126,9 @@ def shade(shape: Shape, bone: str, p, n) -> int | None:
         return 196
     if bone == "gill_cover":
         return 200 if z > -3.2 and n[2] == 0 else 224
-    # flank: lit back, bright middle, pale belly, a faint staggered scale sheen
-    base = 232 if v > 0.75 else 248 if v > 0.3 else 255
-    sheen = (math.floor(z * 2 + 1e-4) + math.floor(y * 2 + 1e-4) * 3) % 5 == 0 and 0.2 < v < 0.85
-    return base - (12 if sheen else 0)
+    # flank: shaded back, lit upper flank, pale belly, staggered scales behind the head
+    base = 206 if v > 0.84 else 226 if v > 0.7 else 248 if v > 0.45 else 238 if v > 0.22 else 255
+    return round(base * (_fish.scale_row(z, y) if bone != "head" and 0.2 < v < 0.86 else 1.0))
 
 
 def base_material(shape: Shape):

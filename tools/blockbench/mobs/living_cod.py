@@ -19,7 +19,7 @@ import math
 
 from surface import cell_spots, hash01, hexc, surface_material
 from umr_mob import Bone, box, clip, kf, mirror, to_geo_hd
-from mobs import _fish
+from mobs import _fish, _soft
 from mobs._marine_motion import loop_track
 
 # ramps light -> dark
@@ -43,14 +43,16 @@ def bones() -> list[Bone]:
         Bone("root", None, (0, 4, 0)),
         Bone("body", "root", (0, 4, 0), cubes=[box(-2, 1, -4, 4, 6, 8), box(-1.5, 7, -3, 3, 1, 6), box(-1.5, 0, -3, 3, 1, 6)]),
         Bone("head", "body", (0, 4, -4), cubes=[box(-2, 1.5, -8, 4, 5, 4), box(-1.5, 6.5, -7, 3, 1, 3),
-                                                box(-1.5, 3, -10, 3, 3, 2), box(-1.5, 0.5, -7, 3, 1, 3)]),
+                                                box(-1.5, 3, -10, 3, 3, 2), box(-1.5, 0.5, -7, 3, 1, 3),
+                                                        box(-1.5, 2, -4, 3, 4, 1)]),
         Bone("gill_cover", "head", (0, 4, -4.5), cubes=[box(-2.5, 1.5, -5, 5, 4, 1)]),
         Bone("jaw", "head", (0, 3, -7), cubes=[box(-1.5, 2, -9.5, 3, 1, 2.5)]),
         Bone("fin_dorsal_front", "body", (0, 8, -1), cubes=[box(0, 8, -3, 0, 4, 5)]),
-        Bone("body_back", "body", (0, 4, 4), cubes=[box(-1.5, 1.5, 4, 3, 5, 5), box(-1, 6.5, 4, 2, 1, 4), box(-1, 0.5, 4, 2, 1, 4)]),
+        Bone("body_back", "body", (0, 4, 4), cubes=[box(-1.5, 1.5, 4, 3, 5, 5), box(-1, 6.5, 4, 2, 1, 4), box(-1, 0.5, 4, 2, 1, 4),
+                                                             box(-1, 2, 3, 2, 4, 1)]),
         Bone("fin_dorsal_mid", "body_back", (0, 7.5, 6), cubes=[box(0, 7.5, 4, 0, 3, 4)]),
         Bone("fin_anal_front", "body_back", (0, 0.5, 6), cubes=[box(0, -1.5, 4, 0, 2, 4)]),
-        Bone("peduncle", "body_back", (0, 4, 9), cubes=[box(-1, 2.5, 9, 2, 3, 3)]),
+        Bone("peduncle", "body_back", (0, 4, 9), cubes=[box(-1, 2.5, 9, 2, 3, 3), box(-0.5, 3, 8, 1, 2, 1)]),
         Bone("fin_dorsal_back", "peduncle", (0, 5.5, 10), cubes=[box(0, 5.5, 9, 0, 2, 3)]),
         Bone("fin_anal_back", "peduncle", (0, 2.5, 10), cubes=[box(0, 0.5, 9, 0, 2, 3)]),
         Bone("tail", "peduncle", (0, 4, 12), cubes=[box(0, 0, 12, 0, 8, 6)]),
@@ -64,8 +66,9 @@ def _face_density() -> dict:
 def _post_geo(geo: dict) -> None:
     desc = geo["minecraft:geometry"][0]["description"]
     geo.clear()
-    geo.update(to_geo_hd(bones(), desc["identifier"], density=1, bounds=(desc["visible_bounds_width"], desc["visible_bounds_height"]),
+    geo.update(to_geo_hd(bones(), desc["identifier"], density=2, bounds=(desc["visible_bounds_width"], desc["visible_bounds_height"]),
                          sizes=(64, 128, 256), face_density=_face_density()))
+    _soft.pad_rects(geo, planes=False)
 
 
 def _r(ramp, i):
@@ -223,7 +226,7 @@ def _head(bone, p, n):
     return _r(BELLY, 0)
 
 
-def _paint(bone, p, n):
+def _pattern(bone, p, n):
     if bone.startswith("fin") or bone == "tail":
         return _fin(bone, p, n)
     if bone.startswith("eye"):
@@ -235,6 +238,22 @@ def _paint(bone, p, n):
     if bone == "body_back":
         return _flank(p, n, 7.5, 0.5)
     return _flank(p, n, 5.5, 2.5)  # peduncle
+
+
+def _paint(bone, p, n):
+    """The pattern with stronger colours, scales on the flank and a shaded gill edge (half-pixel detail)."""
+    fin = bone.startswith("fin") or bone == "tail"
+    if fin and n[1 if bone.startswith("fin_pectoral") else 0] == 0:
+        return None  # a fin is one plane: its rim has no faces
+    c = _pattern(bone, p, n)
+    if c is None or bone.startswith("eye"):
+        return c
+    k = 1.0
+    if bone in ("body", "body_back", "peduncle") and n[0] != 0 and p[1] > 1.5:
+        k = _fish.scale_row(p[2], p[1])
+    elif fin and _fish.texel(p[1] if bone == "tail" else p[2]) % 2 == 0:
+        k = 0.92
+    return _fish.colour(c, light=k * 1.05, saturation=1.22)
 
 
 def _breath(period: float) -> dict:
@@ -249,7 +268,7 @@ def clips() -> dict:
     walk = _fish.swim(0.6, 26, fin_beat=8, fin_fold=35, bob=0.15, fins=fins, extra=_breath(0.6))
     walk["peduncle"] = {"rotation": loop_track(0.6, lambda t: [0, 16 * _fish._w(t / 0.6, -0.3), 0])}
     attack = _fish.dart()
-    attack["bones"]["jaw"] = {"rotation": kf({0: [0, 0, 0], 0.1: [28, 0, 0], 0.25: [0, 0, 0]})}
+    attack["bones"]["jaw"] = {"rotation": kf({0: [0, 0, 0], 0.06: [34, 0, 0], 0.13: [0, 0, 0], 0.4: [0, 0, 0], 0.46: [8, 0, 0], 0.55: [0, 0, 0]})}
     return {"idle": clip(1.6, idle, loop=True), "walk": clip(0.6, walk, loop=True),
             "flop": _fish.flop(drop=2.0), "attack": attack, "hurt": _fish.hurt(jaw="jaw"), "death": _fish.death(jaw="jaw")}
 
@@ -260,7 +279,8 @@ SPEC = {
     "abilities": ["Schwarm sammelt sich um den Angelhaken", "Schwarmfang: doppelt so schneller Biss und Bonusfisch", "Lebertran"],
     "sounds": [],
     "bones": bones, "clips": clips, "scale": 0.62, "bounds": (2, 1),
-    "density": 1, "post_geo": _post_geo,
+    "fix_zfight": False,  # overlapping faces carry the same colour; shrinking them would open slits
+    "density": 1, "post_geo": _post_geo, "details": _soft.fill_borders,
     "materials": [("*", surface_material(_paint))],
     "contact_shadow": {"radius": 2.0},  # contact shadow of the cubes baked into the texture
 }
