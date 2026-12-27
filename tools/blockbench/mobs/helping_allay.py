@@ -139,16 +139,16 @@ def _wing(bone, p):
     if not bottom <= y <= top or top - bottom < 0.45:
         return None
     row = math.floor((s["top"] - y) * 2)  # texel row below the leading edge line
-    vein = lambda a: (hexc(WING_VEIN, a), _dim(hexc(WING_VEIN), 0.3))
+    vein = lambda a: (hexc(WING_VEIN, a), _dim(hexc(WING_VEIN), 0.1))
     if y > top - 0.5 or t > 0.97:  # costa and the rounded tip
-        return (hexc(WING_EDGE, 230), _dim(hexc(WING_VEIN), 0.45))
+        return (hexc(WING_EDGE, 230), _dim(hexc(WING_VEIN), 0.16))
     if y < bottom + 0.5:  # fine trailing outline
         return vein(200)
     if row == 3 and t > 0.08:  # subcosta: closes the costal field
         return vein(215)
     if row in (1, 2):  # costal field
         if 0.6 < t < 0.75:
-            return (hexc(WING_STIGMA, 215), _dim(hexc(WING_STIGMA), 0.6))  # pterostigma
+            return (hexc(WING_STIGMA, 215), _dim(hexc(WING_STIGMA), 0.12))  # pterostigma
         return hexc(WING_MEMBRANE[1], 85)
     if row == 6 and 0.15 < t < 0.9:  # radial sector, ends before the tip
         return vein(205)

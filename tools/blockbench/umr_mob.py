@@ -15,6 +15,7 @@ import math
 from dataclasses import dataclass, field
 from typing import Callable
 
+import numpy as np
 from PIL import Image
 
 V3 = tuple[float, float, float]
@@ -298,6 +299,18 @@ def faces_any(cube: dict) -> dict[str, tuple[int, int, int, int]]:
                     int(abs(v["uv_size"][0])), int(abs(v["uv_size"][1])))
                 for k, v in cube["uv"].items()}
     return faces(cube)
+
+
+def balance_glow(p: "Painter", share: float = 0.55) -> None:
+    """The glowmask is drawn on top of the texture with additive blending. A texel with the same colour
+    in both burns out to white by day, so its light is shared between the two: together they give the
+    painted colour, and in the dark the glowmask alone still carries it."""
+    base, glow = np.asarray(p.img).astype(float), np.asarray(p.glow).astype(float)
+    light = glow[..., :3] * (glow[..., 3:] > 0)
+    base[..., :3] = np.maximum(0, base[..., :3] - light * (1 - share))
+    glow[..., :3] *= share
+    p.img.paste(Image.fromarray(base.round().astype("uint8")))
+    p.glow.paste(Image.fromarray(glow.round().astype("uint8")))
 
 
 def game_uv(geo: dict) -> None:

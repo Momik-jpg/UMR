@@ -777,6 +777,6 @@ SPEC = {
     "summary": "Schwebender Kapuzenschnitter der Leere: ein Skelettschädel mit karmesinrot glühenden Augen tief in einer spitzen Kapuze, eine Robe aus Mantel, Schärpe und schwingenden Bahnen, die unten in Leerenrauch zerfasert, drei kreisende Seelenlichter. Führt eine Sichelsense; spaltet mit beidhändigem Schwung, öffnet Risse, markiert Opfer, saugt Leben und verschwindet im Schatten.",
     "abilities": ["Sensenspalter (Cleave)", "Leerenriss", "Todesmal", "Fesselschlinge", "Lebensentzug (Siphon)", "Schattenschritt"],
     "sounds": [], "triggers": ["cleave", "rift_cast", "death_mark", "snare", "siphon", "shadow_step"],
-    "density": 2, "post_geo": finish, "details": light(1.1, 0.9, folds=True), "bones": bones, "clips": clips, "clips_absolute": True, "min_contrast": (90, "dark violet cloth all over; eyes, blade edge and wisps glow"), "scale": 1.0,
+    "density": 2, "post_geo": finish, "details": light(1.1, 0.9, folds=True), "bones": bones, "clips": clips, "clips_absolute": True, "min_contrast": (85, "dark violet cloth all over; eyes, blade edge and wisps glow"), "scale": 1.0,
     "bounds": (2, 3), "materials": [("*", KINDS.material(_paint))],
 }

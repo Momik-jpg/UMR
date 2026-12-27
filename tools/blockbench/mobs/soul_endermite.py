@@ -140,8 +140,10 @@ def _c(h, glow=False):
     return (hexc(h), True) if glow else hexc(h)
 
 
-def _plate(k, p):
+def _plate(k, p, n):
     x, y, z = p
+    if n[2] > 0:
+        return _c(CH_MID if y > 4.5 else CH if y > 3.5 else CH_DK)  # the rear edge itself stays chitin
     z -= (-2.75, -0.75, 1.25)[k]                    # 0 front .. 2 rear edge
     if z > 1.5:
         return _c(RIM_HI if y > 4 else RIM, True)   # crimson rim (glows)
@@ -180,7 +182,7 @@ def _shield(p, n):
 def _abdomen(p):
     x, y, z = p
     if y > 2.5:
-        return _c(RIM_HI, True) if z > 3.4 else _c(CH_HI)
+        return _c(CH_HI if z < 3.4 else CH_MID)
     return _c(UND if y < 1.2 else CH_MID)
 
 
@@ -230,7 +232,7 @@ def _paint(bone, p, n):
     if "_right" in bone:
         n = (-n[0], n[1], n[2])  # mirrored: paint the right side as the left
     if bone.startswith("plate_"):
-        return _plate(int(bone[-1]), p)
+        return _plate(int(bone[-1]), p, n)
     if bone == "body":
         return _body(p)
     if bone == "head":
@@ -240,7 +242,7 @@ def _paint(bone, p, n):
     if bone == "abdomen":
         return _abdomen(p)
     if bone == "tail":
-        return _c(SOUL if p[2] > 4.5 else RIM, True)
+        return _c(SOUL, True) if p[2] > 4.5 else _c(CH_MID if p[1] > 1.2 else CH)
     if bone.startswith("leg_"):
         return _leg(bone.endswith("_lower"), lp, n)
     if bone.startswith("antenna_"):

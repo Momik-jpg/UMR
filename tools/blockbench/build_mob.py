@@ -57,6 +57,8 @@ def build(mob_id: str, install: bool) -> bool:
         if spec.get("baked_light", True) and not getattr(p, "baked", False):
             from mobs._form import bake_light
             bake_light(p, geo)
+        if spec.get("baked_light", True):
+            umr_mob.balance_glow(p)
 
     finish(painter)
     clips = spec["clips"]()
