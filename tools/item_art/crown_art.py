@@ -195,13 +195,21 @@ def bark(face, w, h, r=BARK):
     return out
 
 
-PLAIN = {"plain_band": 4, "plain_point": 5, "plain_edge": 6}
+PLAIN = {"plain_band": "band", "plain_edge": "edge", "plain_point": "point"}   # metal of the path crowns -> forged()
 
 
-def plain(face, w, h, r, k, deep=False):
-    """One tone per part, lighter on top: the simple path crowns live from their shape."""
-    k = 1 if face == "down" else k + 1 if face == "up" else k - 2 if deep else k
-    return {(i, j): _at(r, k) for j in range(h) for i in range(w)}
+def grown(name, part, face, w, h, r=BARK, green=LEAF):
+    """forged() in living wood: fibres run through the bark and the wreath on the band is a real vine."""
+    out = forged(name, part, face, w, h, r)
+    vine = forged(name, part, face, w, h, green)
+    chased = part == "band" and h == len(CHASING) and face not in ("up", "down")
+    for (i, j), c in out.items():
+        k = r.index(c)
+        if chased and k in (3, 4, 6) and 0 < j < h - 1:
+            out[i, j] = vine[i, j]
+        elif part != "edge" and face != "down" and (i + (j // 5) * 2) % 5 == 3:
+            out[i, j] = _at(r, k - 1)
+    return out
 
 
 def bezel(face, w, h, r=GOLD):
@@ -258,8 +266,9 @@ STONES = ("jewel", "table", "stone_a", "stone_b", "heart", "tip")
 
 def king_face(name, kind, face, w, h, theme="gold"):
     """Texels {(i, j): rgb} of one face, w x h sheet texels; drawn at half that density like the mobs (two per pixel).
-    Only the stones use every texel, their facets need it."""
-    if kind in STONES or theme in ("gold", "netherite") and kind in FORGED or kind == "orb" and "glow" in THEMES[theme]:
+    The stones and the forged metal use every texel, their facets need it."""
+    if (kind in STONES or kind in PLAIN or kind in ("gold", "leaf") or theme in ("gold", "netherite") and kind in FORGED
+            or kind == "orb" and "glow" in THEMES[theme]):
         return _king_face(name, kind, face, w, h, theme)
     lw, lh = max(1, (w + 1) // 2), max(1, (h + 1) // 2)
     art = _king_face(name, kind, face, lw, lh, theme)
@@ -278,8 +287,7 @@ def _king_face(name, kind, face, w, h, theme):
         if face == opposite:
             return metal(face, w, h, r, deep=True)
     if kind in PLAIN:
-        inner = kind != "plain_point" and face == {"front": "back", "back": "front", "left": "right", "right": "left"}[side]
-        return plain(face, w, h, r, PLAIN[kind], deep=inner)
+        return (grown if t.get("wood") else forged)(name, PLAIN[kind], face, w, h, r)
     if kind in ("jewel", "stone_a", "stone_b", "heart"):
         return gem(face, w, h, GEMS[t["gem"]])
     if kind == "table":
@@ -291,9 +299,9 @@ def _king_face(name, kind, face, w, h, theme):
     if kind == "velvet":
         return velvet(face, w, h, t["velvet"])
     if kind == "gold":
-        return metal(face, w, h, GOLD)
+        return forged(name, "point", face, w, h, GOLD)
     if kind == "leaf":
-        return metal(face, w, h, LEAF)
+        return forged(name, "point", face, w, h, LEAF)
     if kind in ("rope", "pearl", "orb"):
         return metal(face, w, h, trim)
     return bark(face, w, h, r) if t.get("wood") else metal(face, w, h, r)
