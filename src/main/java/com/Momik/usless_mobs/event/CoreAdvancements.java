@@ -32,6 +32,13 @@ public final class CoreAdvancements {
     public static final String LLAMA_PACK = "living_llama/pack";
     public static final String LLAMA_CARAVAN = "living_llama/caravan";
 
+    public static final String FARM_TRUFFLE = "farm/truffle";
+    public static final String FARM_LEAD_COW = "farm/lead_cow";
+    public static final String FARM_WINTER_WOOL = "farm/winter_wool";
+    public static final String FARM_ROOSTER = "farm/rooster_alarm";
+    public static final String FARM_RABBIT_FRIEND = "farm/rabbit_friend";
+    public static final String FARM_CARAVAN = "farm/caravan_regular";
+
     private CoreAdvancements() {}
 
     /** Grants a UMR advancement by its path; unknown ids (not part of this edition) are ignored. */

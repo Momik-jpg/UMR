@@ -637,6 +637,28 @@ public final class ModItems {
     public static final RegistryObject<Item> LIVING_STRIDER_SPAWN_EGG = ITEMS.register("living_strider_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.LIVING_STRIDER, 0x9C3436, 0xF2A33A, new Item.Properties().rarity(Rarity.RARE)));
 
+    public static final RegistryObject<Item> LIVING_PIG_SPAWN_EGG = ITEMS.register("living_pig_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_PIG, 0xE8A09A, 0x8A5A3C, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> LIVING_COW_SPAWN_EGG = ITEMS.register("living_cow_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_COW, 0x6B4630, 0xD8B45A, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> LIVING_SHEEP_SPAWN_EGG = ITEMS.register("living_sheep_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_SHEEP, 0xEDE8DC, 0x5A4A40, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> LIVING_CHICKEN_SPAWN_EGG = ITEMS.register("living_chicken_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_CHICKEN, 0xF1EDE2, 0xC8322C, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> LIVING_RABBIT_SPAWN_EGG = ITEMS.register("living_rabbit_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_RABBIT, 0x9B7B58, 0xE9DFCF, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> CARAVAN_TRADER_SPAWN_EGG = ITEMS.register("caravan_trader_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.CARAVAN_TRADER, 0x2F4E7E, 0xD9A441, new Item.Properties().rarity(Rarity.RARE)));
+
+    /** Rooted up by a fed Farm Pig in a forest; a meal on its own and the Caravan Trader pays well for it. */
+    public static final RegistryObject<Item> TRUFFLE = ITEMS.register("truffle",
+            () -> new Item(new Item.Properties().food(new FoodProperties.Builder().nutrition(5).saturationMod(0.8F).build())));
+
     public static final RegistryObject<Item> LIVING_COD_SPAWN_EGG = ITEMS.register("living_cod_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.LIVING_COD, 0xA08B5A, 0xEEE6CC, new Item.Properties().rarity(Rarity.RARE)));
 

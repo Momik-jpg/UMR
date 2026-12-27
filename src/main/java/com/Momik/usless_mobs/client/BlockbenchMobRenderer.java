@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Predicate;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -126,6 +127,25 @@ public class BlockbenchMobRenderer<T extends Mob & UmrBlockbenchMob> extends Geo
         this.shadowRadius = this.adultShadowRadius * age;
         super.scaleModelForRender(widthScale * age, heightScale * age, poseStack, animatable, model, isReRender,
                 partialTick, packedLight, packedOverlay);
+    }
+
+    @Override
+    public void preRender(PoseStack poseStack, T animatable, BakedGeoModel model, MultiBufferSource bufferSource, VertexConsumer buffer,
+                          boolean isReRender, float partialTick, int packedLight, int packedOverlay,
+                          float red, float green, float blue, float alpha) {
+        super.preRender(poseStack, animatable, model, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, red, green, blue, alpha);
+        if (!isReRender && animatable.umrHasOptionalBones()) {
+            showBones(model.topLevelBones(), animatable::umrShowBone);
+        }
+    }
+
+    /** GeoBone#setHidden also hides the children, so every bone sets its own cubes and keeps its children drawn. */
+    static void showBones(Iterable<GeoBone> bones, Predicate<String> shown) {
+        for (GeoBone bone : bones) {
+            bone.setHidden(!shown.test(bone.getName()));
+            bone.setChildrenHidden(false);
+            showBones(bone.getChildBones(), shown);
+        }
     }
 
     @Override

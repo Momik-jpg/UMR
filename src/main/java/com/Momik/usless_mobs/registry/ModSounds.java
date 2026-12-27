@@ -198,6 +198,12 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> CARAVAN_LLAMA_SHEAR = register("caravan_llama_shear");
     public static final RegistryObject<SoundEvent> CARAVAN_LLAMA_BELL = register("caravan_llama_bell");
 
+    public static final RegistryObject<SoundEvent> FARM_DIG = register("farm_dig");
+    public static final RegistryObject<SoundEvent> ALPINE_COW_BELL = register("alpine_cow_bell");
+    public static final RegistryObject<SoundEvent> CARAVAN_TRADER_BELL = register("caravan_trader_bell");
+    public static final RegistryObject<SoundEvent> LIVING_CHICKEN_CROW = register("living_chicken_crow");
+    public static final RegistryObject<SoundEvent> LIVING_RABBIT_THUMP = register("living_rabbit_thump");
+    public static final RegistryObject<SoundEvent> LIVING_SHEEP_BUTT = register("living_sheep_butt");
     public static final RegistryObject<SoundEvent> LIVING_LLAMA_AMBIENT = register("living_llama_ambient");
     public static final RegistryObject<SoundEvent> LIVING_LLAMA_HURT = register("living_llama_hurt");
     public static final RegistryObject<SoundEvent> LIVING_LLAMA_DEATH = register("living_llama_death");

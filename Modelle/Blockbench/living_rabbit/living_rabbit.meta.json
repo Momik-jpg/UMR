@@ -1,0 +1,29 @@
+{
+  "name": "Watchful Rabbit",
+  "name_de": "Wachkaninchen",
+  "faction": "Living",
+  "summary": "Das überarbeitete Kaninchen: runder Körper, grosse Hinterläufe, bewegliche Ohren und acht Fellfarben. Mit Karotten gezähmt klopft es bei Gefahr und verrät Monster in der Nähe; es stirbt nicht mehr an den eigenen Sprüngen.",
+  "abilities": [
+    "Klopfalarm: Monster in der Nähe leuchten",
+    "Gräbt seinem Freund Fundstücke aus",
+    "Weniger Fallschaden, mehr Leben"
+  ],
+  "sounds": [],
+  "id": "living_rabbit",
+  "scale": 0.7,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "dig",
+    "hurt",
+    "idle",
+    "thump",
+    "walk"
+  ],
+  "triggers": [
+    "thump",
+    "dig",
+    "attack"
+  ]
+}

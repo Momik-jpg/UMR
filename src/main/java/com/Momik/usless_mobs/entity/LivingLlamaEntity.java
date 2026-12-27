@@ -23,6 +23,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -35,6 +36,7 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.horse.Llama;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.npc.WanderingTrader;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -93,6 +95,8 @@ public class LivingLlamaEntity extends Llama implements UmrBlockbenchMob, IForge
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private int regrowTicks;
     private boolean collecting = true;
+    /** Ticks until a trader's pack llama leaves with him; 0 = an ordinary llama. */
+    private int traderDelay;
 
     public LivingLlamaEntity(EntityType<? extends Llama> type, Level level) {
         super(type, level);
@@ -348,6 +352,37 @@ public class LivingLlamaEntity extends Llama implements UmrBlockbenchMob, IForge
         if (this.tickCount % 10 == 0 && this.ownerPlayer() != null) {
             this.collectNearbyItems();
         }
+        if (this.traderDelay > 0) {
+            this.tickTraderLlama();
+        }
+    }
+
+    /** Makes this the pack llama of a Caravan Trader: it wears his blue blanket and leaves with him. */
+    public void joinTrader(WanderingTrader trader, int delay) {
+        this.traderDelay = Math.max(1, delay);
+        this.inventory.setItem(1, new ItemStack(Items.BLUE_CARPET));
+        this.updateContainerEquipment();
+        this.setLeashedTo(trader, true);
+    }
+
+    public boolean isTraderLlama() {
+        return this.traderDelay > 0;
+    }
+
+    /** Like vanilla's trader llama: whoever tames, leads away or rides it keeps it. */
+    private void tickTraderLlama() {
+        Entity holder = this.getLeashHolder();
+        if (this.isTamed() || holder != null && !(holder instanceof WanderingTrader) || this.hasExactlyOnePlayerPassenger()) {
+            if (this.isTamed()) {
+                this.traderDelay = 0;
+            }
+            return;
+        }
+        this.traderDelay = holder instanceof WanderingTrader trader ? Math.max(0, trader.getDespawnDelay() - 1) : this.traderDelay - 1;
+        if (this.traderDelay <= 0) {
+            this.dropLeash(true, false);
+            this.discard();
+        }
     }
 
     @Override
@@ -387,6 +422,7 @@ public class LivingLlamaEntity extends Llama implements UmrBlockbenchMob, IForge
         tag.putBoolean("UmrShorn", this.isShorn());
         tag.putInt("UmrRegrow", this.regrowTicks);
         tag.putBoolean("UmrCollect", this.collecting);
+        tag.putInt("UmrTraderDelay", this.traderDelay);
     }
 
     @Override
@@ -394,6 +430,7 @@ public class LivingLlamaEntity extends Llama implements UmrBlockbenchMob, IForge
         super.readAdditionalSaveData(tag);
         this.entityData.set(DATA_SHORN, tag.getBoolean("UmrShorn"));
         this.regrowTicks = tag.getInt("UmrRegrow");
+        this.traderDelay = tag.getInt("UmrTraderDelay");
         this.collecting = !tag.contains("UmrCollect") || tag.getBoolean("UmrCollect");
     }
 
@@ -412,6 +449,10 @@ public class LivingLlamaEntity extends Llama implements UmrBlockbenchMob, IForge
     static LivingEntity ownerAttacker(LivingEntity llamaEntity) {
         if (!(llamaEntity instanceof LivingLlamaEntity llama)) {
             return null;
+        }
+        if (llama.getLeashHolder() instanceof WanderingTrader trader) {
+            LivingEntity attacker = trader.getLastHurtByMob();
+            return isFoe(attacker, llama) && trader.tickCount - trader.getLastHurtByMobTimestamp() < 100 ? attacker : null;
         }
         Player player = llama.ownerPlayer();
         if (player == null || player.distanceToSqr(llama) > 20.0D * 20.0D) {

@@ -326,5 +326,62 @@
       "tropical_fish",
       "dye"
     ]
+  },
+  {
+    "id": "living_pig",
+    "source_set": "main",
+    "track": "land",
+    "base_role": "passive",
+    "base_drops": [
+      "porkchop",
+      "truffle"
+    ]
+  },
+  {
+    "id": "living_cow",
+    "source_set": "main",
+    "track": "land",
+    "base_role": "passive",
+    "base_drops": [
+      "beef",
+      "leather"
+    ]
+  },
+  {
+    "id": "living_sheep",
+    "source_set": "main",
+    "track": "land",
+    "base_role": "passive",
+    "base_drops": [
+      "mutton",
+      "wool"
+    ]
+  },
+  {
+    "id": "living_chicken",
+    "source_set": "main",
+    "track": "land",
+    "base_role": "passive",
+    "base_drops": [
+      "chicken",
+      "feather"
+    ]
+  },
+  {
+    "id": "living_rabbit",
+    "source_set": "main",
+    "track": "land",
+    "base_role": "passive",
+    "base_drops": [
+      "rabbit",
+      "rabbit_hide"
+    ]
+  },
+  {
+    "id": "caravan_trader",
+    "source_set": "main",
+    "track": "utility",
+    "base_role": "utility",
+    "base_drops": []
   }
 ]

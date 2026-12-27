@@ -161,6 +161,7 @@ public final class CreativeTabEvents {
             add(event, ModItems.CELESTIAL_SHIELD);
             add(event, ModItems.BALANCE_SHIELD);
             add(event, ModItems.BEAR_CLAW);
+            add(event, ModItems.TRUFFLE);
             add(event, ModItems.BEARCLAW_NECKLACE);
             add(event, ModItems.AWAKENED_BEARCLAW_NECKLACE);
             add(event, ModItems.ICE_ARROW);
@@ -202,6 +203,12 @@ public final class CreativeTabEvents {
             add(event, ModItems.LIVING_LLAMA_SPAWN_EGG);
             add(event, ModItems.LIVING_PANDA_SPAWN_EGG);
             add(event, ModItems.LIVING_STRIDER_SPAWN_EGG);
+            add(event, ModItems.LIVING_PIG_SPAWN_EGG);
+            add(event, ModItems.LIVING_COW_SPAWN_EGG);
+            add(event, ModItems.LIVING_SHEEP_SPAWN_EGG);
+            add(event, ModItems.LIVING_CHICKEN_SPAWN_EGG);
+            add(event, ModItems.LIVING_RABBIT_SPAWN_EGG);
+            add(event, ModItems.CARAVAN_TRADER_SPAWN_EGG);
             add(event, ModItems.LIVING_COD_SPAWN_EGG);
             add(event, ModItems.LIVING_SALMON_SPAWN_EGG);
             add(event, ModItems.LIVING_PUFFERFISH_SPAWN_EGG);

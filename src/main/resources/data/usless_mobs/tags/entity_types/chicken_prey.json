@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:silverfish",
+    "minecraft:endermite",
+    "usless_mobs:corrupted_silverfish"
+  ]
+}

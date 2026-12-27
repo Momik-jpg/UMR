@@ -1,0 +1,33 @@
+{
+  "name": "Caravan Trader",
+  "name_de": "Karawanenhändler",
+  "faction": "Living",
+  "summary": "Der überarbeitete fahrende Händler: Rucksack, Teppichrolle und Wanderstab mit Laterne. Er meldet sich bei der Ankunft, bringt Waren passend zum Biom, kauft auch Fundstücke an und gibt treuen Kunden Rabatt.",
+  "abilities": [
+    "Waren passend zum Biom",
+    "Kauft Fundstücke an",
+    "Treuerabatt",
+    "Meldet seine Ankunft"
+  ],
+  "sounds": [],
+  "id": "caravan_trader",
+  "scale": 0.94,
+  "glow": true,
+  "clips": [
+    "attack",
+    "death",
+    "drink",
+    "greet",
+    "hurt",
+    "idle",
+    "run",
+    "trade",
+    "walk"
+  ],
+  "triggers": [
+    "greet",
+    "trade",
+    "drink",
+    "attack"
+  ]
+}

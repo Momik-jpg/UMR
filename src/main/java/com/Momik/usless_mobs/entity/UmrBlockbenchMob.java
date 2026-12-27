@@ -53,6 +53,16 @@ public interface UmrBlockbenchMob extends GeoEntity {
         return "";
     }
 
+    /** True when {@link #umrShowBone} may hide parts of the model (saddle, bell, horns, chick body ...). */
+    default boolean umrHasOptionalBones() {
+        return false;
+    }
+
+    /** Whether the cubes of this bone are drawn (client side); its children are asked separately. */
+    default boolean umrShowBone(String bone) {
+        return true;
+    }
+
     /**
      * Development QA hook: start an ability by name the way the AI would (e.g. the octopus
      * "camouflage"). Returns false when the mob has no such ability; QA then only plays the clip.

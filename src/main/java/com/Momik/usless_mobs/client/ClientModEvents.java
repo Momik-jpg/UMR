@@ -103,6 +103,17 @@ public final class ClientModEvents {
             event.registerEntityRenderer(ModEntities.SLIME_SPIKE.get(), ThrownItemRenderer::new);
         }
         event.registerEntityRenderer(ModEntities.LIVING_LLAMA.get(), LivingLlamaRenderer::new);
+        event.registerEntityRenderer(ModEntities.LIVING_PIG.get(),
+                context -> new BlockbenchMobRenderer<>(context, "living_pig", 1.0F, 0.7F));
+        event.registerEntityRenderer(ModEntities.LIVING_COW.get(),
+                context -> new BlockbenchMobRenderer<>(context, "living_cow", 1.0F, 0.7F));
+        event.registerEntityRenderer(ModEntities.LIVING_SHEEP.get(), LivingSheepRenderer::new);
+        event.registerEntityRenderer(ModEntities.LIVING_CHICKEN.get(),
+                context -> new BlockbenchMobRenderer<>(context, "living_chicken", 1.0F, 0.3F));
+        event.registerEntityRenderer(ModEntities.LIVING_RABBIT.get(),
+                context -> new BlockbenchMobRenderer<>(context, "living_rabbit", 0.7F, 0.3F));
+        event.registerEntityRenderer(ModEntities.CARAVAN_TRADER.get(),
+                context -> new BlockbenchMobRenderer<>(context, "caravan_trader", 0.94F, 0.5F));
         event.registerEntityRenderer(ModEntities.LIVING_COD.get(),
                 context -> new BlockbenchMobRenderer<>(context, "living_cod", 0.62F, 0.35F));
         event.registerEntityRenderer(ModEntities.LIVING_SALMON.get(),

@@ -16,6 +16,12 @@ import com.Momik.usless_mobs.entity.LivingBossEntity;
 import com.Momik.usless_mobs.entity.LivingCodEntity;
 import com.Momik.usless_mobs.entity.LivingGlowSquidEntity;
 import com.Momik.usless_mobs.entity.LivingLlamaEntity;
+import com.Momik.usless_mobs.entity.LivingPigEntity;
+import com.Momik.usless_mobs.entity.LivingCowEntity;
+import com.Momik.usless_mobs.entity.LivingSheepEntity;
+import com.Momik.usless_mobs.entity.LivingChickenEntity;
+import com.Momik.usless_mobs.entity.LivingRabbitEntity;
+import com.Momik.usless_mobs.entity.CaravanTraderEntity;
 import com.Momik.usless_mobs.entity.LivingOcelotEntity;
 import com.Momik.usless_mobs.entity.LivingPandaEntity;
 import com.Momik.usless_mobs.entity.LivingPolarBearEntity;
@@ -207,6 +213,32 @@ public final class ModEntities {
             () -> EntityType.Builder.of(LivingStriderEntity::new, MobCategory.CREATURE)
                     .fireImmune().sized(1.00F, 1.80F).clientTrackingRange(10)
                     .build(Usless_mobs.MODID + ":living_strider"));
+
+    // Farm animals and the wandering trader (Dec. 2026): own models and use; in UMR Core they replace the vanilla mob
+    public static final RegistryObject<EntityType<LivingPigEntity>> LIVING_PIG = ENTITY_TYPES.register("living_pig",
+            () -> EntityType.Builder.of(LivingPigEntity::new, MobCategory.CREATURE)
+                    .sized(0.90F, 0.90F).clientTrackingRange(10)
+                    .build(Usless_mobs.MODID + ":living_pig"));
+    public static final RegistryObject<EntityType<LivingCowEntity>> LIVING_COW = ENTITY_TYPES.register("living_cow",
+            () -> EntityType.Builder.of(LivingCowEntity::new, MobCategory.CREATURE)
+                    .sized(0.90F, 1.40F).clientTrackingRange(10)
+                    .build(Usless_mobs.MODID + ":living_cow"));
+    public static final RegistryObject<EntityType<LivingSheepEntity>> LIVING_SHEEP = ENTITY_TYPES.register("living_sheep",
+            () -> EntityType.Builder.of(LivingSheepEntity::new, MobCategory.CREATURE)
+                    .sized(0.90F, 1.30F).clientTrackingRange(10)
+                    .build(Usless_mobs.MODID + ":living_sheep"));
+    public static final RegistryObject<EntityType<LivingChickenEntity>> LIVING_CHICKEN = ENTITY_TYPES.register("living_chicken",
+            () -> EntityType.Builder.of(LivingChickenEntity::new, MobCategory.CREATURE)
+                    .sized(0.40F, 0.70F).clientTrackingRange(10)
+                    .build(Usless_mobs.MODID + ":living_chicken"));
+    public static final RegistryObject<EntityType<LivingRabbitEntity>> LIVING_RABBIT = ENTITY_TYPES.register("living_rabbit",
+            () -> EntityType.Builder.of(LivingRabbitEntity::new, MobCategory.CREATURE)
+                    .sized(0.40F, 0.50F).clientTrackingRange(8)
+                    .build(Usless_mobs.MODID + ":living_rabbit"));
+    public static final RegistryObject<EntityType<CaravanTraderEntity>> CARAVAN_TRADER = ENTITY_TYPES.register("caravan_trader",
+            () -> EntityType.Builder.of(CaravanTraderEntity::new, MobCategory.CREATURE)
+                    .sized(0.60F, 1.95F).clientTrackingRange(10)
+                    .build(Usless_mobs.MODID + ":caravan_trader"));
 
     // UMR fish: own Blockbench models; in UMR Core they replace cod, salmon and pufferfish (CoreMobReplacement)
     public static final RegistryObject<EntityType<LivingCodEntity>> LIVING_COD = ENTITY_TYPES.register("living_cod",

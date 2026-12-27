@@ -20,6 +20,11 @@ SPEEDS = {
     "living_ocelot": {"walk": 3.04, "sneak": 1.61, "run": 8.48},
     "living_panda": {"walk": 0.86, "run": 5.0},
     "witch_hound": {"walk": 1.278, "run": 5.081},
+    "living_pig": {"walk": 0.792, "run": 2.834},
+    "living_cow": {"walk": 0.799, "run": 3.906},
+    "living_sheep": {"walk": 0.849, "run": 3.581},
+    "living_chicken": {"walk": 0.970, "run": 2.778},
+    "caravan_trader": {"walk": 1.232, "run": 3.790},
 }
 
 

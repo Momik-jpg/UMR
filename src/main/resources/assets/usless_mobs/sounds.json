@@ -2985,5 +2985,97 @@
         "name": "usless_mobs:entity/living_pufferfish/sting_2"
       }
     ]
+  },
+  "farm_dig": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.farm_dig",
+    "sounds": [
+      {
+        "name": "minecraft:dig/grass1",
+        "volume": 1.0,
+        "pitch": 1.0
+      },
+      {
+        "name": "minecraft:dig/grass2",
+        "volume": 1.0,
+        "pitch": 1.0
+      },
+      {
+        "name": "minecraft:dig/grass3",
+        "volume": 1.0,
+        "pitch": 1.0
+      },
+      {
+        "name": "minecraft:dig/grass4",
+        "volume": 1.0,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "alpine_cow_bell": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.alpine_cow_bell",
+    "sounds": [
+      {
+        "name": "minecraft:note/cow_bell",
+        "volume": 1.0,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "caravan_trader_bell": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.caravan_trader_bell",
+    "sounds": [
+      {
+        "name": "minecraft:block/bell/bell_use01",
+        "volume": 0.8,
+        "pitch": 1.15
+      },
+      {
+        "name": "minecraft:block/bell/bell_use02",
+        "volume": 0.8,
+        "pitch": 1.15
+      }
+    ]
+  },
+  "living_chicken_crow": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_chicken_crow",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_chicken/crow_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_chicken/crow_2"
+      },
+      {
+        "name": "usless_mobs:entity/living_chicken/crow_3"
+      }
+    ]
+  },
+  "living_rabbit_thump": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_rabbit_thump",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_rabbit/thump_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_rabbit/thump_2"
+      }
+    ]
+  },
+  "living_sheep_butt": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_sheep_butt",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_sheep/butt_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_sheep/butt_2"
+      }
+    ]
   }
 }

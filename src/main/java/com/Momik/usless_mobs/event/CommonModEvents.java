@@ -16,6 +16,11 @@ import com.Momik.usless_mobs.entity.LivingBossEntity;
 import com.Momik.usless_mobs.entity.LivingCodEntity;
 import com.Momik.usless_mobs.entity.LivingGlowSquidEntity;
 import com.Momik.usless_mobs.entity.LivingLlamaEntity;
+import com.Momik.usless_mobs.entity.LivingPigEntity;
+import com.Momik.usless_mobs.entity.LivingCowEntity;
+import com.Momik.usless_mobs.entity.LivingSheepEntity;
+import com.Momik.usless_mobs.entity.LivingChickenEntity;
+import com.Momik.usless_mobs.entity.LivingRabbitEntity;
 import com.Momik.usless_mobs.entity.LivingOcelotEntity;
 import com.Momik.usless_mobs.entity.LivingPandaEntity;
 import com.Momik.usless_mobs.entity.LivingPolarBearEntity;
@@ -35,6 +40,7 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.GlowSquid;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.ambient.Bat;
@@ -103,6 +109,12 @@ public final class CommonModEvents {
         event.put(ModEntities.LIVING_LLAMA.get(), LivingLlamaEntity.createAttributes().build());
         event.put(ModEntities.LIVING_PANDA.get(), LivingPandaEntity.createAttributes().build());
         event.put(ModEntities.LIVING_STRIDER.get(), LivingStriderEntity.createAttributes().build());
+        event.put(ModEntities.LIVING_PIG.get(), LivingPigEntity.createAttributes().build());
+        event.put(ModEntities.LIVING_COW.get(), LivingCowEntity.createAttributes().build());
+        event.put(ModEntities.LIVING_SHEEP.get(), LivingSheepEntity.createAttributes().build());
+        event.put(ModEntities.LIVING_CHICKEN.get(), LivingChickenEntity.createAttributes().build());
+        event.put(ModEntities.LIVING_RABBIT.get(), LivingRabbitEntity.createAttributes().build());
+        event.put(ModEntities.CARAVAN_TRADER.get(), Mob.createMobAttributes().build()); // like vanilla's
         event.put(ModEntities.LIVING_COD.get(), LivingCodEntity.createAttributes().build());
         event.put(ModEntities.LIVING_SALMON.get(), LivingSalmonEntity.createAttributes().build());
         event.put(ModEntities.LIVING_PUFFERFISH.get(), LivingPufferfishEntity.createAttributes().build());
@@ -225,6 +237,26 @@ public final class CommonModEvents {
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 (type, level, reason, pos, random) -> Animal.checkAnimalSpawnRules(
                         castType(type), level, reason, pos, random),
+                SpawnPlacementRegisterEvent.Operation.OR);
+        for (var animal : List.of(ModEntities.LIVING_PIG.get(), ModEntities.LIVING_COW.get(), ModEntities.LIVING_SHEEP.get(),
+                ModEntities.LIVING_CHICKEN.get())) {
+            event.register(animal,
+                    SpawnPlacements.Type.ON_GROUND,
+                    Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    (type, level, reason, pos, random) -> Animal.checkAnimalSpawnRules(
+                            castType(type), level, reason, pos, random),
+                    SpawnPlacementRegisterEvent.Operation.OR);
+        }
+        event.register(ModEntities.LIVING_RABBIT.get(),
+                SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (type, level, reason, pos, random) -> Rabbit.checkRabbitSpawnRules(
+                        castType(type), level, reason, pos, random),
+                SpawnPlacementRegisterEvent.Operation.OR);
+        event.register(ModEntities.CARAVAN_TRADER.get(),
+                SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                Mob::checkMobSpawnRules,
                 SpawnPlacementRegisterEvent.Operation.OR);
         event.register(ModEntities.LIVING_STRIDER.get(),
                 SpawnPlacements.Type.IN_LAVA,
