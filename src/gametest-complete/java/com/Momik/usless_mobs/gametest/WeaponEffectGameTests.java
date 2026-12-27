@@ -74,10 +74,11 @@ public final class WeaponEffectGameTests {
     }
 
     @GameTest(template = "umr_combat_empty", timeoutTicks = 20)
-    public static void celestialExcaliburMarksAndShields(GameTestHelper helper) {
+    public static void celestialExcaliburHealsWithoutGlowOrAbsorption(GameTestHelper helper) {
         Hit h = hit(helper, ModItems.CELESTIAL_SLIME_CORE_SWORD.get());
-        effect(helper, h.target(), MobEffects.GLOWING, 0, "target");
-        effect(helper, h.player(), MobEffects.ABSORPTION, 0, "wielder");
+        helper.assertTrue(h.player().getHealth() > 10.0F, "every hit heals, health " + h.player().getHealth());
+        helper.assertFalse(h.target().hasEffect(MobEffects.GLOWING), "no Glowing");
+        helper.assertTrue(h.player().getActiveEffects().isEmpty(), "no effect on the wielder");
         helper.succeed();
     }
 
@@ -91,11 +92,11 @@ public final class WeaponEffectGameTests {
     }
 
     @GameTest(template = "umr_combat_empty", timeoutTicks = 20)
-    public static void trueCelestialSwordLightsSlowsAndHastens(GameTestHelper helper) {
+    public static void trueCelestialSwordSlowsWithoutGlowOrSpeed(GameTestHelper helper) {
         Hit h = hit(helper, ModItems.TRUE_CELESTIAL_SWORD.get());
-        effect(helper, h.target(), MobEffects.GLOWING, 0, "target");
         effect(helper, h.target(), MobEffects.MOVEMENT_SLOWDOWN, 0, "target");
-        effect(helper, h.player(), MobEffects.MOVEMENT_SPEED, 0, "wielder");
+        helper.assertFalse(h.target().hasEffect(MobEffects.GLOWING), "no Glowing");
+        helper.assertTrue(h.player().getActiveEffects().isEmpty(), "no effect on the wielder");
         helper.succeed();
     }
 
@@ -116,11 +117,11 @@ public final class WeaponEffectGameTests {
     }
 
     @GameTest(template = "umr_combat_empty", timeoutTicks = 20)
-    public static void celestialScytheMarksWeakensAndShields(GameTestHelper helper) {
+    public static void celestialScytheWeakensAndHeals(GameTestHelper helper) {
         Hit h = hit(helper, net.mysith.registry.ModItems.CELESTIAL_SCYTHE.get());
-        effect(helper, h.target(), MobEffects.GLOWING, 0, "target");
         effect(helper, h.target(), MobEffects.WEAKNESS, 0, "target");
-        effect(helper, h.player(), MobEffects.ABSORPTION, 0, "wielder");
+        helper.assertFalse(h.target().hasEffect(MobEffects.GLOWING), "no Glowing");
+        helper.assertTrue(h.player().getHealth() > 10.0F, "the scythe heals, health " + h.player().getHealth());
         helper.succeed();
     }
 
@@ -128,7 +129,7 @@ public final class WeaponEffectGameTests {
     public static void balanceScytheJoinsThePaths(GameTestHelper helper) {
         Hit h = hit(helper, net.mysith.registry.ModItems.BALANCE_SCYTHE.get());
         effect(helper, h.target(), MobEffects.WITHER, 0, "target (void pressure)");
-        effect(helper, h.target(), MobEffects.GLOWING, 0, "target (celestial mark)");
+        helper.assertFalse(h.target().hasEffect(MobEffects.GLOWING), "no Glowing");
         effect(helper, h.player(), MobEffects.REGENERATION, 0, "wielder (living recovery)");
         helper.succeed();
     }

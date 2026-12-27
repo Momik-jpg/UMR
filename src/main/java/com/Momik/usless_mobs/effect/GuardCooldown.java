@@ -18,6 +18,11 @@ public final class GuardCooldown {
         return wait <= 0L || wait > LONGEST_COOLDOWN;
     }
 
+    /** Ticks left, 0 when ready. */
+    public static int remaining(Player player, String key) {
+        return isReady(player, key) ? 0 : (int) (player.getPersistentData().getLong(key) - player.level().getGameTime());
+    }
+
     public static void start(Player player, String key, int ticks) {
         player.getPersistentData().putLong(key, player.level().getGameTime() + ticks);
     }

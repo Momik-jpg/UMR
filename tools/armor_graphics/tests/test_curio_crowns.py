@@ -895,7 +895,7 @@ class CurioCrownContract(unittest.TestCase):
             )
         )
         source = TRUE_CROWN_ITEM.read_text(encoding="utf-8")
-        for method_name in ("inventoryTick", "applyPathAura", "applyPathGuard", "sendAuraParticles"):
+        for method_name in ("inventoryTick", "createAttributes"):
             with self.subTest(method_name=method_name):
                 body = method_body_tokens(source, method_name)
                 self.assertTrue(body, f"missing TrueCrownItem.{method_name}")

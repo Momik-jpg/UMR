@@ -2,6 +2,18 @@
 
 Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Das Projekt verwendet Semantic Versioning, solange dies mit den Minecraft-/Forge-Kompatibilitätsgrenzen vereinbar ist.
 
+## [1.0.0] – Nachtrag 2026-12-27 (Rüstung, nur UMR Complete)
+
+- **Eigene Herzen statt Health Boost:** Rüstung macht aus normalen Herzen besondere, die doppelt so viel aushalten, in derselben Reihe. Ein volles True-Set gibt 40 Leben in zehn Herzen: 2 Schaden kosten ein halbes Herz. Void, Himmel, Leben, Balance und Schleim haben je eigene Herzen.
+- **Eine Fähigkeit je Set** (Taste V, einstellbar): Leerenschritt, Sternensprung, Wurzelgriff, Waagschlag und Königlicher Aufprall. Das Symbol neben der Schnellleiste zeigt die Abklingzeit.
+- **Kein Effekt-Spam mehr:** Resistenz, Absorption, Tempo, Sprungkraft, Eile, Stärke und Leuchten kommen nicht mehr von Rüstung und Kronen. Dafür gibt es drei eigene Notfall-Effekte bei wenig Leben (Schattenform, Sternenschild, Rindenhaut) und kurz Regeneration I oder II.
+- **Jeder fünfte Treffer** eines vollen Sets ist ein besonderer Schlag.
+- **Höhere Werte:** True-Rüstung hält dreimal, Kristall- und Balance-Rüstung doppelt so lange wie Netherit. Void schlägt härter, Himmel ist schneller und steigt ganze Blöcke, Leben hat am meisten Rüstung und Härte.
+- **Kronen sitzen auf dem Helm.** Der Schmuck oben auf dem Helm macht ihnen Platz. Pfadkronen geben keine Effekte mehr, sondern machen Fähigkeit und Schutz ihrer Rüstung ein Viertel schneller bereit.
+- Waffen der Himmels- und Balance-Linie lassen Gegner nicht mehr leuchten und geben keine Absorption mehr.
+- Weniger Partikel um den Kopf, keine mehr vor der eigenen Kamera.
+- Leben über 20 bleibt beim Neueinloggen erhalten.
+
 ## [1.0.0] – Nachtrag 2026-12-27 (Modelle)
 
 - **Wurzelgeist und Hexenhund** haben eigene Modelle und Animationen statt der Formen von Plagegeist und Wolf.

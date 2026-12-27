@@ -1,20 +1,15 @@
 package com.Momik.usless_mobs.gametest;
 
 import com.Momik.usless_mobs.allegiance.AllegiancePath;
-import com.Momik.usless_mobs.compat.curios.BearclawNecklaceCurio;
+import com.Momik.usless_mobs.armor.PathCrownPower;
 import com.Momik.usless_mobs.compat.curios.PathCrownCurio;
 import com.Momik.usless_mobs.item.PathCrownItem;
-import com.Momik.usless_mobs.registry.ModEffects;
 import com.Momik.usless_mobs.registry.ModItems;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.effect.MobEffect;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.Item;
@@ -25,10 +20,12 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import top.theillusivec4.curios.api.SlotContext;
 
+import java.util.UUID;
+
 /**
- * Worn gear does what its tooltip says: the three True Path full sets (aura + their combat bonus: void life steal,
- * celestial fall damage -60 %, living thorns; both on a player that really takes damage), the path crowns (aura only with the matching path), the bearclaw
- * necklace berserk under 30 % health, and the mod's own potion effects (Elasticity, Golden Flow, Reaper's Mark).
+ * Worn gear does what its tooltip says: the combat bonus of the three True Path full sets (void life steal, celestial
+ * fall damage -60 %, living thorns; the last two on a player that really takes damage) without any potion effect, and
+ * the path crowns, which only work on their own path.
  */
 @GameTestHolder("usless_mobs")
 @PrefixGameTestTemplate(false)
@@ -36,12 +33,6 @@ public final class GearEffectRepathGameTests {
 
     private static void floor(GameTestHelper helper) {
         for (int x = 0; x < 8; x++) for (int z = 0; z < 8; z++) helper.setBlock(x, 0, z, Blocks.STONE);
-    }
-
-    private static void effect(GameTestHelper helper, LivingEntity entity, MobEffect effect, int amplifier) {
-        helper.assertTrue(entity.hasEffect(effect), "missing " + effect.getDescriptionId());
-        helper.assertTrue(entity.getEffect(effect).getAmplifier() == amplifier,
-                effect.getDescriptionId() + " level " + (entity.getEffect(effect).getAmplifier() + 1));
     }
 
     private static ServerPlayer wearing(GameTestHelper helper, Item helmet, Item chest, Item legs, Item boots) {
@@ -66,11 +57,10 @@ public final class GearEffectRepathGameTests {
     }
 
     @GameTest(template = "umr_combat_empty", timeoutTicks = 20)
-    public static void trueVoidSetGivesStrengthNightVisionAndLifeSteal(GameTestHelper helper) {
+    public static void trueVoidSetGivesLifeSteal(GameTestHelper helper) {
         ServerPlayer player = wearing(helper, ModItems.TRUE_VOID_HELMET.get(), ModItems.TRUE_VOID_CHESTPLATE.get(),
                 ModItems.TRUE_VOID_LEGGINGS.get(), ModItems.TRUE_VOID_BOOTS.get());
-        effect(helper, player, MobEffects.DAMAGE_BOOST, 0);
-        effect(helper, player, MobEffects.NIGHT_VISION, 0);
+        helper.assertTrue(player.getActiveEffects().isEmpty(), "the set gives no effect by itself");
         player.setHealth(10.0F);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new Vec3(4.5, 1, 4.5));
         zombie.setNoAi(true);
@@ -80,11 +70,10 @@ public final class GearEffectRepathGameTests {
     }
 
     @GameTest(template = "umr_combat_empty", timeoutTicks = 20)
-    public static void trueCelestialSetGivesSpeedJumpAndSoftFalls(GameTestHelper helper) {
+    public static void trueCelestialSetSoftensFalls(GameTestHelper helper) {
         ServerPlayer player = wearing(helper, ModItems.TRUE_CELESTIAL_HELMET.get(), ModItems.TRUE_CELESTIAL_CHESTPLATE.get(),
                 ModItems.TRUE_CELESTIAL_LEGGINGS.get(), ModItems.TRUE_CELESTIAL_BOOTS.get());
-        effect(helper, player, MobEffects.MOVEMENT_SPEED, 0);
-        effect(helper, player, MobEffects.JUMP, 0);
+        helper.assertTrue(player.getActiveEffects().isEmpty(), "the set gives no effect by itself");
         // a real fall on a player that takes damage: 10 damage must arrive as 4 (60 % less; fall ignores armour)
         ServerPlayer faller = vulnerable(helper, ModItems.TRUE_CELESTIAL_HELMET.get(), ModItems.TRUE_CELESTIAL_CHESTPLATE.get(),
                 ModItems.TRUE_CELESTIAL_LEGGINGS.get(), ModItems.TRUE_CELESTIAL_BOOTS.get());
@@ -96,10 +85,10 @@ public final class GearEffectRepathGameTests {
     }
 
     @GameTest(template = "umr_combat_empty", timeoutTicks = 20)
-    public static void trueLivingSetGivesResistanceAndThorns(GameTestHelper helper) {
+    public static void trueLivingSetGivesThorns(GameTestHelper helper) {
         ServerPlayer player = wearing(helper, ModItems.TRUE_LIVING_HELMET.get(), ModItems.TRUE_LIVING_CHESTPLATE.get(),
                 ModItems.TRUE_LIVING_LEGGINGS.get(), ModItems.TRUE_LIVING_BOOTS.get());
-        effect(helper, player, MobEffects.DAMAGE_RESISTANCE, 0);
+        helper.assertTrue(player.getActiveEffects().isEmpty(), "the set gives no effect by itself");
         // a real zombie hit on a player that takes damage: 12 % of it goes back to the zombie
         ServerPlayer target = vulnerable(helper, ModItems.TRUE_LIVING_HELMET.get(), ModItems.TRUE_LIVING_CHESTPLATE.get(),
                 ModItems.TRUE_LIVING_LEGGINGS.get(), ModItems.TRUE_LIVING_BOOTS.get());
@@ -113,28 +102,33 @@ public final class GearEffectRepathGameTests {
     }
 
     @GameTest(template = "umr_combat_empty", timeoutTicks = 20)
-    public static void pathCrownsGiveTheirAuraOnlyOnTheirPath(GameTestHelper helper) {
+    public static void pathCrownsSpeedUpTheArmourOfTheirPathOnly(GameTestHelper helper) {
         floor(helper);
         Object[][] crowns = {
-                {ModItems.ROYAL_VOID_CROWN.get(), PathCrownItem.Path.VOID, AllegiancePath.VOID, MobEffects.DAMAGE_BOOST},
-                {ModItems.ROYAL_CELESTIAL_CROWN.get(), PathCrownItem.Path.CELESTIAL, AllegiancePath.CELESTIAL, MobEffects.MOVEMENT_SPEED},
-                {ModItems.ROYAL_LIVING_CROWN.get(), PathCrownItem.Path.LIVING, AllegiancePath.LIVING, MobEffects.REGENERATION}};
+                {ModItems.ROYAL_VOID_CROWN.get(), PathCrownItem.Path.VOID, AllegiancePath.VOID, Attributes.ATTACK_DAMAGE},
+                {ModItems.ROYAL_CELESTIAL_CROWN.get(), PathCrownItem.Path.CELESTIAL, AllegiancePath.CELESTIAL, Attributes.MOVEMENT_SPEED},
+                {ModItems.ROYAL_LIVING_CROWN.get(), PathCrownItem.Path.LIVING, AllegiancePath.LIVING, null}};
         for (Object[] c : crowns) {
-            ItemStack crown = new ItemStack((Item) c[0]);
-            PathCrownCurio curio = new PathCrownCurio(crown, (PathCrownItem.Path) c[1]);
-            MobEffect aura = (MobEffect) c[3];
+            PathCrownCurio curio = new PathCrownCurio(new ItemStack((Item) c[0]), (PathCrownItem.Path) c[1]);
+            AllegiancePath path = (AllegiancePath) c[2];
             ServerPlayer stranger = TestPlayers.survival(helper);   // no path chosen
-            curio.curioTick(new SlotContext("crown", stranger, 0, false, true));
-            helper.assertFalse(stranger.hasEffect(aura), c[0] + " must not work without its path");
+            SlotContext strangerSlot = new SlotContext("crown", stranger, 0, false, true);
+            curio.curioTick(strangerSlot);
+            helper.assertFalse(PathCrownPower.isWorn(stranger, path), c[0] + " must not work without its path");
+            helper.assertTrue(curio.getAttributeModifiers(strangerSlot, UUID.randomUUID()).isEmpty(), c[0] + " gives a stranger nothing");
+
             ServerPlayer follower = TestPlayers.survival(helper);
-            follower.getPersistentData().putString("UslessMobs_FinalAllegiance", ((AllegiancePath) c[2]).name());
-            helper.assertTrue(com.Momik.usless_mobs.allegiance.AllegianceUtil.hasPath(follower, (AllegiancePath) c[2]),
+            follower.getPersistentData().putString("UslessMobs_FinalAllegiance", path.name());
+            helper.assertTrue(com.Momik.usless_mobs.allegiance.AllegianceUtil.hasPath(follower, path),
                     "allegiance key changed: update the test");
-            curio.curioTick(new SlotContext("crown", follower, 0, false, true));
-            helper.assertTrue(follower.hasEffect(aura), c[0] + " must give " + aura.getDescriptionId());
+            SlotContext slot = new SlotContext("crown", follower, 0, false, true);
+            curio.curioTick(slot);
+            helper.assertTrue(follower.getActiveEffects().isEmpty(), c[0] + " must not give a potion effect");
+            helper.assertTrue(PathCrownPower.shorten(follower, path, 400) == 300, c[0] + " shortens the cooldowns by a quarter");
+            if (c[3] != null) {
+                helper.assertTrue(curio.getAttributeModifiers(slot, UUID.randomUUID()).containsKey(c[3]), c[0] + " must give its attribute");
+            }
         }
         helper.succeed();
     }
-
-
 }

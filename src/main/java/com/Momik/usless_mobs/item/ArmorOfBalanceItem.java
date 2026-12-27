@@ -1,5 +1,11 @@
 package com.Momik.usless_mobs.item;
 
+import com.Momik.usless_mobs.allegiance.AllegiancePath;
+import com.Momik.usless_mobs.armor.HeartTheme;
+import com.Momik.usless_mobs.armor.HeartArmor;
+import com.Momik.usless_mobs.armor.ArmorStats;
+import com.Momik.usless_mobs.armor.ArmorSet;
+import com.Momik.usless_mobs.armor.ArmorGuards;
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 import com.Momik.usless_mobs.client.WornTruePathArmorModel;
@@ -28,12 +34,18 @@ import net.minecraft.world.level.Level;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import org.jetbrains.annotations.Nullable;
 
-public class ArmorOfBalanceItem extends ArmorItem {
+public class ArmorOfBalanceItem extends ArmorItem implements HeartArmor {
+    private static final String NEXT_GUARD_KEY = "UslessMobs_ArmorOfBalance_NextGuard";
     private final Multimap<Attribute, AttributeModifier> attributes;
 
     public ArmorOfBalanceItem(Type type, Properties properties) {
-        super(ArmorMaterials.NETHERITE, type, properties);
+        super(ArmorMaterials.NETHERITE, type, properties.durability(ArmorStats.durability(type, ArmorStats.CRYSTAL)));
         this.attributes = createAttributes(type);
+    }
+
+    @Override
+    public HeartTheme heartTheme() {
+        return HeartTheme.BALANCE;
     }
 
     private static Multimap<Attribute, AttributeModifier> createAttributes(Type type) {
@@ -42,29 +54,34 @@ public class ArmorOfBalanceItem extends ArmorItem {
         builder.put(Attributes.ARMOR,                UmrAttributes.addition("balance", slot, "armor",     "Armor of Balance armor",     armorValue(type)));
         builder.put(Attributes.ARMOR_TOUGHNESS,      UmrAttributes.addition("balance", slot, "tough",     "Armor of Balance toughness", toughnessValue(type)));
         builder.put(Attributes.KNOCKBACK_RESISTANCE, UmrAttributes.addition("balance", slot, "knockback", "Armor of Balance poise",     knockbackValue(type)));
-        if (type == Type.HELMET || type == Type.CHESTPLATE) {
-            builder.put(Attributes.MAX_HEALTH, UmrAttributes.addition("balance", slot, "health", "Armor of Balance vitality", type == Type.CHESTPLATE ? 8.0D : 4.0D));
-        }
+        // +12 health for the full set: six special hearts
+        builder.put(Attributes.MAX_HEALTH, UmrAttributes.addition("balance", slot, "health", "Armor of Balance vitality", healthValue(type)));
         if (type == Type.BOOTS) {
             builder.put(Attributes.MOVEMENT_SPEED, UmrAttributes.multiplyTotal("balance", slot, "speed", "Armor of Balance stride", 0.05D));
         }
         return builder.build();
     }
 
-    private static double armorValue(Type type) {
+    static double healthValue(Type type) {
         return switch (type) {
-            case HELMET -> 8.0D;
-            case CHESTPLATE -> 13.0D;
-            case LEGGINGS -> 11.0D;
-            case BOOTS -> 6.0D;
+            case HELMET, BOOTS -> 2.0D;
+            case CHESTPLATE, LEGGINGS -> 4.0D;
         };
     }
 
-    private static double toughnessValue(Type type) {
-        return type == Type.CHESTPLATE ? 6.0D : 5.0D;
+    static double armorValue(Type type) {
+        return switch (type) {
+            case HELMET, BOOTS -> 4.0D;
+            case CHESTPLATE -> 9.0D;
+            case LEGGINGS -> 7.0D;
+        };
     }
 
-    private static double knockbackValue(Type type) {
+    static double toughnessValue(Type type) {
+        return 4.0D;
+    }
+
+    static double knockbackValue(Type type) {
         return type == Type.CHESTPLATE ? 0.22D : 0.16D;
     }
 
@@ -88,18 +105,22 @@ public class ArmorOfBalanceItem extends ArmorItem {
         if (SlimePowerToggle.areEffectsDisabled(player)) {
             return;
         }
-        if (hasFullBalanceSet(player)) {
-            SlimePowerToggle.applyFiltered(player, MobEffects.DAMAGE_RESISTANCE, 80, 0);
-            SlimePowerToggle.applyFiltered(player, MobEffects.DIG_SPEED, 80, 1);
-            SlimePowerToggle.applyFiltered(player, MobEffects.MOVEMENT_SPEED, 80, 0);
-            if (!level.isClientSide && player.tickCount % 120 == 0 && player.getHealth() < player.getMaxHealth()) {
-                player.heal(2.0F);
-            }
+        // counted once, by the chestplate
+        if (level.isClientSide || getType() != Type.CHESTPLATE || !hasFullBalanceSet(player)) {
+            return;
+        }
+        if (player.tickCount % 120 == 0 && player.getHealth() < player.getMaxHealth()) {
+            player.heal(1.0F);
+        }
+        if (ArmorGuards.trigger(player, NEXT_GUARD_KEY, 0.35F, 1200, AllegiancePath.NONE)) {
+            SlimePowerToggle.applyFiltered(player, MobEffects.REGENERATION, 120, 1);
         }
     }
 
-    private static boolean hasFullBalanceSet(Player player) {
-        return EditionRegister.is(player.getItemBySlot(EquipmentSlot.HEAD), ModItems.ARMOR_OF_BALANCE_HELMET)
+    /** All four pieces; the balanced crown counts as the helmet. */
+    public static boolean hasFullBalanceSet(Player player) {
+        return (EditionRegister.is(player.getItemBySlot(EquipmentSlot.HEAD), ModItems.ARMOR_OF_BALANCE_HELMET)
+                || player.getItemBySlot(EquipmentSlot.HEAD).getItem() instanceof TrueCrownItem)
                 && EditionRegister.is(player.getItemBySlot(EquipmentSlot.CHEST), ModItems.ARMOR_OF_BALANCE_CHESTPLATE)
                 && EditionRegister.is(player.getItemBySlot(EquipmentSlot.LEGS), ModItems.ARMOR_OF_BALANCE_LEGGINGS)
                 && EditionRegister.is(player.getItemBySlot(EquipmentSlot.FEET), ModItems.ARMOR_OF_BALANCE_BOOTS);
@@ -127,6 +148,7 @@ public class ArmorOfBalanceItem extends ArmorItem {
                 }
                 ((HumanoidModel) original).copyPropertiesTo((HumanoidModel) model);
                 WornTruePathArmorModel.showForType(model, getType());
+                WornTruePathArmorModel.showCrest(model, getType(), entity);
                 return model;
             }
         });
@@ -136,5 +158,6 @@ public class ArmorOfBalanceItem extends ArmorItem {
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("item.usless_mobs.armor_of_balance.tooltip.stats").withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.translatable("item.usless_mobs.armor_of_balance.tooltip.set_bonus").withStyle(ChatFormatting.AQUA));
+        tooltip.add(ArmorSet.BALANCE.abilityTooltip());
     }
 }

@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.item;
 
+import net.minecraftforge.common.ForgeMod;
+import com.Momik.usless_mobs.armor.ArmorStats;
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 import com.Momik.usless_mobs.effect.SlimePowerToggle;
@@ -31,16 +33,17 @@ public class LivingRootBootsItem extends ArmorItem {
     private static final Multimap<Attribute, AttributeModifier> ATTRIBUTES = createAttributes();
 
     public LivingRootBootsItem(Properties properties) {
-        super(ArmorMaterials.NETHERITE, Type.BOOTS, properties);
+        super(ArmorMaterials.NETHERITE, Type.BOOTS, properties.durability(ArmorStats.durability(Type.BOOTS, ArmorStats.CRYSTAL)));
     }
 
     private static Multimap<Attribute, AttributeModifier> createAttributes() {
         ImmutableMultimap.Builder<Attribute, AttributeModifier> builder = ImmutableMultimap.builder();
         EquipmentSlot slot = EquipmentSlot.FEET;
-        builder.put(Attributes.ARMOR,                UmrAttributes.addition("living_root_boots", slot, "armor",     "Living root boots armor",     5.0D));
+        builder.put(Attributes.ARMOR,                UmrAttributes.addition("living_root_boots", slot, "armor",     "Living root boots armor",     4.0D));
         builder.put(Attributes.ARMOR_TOUGHNESS,      UmrAttributes.addition("living_root_boots", slot, "tough",     "Living root boots toughness", 4.0D));
         builder.put(Attributes.KNOCKBACK_RESISTANCE, UmrAttributes.addition("living_root_boots", slot, "knockback", "Living root boots grip",      0.12D));
-        builder.put(Attributes.MOVEMENT_SPEED,       UmrAttributes.multiplyTotal("living_root_boots", slot, "speed", "Living root boots speed",     0.06D));
+        builder.put(Attributes.MOVEMENT_SPEED,       UmrAttributes.multiplyTotal("living_root_boots", slot, "speed", "Living root boots speed",     0.10D));
+        builder.put(ForgeMod.STEP_HEIGHT_ADDITION.get(), UmrAttributes.addition("living_root_boots", slot, "step", "Living root boots step",      0.5D));
         return builder.build();
     }
 
@@ -67,8 +70,6 @@ public class LivingRootBootsItem extends ArmorItem {
         var below = level.getBlockState(player.blockPosition().below());
         boolean natural = below.is(BlockTags.LEAVES) || below.is(Blocks.GRASS_BLOCK) || below.is(Blocks.MOSS_BLOCK) || below.is(Blocks.ROOTED_DIRT);
         if (natural) {
-            SlimePowerToggle.applyFiltered(player, MobEffects.MOVEMENT_SPEED, 80, 0);
-            SlimePowerToggle.applyFiltered(player, MobEffects.JUMP, 80, 0);
             if (!level.isClientSide && isWearingLivingHelmet(player) && player.getHealth() < player.getMaxHealth() * 0.75F) {
                 long now = level.getGameTime();
                 long nextMend = player.getPersistentData().getLong(NEXT_ROOT_MEND_KEY);
@@ -80,7 +81,6 @@ public class LivingRootBootsItem extends ArmorItem {
         }
         if (!player.onGround() && player.getDeltaMovement().y < -0.25D) {
             player.fallDistance = Math.min(player.fallDistance, 1.5F);
-            SlimePowerToggle.applyFiltered(player, MobEffects.SLOW_FALLING, 20, 0);
         }
         if (player.getTicksFrozen() > 0) {
             player.setTicksFrozen(Math.max(0, player.getTicksFrozen() - 4));

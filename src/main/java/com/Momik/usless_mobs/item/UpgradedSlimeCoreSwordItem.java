@@ -74,8 +74,7 @@ public class UpgradedSlimeCoreSwordItem extends SwordItem implements UmrWeapon {
         if (path == Path.VOID) {
             target.addEffect(new MobEffectInstance(MobEffects.WITHER, 70, 0));
         } else {
-            target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 120, 0));
-            attacker.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100, 0));
+            attacker.heal(1.0F);
         }
 
         if (attacker.level() instanceof ServerLevel serverLevel) {

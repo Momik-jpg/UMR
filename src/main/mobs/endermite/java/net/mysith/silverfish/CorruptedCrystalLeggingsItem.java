@@ -1,6 +1,11 @@
 package net.mysith.silverfish;
 
-import com.Momik.usless_mobs.effect.GuardCooldown;
+import com.Momik.usless_mobs.armor.HeartTheme;
+import com.Momik.usless_mobs.armor.HeartArmor;
+import com.Momik.usless_mobs.armor.ArmorStats;
+import com.Momik.usless_mobs.allegiance.AllegiancePath;
+import com.Momik.usless_mobs.armor.ArmorSetHandler;
+import com.Momik.usless_mobs.armor.ArmorGuards;
 import com.Momik.usless_mobs.effect.SlimePowerToggle;
 import com.Momik.usless_mobs.item.UmrAttributes;
 import com.Momik.usless_mobs.registry.EditionRegister;
@@ -13,15 +18,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.Silverfish;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
@@ -33,16 +35,16 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-public class CorruptedCrystalLeggingsItem extends ArmorItem {
+public class CorruptedCrystalLeggingsItem extends ArmorItem implements HeartArmor {
     private static final String NEXT_CRYSTAL_GUARD_TICK_KEY = "UslessMobs_CorruptedLeggings_NextGuardTick";
-    private static final double CRYSTAL_ARMOR = 10.0D;
-    private static final double CRYSTAL_TOUGHNESS = 4.5D;
+    private static final double CRYSTAL_ARMOR = 7.0D;
+    private static final double CRYSTAL_TOUGHNESS = 4.0D;
     private static final double CRYSTAL_KNOCKBACK_RESISTANCE = 0.18D;
-    private static final double CRYSTAL_MOVEMENT_SPEED = 0.06D;
+    private static final double CRYSTAL_MOVEMENT_SPEED = 0.10D;
     private static final Multimap<Attribute, AttributeModifier> ATTRIBUTES = createAttributes();
 
     public CorruptedCrystalLeggingsItem(Properties properties) {
-        super(ArmorMaterials.NETHERITE, Type.LEGGINGS, properties);
+        super(ArmorMaterials.NETHERITE, Type.LEGGINGS, properties.durability(ArmorStats.durability(Type.LEGGINGS, ArmorStats.CRYSTAL)));
     }
 
     private static Multimap<Attribute, AttributeModifier> createAttributes() {
@@ -52,7 +54,13 @@ public class CorruptedCrystalLeggingsItem extends ArmorItem {
         builder.put(Attributes.ARMOR_TOUGHNESS,      UmrAttributes.addition("corrupted_crystal", slot, "tough",     "Corrupted crystal toughness",           CRYSTAL_TOUGHNESS));
         builder.put(Attributes.KNOCKBACK_RESISTANCE, UmrAttributes.addition("corrupted_crystal", slot, "knockback", "Corrupted crystal knockback resistance", CRYSTAL_KNOCKBACK_RESISTANCE));
         builder.put(Attributes.MOVEMENT_SPEED,       UmrAttributes.multiplyTotal("corrupted_crystal", slot, "speed", "Corrupted crystal crawl speed",          CRYSTAL_MOVEMENT_SPEED));
+        builder.put(Attributes.MAX_HEALTH,           UmrAttributes.addition("corrupted_crystal", slot, "health",    "Corrupted crystal vitality",            4.0D));
         return builder.build();
+    }
+
+    @Override
+    public HeartTheme heartTheme() {
+        return HeartTheme.VOID;
     }
 
     @Override
@@ -62,7 +70,8 @@ public class CorruptedCrystalLeggingsItem extends ArmorItem {
 
     @Override
     public boolean isFoil(ItemStack stack) {
-        return true;
+        // Glint only when really enchanted: a forced glint smeared purple over the painted armour.
+        return super.isFoil(stack);
     }
 
     @Override
@@ -75,14 +84,9 @@ public class CorruptedCrystalLeggingsItem extends ArmorItem {
             return;
         }
 
-        boolean underground = player.blockPosition().getY() <= 48 || !level.canSeeSky(player.blockPosition());
+        boolean underground = ArmorSetHandler.isUnderground(player);
         boolean reactorChestplate = hasReactorChestplate(player);
         if (underground) {
-            SlimePowerToggle.applyFiltered(player, MobEffects.MOVEMENT_SPEED, 60, 0);
-            SlimePowerToggle.applyFiltered(player, MobEffects.DIG_SPEED, 60, reactorChestplate ? 1 : 0);
-            if (reactorChestplate) {
-                SlimePowerToggle.applyFiltered(player, MobEffects.DAMAGE_RESISTANCE, 60, 0);
-            }
             if (level.getMaxLocalRawBrightness(player.blockPosition()) <= 7) {
                 SlimePowerToggle.applyFiltered(player, MobEffects.NIGHT_VISION, 240, 0);
             }
@@ -90,8 +94,6 @@ public class CorruptedCrystalLeggingsItem extends ArmorItem {
         }
 
         if (reactorChestplate) {
-            SlimePowerToggle.applyFiltered(player, MobEffects.DAMAGE_RESISTANCE, 80, 0);
-            SlimePowerToggle.applyFiltered(player, MobEffects.DIG_SPEED, 80, 1);
             if (!level.isClientSide && player.tickCount % 120 == 0 && player.getHealth() < player.getMaxHealth() * 0.75F) {
                 player.heal(0.5F);
             }
@@ -108,24 +110,10 @@ public class CorruptedCrystalLeggingsItem extends ArmorItem {
     }
 
     private static void tickCrystalGuard(Player player, boolean reactorChestplate) {
-        if (player.level().isClientSide) {
-            return;
-        }
-        if (player.getHealth() > player.getMaxHealth() * 0.4F) {
-            return;
-        }
-
-        if (!GuardCooldown.isReady(player, NEXT_CRYSTAL_GUARD_TICK_KEY)) {
-            return;
-        }
-
-        SlimePowerToggle.applyFiltered(player, MobEffects.ABSORPTION, reactorChestplate ? 220 : 180, reactorChestplate ? 1 : 0);
-        SlimePowerToggle.applyFiltered(player, MobEffects.REGENERATION, reactorChestplate ? 100 : 80, 0);
-        SlimePowerToggle.applyFiltered(player, MobEffects.DAMAGE_RESISTANCE, reactorChestplate ? 120 : 90, 0);
-        if (player.hasEffect(MobEffects.DARKNESS)) {
+        if (ArmorGuards.trigger(player, NEXT_CRYSTAL_GUARD_TICK_KEY, 0.4F, reactorChestplate ? 700 : 900, AllegiancePath.VOID)) {
+            ArmorGuards.shadowForm(player, reactorChestplate ? 120 : 80);
             player.removeEffect(MobEffects.DARKNESS);
         }
-        GuardCooldown.start(player, NEXT_CRYSTAL_GUARD_TICK_KEY, reactorChestplate ? 520 : 700);
     }
 
     private static void tickBurrowSprint(Player player, boolean underground, boolean reactorChestplate) {
@@ -147,36 +135,10 @@ public class CorruptedCrystalLeggingsItem extends ArmorItem {
         if (tick % 20 == 0) {
             for (Silverfish silverfish : serverLevel.getEntitiesOfClass(Silverfish.class, aura, silverfish -> silverfish.isAlive())) {
                 if (silverfish.getTarget() == player) {
-                    silverfish.setTarget(null);
-                }
-                silverfish.addEffect(new MobEffectInstance(MobEffects.GLOWING, 70, 0, true, false, true));
-                silverfish.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 70, reactorChestplate ? 1 : 0));
-                if (reactorChestplate) {
-                    silverfish.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 70, 0));
+                    silverfish.setTarget(null);   // the swarm takes the wearer for one of its own
                 }
             }
         }
-
-        if (tick % 60 != 0) {
-            return;
-        }
-
-        for (LivingEntity target : serverLevel.getEntitiesOfClass(LivingEntity.class, aura, target -> target.isAlive() && target != player)) {
-            if (!(target instanceof Monster monster)) {
-                continue;
-            }
-            if (monster.getTarget() == player && target instanceof CorruptedSilverfishEntity) {
-                monster.setTarget(null);
-            }
-            target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 70, 0));
-            if (underground) {
-                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 70, 0));
-            }
-        }
-
-        serverLevel.sendParticles(ParticleTypes.SCULK_SOUL,
-                player.getX(), player.getY(0.55D), player.getZ(),
-                reactorChestplate ? 18 : 10, radius * 0.18D, 0.25D, radius * 0.18D, 0.01D);
     }
 
     private static void tickCorruptionPulse(Player player, ServerLevel serverLevel, boolean reactorChestplate) {
@@ -201,14 +163,14 @@ public class CorruptedCrystalLeggingsItem extends ArmorItem {
     }
 
     private static void emitCrystalParticles(Player player, ServerLevel serverLevel, boolean underground, boolean reactorChestplate) {
-        if (player.tickCount % (reactorChestplate ? 4 : 8) != 0) {
+        if (player.tickCount % 30 != 0) {
             return;
         }
 
         double spread = underground ? 0.45D : 0.25D;
         serverLevel.sendParticles(ParticleTypes.PORTAL,
                 player.getX(), player.getY(0.7D), player.getZ(),
-                reactorChestplate ? 3 : 1, spread, 0.15D, spread, 0.015D);
+                1, spread, 0.15D, spread, 0.015D);
     }
 
     private static boolean hasReactorChestplate(Player player) {

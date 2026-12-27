@@ -1572,6 +1572,25 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
         }
     }
 
+    /** Parts that stand on top of a helmet; they make room while a crown is worn over it. */
+    private static final String[] CREST_PARTS = {"void_brow_spike", "celestial_halo", "celestial_flame", "living_trunk",
+            "living_canopy", "living_canopy_top", "living_twig_right", "living_twig_left",
+            "balance_scale_post", "balance_scale_beam", "balance_scale_finial",
+            "balance_scale_chain_right", "balance_scale_chain_left", "balance_scale_pan_light", "balance_scale_pan_dark"};
+
+    /** Shows or hides the helmet's own crest; call after showForType. */
+    public static void showCrest(HumanoidModel<?> model, ArmorItem.Type type, LivingEntity wearer) {
+        if (type != ArmorItem.Type.HELMET) {
+            return;
+        }
+        boolean crest = !WornCrowns.isCrowned(wearer);
+        for (String part : CREST_PARTS) {
+            if (model.head.hasChild(part)) {
+                model.head.getChild(part).visible = crest;
+            }
+        }
+    }
+
     public static void showCrown(HumanoidModel<?> model) {
         model.setAllVisible(false);
         model.head.visible = true;

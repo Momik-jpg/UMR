@@ -50,6 +50,8 @@ import java.util.Map;
  * ({@code head, chest, legs, feet, mainhand, offhand}) or a Curios slot id (player only), and the
  * flags {@code block} (hold use: shield raised), {@code charge} (hold use about 3 s: scythe charge), {@code hit}
  * (hit a still husk in front: impact flash) and {@code walk} (walking pose, player only).
+ * {@code health=<n>} plays the case in survival with the HUD on and n health and takes one shot of the screen
+ * ({@code --hud}); {@code effect=<ns>:<id>} adds an effect to it, {@code ability} presses the armour ability key first.
  *
  * <p>{@code armor_stand}: a stand with arms wears the case; the camera orbits it.
  * {@code player}: the local QA player (creative) wears/holds the case; first-person shots use the
@@ -93,7 +95,11 @@ public final class BlockbenchItemQa {
     private static final boolean SLIMES = Boolean.getBoolean("umr.qa.bbslimes");
     private static final List<View> ROW_VIEWS = List.of(new View("row", 0, 9.4, 2.4, 1.6));
 
-    private record Case(String name, List<String> items, boolean block, boolean walk, boolean charge, boolean hit) {
+    private record Case(String name, List<String> items, boolean block, boolean walk, boolean charge, boolean hit, Hud hud) {
+    }
+
+    /** HUD case: health to show (0 = no HUD case), effects to add, use the armour ability first. */
+    private record Hud(float health, List<String> effects, boolean ability) {
     }
 
     private static int ticks;
@@ -108,6 +114,8 @@ public final class BlockbenchItemQa {
     private static boolean holdPlayer;
     private static boolean walking;
     private static boolean blocking;
+    /** A HUD case is on: the overlays draw. */
+    private static boolean hudVisible;
     private static final Map<Integer, List<Runnable>> schedule = new HashMap<>();
     private static final List<String> captures = new ArrayList<>();
     private static final List<String> failures = new ArrayList<>();
@@ -217,7 +225,7 @@ public final class BlockbenchItemQa {
     /** First-person shots draw the hand (needs hideGui off); the HUD itself stays hidden. */
     @SubscribeEvent
     public static void onRenderGuiOverlay(RenderGuiOverlayEvent.Pre event) {
-        if (enabled() && setupTick >= 0) event.setCanceled(true);
+        if (enabled() && setupTick >= 0 && !hudVisible) event.setCanceled(true);
     }
 
     /** Third-person shots look through the camera stand; the player's first-person hand must not draw there. */
@@ -324,6 +332,9 @@ public final class BlockbenchItemQa {
                 boolean walk = false;
                 boolean charge = false;
                 boolean hit = false;
+                float health = 0F;
+                List<String> effects = new ArrayList<>();
+                boolean ability = false;
                 for (String token : line.substring(line.indexOf('=') + 1).split(",")) {
                     token = token.trim();
                     if (token.isEmpty()) continue;
@@ -331,10 +342,13 @@ public final class BlockbenchItemQa {
                     else if ("walk".equals(token)) walk = true;
                     else if ("charge".equals(token)) charge = true;
                     else if ("hit".equals(token)) hit = true;
+                    else if (token.startsWith("health=")) health = Float.parseFloat(token.substring(7));
+                    else if (token.startsWith("effect=")) effects.add(token.substring(7));
+                    else if ("ability".equals(token)) ability = true;
                     else if ("eyeopen".equals(token)) EYE_OPEN_CASES.add(name);
                     else items.add(token);
                 }
-                cases.add(new Case(name, items, block, walk, charge, hit));
+                cases.add(new Case(name, items, block, walk, charge, hit, new Hud(health, effects, ability)));
             }
         } catch (IOException exception) {
             LOGGER.error("BBQA_FAILED mob={} cases={}", MODE, file, exception);
@@ -371,7 +385,8 @@ public final class BlockbenchItemQa {
             });
             t = start + 10;
             boolean hand = playerMode() && c.items().stream().anyMatch(BlockbenchItemQa::isHandToken);
-            if (hand) t = scheduleHandCase(minecraft, c, t);
+            if (playerMode() && c.hud().health() > 0F) t = scheduleHudCase(minecraft, server, c, t);
+            else if (hand) t = scheduleHandCase(minecraft, c, t);
             else t = scheduleBodyCase(minecraft, c, t);
             t += 4;
         }
@@ -391,6 +406,48 @@ public final class BlockbenchItemQa {
         if (parts.length != 2) return false;
         var item = ForgeRegistries.ITEMS.getValue(ResourceLocation.tryParse(token));
         return item != null && LivingEntity.getEquipmentSlotForItem(new ItemStack(item)).getType() == EquipmentSlot.Type.HAND;
+    }
+
+    /** Survival player with the HUD on: health and effects are set once the armour counts, then one shot. */
+    private static int scheduleHudCase(Minecraft minecraft, MinecraftServer server, Case c, int t) {
+        ServerPlayer player = (ServerPlayer) serverSubject;
+        at(t, () -> {
+            usePlayerCamera(minecraft);
+            server.execute(() -> {
+                player.setGameMode(GameType.SURVIVAL);
+                player.getPersistentData().remove("UslessMobs_FinalAllegiance");   // the cases wear sets of every path
+                player.removeAllEffects();
+                player.getFoodData().setFoodLevel(17);   // below 18: no natural regeneration while the shot is taken
+                for (String id : c.hud().effects()) {
+                    var effect = ForgeRegistries.MOB_EFFECTS.getValue(ResourceLocation.tryParse(id));
+                    if (effect != null) player.addEffect(new net.minecraft.world.effect.MobEffectInstance(effect, 400, 0));
+                    else failures.add(c.name() + ":missing_effect:" + id);
+                }
+            });
+        });
+        if (c.hud().ability()) {   // the real way: the key, its packet, the server's answer
+            at(t + 24, () -> {
+                LOGGER.info("BBQA_ABILITY case={} before={}", c.name(), minecraft.player.position());
+                net.minecraft.client.KeyMapping.click(ModKeyMappings.ARMOR_ABILITY.getKey());
+            });
+            at(t + 34, () -> LOGGER.info("BBQA_ABILITY case={} after={} cooldown={}", c.name(), minecraft.player.position(),
+                    minecraft.player.getCooldowns().getCooldownPercent(minecraft.player.getItemBySlot(EquipmentSlot.CHEST).getItem(), 0F)));
+        }
+        at(t + 30, () -> server.execute(() -> player.setHealth(c.hud().health())));
+        at(t + 33, () -> hudVisible = true);
+        at(t + 60, () -> {   // after the blink of the lost health
+            LOGGER.info("BBQA_HUD case={} health={} max={}", c.name(), minecraft.player.getHealth(), minecraft.player.getMaxHealth());
+            capture(c.name() + "--hud");
+        });
+        at(t + 63, () -> {
+            hudVisible = false;
+            server.execute(() -> {
+                player.removeAllEffects();
+                player.setGameMode(GameType.CREATIVE);
+                player.connection.teleport(stage.x, stage.y, stage.z, 180F, 0F);
+            });
+        });
+        return t + 70;
     }
 
     private static int scheduleBodyCase(Minecraft minecraft, Case c, int t) {

@@ -145,31 +145,31 @@ Lore-Tome: neue Kapitel «Ruf der Tiefe» und «Pfad der Balance» erklären die
 | Schleimkern-Schwert | Langsamkeit II, Schwäche | `schleimkernSchwertSlowsAndWeakens` |
 | Netherit-Schleimkern-Schwert | Langsamkeit III, Schwäche II, kein Rückstoss | `netheriteSlimeCoreSwordGivesStrongSlowAndWeakness`, `slimeCoreSwordsKeepTheTargetClose` |
 | Void-Excalibur | Langsamkeit, Schwäche II, Verwelken, kein Rückstoss | `voidExcaliburSlowsWeakensAndWithers`, Rückstoss-Test |
-| Celestial-Excalibur | Leuchten, Absorption, kein Rückstoss | `celestialExcaliburMarksAndShields`, Rückstoss-Test |
+| Celestial-Excalibur | jeder Treffer heilt ein halbes Herz, Langsamkeit, Schwäche, kein Rückstoss | `celestialExcaliburHealsWithoutGlowOrAbsorption`, Rückstoss-Test |
 | Ausbalanciertes Excalibur (Jian) | **neu:** Yin und Yang (Licht heilt 1,5 Herzen, Schatten +4 Schaden und Schwäche II), kein Rückstoss | `jianHitsAlternateLightAndShadow`, Rückstoss-Test |
 | Wahre Void-Klinge | Verwelken II, Schwäche, Lebensraub | `trueVoidSwordDrainsLife` |
-| Wahres Himmelsschwert | Leuchten, Langsamkeit, Schnelligkeit (Tooltip korrigiert) | `trueCelestialSwordLightsSlowsAndHastens` |
+| Wahres Himmelsschwert | Langsamkeit, mit vollem Set Schwäche II | `trueCelestialSwordSlowsWithoutGlowOrSpeed` |
 | Kampfaxt (Wahre Lebensaxt) | Gift II, Regeneration | `trueLivingAxePoisonsAndHeals` |
 | Voidbound-Sense | Verwelken II, Dunkelheit | `voidboundScytheWithersIIAndDarkens` |
-| Celestial-Sense | Leuchten, Schwäche, Absorption | `celestialScytheMarksWeakensAndShields` |
-| Balance-Sense | Void-Druck (Verwelken), Celestial-Markierung (Leuchten), Erholung (Regeneration) | `balanceScytheJoinsThePaths` |
+| Celestial-Sense | Schwäche, jeder Treffer heilt ein halbes Herz | `celestialScytheWeakensAndHeals` |
+| Balance-Sense | Void-Druck (Verwelken), Erholung (Regeneration) | `balanceScytheJoinsThePaths` |
 | Lebens-Sense | Heilung, Regeneration, Gift | `livingScytheHealsTheWielder` |
 | Reaper-Sensen | Kill heilt 0,5, Seelenstapel | `reaperScytheKillHealsAndStacksSouls` |
-| Wahre Void-Rüstung (Set) | Stärke, Nachtsicht, 10 % Lebensraub | `trueVoidSetGivesStrengthNightVisionAndLifeSteal` |
-| Wahre Celestial-Rüstung (Set) | Tempo, Sprungkraft, 60 % weniger Fallschaden (echter Sturz, verwundbarer Testspieler) | `trueCelestialSetGivesSpeedJumpAndSoftFalls` |
-| Wahre Lebensrüstung (Set) | Resistenz, 12 % Dornen (echter Zombie-Treffer, verwundbarer Testspieler) | `trueLivingSetGivesResistanceAndThorns` |
-| Pfadkronen (Void, Celestial, Living) | Aura nur mit passendem Pfad | `pathCrownsGiveTheirAuraOnlyOnTheirPath` |
+| Wahre Void-Rüstung (Set) | doppelte Leben, 25 % mehr Schaden, 10 % Lebensraub, Leerenschritt, Schattenform | `trueVoidSetGivesLifeSteal`, `voidStepCutsThroughAndEmpowersTheNextHit` |
+| Wahre Celestial-Rüstung (Set) | doppelte Leben, 15 % schneller, 60 % weniger Fallschaden, Sternensprung, Sternenschild | `trueCelestialSetSoftensFalls`, `starLeapLandsWithoutFallDamageAndStrikes` |
+| Wahre Lebensrüstung (Set) | doppelte Leben, höchste Rüstung und Härte, 12 % Dornen, Wurzelgriff, Rindenhaut | `trueLivingSetGivesThorns`, `rootGraspHoldsEnemiesAndHeals` |
+| Pfadkronen (Void, Celestial, Living) | nur auf dem eigenen Pfad: 10 % Schaden, 10 % Tempo oder Heilung; Fähigkeit und Schutz ein Viertel schneller bereit | `pathCrownsSpeedUpTheArmourOfTheirPathOnly`, `theMatchingCrownShortensTheCooldown` |
 | Bärenklauen-Halskette | Berserk unter 30 % Leben | `bearclawNecklaceBerserksUnderThirtyPercent` |
 | Elastizität, Goldener Fluss, Reaper-Mal | Tempo / weicher Fall, Glück / löscht Feuer, Schaden | `ownPotionEffectsWork` |
-| Void-Kristallhelm | Schutz unter 35 % (Absorption II, Resistenz), Abklingzeit | `voidCrystalHelmetGuardsBelow35Percent` |
-| Lebens-Kristallhelm | Schutz unter 40 % (Regeneration, Absorption), mit Wurzelsturm-Stiefeln Resistenz | `livingCrystalHelmetGuardsAndPairsWithRootBoots` |
-| Wurzelsturm-Stiefel | auf Naturblöcken Tempo und Sprungkraft, mit Helm Wurzelheilung, weicher Fall, taut Frost | `rootBootsOnNaturalBlocksFallsAndFrost` |
-| Schleimreaktor-Brustpanzer | Elastizität, Goldener Fluss, Feuerschutz, Notschutz unter 40 %, Set mit Krone (Eile, Resistenz, Stärke) | `slimeReactorElasticityGuardAndCrownSet` |
-| Verderbte Kristall-Beinschienen | unter Tage Tempo und Eile, Kristallschutz, Schwarm-Aura, Silberfische verlieren dich; Set mit Reaktor (Eile II, Resistenz, Heilung, stärkerer Schutz) | `corruptedLeggingsUndergroundGuardAndSwarmAura`, `corruptedLeggingsSetBonusWithReactor` |
-| King-Slime-Krone | Goldener Fluss, Tempo, Sprung, Schutz unter 30 %, Aura (Langsamkeit II, Schwäche), Schleime gehorchen | `kingSlimeCrownAuraGuardAndObedientSlimes` |
-| Netherit-Königskrone | Resistenz, Tempo, Sprung II, Schutz unter 40 %, Feuer aus, Verwelken weg | `netheriteKingsCrownIsStronger` |
-| Ausbalancierte Krone | Resistenz II, Tempo II, Eile II, Nachtsicht, Notschutz, Verwelken weg | `balancedCrownAuraAndGuard` |
-| Balance-Rüstung (Set) | Resistenz, Eile II, Tempo, alle 6 s ein Herz (Tooltip präzisiert) | `armorOfBalanceFullSetBonus` |
+| Void-Kristallhelm | unter 35 % Schattenform, Abklingzeit | `voidCrystalHelmetGuardsBelow35Percent` |
+| Lebens-Kristallhelm | unter 40 % Regeneration, mit Wurzelsturm-Stiefeln Rindenhaut | `livingCrystalHelmetGuardsAndPairsWithRootBoots` |
+| Wurzelsturm-Stiefel | 10 % schneller, steigt ganze Blöcke, mit Helm Wurzelheilung, weicher Fall, taut Frost | `rootBootsOnNaturalBlocksFallsAndFrost` |
+| Schleimreaktor-Brustpanzer | Elastizität, Goldener Fluss, unter 40 % Goldener Fluss II; mit Krone 20 % schneller abbauen und Königlicher Aufprall | `slimeReactorElasticityGuardAndCrownSet` |
+| Verderbte Kristall-Beinschienen | unter Tage schneller abbauen, Schattenform, Silberfische verlieren dich; mit Reaktor Heilung und längerer Schutz | `corruptedLeggingsUndergroundGuardAndSwarm`, `corruptedLeggingsSetBonusWithReactor` |
+| King-Slime-Krone | Goldener Fluss, unter 30 % Goldener Fluss II, wirft Angreifer zurück, Schleime gehorchen | `kingSlimeCrownGuardPushAndObedientSlimes` |
+| Netherit-Königskrone | wie oben, Schutz unter 40 % mit Goldenem Fluss III, Feuer aus, Verwelken weg | `netheriteKingsCrownIsStronger` |
+| Ausbalancierte Krone | zählt als Helm des Balance-Sets, unter 35 % 6 Leben und Regeneration II, Verwelken weg | `balancedCrownRecoversAndCleanses` |
+| Balance-Rüstung (Set) | +12 Leben, 40 % schneller abbauen, alle 6 s ein halbes Herz, Waagschlag | `armorOfBalanceFullSetBonus`, `balanceStrikesWhenHealthyAndHealsWhenHurt` |
 | Pfad-Talismane | Stärke / Tempo / Regeneration nur auf dem eigenen Pfad, ohne Lücke | `talismansWorkOnTheirPathAndLastTheWholeInterval` |
 | Hasenform (Hexe) | klein, kann nicht angreifen und nichts benutzen, endet beim Tod | `rabbitFormShrinksAndDisarmsUntilDeath` |
 | Todesmal (Verzauberung) | markierte Feinde nehmen 10/20/30 % mehr Schaden | `deathMarkMakesMarkedEnemiesTakeMore` |

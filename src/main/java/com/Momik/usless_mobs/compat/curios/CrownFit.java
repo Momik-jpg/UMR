@@ -1,49 +1,44 @@
 package com.Momik.usless_mobs.compat.curios;
 
-import com.Momik.usless_mobs.item.ArmorOfBalanceItem;
-import com.Momik.usless_mobs.item.TruePathArmorItem;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.ItemStack;
 
 /**
- * How a Curios crown sits on whatever the wearer has in the helmet slot.
- *
- * <p>The path helmets carry their own crest above the helm shell (void brow spike, celestial halo and flame,
- * living trunk and leaf canopy, balance scale on a post). A crown over them is drawn as an open ring a little
- * wider than the helm (inner edge just outside the 10 px leaf canopy), without the velvet cap and top orb that
- * would fill the crest, so the crest stands up inside the crown. Over the balance helm the two side points are
- * left out, because the scale beam runs right above them.
+ * Where a crown from the Curios crown slot sits: on the brow of a bare head, on top of any helmet. All helmets, vanilla
+ * and ours, are the head box blown up by about one pixel, so their top lies 9 px above the neck. The crown is drawn a
+ * little narrower than that and stands on it like on a cushion; it never comes down over the visor. The helmets of the
+ * path sets take off their own crest (halo, leaf canopy, scales) while a crown is worn, see WornTruePathArmorModel.
  */
 public final class CrownFit {
-    public enum Helm { NONE, OTHER, VOID, CELESTIAL, LIVING, BALANCE }
-
-    /** Ring scale over a path helm: band inner edge 4 px * 1.26 = 5.04 px, just outside the 5 px canopy. */
-    public static final float PATH_SCALE = 1.26F;
-    /** Over any other helmet (vanilla shell, 1 px out): the old 1.2. */
-    public static final float OTHER_SCALE = 1.2F;
+    /** Crown width over a helmet: the 11 px lip becomes 10.1 px, the width of the helmet. */
+    public static final float HELMET_SCALE = 0.92F;
+    /** Lower edge of the crown model, and where it stands on a helmet (sunk in slightly, so no gap shows). */
+    private static final float CROWN_FOOT = 5.0F;
+    private static final float HELMET_TOP = 8.8F;
 
     private CrownFit() {
     }
 
-    public static Helm of(LivingEntity entity) {
-        ItemStack head = entity.getItemBySlot(EquipmentSlot.HEAD);
-        if (head.isEmpty()) return Helm.NONE;
-        if (head.getItem() instanceof TruePathArmorItem armor && armor.getType() == ArmorItem.Type.HELMET) {
-            return switch (armor.getPath()) {
-                case VOID -> Helm.VOID;
-                case CELESTIAL -> Helm.CELESTIAL;
-                case LIVING -> Helm.LIVING;
-            };
-        }
-        if (head.getItem() instanceof ArmorOfBalanceItem armor && armor.getType() == ArmorItem.Type.HELMET) {
-            return Helm.BALANCE;
-        }
-        return Helm.OTHER;
+    public static boolean overHelmet(LivingEntity entity) {
+        return !entity.getItemBySlot(EquipmentSlot.HEAD).isEmpty();
     }
 
-    public static boolean isPathHelm(Helm helm) {
-        return helm != Helm.NONE && helm != Helm.OTHER;
+    /**
+     * Places a worn crown model for this wearer.
+     *
+     * @param groups the direct children of the model's head
+     */
+    public static void place(HumanoidModel<?> crown, LivingEntity entity, Iterable<ModelPart> groups) {
+        boolean helmet = overHelmet(entity);
+        float scale = helmet ? HELMET_SCALE : 1.0F;
+        float lift = helmet ? CROWN_FOOT - HELMET_TOP / HELMET_SCALE : 0.0F;
+        for (ModelPart group : groups) {
+            group.y = lift;
+        }
+        crown.head.xScale = scale;
+        crown.head.yScale = scale;
+        crown.head.zScale = scale;
     }
 }

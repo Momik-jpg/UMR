@@ -731,8 +731,11 @@ def assert_custom_armor_model_contract(source: str, factory_call: str) -> None:
     show_slot = normalize_java("WornTruePathArmorModel.showForType(model, getType());")
     factory_call = normalize_java(factory_call)
     factory_block = normalize_java(f"if (model == null) {{ {factory_call} }}")
+    show_crest = normalize_java("WornTruePathArmorModel.showCrest(model, getType(), entity);")
     expected_flow = [guard, factory_block, copy_pose, show_slot, "return model;"]
     actual_flow = [normalize_java(unit) for unit in java_top_level_units(body)]
+    if show_crest in actual_flow and actual_flow.index(show_crest) == len(actual_flow) - 2:
+        actual_flow.remove(show_crest)  # the helmet crest makes room for a worn crown, right before the return
     if actual_flow != expected_flow:
         raise AssertionError(
             "getHumanoidArmorModel must create, pose, select, then return the custom model in the exact top-level flow"

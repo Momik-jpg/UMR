@@ -60,6 +60,14 @@ Testlage am 09.12.2026: CI (`.github/workflows/build.yml`) ist auf `main` grün 
 - End-Portal: echter Shader nur in `ScythePortalLayer` (Voidbound-Sense). Item-Modelle dürfen ihn nicht nutzen (Forge verlangt NEW_ENTITY-Format für benannte Render-Typen; der Client stürzte ab). Die Void-Schwerter malen ein Sternenfeld.
 - Balance-Krone (`true_crown`) bleibt eingefroren (nur vergrössert). Ingame-QA: `run-blockbench-mob-qa.ps1 -Mob player` mit 12 Fällen, 132 Bilder, ohne Fehler. Sicherung der Vorgänger-Dateien: `run/arsenal_proposal/runtime_backup_alpha1` (ignoriert).
 
+### Rüstungssystem (27.12.2026, nur UMR Complete)
+
+- Grundsatz: Rüstung gibt Werte, Herzen und Fähigkeiten, keine dauernden Trank-Effekte. Erlaubt sind eigene Effekte und kurz Regeneration I oder II.
+- Paket `armor/`: `ArmorSet` (Sets und Abklingzeiten), `ArmorAbilities` (Taste V, Paket `ArmorAbilityPacket`), `ArmorGuards` (Schattenform, Sternenschild, Rindenhaut), `ArmorSetHandler` (jeder fünfte Treffer, Abbautempo), `HeartArmor`/`HeartLayout`/`SpecialHearts` (Herzen), `ArmorHealthHandler` (Leben über 20 nach dem Einloggen).
+- Anzeige: `ArmorHeartsOverlay` zeichnet die ganze Herzleiste selbst, sobald ein besonderes Herz da ist; `ArmorAbilityHud` daneben. Bilder aus `tools/item_art/build_armor_gui.py`.
+- Kronen: `CrownFit` stellt sie auf den Helm, `WornCrowns` und `WornTruePathArmorModel.showCrest` blenden den Helmschmuck darunter aus.
+- Sichtprüfung der Anzeige: Fall `health=<n>` (dazu `effect=`, `ability`) in der Fälle-Datei von `BlockbenchItemQa`.
+
 ## Release-Stand und Repository (09.12.2026)
 
 - Letzte öffentliche Version: **v1.0.0-alpha.3** im gemeinsamen Repository `AleksZyro/UMR-Useless-mobs-reworked-Mod`. Dieses Repository (`Momik-jpg/UMR`) ist Doku- und Entwicklungsstand; offizielle Builds und Releases entstehen dort.
