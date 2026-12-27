@@ -6,8 +6,8 @@ bone and GeckoLib reads that bone's UVs in the crown texture's pixels. Every fac
 UV rect, so each face is designed (no single band image stretched over every face).
 
 Shape and paint come from tools/item_art/crown_art.py, so the boss wears the very crown the player can win:
-foot ring with coloured studs, blue enamel band with a gold vine and cut stones, four gold lilies, pearls on the
-corners, quilted red velvet, two arches, orb and cross. At density 4 one texel is 1/16 block on the King rendered
+gold ring, gold band with rubies in bezels, four gold lilies, crimson velvet, two arches, orb and cross. Only gold,
+ruby and velvet, so it stays as calm as the mob textures. At density 4 one texel is 1/16 block on the King rendered
 at size 8 (scale 4), i.e. vanilla block texel size in the world.
 
 Usage: python tools/blockbench/king_slime_crown.py   (patches the runtime geo and writes the texture)

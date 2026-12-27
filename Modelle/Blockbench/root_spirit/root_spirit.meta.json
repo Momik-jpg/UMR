@@ -1,0 +1,29 @@
+{
+  "name": "Root Spirit",
+  "name_de": "Wurzelgeist",
+  "faction": "Living",
+  "summary": "Kleiner Waldgeist aus Rinde, Blättern und Saft: fliegt durch Wände, sein Dornenarm ist die Klinge. Beim Sturzflug kocht der Saft bernsteinfarben in der Rinde.",
+  "abilities": [
+    "Fliegt durch Wände",
+    "Sturzangriff mit Dornenklinge",
+    "Verlangsamt sein Ziel"
+  ],
+  "sounds": [
+    "root_spirit/ambient",
+    "root_spirit/hurt",
+    "root_spirit/death",
+    "root_spirit/charge"
+  ],
+  "id": "root_spirit",
+  "scale": 1.0,
+  "glow": true,
+  "clips": [
+    "attack",
+    "charge",
+    "death",
+    "hurt",
+    "idle",
+    "walk"
+  ],
+  "triggers": []
+}

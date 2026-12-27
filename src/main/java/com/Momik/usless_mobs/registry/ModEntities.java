@@ -102,13 +102,13 @@ public final class ModEntities {
 
     public static final RegistryObject<EntityType<LivingBossEntity>> LIVING_BOSS = ENTITY_TYPES.register("living_boss",
             () -> EntityType.Builder.of(LivingBossEntity::new, MobCategory.MONSTER)
-                    .sized(3.70F, 2.95F)
+                    .sized(3.70F, 4.40F)
                     .clientTrackingRange(12)
                     .build(Usless_mobs.MODID + ":living_boss"));
 
     public static final RegistryObject<EntityType<FrostStrayEntity>> FROST_STRAY = ENTITY_TYPES.register("frost_stray",
             () -> EntityType.Builder.of(FrostStrayEntity::new, MobCategory.MONSTER)
-                    .sized(0.80F, 1.95F)
+                    .sized(0.70F, 1.99F)
                     .clientTrackingRange(8)
                     .build(Usless_mobs.MODID + ":frost_stray"));
 
@@ -120,39 +120,39 @@ public final class ModEntities {
 
     public static final RegistryObject<EntityType<CoralDrownedEntity>> CORAL_DROWNED = ENTITY_TYPES.register("coral_drowned",
             () -> EntityType.Builder.of(CoralDrownedEntity::new, MobCategory.MONSTER)
-                    .sized(0.90F, 1.95F)
+                    .sized(0.70F, 1.99F)
                     .clientTrackingRange(8)
                     .build(Usless_mobs.MODID + ":coral_drowned"));
 
     public static final RegistryObject<EntityType<OctopusEntity>> OCTOPUS = ENTITY_TYPES.register("octopus",
             () -> EntityType.Builder.of(OctopusEntity::new, MobCategory.WATER_CREATURE)
-                    .sized(1.50F, 1.40F)
+                    .sized(1.30F, 0.85F)
                     .clientTrackingRange(8)
                     .build(Usless_mobs.MODID + ":octopus"));
 
     public static final RegistryObject<EntityType<WitchBossEntity>> WITCH_BOSS = ENTITY_TYPES.register("witch_boss",
             () -> EntityType.Builder.of(WitchBossEntity::new, MobCategory.MONSTER)
-                    .sized(1.15F, 1.95F)
+                    .sized(0.80F, 2.30F)
                     .clientTrackingRange(10)
                     .build(Usless_mobs.MODID + ":witch_boss"));
 
     public static final RegistryObject<EntityType<HelpingAllayEntity>> HELPING_ALLAY = ENTITY_TYPES.register("helping_allay",
             () -> EntityType.Builder.of(HelpingAllayEntity::new, MobCategory.CREATURE)
-                    .sized(0.95F, 0.90F)
+                    .sized(0.60F, 0.95F)
                     .clientTrackingRange(10)
                     .updateInterval(2)
                     .build(Usless_mobs.MODID + ":helping_allay"));
 
     public static final RegistryObject<EntityType<LivingSquidEntity>> LIVING_SQUID = ENTITY_TYPES.register("living_squid",
             () -> EntityType.Builder.of(LivingSquidEntity::new, MobCategory.WATER_CREATURE)
-                    .sized(1.50F, 1.20F)
+                    .sized(1.20F, 0.75F)
                     .clientTrackingRange(10)
                     .updateInterval(2)
                     .build(Usless_mobs.MODID + ":living_squid"));
 
     public static final RegistryObject<EntityType<GiantSquidEntity>> GIANT_SQUID = ENTITY_TYPES.register("giant_squid",
             () -> EntityType.Builder.of(GiantSquidEntity::new, MobCategory.MONSTER)
-                    .sized(5.80F, 3.20F)
+                    .sized(4.60F, 1.80F)
                     .clientTrackingRange(16)
                     .updateInterval(1)
                     .build(Usless_mobs.MODID + ":giant_squid"));
@@ -160,28 +160,28 @@ public final class ModEntities {
     /** Riesen-Leuchtkalmar: bioluminescent giant squid of the deep oceans and the big underwater cave (UMR core). */
     public static final RegistryObject<EntityType<GiantGlowSquidEntity>> GIANT_GLOW_SQUID = ENTITY_TYPES.register("giant_glow_squid",
             () -> EntityType.Builder.of(GiantGlowSquidEntity::new, MobCategory.MONSTER)
-                    .sized(5.80F, 3.20F)
+                    .sized(4.60F, 1.80F)
                     .clientTrackingRange(16)
                     .updateInterval(1)
                     .build(Usless_mobs.MODID + ":giant_glow_squid"));
 
     public static final RegistryObject<EntityType<LivingGlowSquidEntity>> LIVING_GLOW_SQUID = ENTITY_TYPES.register("living_glow_squid",
             () -> EntityType.Builder.of(LivingGlowSquidEntity::new, MobCategory.UNDERGROUND_WATER_CREATURE)
-                    .sized(1.60F, 0.90F)
+                    .sized(0.90F, 0.62F)
                     .clientTrackingRange(10)
                     .updateInterval(2)
                     .build(Usless_mobs.MODID + ":living_glow_squid"));
 
     public static final RegistryObject<EntityType<LivingPolarBearEntity>> LIVING_POLAR_BEAR = ENTITY_TYPES.register("living_polar_bear",
             () -> EntityType.Builder.of(LivingPolarBearEntity::new, MobCategory.CREATURE)
-                    .sized(1.90F, 1.40F)
+                    .sized(1.50F, 1.40F)
                     .clientTrackingRange(10)
                     .updateInterval(2)
                     .build(Usless_mobs.MODID + ":living_polar_bear"));
 
     public static final RegistryObject<EntityType<LivingAxolotlEntity>> LIVING_AXOLOTL = ENTITY_TYPES.register("living_axolotl",
             () -> EntityType.Builder.of(LivingAxolotlEntity::new, MobCategory.AXOLOTLS)
-                    .sized(0.95F, 0.50F)
+                    .sized(0.70F, 0.45F)
                     .clientTrackingRange(10)
                     .updateInterval(2)
                     .build(Usless_mobs.MODID + ":living_axolotl"));
@@ -189,7 +189,7 @@ public final class ModEntities {
     public static final RegistryObject<EntityType<LivingOcelotEntity>> LIVING_OCELOT = ENTITY_TYPES.register("living_ocelot",
             () -> EntityType.Builder.of(LivingOcelotEntity::new, MobCategory.CREATURE)
                     // Body and shoulders; head and tail reach out of the box like on vanilla cats.
-                    .sized(0.90F, 0.95F)
+                    .sized(0.70F, 0.95F)
                     .clientTrackingRange(10)
                     .updateInterval(2)
                     .build(Usless_mobs.MODID + ":living_ocelot"));
@@ -201,21 +201,21 @@ public final class ModEntities {
                     .build(Usless_mobs.MODID + ":living_llama"));
     public static final RegistryObject<EntityType<LivingPandaEntity>> LIVING_PANDA = ENTITY_TYPES.register("living_panda",
             () -> EntityType.Builder.of(LivingPandaEntity::new, MobCategory.CREATURE)
-                    .sized(1.3F, 1.25F).clientTrackingRange(10)
+                    .sized(1.30F, 1.35F).clientTrackingRange(10)
                     .build(Usless_mobs.MODID + ":living_panda"));
     public static final RegistryObject<EntityType<LivingStriderEntity>> LIVING_STRIDER = ENTITY_TYPES.register("living_strider",
             () -> EntityType.Builder.of(LivingStriderEntity::new, MobCategory.CREATURE)
-                    .fireImmune().sized(0.9F, 1.7F).clientTrackingRange(10)
+                    .fireImmune().sized(1.00F, 1.80F).clientTrackingRange(10)
                     .build(Usless_mobs.MODID + ":living_strider"));
 
     // UMR fish: own Blockbench models; in UMR Core they replace cod, salmon and pufferfish (CoreMobReplacement)
     public static final RegistryObject<EntityType<LivingCodEntity>> LIVING_COD = ENTITY_TYPES.register("living_cod",
             () -> EntityType.Builder.of(LivingCodEntity::new, MobCategory.WATER_AMBIENT)
-                    .sized(0.6F, 0.4F).clientTrackingRange(4)
+                    .sized(0.50F, 0.35F).clientTrackingRange(4)
                     .build(Usless_mobs.MODID + ":living_cod"));
     public static final RegistryObject<EntityType<LivingSalmonEntity>> LIVING_SALMON = ENTITY_TYPES.register("living_salmon",
             () -> EntityType.Builder.of(LivingSalmonEntity::new, MobCategory.WATER_AMBIENT)
-                    .sized(0.7F, 0.4F).clientTrackingRange(4)
+                    .sized(0.60F, 0.38F).clientTrackingRange(4)
                     .build(Usless_mobs.MODID + ":living_salmon"));
     public static final RegistryObject<EntityType<LivingPufferfishEntity>> LIVING_PUFFERFISH = ENTITY_TYPES.register("living_pufferfish",
             () -> EntityType.Builder.of(LivingPufferfishEntity::new, MobCategory.WATER_AMBIENT)
@@ -223,21 +223,21 @@ public final class ModEntities {
                     .build(Usless_mobs.MODID + ":living_pufferfish"));
     public static final RegistryObject<EntityType<LivingTropicalFishEntity>> LIVING_TROPICAL_FISH = ENTITY_TYPES.register("living_tropical_fish",
             () -> EntityType.Builder.of(LivingTropicalFishEntity::new, MobCategory.WATER_AMBIENT)
-                    .sized(0.5F, 0.4F).clientTrackingRange(4)
+                    .sized(0.50F, 0.50F).clientTrackingRange(4)
                     .build(Usless_mobs.MODID + ":living_tropical_fish"));
     public static final RegistryObject<EntityType<PufferSpineProjectile>> PUFFER_SPINE = ENTITY_TYPES.register("puffer_spine",
             () -> EntityType.Builder.<PufferSpineProjectile>of(PufferSpineProjectile::new, MobCategory.MISC)
                     .sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(10)
                     .build(Usless_mobs.MODID + ":puffer_spine"));
 
-    // summons and decoys: vanilla models and behaviour, own entity types for their own look and voice
+    // summons and decoys: vanilla behaviour, own models, own entity types for their own look and voice
     public static final RegistryObject<EntityType<RootSpiritEntity>> ROOT_SPIRIT = ENTITY_TYPES.register("root_spirit",
             () -> EntityType.Builder.of(RootSpiritEntity::new, MobCategory.MONSTER)
-                    .sized(0.4F, 0.8F).fireImmune().clientTrackingRange(8)
+                    .sized(0.50F, 1.00F).fireImmune().clientTrackingRange(8)
                     .build(Usless_mobs.MODID + ":root_spirit"));
     public static final RegistryObject<EntityType<WitchHoundEntity>> WITCH_HOUND = ENTITY_TYPES.register("witch_hound",
             () -> EntityType.Builder.of(WitchHoundEntity::new, MobCategory.MONSTER)
-                    .sized(0.6F, 0.85F).clientTrackingRange(10)
+                    .sized(0.70F, 0.95F).clientTrackingRange(10)
                     .build(Usless_mobs.MODID + ":witch_hound"));
     public static final RegistryObject<EntityType<WitchDecoyEntity>> WITCH_DECOY = ENTITY_TYPES.register("witch_decoy",
             () -> EntityType.Builder.of(WitchDecoyEntity::new, MobCategory.MISC)
@@ -246,13 +246,13 @@ public final class ModEntities {
 
     public static final RegistryObject<EntityType<LivingBatEntity>> LIVING_BAT = ENTITY_TYPES.register("living_bat",
             () -> EntityType.Builder.of(LivingBatEntity::new, MobCategory.AMBIENT)
-                    .sized(0.90F, 0.65F)
+                    .sized(0.70F, 0.95F)
                     .clientTrackingRange(8)
                     .build(Usless_mobs.MODID + ":living_bat"));
 
     public static final RegistryObject<EntityType<RootedHuskEntity>> ROOTED_HUSK = ENTITY_TYPES.register("rooted_husk",
             () -> EntityType.Builder.of(RootedHuskEntity::new, MobCategory.MONSTER)
-                    .sized(0.90F, 1.95F)
+                    .sized(0.70F, 1.99F)
                     .clientTrackingRange(10)
                     .build(Usless_mobs.MODID + ":rooted_husk"));
 }

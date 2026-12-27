@@ -8,10 +8,10 @@ Built like the Living Polar Bear and the Living Bat: the vanilla strider's own c
   0.9 x 1.7 stay), mobs/_form.py;
 * the vanilla face: small eyes under a heavy brow and the deep vanilla frown over a pouting lip
   (Momik: it should read as a mob);
-* round legs with a knee, red above and ash grey below with one soft border, on a broad foot with
-  three toes;
-* three rows of bristles per side that open like a fan: single spikes on a dark collar, tapering and
-  curved up like horns, red at the root, tan in the middle, cream at the point;
+* the plain square 4 x 16 x 4 legs of the vanilla strider, only cut at the knee, red above and ash grey below,
+  on one flat square foot;
+* three rows of quills per side that open like a fan and sweep back: strong at the root, three straight blocks
+  that taper to a point, the outer half bent up by a joint (no stair steps), red at the root, cream at the point;
 * the vanilla saddle as an overlay on the body (half a pixel outside the body),
   transparent without a saddle.
 
@@ -27,7 +27,7 @@ from __future__ import annotations
 import math
 import zlib
 
-from mobs._form import blob, column, egg, finish, light, loft
+from mobs._form import egg, finish, light, loft
 from mobs._fk_gait import Rig, plant_walk
 from surface import VanillaModel, VanillaPart, hexc, surface_material
 from umr_mob import Bone, box, clip, cycle, kf, mirror, wave
@@ -43,28 +43,32 @@ PARTS = [
 STRAND_WARM = ["#b8463f", "#d9785a", "#eeb985", "#f8dfbd", "#fff4e2"]
 STRAND_COLD = ["#8e6a80", "#b08c96", "#d8bda4", "#efe0cc", "#fbf1e4"]
 ASH = ["#3a363c", "#4f4a52", "#6f686f", "#8d878c"]
-CLAW = "#221e22"  # blackened claw tips on the toes
 EYE_WHITE, PUPIL, MOUTH = "#f2ede6", "#1a1010", "#4a1a1c"
 
 # (row, pivot y, rise degrees): the rows open like a fan, the middle row stands in the gaps of the other two
-BRISTLES = (("top", 26.5, 58), ("mid", 22.75, 40), ("low", 18.75, 22))
+BRISTLES = (("top", 26.0, 44), ("mid", 21.5, 22), ("low", 17.5, 4))
 ROOTS = {"top": (-5, 0, 5), "mid": (-2.5, 2.5), "low": (-5, 0, 5)}
 
-SPIKE_LEN = {"top": 9, "mid": 11, "low": 8}
+SPIKE_LEN = {"top": 11, "mid": 10, "low": 7}
+SPIKE_THICK = {"top": 3, "mid": 3, "low": 2.5}
+SWEEP, BEND = 14, 20            # every quill leans back; its outer half bends up
 BODY = egg(21.5, 0, 8.4, 7.6, 8.3, 4.0)
 SADDLE = egg(21.5, 0, 8.9, 8.1, 8.8, 4.0)
 
 
-def _spike(y: float, z: float, length: float, spread: float) -> list:
-    """One bristle along +X: a thick collar at the skin, then four pieces that taper to a point, curve up
-    like a horn and lean away from the middle of the flank by ``spread`` px per piece."""
-    out, x = [box(6.5, y - 1.75, z - 1.75, 2, 3.5, 3.5)], 8.0
-    for k, (share, thick) in enumerate(((0.3, 2.5), (0.27, 2.0), (0.23, 1.5), (0.2, 1.0))):
-        ln = round(length * share * 2) / 2
-        lift, dz = (0, 0.25, 0.75, 1.5)[k], round(spread * k * 4) / 4
-        out.append(box(x - 0.5, y - thick / 2 + lift, z - thick / 2 + dz, ln + 0.5, thick, thick))
-        x += ln
-    return out
+def _quill(row: str, k: int, y: float, z: float) -> list:
+    """One quill along +X in two bones: the root block, then the bent half with the middle block and the point."""
+    ln, t = SPIKE_LEN[row], SPIKE_THICK[row]
+    half = round(ln * 0.45 * 2) / 2
+    m, tip = t - 1, max(1, t - 2)
+    x = 7.5 + half
+    name = f"bristle_{row}_left_{k}"
+    sweep = SWEEP + (z + 5) * 1.6                  # the hind quills sweep back further
+    return [Bone(name, f"bristle_{row}_left", (7.5, y, z), rotation=(0, -sweep, 0), cubes=[
+                box(7, y - t / 2, z - t / 2, half + 0.5, t, t)]),
+            Bone(f"{name}_tip", name, (x, y, z), rotation=(0, 0, -BEND), cubes=[
+                box(x - 1, y - m / 2, z - m / 2, half * 0.5 // 0.5 * 0.5 + 1.5, m, m),
+                box(x, y - tip / 2, z - tip / 2, ln - half, tip, tip)])]
 
 
 def bones() -> list[Bone]:
@@ -75,19 +79,13 @@ def bones() -> list[Bone]:
                                                  box(-6.5, 21, -8.75, 4, 1, 1.5), box(2.5, 21, -8.75, 4, 1, 1.5),
                                                  box(-4, 15.5, -8.5, 8, 1, 1.5), box(-3, 15, -8.25, 6, 1, 1.25)]),
          Bone("saddle", "body", (0, 29, 0), cubes=loft(SADDLE, 14, 29.5, -8.5, 8.5))]
-    left = [Bone("leg_left", "root", (4, 16, 0), cubes=[*loft(column(0, [(7, 2.0), (11, 2.1), (16, 2.8)]), 8, 16, -3, 3, 4),
-                                                        # the knee: a round bulge at the joint
-                                                        *blob(4, 8.5, -0.25, 2.5, 1.75, 2.6)]),
-            Bone("leg_left_lower", "leg_left", (4, 8, 0), cubes=loft(column(0, [(1, 2.2), (4, 1.8), (8, 2.0)]), 1, 8, -2.5, 2.5, 4)),
-            Bone("foot_left", "leg_left_lower", (4, 1, 0), cubes=[
-                box(2, 0, -2.5, 4, 1.5, 5), box(1.5, 0, -2, 5, 1, 4),
-                # three round toes, the middle one longest; a heel spur behind
-                box(1, 0, -3.75, 1.5, 1, 2), box(3.25, 0, -4.5, 1.5, 1, 2.25), box(5.5, 0, -3.75, 1.5, 1, 2), box(3.5, 0, 2.25, 1, 1, 1.25)])]
+    left = [Bone("leg_left", "root", (4, 16, 0), cubes=[box(2, 7.5, -2, 4, 9, 4)]),
+            Bone("leg_left_lower", "leg_left", (4, 8, 0), cubes=[box(2, 1, -2, 4, 7, 4)]),
+            Bone("foot_left", "leg_left_lower", (4, 1, 0), cubes=[box(1.5, 0, -3.5, 5, 2, 6)])]
     for row, y, rise in BRISTLES:
-        locks = []
-        for z0 in ROOTS[row]:
-            locks += _spike(y, z0, SPIKE_LEN[row] + (1.5 if z0 == 0 else 0), z0 * 0.08)
-        left.append(Bone(f"bristle_{row}_left", "body", (8, y, 0), rotation=(0, 0, -rise), cubes=locks))
+        left.append(Bone(f"bristle_{row}_left", "body", (8, y, 0), rotation=(0, 0, -rise)))
+        for k, z0 in enumerate(ROOTS[row]):
+            left += _quill(row, k, y, z0)
     return b + left + mirror(left)
 
 
@@ -193,24 +191,20 @@ class Skin:
     def leg(self, p, n, name: str):
         x, y, z = p
         if name.startswith("foot"):
-            if z < -2.5 or z > 2.5:  # toes and heel spur: dark claw tips
-                return hexc(CLAW if z < -3.25 or z > 3 else ASH[2])
-            return hexc(ASH[2] if y > 0.5 else ASH[1])
-        if y < 6.2 + 0.9 * math.sin(math.atan2(z, x - math.copysign(4, x)) * 3):  # ash climbs up from the foot
-            return hexc(ASH[1] if y < 3 + 0.6 * math.sin(math.atan2(z, x - math.copysign(4, x)) * 2) else ASH[2])
-        c = self.skin(x, 24)
-        return _shade(c, 1.12 if 7.5 < y < 9.5 else 0.9)
+            toe = z < -2.5 and n[1] <= 0 and _i(abs(x) * 2) in (6, 9)      # two gaps between three plain toes
+            return hexc(ASH[0] if toe else ASH[2] if y > 1.5 or n[1] > 0 else ASH[1])
+        edge = 5 + (_i((x if n[2] else z) + 20) * 5 % 3) * 0.5               # ash climbs up from the foot in blocks
+        if y < edge:
+            return hexc(ASH[1] if y < 3 else ASH[2])
+        return _shade(self.skin(x, 24), 1.0 if y > 8 else 0.92)
 
     # bristles -----------------------------------------------------------------
     def bristle(self, p, n, name: str):
-        """A dark collar, then warm red, peach and a cream point; the lower side lies in shade."""
+        """Red at the skin, then peach, tan and a cream point; lit above, in shade below."""
         row = name.split("_")[1]
-        x = abs(p[0])
-        if x < 8.6 and abs(p[1] - dict((r, y) for r, y, _ in BRISTLES)[row]) > 1.3 or x < 8.55 and n[0]:
-            return _shade(hexc(self.strand[0]), 0.62)
-        t = (x - 8.0) / (SPIKE_LEN[row] + 0.5)
-        c = hexc(self.strand[0 if t < 0.2 else 1 if t < 0.42 else 2 if t < 0.66 else 3 if t < 0.86 else 4])
-        return _shade(c, 1.06 if n[1] > 0 else 0.78 if n[1] < 0 else 1.0)
+        t = (abs(p[0]) - 8) / (SPIKE_LEN[row] - 0.5)
+        c = hexc(self.strand[0 if t < 0.24 else 1 if t < 0.42 else 2 if t < 0.62 else 3 if t < 0.84 else 4])
+        return _shade(c, 1.08 if n[1] > 0 else 0.76 if n[1] < 0 else 1.0)
 
     # saddle -------------------------------------------------------------------
     def saddle(self, p, n):
@@ -316,7 +310,7 @@ def clips() -> dict:
 
 SPEC = {
     "name": "Lava Strider", "name_de": "Lava-Schreiter", "faction": "Living",
-    "summary": "Core-Ersatz für den Schreiter in den Vanilla-Farben, neu aufgebaut: Knie, Aschefüsse mit Zehen, einzelne gelockte Borsten, schärferes Gesicht, Vanilla-Sattel. Rettet Gegenstände und den gestürzten Reiter aus der Lava, wartet nach dem Absteigen und lässt dich vom Sattel aus in der Lava fischen.",
+    "summary": "Core-Ersatz für den Schreiter in den Vanilla-Farben, neu aufgebaut: gerade eckige Beine mit Aschefüssen, kräftige nach hinten gelegte Stacheln, schärferes Gesicht, Vanilla-Sattel. Rettet Gegenstände und den gestürzten Reiter aus der Lava, wartet nach dem Absteigen und lässt dich vom Sattel aus in der Lava fischen.",
     "abilities": ["Lavataxi: schneller, Reiter brennt nicht", "Rettet Gegenstände aus der Lava",
                   "Fängt den gestürzten Reiter auf", "Wartet nach dem Absteigen", "Lava-Fischen vom Sattel"],
     "sounds": ["entity.strider.*"],

@@ -18,7 +18,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("usless_mobs")
 @PrefixGameTestTemplate(false)
 public final class OcelotDimensionsGameTests {
-    private static final float WIDTH = 0.90F;
+    private static final float WIDTH = 0.70F;
     private static final float HEIGHT = 0.95F;
 
     private OcelotDimensionsGameTests() {

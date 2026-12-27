@@ -4,7 +4,8 @@ Hitbox 1.10 x 1.95. Ranged: bow shot ("attack") and a charged ice volley ("volle
 Vanilla skeleton proportions (8 px skull, thin limb bones, 32 px tall), drawn with plain box forms on a half-pixel
 grid (mobs/_form.py, mobs/_folk.py) at two texels per pixel. Faces -Z, model left = +X:
 * a shaped skull with deep sockets and calm glowing eyes, the jaw hinged at the back;
-* a square hood whose opening frames the face, the hood tail hanging from its back;
+* a deep cloth hood: it narrows upwards in steps and widens onto the shoulders, two flaps and a brow jut out past the
+  face, which lies in their shade; the edge is rimed, a bent point with a frozen tip hangs down the back;
 * the ICE CROWN of five crystals on the hood, a snow-white fur collar with ice crystals on both shoulders;
 * a robe with an open breast that shows ribs and an ice gem, folds that run round the body, a torn and
   rimed hem with icicles, two cloak tails blown back in the wind;
@@ -107,8 +108,8 @@ WIND = [
 
 
 def _wind_cubes(name: str) -> list:
-    if name == "hood_tail":
-        return tag("hood", loft(limb([(23, 6), (31, 5)], [(22.5, 0.5), (25, 1.2), (30, 2.4)], 0.6), 23, 30.5, 3.5, 7.5))
+    if name == "hood_tail":                        # the point of the hood: three blocks, the last one frozen
+        return [*tag("hood", [box(-2.5, 26.5, 4.5, 5, 5, 3.5), box(-1.5, 23, 5, 3, 4, 2.5)]), *tag("hood", box(-1, 20.5, 5.25, 2, 3, 2))]
     side = 1 if name.endswith("left") else -1
     lo, hi = (0, 4.5) if side > 0 else (-4.5, 0)
     return tag("tail", plate(lambda x, y: y > 2.5 + 0.55 * abs(x) and abs(x) < 3.9 + 0.05 * (12 - y), lo, hi, 2.5, 13, 2.25, 3.25))
@@ -121,13 +122,7 @@ ICICLES = ((-3.6, 0.8, 3.0), (-2.0, 0.6, 1.8), (-0.4, 0.9, 4.0), (1.3, 0.6, 2.2)
 BREATH = (0, 25.5, -2)
 JAW_PIVOT = (0, 26, 3)       # hinge at the back of the mouth
 
-HOOD = egg(29.2, 0.6, 5.4, 5.6, 5.6, 2.9, up=5)
 SKULL = egg(29, -0.2, 4.2, 6.2, 4.1, 5, up=4.0)
-
-
-def _opening(x: float, y: float) -> bool:
-    """The square opening of the hood round the face."""
-    return y < 32 and abs(x) < 3.5
 
 
 def _arm(side: int) -> list[Bone]:
@@ -171,11 +166,14 @@ def bones() -> list[Bone]:
             lambda x, y: any(abs(x - c) < w * min(1, 0.45 + (y - 12 + h) / h) and y > 12 - h for c, w, h in ICICLES) or (abs(x) < 4.2 and y > 11), -4.5, 4.5, 8, 12, -3.75, -2.75))),
         Bone("head", "body", (0, 24, 0), cubes=[
             *tag("skull", loft(SKULL, 26, 33, -4, 3)),
-            *tag("hood", loft(HOOD, 23, 34, -3, 6)),
-            *tag("hood", plate(lambda x, y: abs(x) < 5 and 23.5 < y < 33.5 and not _opening(x, y), -5.5, 5.5, 23, 34, -5, -2.5)),
-            *tag("hood", plate(lambda x, y: abs(x) < 4.5 and 24 < y < 33 and not _opening(x, y), -5.5, 5.5, 23.5, 33.5, -6, -4.5))]),
+            # the cap narrows upwards in steps; its sides run past the face and widen onto the shoulders
+            *tag("hood", [box(-5, 24, -3.5, 10, 7, 8), box(-4.5, 30.5, -3.5, 9, 2.5, 7.5), box(-3, 32.5, -3, 6, 1.5, 6)]),
+            *tag("hood", [box(-6, 22, -3.5, 12, 3.5, 7.5), box(-4, 24.5, 4, 8, 7, 1.5)]),
+            # the opening: two flaps beside the face, bevelled corners and a brow that juts out over it
+            *tag("hood", [box(-5, 23.5, -6, 1.5, 7.5, 3), box(3.5, 23.5, -6, 1.5, 7.5, 3), box(-4.5, 30, -6, 1.5, 2, 3), box(3, 30, -6, 1.5, 2, 3)]),
+            *tag("brow", [box(-3.5, 31, -7, 7, 1.5, 4), box(-2.5, 32, -6.5, 5, 1.5, 4)])]),
         Bone("jaw", "head", JAW_PIVOT, cubes=tag("jaw", loft(egg(26, -0.5, 3.7, 2.4, 3.6, 4), 24, 26, -4, 3))),
-        Bone("hood_peak", "head", (0, 32, 4), cubes=tag("hood", loft(limb([(29, 5), (34, 3.6)], [(28.5, 2.2), (32, 2.0), (34.5, 1)], 0.8), 28.5, 34.5, 2, 7))),
+        Bone("hood_peak", "head", (0, 32, 4), cubes=tag("hood", box(-3, 30, 2.5, 6, 4.5, 4))),
         Bone("frost_breath", "head", BREATH, cubes=tag("breath", box(-1, 24.5, -3, 2, 2, 2))),
         Bone("ice_crown", "head", (0, 34, 0)),
         *_crystals(), *_quiver(),
@@ -754,16 +752,22 @@ def _paint(raid: bool):
                 ch = pixels(FACE, p, 32, 4, 1)
                 if ch in "Ee":
                     return _c(eye[ch == "e"]), True
-                return _c(FACE_TONE[ch])
+                tone = _c(FACE_TONE[ch])
+                shade = 0.62 if y > 31 else 0.78 if y > 30 or abs(x) > 3 else 1.0       # the hood's shadow on the skull
+                return tuple(int(v * shade) for v in tone[:3]) + (255,)
             if kind == "jaw" and n[1] > 0.5 or kind == "skull" and n[1] < -0.5:
                 return _c(HOLLOW)
             return _c(BONE[2])
-        if kind == "hood":
-            if n[2] > -0.5 and _opening(x * 0.97, y - 0.1) and z < -2.9 or n[2] < -0.5 and -3.1 < z < -2.9:
-                return _c(pal[0])
-            edge = min(3.5 - abs(x), 32 - y)
-            if z < -4.9 and -1.1 < edge < 0.1:
-                return _c(FUR[1 if hash01(_m.floor(x * 2), _m.floor(y), 3) < 0.4 else 2])     # fur along the opening
+        if kind in ("hood", "brow"):
+            if n[1] < -0.5 or n[0] * x < 0 and z < -2:
+                return _c(pal[0])                                   # the lining, in shade
+            if bone == "hood_tail" and y < 23:
+                return _c(RIME[1] if y < 21.5 else RIME[0]) if y < 22 + rag(x, 4, 1, 1) else _c(pal[1])
+            if n[2] < -0.5 and z < -5.5:                             # the edge round the face: a lit seam, rimed below
+                inner = kind == "hood" and abs(x) < 4 or kind == "brow" and y < 31.5
+                return _c(RIME[1 if y < 25 else 0] if inner and y < 27 + 2 * hash01(_m.floor(y), 9) else pal[4] if inner else pal[3])
+            if kind == "hood" and y < 23 + rag(x + z, 6, 1.0, 1.0) and y < 23.5 and bone == "head":
+                return _c(RIME[1] if y < 22.5 else RIME[0])          # frozen hem on the shoulders
             return _cloth(pal, around(p, 0, 1, 5), y, 3, None, 5.0)
         if kind == "fur":
             d, _ = cell_spots((x, y * 0.7, z), 1.5, salt=5)

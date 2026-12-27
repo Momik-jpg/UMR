@@ -244,7 +244,7 @@ public final class LivingOcelotEntity extends Ocelot implements UmrBlockbenchMob
     }
 
     /** Reach of paw and jaw beyond the body, which is slimmer than the model with its long head and tail. */
-    private static final double CONTACT_REACH = 0.75D;
+    private static final double CONTACT_REACH = 0.85D;
 
     private boolean canContact(Entity target) {
         // Short paw/jaw extension, not a multi-block radius or a hit through walls.

@@ -2,6 +2,13 @@
 
 Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Das Projekt verwendet Semantic Versioning, solange dies mit den Minecraft-/Forge-Kompatibilitätsgrenzen vereinbar ist.
 
+## [1.0.0] – Nachtrag 2026-12-27 (Modelle)
+
+- **Wurzelgeist und Hexenhund** haben eigene Modelle und Animationen statt der Formen von Plagegeist und Wolf.
+- **Frost-Stray** trägt eine tiefe Stoffkapuze, **Lava-Strider** hat gerade eckige Beine und neue Stacheln.
+- **Kronen** bestehen aus Gold, Rubin und Samt. Die Netherit-Krone ist aus Netherit und hat kein Gold mehr.
+- **Trefferboxen** aller Mobs sind an den Modellen nachgemessen: Tintenfische, Oktopus, Allay und Humanoide sind schmaler oder flacher, Fledermaus, Waldboss und Hexe höher.
+
 ## [1.0.0] – Nachtrag 2026-12-24
 
 ### UMR Complete: Bosse

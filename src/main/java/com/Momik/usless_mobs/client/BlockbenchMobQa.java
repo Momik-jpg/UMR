@@ -154,6 +154,8 @@ public final class BlockbenchMobQa {
         if (t == 1) {
             // a QA run must not stop on the pause menu when the window loses focus (runtime only)
             minecraft.options.pauseOnLostFocus = false;
+            // -PumrQaBbHitbox=true draws the hitbox (F3+B) around the model
+            minecraft.getEntityRenderDispatcher().setRenderHitBoxes(Boolean.getBoolean("umr.qa.bbhitbox"));
         }
         if (t == 30) capture("idle_front");
         else if (t == 32) server.execute(() -> face(server, 90));
