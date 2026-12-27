@@ -107,6 +107,7 @@ public final class CreativeTabEvents {
 
         if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             add(event, ModItems.PHASE_PEARL);
+            add(event, ModItems.MIRROR_SHARD);
             add(event, ModItems.SCHLEIMKERN);
             add(event, ModItems.NETHERITE_SCHLEIMKERN);
             add(event, ModItems.SLIME_KOMPASS);
@@ -209,6 +210,9 @@ public final class CreativeTabEvents {
             add(event, ModItems.LIVING_CHICKEN_SPAWN_EGG);
             add(event, ModItems.LIVING_RABBIT_SPAWN_EGG);
             add(event, ModItems.CARAVAN_TRADER_SPAWN_EGG);
+            add(event, ModItems.SNOW_GUARD_SPAWN_EGG);
+            add(event, ModItems.STORM_STEED_SPAWN_EGG);
+            add(event, ModItems.MIRROR_MAGE_SPAWN_EGG);
             add(event, ModItems.LIVING_COD_SPAWN_EGG);
             add(event, ModItems.LIVING_SALMON_SPAWN_EGG);
             add(event, ModItems.LIVING_PUFFERFISH_SPAWN_EGG);

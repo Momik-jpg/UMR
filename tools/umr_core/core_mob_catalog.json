@@ -383,5 +383,40 @@
     "track": "utility",
     "base_role": "utility",
     "base_drops": []
+  },
+  {
+    "id": "snow_guard",
+    "source_set": "main",
+    "track": "utility",
+    "base_role": "utility",
+    "base_drops": [
+      "snowball"
+    ]
+  },
+  {
+    "id": "storm_steed",
+    "source_set": "main",
+    "track": "land",
+    "base_role": "passive",
+    "base_drops": [
+      "bone"
+    ]
+  },
+  {
+    "id": "mirror_mage",
+    "source_set": "main",
+    "track": "land",
+    "base_role": "hostile",
+    "base_drops": [
+      "emerald",
+      "mirror_shard"
+    ]
+  },
+  {
+    "id": "mirror_decoy",
+    "source_set": "main",
+    "track": "utility",
+    "base_role": "utility",
+    "base_drops": []
   }
 ]

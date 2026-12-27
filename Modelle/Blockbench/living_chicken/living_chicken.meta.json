@@ -11,7 +11,7 @@
   ],
   "sounds": [],
   "id": "living_chicken",
-  "scale": 1.0,
+  "scale": 0.8,
   "glow": false,
   "clips": [
     "attack",

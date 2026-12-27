@@ -11,6 +11,10 @@ import com.Momik.usless_mobs.entity.GiantSquidEntity;
 import com.Momik.usless_mobs.entity.HelpingAllayEntity;
 import com.Momik.usless_mobs.entity.KingSlimeEntity;
 import com.Momik.usless_mobs.entity.LivingAxolotlEntity;
+import com.Momik.usless_mobs.entity.MirrorDecoyEntity;
+import com.Momik.usless_mobs.entity.MirrorMageEntity;
+import com.Momik.usless_mobs.entity.SnowGuardEntity;
+import com.Momik.usless_mobs.entity.StormSteedEntity;
 import com.Momik.usless_mobs.entity.LivingBatEntity;
 import com.Momik.usless_mobs.entity.LivingBossEntity;
 import com.Momik.usless_mobs.entity.LivingCodEntity;
@@ -115,6 +119,12 @@ public final class CommonModEvents {
         event.put(ModEntities.LIVING_CHICKEN.get(), LivingChickenEntity.createAttributes().build());
         event.put(ModEntities.LIVING_RABBIT.get(), LivingRabbitEntity.createAttributes().build());
         event.put(ModEntities.CARAVAN_TRADER.get(), Mob.createMobAttributes().build()); // like vanilla's
+        event.put(ModEntities.SNOW_GUARD.get(), SnowGuardEntity.createAttributes().build());
+        event.put(ModEntities.STORM_STEED.get(), StormSteedEntity.createAttributes().build());
+        if (EditionRegister.has(ModEntities.MIRROR_MAGE)) {
+            event.put(ModEntities.MIRROR_MAGE.get(), MirrorMageEntity.createAttributes().build());
+            event.put(ModEntities.MIRROR_DECOY.get(), MirrorDecoyEntity.createAttributes().build());
+        }
         event.put(ModEntities.LIVING_COD.get(), LivingCodEntity.createAttributes().build());
         event.put(ModEntities.LIVING_SALMON.get(), LivingSalmonEntity.createAttributes().build());
         event.put(ModEntities.LIVING_PUFFERFISH.get(), LivingPufferfishEntity.createAttributes().build());
@@ -258,6 +268,13 @@ public final class CommonModEvents {
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 Mob::checkMobSpawnRules,
                 SpawnPlacementRegisterEvent.Operation.OR);
+        if (EditionRegister.has(ModEntities.MIRROR_MAGE)) {
+            event.register(ModEntities.MIRROR_MAGE.get(),
+                    SpawnPlacements.Type.ON_GROUND,
+                    Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    Monster::checkMonsterSpawnRules,
+                    SpawnPlacementRegisterEvent.Operation.OR);
+        }
         event.register(ModEntities.LIVING_STRIDER.get(),
                 SpawnPlacements.Type.IN_LAVA,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,

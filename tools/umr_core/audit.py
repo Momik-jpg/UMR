@@ -253,6 +253,11 @@ def _audit_mob(entry: dict[str, str], registry: dict[str, dict[str, str]], root:
         root, EMBEDDED_JAVA / "registry/ModItems.java"
     )
 
+    # the mirror image is no summonable mob: the mirror shard makes it
+    item_spawn = entity_id == "mirror_decoy" and "MIRROR_SHARD" in _read(
+        root, MAIN_JAVA / "registry/ModItems.java"
+    )
+
     custom_model = bool(models)
     renderer_registered = f"ModEntities.{constant}.get()" in renderer_source
     attributes_registered = f"ModEntities.{constant}.get()" in attributes_source
@@ -275,9 +280,11 @@ def _audit_mob(entry: dict[str, str], registry: dict[str, dict[str, str]], root:
             () if len(localized) == len(language_paths) else [f"missing {localization_key}"],
         ),
         "spawn_egg": result(
-            "pass" if existing_spawn_models or ritual_spawn else "fail",
-            map(_relative, existing_spawn_models) if existing_spawn_models else (["ritual:void_summoner"] if ritual_spawn else []),
-            () if existing_spawn_models or ritual_spawn else [f"missing spawn path for {entity_id}"],
+            "pass" if existing_spawn_models or ritual_spawn or item_spawn else "fail",
+            map(_relative, existing_spawn_models)
+            if existing_spawn_models
+            else (["ritual:void_summoner"] if ritual_spawn else ["item:mirror_shard"] if item_spawn else []),
+            () if existing_spawn_models or ritual_spawn or item_spawn else [f"missing spawn path for {entity_id}"],
         ),
         "dimensions": result(
             "pass" if dims and dims[0] > 0 and dims[1] > 0 else "fail",

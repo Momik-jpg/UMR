@@ -124,7 +124,7 @@ public class BlockbenchMobRenderer<T extends Mob & UmrBlockbenchMob> extends Geo
     public void scaleModelForRender(float widthScale, float heightScale, PoseStack poseStack, T animatable, BakedGeoModel model,
                                     boolean isReRender, float partialTick, int packedLight, int packedOverlay) {
         float age = animatable.isBaby() ? BABY_SCALE : 1.0F;
-        this.shadowRadius = this.adultShadowRadius * age;
+        this.shadowRadius = animatable.umrCastsShadow() ? this.adultShadowRadius * age : 0.0F;
         super.scaleModelForRender(widthScale * age, heightScale * age, poseStack, animatable, model, isReRender,
                 partialTick, packedLight, packedOverlay);
     }

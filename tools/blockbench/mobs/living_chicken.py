@@ -150,7 +150,7 @@ SPEC = {
                "Der Hahn kräht bei Sonnenaufgang, das schwächt Untote ringsum; Hennen picken Silberfische und Endermiten weg.",
     "abilities": ["Hahnenschrei schwächt Untote am Morgen", "Jagt Silberfische und Endermiten", "Eigene Kükenform", "Drei Gefieder je nach Klima"],
     "sounds": [], "triggers": ["crow", "attack"],
-    "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 2), "density": 2,
+    "bones": bones, "clips": clips, "scale": 0.8, "bounds": (2, 2), "density": 2,
     "materials": [("*", _painter(""))],
     "texture_variants": {name: [("*", _painter(name))] for name in ("_warm", "_cold")},
     "post_geo": finish, "details": light(shadow=False),

@@ -23,8 +23,10 @@ SPEEDS = {
     "living_pig": {"walk": 0.792, "run": 2.834},
     "living_cow": {"walk": 0.799, "run": 3.906},
     "living_sheep": {"walk": 0.849, "run": 3.581},
-    "living_chicken": {"walk": 0.970, "run": 2.778},
+    "living_chicken": {"walk": 0.776, "run": 2.222},
     "caravan_trader": {"walk": 1.232, "run": 3.790},
+    "storm_steed": {"walk": 1.110, "run": 6.080},
+    "mirror_mage": {"walk": 1.140, "run": 3.690},
 }
 
 

@@ -38,6 +38,9 @@ public final class CoreAdvancements {
     public static final String FARM_ROOSTER = "farm/rooster_alarm";
     public static final String FARM_RABBIT_FRIEND = "farm/rabbit_friend";
     public static final String FARM_CARAVAN = "farm/caravan_regular";
+    public static final String SNOW_GUARD_ICE = "wilds/snow_guard_ice";
+    public static final String STORM_STEED_WATER = "wilds/storm_steed_water";
+    public static final String MIRROR_MAGE_FOUND = "wilds/mirror_mage_found";
 
     private CoreAdvancements() {}
 

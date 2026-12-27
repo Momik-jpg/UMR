@@ -233,6 +233,18 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> LIVING_PUFFERFISH_DEFLATE = register("living_pufferfish_deflate");
     public static final RegistryObject<SoundEvent> LIVING_PUFFERFISH_STING = register("living_pufferfish_sting");
 
+    public static final RegistryObject<SoundEvent> SNOW_GUARD_THROW = register("snow_guard_throw");
+    public static final RegistryObject<SoundEvent> SNOW_GUARD_REPAIR = register("snow_guard_repair");
+    public static final RegistryObject<SoundEvent> SNOW_GUARD_HARDEN = register("snow_guard_harden");
+    public static final RegistryObject<SoundEvent> STORM_STEED_CHARGE = register("storm_steed_charge");
+    public static final RegistryObject<SoundEvent> STORM_STEED_MEND = register("storm_steed_mend");
+    public static final RegistryObject<SoundEvent> MIRROR_MAGE_PREPARE = register("mirror_mage_prepare");
+    public static final RegistryObject<SoundEvent> MIRROR_MAGE_BLIND = register("mirror_mage_blind");
+    public static final RegistryObject<SoundEvent> MIRROR_MAGE_SWAP = register("mirror_mage_swap");
+    public static final RegistryObject<SoundEvent> MIRROR_MAGE_BURST = register("mirror_mage_burst");
+    public static final RegistryObject<SoundEvent> MIRROR_MAGE_SHOOT = register("mirror_mage_shoot");
+    public static final RegistryObject<SoundEvent> MIRROR_DECOY_HURT = register("mirror_decoy_hurt");
+
     private ModSounds() {
     }
 

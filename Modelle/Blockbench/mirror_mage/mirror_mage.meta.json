@@ -1,0 +1,31 @@
+{
+  "name": "Mirror Mage",
+  "name_de": "Spiegelmagier",
+  "faction": "Living",
+  "summary": "Der überarbeitete Illusionist: hohe Kapuze, Sternenrobe und ein schwebender Spiegel. Seine Trugbilder stehen wirklich da und schiessen mit, aber nur der echte Magier wirft einen Schatten.",
+  "abilities": [
+    "Vier Trugbilder zum Anfassen",
+    "Tauscht den Platz mit einem Trugbild",
+    "Nur der Echte wirft einen Schatten",
+    "Lässt Spiegelscherben fallen"
+  ],
+  "sounds": [],
+  "id": "mirror_mage",
+  "scale": 0.94,
+  "glow": true,
+  "clips": [
+    "attack",
+    "cast",
+    "death",
+    "draw",
+    "hurt",
+    "idle",
+    "run",
+    "walk"
+  ],
+  "triggers": [
+    "draw",
+    "cast",
+    "attack"
+  ]
+}

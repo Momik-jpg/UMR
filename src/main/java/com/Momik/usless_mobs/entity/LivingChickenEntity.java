@@ -221,7 +221,7 @@ public class LivingChickenEntity extends Chicken implements UmrBlockbenchMob {
     /** Blocks/s that the planted feet sweep back at rate 1 (tools/blockbench/audit_ground_speed.py). */
     @Override
     public double umrClipGroundSpeed(String clip) {
-        return "walk".equals(clip) ? 0.970D : "run".equals(clip) ? 2.778D : 0.0D;
+        return "walk".equals(clip) ? 0.776D : "run".equals(clip) ? 2.222D : 0.0D;
     }
 
     @Override

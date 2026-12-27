@@ -1,0 +1,30 @@
+{
+  "name": "Storm Steed",
+  "name_de": "Gewitterross",
+  "faction": "Living",
+  "summary": "Das überarbeitete Skelettpferd: echte Rippen, Wirbel und Schädel, Blitzfunken in den Augen. Es galoppiert über Wasser, lädt sich im Gewitter auf, und Untote lassen seinen Reiter in Ruhe.",
+  "abilities": [
+    "Galoppiert über Wasser",
+    "Im Gewitter aufgeladen und schneller",
+    "Untote greifen den Reiter nicht an",
+    "Heilt mit Knochen"
+  ],
+  "sounds": [],
+  "id": "storm_steed",
+  "scale": 1.0,
+  "glow": true,
+  "clips": [
+    "attack",
+    "death",
+    "graze",
+    "hurt",
+    "idle",
+    "rear",
+    "run",
+    "walk"
+  ],
+  "triggers": [
+    "rear",
+    "attack"
+  ]
+}

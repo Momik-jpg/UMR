@@ -148,6 +148,11 @@ public interface UmrBlockbenchMob extends GeoEntity {
         return 0.0F;
     }
 
+    /** False for mobs that must not cast a shadow (client side), e.g. the Mirror Mage's images. */
+    default boolean umrCastsShadow() {
+        return true;
+    }
+
     /** {min, max} playback rate of a ground-speed-matched locomotion clip. */
     default double[] umrLocomotionRateLimits(String clip) {
         return new double[] {0.5D, 2.0D};

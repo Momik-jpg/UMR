@@ -109,11 +109,20 @@ public final class ClientModEvents {
                 context -> new BlockbenchMobRenderer<>(context, "living_cow", 1.0F, 0.7F));
         event.registerEntityRenderer(ModEntities.LIVING_SHEEP.get(), LivingSheepRenderer::new);
         event.registerEntityRenderer(ModEntities.LIVING_CHICKEN.get(),
-                context -> new BlockbenchMobRenderer<>(context, "living_chicken", 1.0F, 0.3F));
+                context -> new BlockbenchMobRenderer<>(context, "living_chicken", 0.8F, 0.25F));
         event.registerEntityRenderer(ModEntities.LIVING_RABBIT.get(),
                 context -> new BlockbenchMobRenderer<>(context, "living_rabbit", 0.7F, 0.3F));
         event.registerEntityRenderer(ModEntities.CARAVAN_TRADER.get(),
                 context -> new BlockbenchMobRenderer<>(context, "caravan_trader", 0.94F, 0.5F));
+        event.registerEntityRenderer(ModEntities.SNOW_GUARD.get(),
+                context -> new BlockbenchMobRenderer<>(context, "snow_guard", 1.0F, 0.5F));
+        event.registerEntityRenderer(ModEntities.STORM_STEED.get(),
+                context -> new BlockbenchMobRenderer<>(context, "storm_steed", 1.0F, 0.75F));
+        if (EditionRegister.has(ModEntities.MIRROR_MAGE)) {
+            event.registerEntityRenderer(ModEntities.MIRROR_MAGE.get(),
+                    context -> new BlockbenchMobRenderer<>(context, "mirror_mage", 0.94F, 0.5F));
+            event.registerEntityRenderer(ModEntities.MIRROR_DECOY.get(), MirrorDecoyRenderer::new);
+        }
         event.registerEntityRenderer(ModEntities.LIVING_COD.get(),
                 context -> new BlockbenchMobRenderer<>(context, "living_cod", 0.62F, 0.35F));
         event.registerEntityRenderer(ModEntities.LIVING_SALMON.get(),

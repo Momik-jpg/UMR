@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "usless_mobs:living_chicken"
+    "usless_mobs:living_chicken",
+    "usless_mobs:snow_guard"
   ]
 }

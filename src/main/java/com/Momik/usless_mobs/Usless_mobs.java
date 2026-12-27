@@ -9,6 +9,7 @@ import com.Momik.usless_mobs.registry.ModBlocks;
 import com.Momik.usless_mobs.registry.ModBrewingRecipes;
 import com.Momik.usless_mobs.registry.ModCreativeTabs;
 import com.Momik.usless_mobs.registry.ModEffects;
+import com.Momik.usless_mobs.registry.EditionRegister;
 import com.Momik.usless_mobs.registry.ModEntities;
 import com.Momik.usless_mobs.registry.ModFeatures;
 import com.Momik.usless_mobs.registry.ModItems;
@@ -19,6 +20,7 @@ import com.Momik.usless_mobs.repath.RepathGateEvents;
 import com.Momik.usless_mobs.worldgen.ModStructures;
 import com.Momik.usless_mobs.worldgen.UmrOceanRegion;
 import com.mojang.logging.LogUtils;
+import net.minecraft.world.entity.raid.Raid;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.ComposterBlock;
 import net.minecraftforge.common.MinecraftForge;
@@ -77,6 +79,10 @@ public class Usless_mobs {
             // living tissue rots down like other flesh-and-plant matter (same chance as kelp or saplings)
             ComposterBlock.COMPOSTABLES.put(ModItems.LIVING_TISSUE.get(), 0.3F);
             LivingBatBrewing.register();
+            if (EditionRegister.has(ModEntities.MIRROR_MAGE)) {
+                // one in the later waves, next to vanilla's raiders
+                Raid.RaiderType.create("USLESS_MOBS_MIRROR_MAGE", ModEntities.MIRROR_MAGE.get(), new int[] {0, 0, 0, 0, 1, 0, 1, 1});
+            }
             if (Config.oceanBiomeRegionWeight > 0) {
                 Regions.register(new UmrOceanRegion(
                         ResourceLocation.tryBuild(MODID, "ocean_region"),

@@ -28,6 +28,7 @@ import com.Momik.usless_mobs.item.LivingRootBootsItem;
 import com.Momik.usless_mobs.item.LivingTissueItem;
 import com.Momik.usless_mobs.item.LivingTropicalFishBucketItem;
 import com.Momik.usless_mobs.item.LoreTomeItem;
+import com.Momik.usless_mobs.item.MirrorShardItem;
 import com.Momik.usless_mobs.item.NatureCrystalItem;
 import com.Momik.usless_mobs.item.NatureRelicItem;
 import com.Momik.usless_mobs.item.NetheriteCrownItem;
@@ -658,6 +659,19 @@ public final class ModItems {
     /** Rooted up by a fed Truffle Pig in a forest; a meal on its own and the Caravan Trader pays well for it. */
     public static final RegistryObject<Item> TRUFFLE = ITEMS.register("truffle",
             () -> new Item(new Item.Properties().food(new FoodProperties.Builder().nutrition(5).saturationMod(0.8F).build())));
+
+    public static final RegistryObject<Item> SNOW_GUARD_SPAWN_EGG = ITEMS.register("snow_guard_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.SNOW_GUARD, 0xF4FAFC, 0xCC7718, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> STORM_STEED_SPAWN_EGG = ITEMS.register("storm_steed_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.STORM_STEED, 0xDFDDD4, 0x58C4F2, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> MIRROR_MAGE_SPAWN_EGG = ITEMS.register("mirror_mage_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.MIRROR_MAGE, 0x1D5F97, 0xE7C25C, new Item.Properties().rarity(Rarity.RARE)));
+
+    /** Dropped by the Mirror Mage: an image of the player draws the monsters. */
+    public static final RegistryObject<Item> MIRROR_SHARD = ITEMS.register("mirror_shard",
+            () -> new MirrorShardItem(new Item.Properties().durability(16).rarity(Rarity.UNCOMMON)));
 
     public static final RegistryObject<Item> LIVING_COD_SPAWN_EGG = ITEMS.register("living_cod_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.LIVING_COD, 0xA08B5A, 0xEEE6CC, new Item.Properties().rarity(Rarity.RARE)));

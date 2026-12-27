@@ -62,3 +62,7 @@ data/usless_mobs/recipes/slime_ball_from_blauer_schleimball.json
 data/usless_mobs/recipes/slime_kompass.json
 data/usless_mobs/worldgen/configured_feature/slime_cave.json
 data/usless_mobs/worldgen/placed_feature/slime_cave.json
+# the Mirror Mage is Complete-only: vanilla never spawns its illusioner, so Core has nothing to replace
+data/usless_mobs/advancements/wilds/mirror_mage_found.json
+data/usless_mobs/forge/biome_modifier/mirror_mage_spawns.json
+data/usless_mobs/loot_tables/entities/mirror_mage.json

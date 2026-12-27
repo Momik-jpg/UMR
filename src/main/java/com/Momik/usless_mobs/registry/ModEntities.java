@@ -22,6 +22,10 @@ import com.Momik.usless_mobs.entity.LivingSheepEntity;
 import com.Momik.usless_mobs.entity.LivingChickenEntity;
 import com.Momik.usless_mobs.entity.LivingRabbitEntity;
 import com.Momik.usless_mobs.entity.CaravanTraderEntity;
+import com.Momik.usless_mobs.entity.MirrorDecoyEntity;
+import com.Momik.usless_mobs.entity.MirrorMageEntity;
+import com.Momik.usless_mobs.entity.SnowGuardEntity;
+import com.Momik.usless_mobs.entity.StormSteedEntity;
 import com.Momik.usless_mobs.entity.LivingOcelotEntity;
 import com.Momik.usless_mobs.entity.LivingPandaEntity;
 import com.Momik.usless_mobs.entity.LivingPolarBearEntity;
@@ -42,6 +46,7 @@ import com.Momik.usless_mobs.entity.WitchDecoyEntity;
 import com.Momik.usless_mobs.entity.WitchHoundEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -229,7 +234,7 @@ public final class ModEntities {
                     .build(Usless_mobs.MODID + ":living_sheep"));
     public static final RegistryObject<EntityType<LivingChickenEntity>> LIVING_CHICKEN = ENTITY_TYPES.register("living_chicken",
             () -> EntityType.Builder.of(LivingChickenEntity::new, MobCategory.CREATURE)
-                    .sized(0.50F, 0.95F).clientTrackingRange(10)
+                    .sized(0.40F, 0.76F).clientTrackingRange(10)
                     .build(Usless_mobs.MODID + ":living_chicken"));
     public static final RegistryObject<EntityType<LivingRabbitEntity>> LIVING_RABBIT = ENTITY_TYPES.register("living_rabbit",
             () -> EntityType.Builder.of(LivingRabbitEntity::new, MobCategory.CREATURE)
@@ -239,6 +244,23 @@ public final class ModEntities {
             () -> EntityType.Builder.of(CaravanTraderEntity::new, MobCategory.CREATURE)
                     .sized(0.60F, 1.95F).clientTrackingRange(10)
                     .build(Usless_mobs.MODID + ":caravan_trader"));
+    public static final RegistryObject<EntityType<SnowGuardEntity>> SNOW_GUARD = ENTITY_TYPES.register("snow_guard",
+            () -> EntityType.Builder.of(SnowGuardEntity::new, MobCategory.MISC)
+                    .sized(0.80F, 1.90F).clientTrackingRange(8).immuneTo(Blocks.POWDER_SNOW)
+                    .build(Usless_mobs.MODID + ":snow_guard"));
+    public static final RegistryObject<EntityType<StormSteedEntity>> STORM_STEED = ENTITY_TYPES.register("storm_steed",
+            () -> EntityType.Builder.of(StormSteedEntity::new, MobCategory.CREATURE)
+                    .sized(1.3964844F, 1.60F).clientTrackingRange(10)
+                    .build(Usless_mobs.MODID + ":storm_steed"));
+    /** Only UMR Complete: vanilla never spawns its illusioner, so there is nothing to replace in Core. */
+    public static final RegistryObject<EntityType<MirrorMageEntity>> MIRROR_MAGE = ENTITY_TYPES.register("mirror_mage",
+            () -> EntityType.Builder.of(MirrorMageEntity::new, MobCategory.MONSTER)
+                    .sized(0.60F, 1.95F).clientTrackingRange(8)
+                    .build(Usless_mobs.MODID + ":mirror_mage"));
+    public static final RegistryObject<EntityType<MirrorDecoyEntity>> MIRROR_DECOY = ENTITY_TYPES.register("mirror_decoy",
+            () -> EntityType.Builder.of(MirrorDecoyEntity::new, MobCategory.MISC)
+                    .sized(0.60F, 1.80F).clientTrackingRange(8).noSave()
+                    .build(Usless_mobs.MODID + ":mirror_decoy"));
 
     // UMR fish: own Blockbench models; in UMR Core they replace cod, salmon and pufferfish (CoreMobReplacement)
     public static final RegistryObject<EntityType<LivingCodEntity>> LIVING_COD = ENTITY_TYPES.register("living_cod",
