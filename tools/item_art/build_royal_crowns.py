@@ -7,7 +7,7 @@ All six share the shape crown_art.crown_parts() and differ in metal, inlay and s
 
 One source of truth: the box lists below produce
   * client/KingCrownWornModel.java and client/RoyalCrownWornModel.java   (worn models, 64 x 64 box UV)
-  * textures/models/armor/<id>_worn.png (512 x 512, eight texels per unit); royal crowns also <id>_worn_glow.png
+  * textures/models/armor/<id>_worn.png (1024 x 1024, sixteen texels per unit) and <id>_worn_glow.png
   * models/item + textures/item of king_slime_krone and netherite_kings_krone
 The icons of the path crowns stay with tools/armor_graphics/build_curio_crowns.py.
 
@@ -21,13 +21,15 @@ import math
 import sys
 from pathlib import Path
 
+import numpy as np
 from PIL import Image, ImageDraw
+from scipy import ndimage
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import crown_art  # noqa: E402
 
 NS = "usless_mobs"
-D = crown_art.D  # texels per model unit (texture 512 for a 64 UV grid)
+D = crown_art.D  # texels per model unit (texture 1024 for a 64 UV grid)
 BASE = -5.0  # head height (y down) of the foot of every crown: the band sits on the brow
 
 
@@ -51,9 +53,12 @@ KINGS = {"king_slime_krone": "gold", "netherite_kings_krone": "netherite"}
 
 
 # ----------------------------------------------------------------------------------------------- UV packing
+GAP = .25  # units between two boxes: the worn textures are smoothed (client/WornArmorTexture.java)
+
+
 def uv_size(b):
     w, h, d = b.size                                    # vanilla reads fractional sizes texel-exactly
-    return math.ceil(2 * d + 2 * w), math.ceil(d + h)
+    return math.ceil(2 * d + 2 * w + GAP), math.ceil(d + h + GAP)
 
 
 def pack(boxes, grid=64):
@@ -84,19 +89,45 @@ def face_rects(b):
 SIDE = {"up": "up", "down": "down", "north": "front", "south": "back", "east": "left", "west": "right"}
 
 
-def paint(boxes):
-    tex = Image.new("RGBA", (64 * D, 64 * D), (0, 0, 0, 0))
-    glow = Image.new("RGBA", (64 * D, 64 * D), (0, 0, 0, 0))
-    tp, gp = tex.load(), glow.load()
+def _spread(tex, covered):
+    """Let the colours run into the empty texels: the worn crowns are filtered, and no edge may pick up black."""
+    near = ndimage.distance_transform_edt(~covered, return_distances=False, return_indices=True)
+    return tex[tuple(near)]
+
+
+def paint(boxes, scale=1):
+    """(texture, glow) of a crown. scale 2 = half as fine, for the items: they share one atlas with everything else."""
+    tex, glow = np.zeros((64 * D, 64 * D, 3), np.uint8), np.zeros((64 * D, 64 * D, 3), np.uint8)
+    covered = np.zeros((64 * D, 64 * D), bool)
     for b in boxes:
         shines = b.part.kind in crown_art.THEMES[b.theme].get("glow", ())
         for fname, (u, v, _, _) in face_rects(b).items():
-            x0, y0 = round(u * D), round(v * D)
-            for (i, j), c in crown_art.paint(b.part, SIDE[fname], b.theme).items():
-                tp[x0 + i, y0 + j] = (*c, 255)
-                if shines:                              # drawn additively on top: less than half keeps the cut visible
-                    gp[x0 + i, y0 + j] = (*(int(k * 0.4) for k in c), 255)
-    return tex, glow
+            x, y = round(u * D), round(v * D)
+            face = crown_art.paint(b.part, SIDE[fname], b.theme)
+            at = np.s_[y:y + face.shape[0], x:x + face.shape[1]]
+            tex[at], covered[at] = face, True
+            if shines:                                  # drawn additively on top: less than half keeps the cut visible
+                glow[at] = face * 0.32
+        if b.part.kind in ("blade", "splinter"):        # the steps of a point are flat: their tops and undersides carry
+            u, v = (round(c * D) for c in b.uv)         # on the colours below them, or the smoothing draws a line per step
+            w, _, d = (round(c * D) for c in b.size)
+            for sheet in (tex, glow) if shines else (tex,):
+                sheet[v:v + d, u + d:u + d + 2 * w] = sheet[v + d, u + d:u + d + 2 * w]
+    tex = Image.fromarray(_spread(tex, covered))
+    if scale > 1:
+        tex = tex.reduce(scale)
+    return tex.convert("RGBA"), Image.fromarray(glow)
+
+
+def halo(n=64):
+    """The light client/CrownLight.java sets on the crystals: a round halo, beside it a star with four long rays."""
+    y, x = np.mgrid[:n, :n] / (n - 1) * 2 - 1
+    r = np.hypot(x, y)
+    fade = np.clip(1 - r, 0, 1) ** 2
+    round_ = (.55 * np.exp(-(r / .16) ** 2) + .45 * np.exp(-r / .22)) * np.sqrt(fade)
+    rays = np.exp(-(abs(x) / .03) - abs(y) / .3) + np.exp(-(abs(y) / .03) - abs(x) / .3)
+    star = np.clip(rays + .9 * np.exp(-(r / .1) ** 2), 0, 1) * fade ** .5
+    return Image.fromarray(np.uint8(np.hstack([round_, star]) * 255)).convert("RGB")
 
 
 # -------------------------------------------------------------------------------------------------- Java
@@ -113,7 +144,7 @@ import net.minecraft.world.entity.LivingEntity;
 
 /**
  * Worn royal path crowns (Curios crown slot), one shape for all paths, the texture makes the difference. GENERATED by tools/item_art/build_royal_crowns.py (do not edit by hand). Texture 64 x 64 box UV at
- * density 8 (textures/models/armor/&lt;id&gt;_worn.png, glow in &lt;id&gt;_worn_glow.png). All boxes are in the
+ * density 16 (textures/models/armor/&lt;id&gt;_worn.png, glow in &lt;id&gt;_worn_glow.png). All boxes are in the
  * group crown, a child of the head that CrownFit lifts.
  */
 public class RoyalCrownWornModel extends HumanoidModel<LivingEntity> {
@@ -301,21 +332,22 @@ def main(argv=None):
     designs, sheets = build(), []
     for cid, boxes in designs.items():
         tex, glow = paint(boxes)
-        print(f"{cid}: {len(boxes)} boxes, {len(tex.getcolors(65536)) - 1} colours")
+        print(f"{cid}: {len(boxes)} boxes, {tex.width} px")
         if a.repo:
             res = a.repo / "src/main/resources/assets" / NS
             tex.save(res / f"textures/models/armor/{cid}_worn.png")
-            if cid in DESIGNS:
-                glow.save(res / f"textures/models/armor/{cid}_worn_glow.png")
+            glow.save(res / f"textures/models/armor/{cid}_worn_glow.png")
         if a.sheet:
             sheets += [preview(cid, boxes, tex, yaw=y) for y in (-30, 30, 160)]
     if a.repo:
         java = a.repo / "src/main/java/com/Momik/usless_mobs/client"
         write_java({cid: designs[cid] for cid in DESIGNS}, java / "RoyalCrownWornModel.java")
         write_king_java(designs["king_slime_krone"], java / "KingCrownWornModel.java")
+        (res / "textures/misc").mkdir(exist_ok=True)
+        halo().save(res / "textures/misc/crown_halo.png")
         items = build_items()
         for cid, boxes in items.items():
-            paint(boxes)[0].save(res / f"textures/item/{cid}.png")
+            paint(boxes, scale=2)[0].save(res / f"textures/item/{cid}.png")
         (res / "models/item/king_slime_krone.json").write_text(
             json.dumps(item_model("king_slime_krone", items["king_slime_krone"]), indent=1) + "\n", encoding="utf-8")
         (res / "models/item/netherite_kings_krone.json").write_text(json.dumps({

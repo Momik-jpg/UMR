@@ -4,17 +4,20 @@ crown_parts() is the one shape, paint() the one goldsmith's hand; THEMES only sa
 
   shape    a band between two polished mouldings, eight blades that taper in fine steps to a crystal (those on the corners
            stand across the corner), low bows with a pearl between them, one cut stone in a setting with four claws
-  paint    eight texels per unit. Light comes from the top left and every tone belongs to a shape: no noise, no
-           pattern without a reason. One motif, the cut lozenge, on the band and on the blades, with calm metal around
+  paint    sixteen texels per unit, every texel the mean of nine samples, so slopes are smooth and edges are soft. Light
+           comes from the top left and every tone belongs to a shape: no noise, no pattern without a reason. One motif,
+           the cut lozenge, on the band and on the blades, with calm metal around
 """
 from __future__ import annotations
 
 import itertools
-import math
 import zlib
 from dataclasses import dataclass, field
 
-D = 8  # texels per model unit
+import numpy as np
+
+D = 16  # texels per model unit
+FINER = 3  # samples per texel and axis
 
 
 def ramp(*cols):
@@ -47,19 +50,11 @@ FINE = {
 }
 
 
-def _mix(r, k):
-    """Tone k (0..7) of a ramp in quarter steps, so polished metal rolls from light to shadow without hard stripes.
-    Stones have fewer tones; k runs over the whole ramp all the same."""
-    k = max(0.0, min(7.0, round(k * 4) / 4)) * (len(r) - 1) / 7
-    a, b = r[int(k)], r[min(len(r) - 1, int(k) + 1)]
-    return tuple(round(x + (y - x) * (k - int(k))) for x, y in zip(a, b))
-
-
 # fine = the crown itself, rim = mouldings, setting and bows, inlay = lozenges of the band, drop = lozenges of the
 # blades (each default: the metal of the crown), gem = the stone and the splinters on the blades, glow = parts that shine in the dark
 THEMES = {
-    "gold": dict(fine=FINE["gold"], drop=GEMS["ruby"], gem="ruby"),
-    "netherite": dict(fine=FINE["netherite"], drop=GEMS["ruby"], gem="ruby"),
+    "gold": dict(fine=FINE["gold"], drop=GEMS["ruby"], gem="ruby", glow=("stone", "splinter")),
+    "netherite": dict(fine=FINE["netherite"], drop=GEMS["ruby"], gem="ruby", glow=("stone", "splinter")),
     "void": dict(fine=FINE["obsidian"], rim=FINE["amethyst"], inlay=FINE["amethyst"], drop=GEMS["void"], gem="void",
                  glow=("stone", "splinter")),
     "celestial": dict(fine=FINE["gold"], inlay=FINE["ivory"], drop=FINE["ivory"], gem="diamond", glow=("stone", "splinter")),
@@ -108,28 +103,29 @@ class Part:
 
 
 TOP = 2.5                                               # upper edge of the band; the points stand on it
-CRYSTAL = ((.5, .25), (.75, .5), (.5, .5), (.25, .5))  # a cut splinter, set on every blade
+# a cut splinter, set on every blade: (width, height) steps
+CRYSTAL = ((.375, .125), (.5, .125), (.625, .1875), (.75, .3125), (.625, .1875), (.5, .1875), (.375, .1875), (.25, .1875), (.125, .125))
 
 
 def _steps(foot, top, height, bow=.0):
     """A blade as (width, height) steps, foot first: every step one texel narrower on each side. The foot flares, so
     the lowest steps are flat and the upper ones long. On top the splinter."""
-    n = round((foot - top) * 4) + 1
+    n = round((foot - top) * 8) + 1
     weight = [1 + bow * i for i in range(n)]
     ends = [round(sum(weight[:i + 1]) / sum(weight) * height * D) for i in range(n)]
-    return [(foot - .25 * i, (e - (ends[i - 1] if i else 0)) / D) for i, e in enumerate(ends)] + list(CRYSTAL)
+    return [(foot - .125 * i, (e - (ends[i - 1] if i else 0)) / D) for i, e in enumerate(ends)] + list(CRYSTAL)
 
 
-FRONT, SIDE, CORNER = _steps(3, .75, 3.25, .3), _steps(2.75, .75, 2.25, .3), _steps(2.25, .75, 1.625, .3)
+FRONT, SIDE, CORNER = _steps(3, .75, 3.25, .15), _steps(2.75, .75, 2.25, .1), _steps(2.25, .75, 1.625, .1)
 
 
 def _blade(name, steps, x, z, turned=False, yaw=0):
-    """turned = the broad side looks along x. Every step is a little thinner than the one below."""
+    """turned = the broad side looks along x. The blade gets a little thinner towards its top."""
     out, y, blade = [], 0.0, steps[:-len(CRYSTAL)]
     art = dict(steps=blade)
     for i, (w, h) in enumerate(steps):
         crystal = i >= len(blade)
-        d = w if crystal else 1 - .125 * (i // 3)
+        d = w if crystal else 1 - .125 * (i // 6)
         sx, sz = (d, w) if turned else (w, d)
         out.append(Part(f"{'splinter' if crystal else 'blade'}{i}_{name}", "splinter" if crystal else "blade", (x - sx / 2, TOP + y, z - sz / 2),
                         (sx, h, sz), yaw, (x, z), dict(art, y=y, turned=turned)))
@@ -168,125 +164,79 @@ def crown_parts():
 OPPOSITE = {"front": "back", "back": "front", "left": "right", "right": "left"}
 
 
-def _lozenge(x, y, a, b):
-    """Tone of a cut lozenge with half axes a, b at (x, y) from its middle (y down); 0 = the groove round it, None = outside."""
-    r = abs(x) / a + abs(y) / b
-    if r > 1:
-        return 0.0 if r <= 1 + 1.1 / min(a, b) else None
-    if r < .3:
-        return 6.5 if x + y < 0 else 4.5                # the little table
-    return (5.75 if y < 0 else 3.75) if x < 0 else (4.5 if y < 0 else 2.25)
+def _slope(a, b, x):
+    """0 below a, 1 above b, a soft slope between."""
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
 
 
-def _ball(i, j, w, h):
-    x, y = (i + .5) / w * 2 - 1, (j + .5) / h * 2 - 1
-    if abs(x + .35) < .3 and abs(y + .35) < .3:
-        return 7.0
-    return 4.5 - 1.6 * (x * .6 + y) - .8 * max(0, x * x + y * y - 1)
+def _spot(x, middle, width):
+    return np.exp(-((x - middle) / width) ** 2)
 
 
 def _cloud(x, y, z):
     """Soft patches in polished metal, -1..1: value noise about one unit wide, drawn out sideways."""
-    def corner(*c):
-        return zlib.crc32(repr(c).encode()) / 0x7fffffff - 1
+    corner = np.vectorize(lambda *c: zlib.crc32(repr(tuple(map(int, c))).encode()) / 0x7fffffff - 1, otypes=[float])
+    where = [np.asarray(v, float) for v in (x / 1.5 + 40, y / .8 + 40, z / 1.5 + 40)]
+    cell = [np.floor(v).astype(int) for v in where]
+    ease = [(f := v - c) * f * (3 - 2 * f) for v, c in zip(where, cell)]
+    total = 0.0
+    for bits in itertools.product((0, 1), repeat=3):
+        spots, back = np.unique(np.stack([(c + b).ravel() for c, b in zip(cell, bits)]), axis=1, return_inverse=True)
+        value = corner(*spots)[np.ravel(back)].reshape(cell[0].shape)
+        for e, b in zip(ease, bits):
+            value = value * (e if b else 1 - e)
+        total = total + value
+    return total
 
-    cell, part = zip(*((math.floor(v), v % 1) for v in (x / 1.5 + 40, y / .8 + 40, z / 1.5 + 40)))
-    ease = [f * f * (3 - 2 * f) for f in part]
-    return sum(corner(*(c + b for c, b in zip(cell, bits))) * math.prod(e if b else 1 - e for e, b in zip(ease, bits))
-               for bits in itertools.product((0, 1), repeat=3))
+
+def _tones(stops, tone):
+    """Colour of every tone (0..7) of a ramp; stones have fewer tones, tone runs over the whole ramp all the same."""
+    at = np.linspace(0, 7, len(stops))
+    return np.stack([np.interp(tone, at, [c[n] for c in stops]) for n in range(3)], -1)
 
 
-def _tone(p, face, i, j, w, h):
-    """(tone, material key) of one texel; i from the viewer's left, j from the top of the face."""
-    k = p.kind
-    if face == "down":
-        return 1.0, "fine" if k in ("band", "blade") else "gem" if k in ("splinter", "stone") else "rim"
-    if k == "edge":                                     # polished round moulding, one long soft highlight per side
-        if face == "up":
-            return (5.5 if min(i, j) == 0 else 4.5), "rim"
-        if face == OPPOSITE[p.art["side"]]:
-            return 2.5 - j * .25, "rim"
-        shine = max(0.0, 1 - abs((i + .5) / w - .3) / .16) if w > 16 else 0.0
-        return (5.75, 5.0, 3.75, 2.25)[min(3, j)] + shine, "rim"
-    if k == "band":
-        if face == OPPOSITE[p.art["side"]] or face == "up":
-            return 2.0, "fine"
-        x = i + .5 - w / 2
-        front = p.art["side"] == "front"
-        if w <= D:                                      # end of the front or back piece, the last eighth of a side
-            x = 36 + x
-        # the setting covers the middle of the front, so its lozenges move out a little
-        big, small = ((25.5,), (14.5, 36.5)) if front else ((0, 24), (12, 36))
-        for cx, a, b, key in [(c, 9, 5, "inlay") for c in big] + [(c, 2, 2, "rim") for c in small]:
-            mark = _lozenge(abs(x) - cx if x > 0 else cx - abs(x), j + .5 - 6, a, b)
-            if mark is not None:
-                return (mark, key) if mark else (.75, "fine")
-        if j in (1, 10):                                # a fine wire along both edges
-            return (5.5 if j == 1 else 4.5), "rim"
-        shine = max(0.0, 1 - abs((i + .5) / w - .3) / .16) if w > 16 else 0.0
-        return (.75 if j in (0, 2) else 4.0 if j == 11 else 2.25 + (j - 3) * .125 + .75 * shine), "fine"
-    if k == "blade":
-        broad = face in (("left", "right") if p.art["turned"] else ("front", "back"))
-        if face == "up":
-            return (5.5 if min(i, j) == 0 else 4.0), "fine"
-        if not broad:
-            edge = 1.25 if i == 0 else -.75 if i == w - 1 else 0    # a narrow bevel along both edges
-            return (4.0 if face in ("front", "right") else 3.0) + edge, "fine"
-        steps = p.art["steps"]
-        total = sum(s[1] for s in steps) * D
-        y = p.art["y"] * D + h - j - .5                 # texels above the foot of the blade
-        x = i + .5 - w / 2
-        foot, half = 0.0, steps[-1][0] * D / 2
-        for n, (sw, sh) in enumerate(steps):            # the smooth outline the steps stand for
-            if y <= foot + sh * D:
-                nxt = steps[n + 1][0] if n + 1 < len(steps) else .5
-                half = (sw + (nxt - sw) * (y - foot) / (sh * D)) * D / 2
-                break
-            foot += sh * D
-        inside = half - abs(x)
-        if inside < -.25:
-            return (3.0 if x < 0 else 1.5), "fine"      # shoulder of the step, lies back
-        a = steps[0][0] * 1.45
-        mark = _lozenge(x, total * .36 - y, a, a * 1.75)
-        if mark is not None:
-            glass = 1.5 * (y / total - .3)              # cut glass, light gathers towards its upper point
-            return (min(7, mark + glass), "drop") if mark else (1.0, "fine")
-        if inside < 1:                                  # polished rim, a groove beside it, then the plate
-            return (6.25 if x < 0 else 5.0), "lip"
-        if inside < 2 and half > 3:
-            return 1.25, "fine"
-        if half <= 3 and abs(x) < .6:
-            return 5.5, "fine"
-        return (4.25 if x < 0 else 2.75) + 1.0 * y / total, "fine"
-    if k == "splinter":                                 # two facets per side, light gathers in the point
-        up = (p.art["y"] - sum(s[1] for s in p.art["steps"]) + (h - j - .5) / D) / sum(c[1] for c in CRYSTAL) if face != "up" else .8
-        facet = 1.25 if i < w / 2 else -.75
-        ridge = 1.25 if abs(i + .5 - w / 2) < 1 and w > 4 and i < w / 2 else 0
-        return 3.0 + facet + ridge + 3.0 * up, "gem"
-    if k in ("bow", "pearl"):
-        return (5.5 if face == "up" else _ball(i, j, w, h) if k == "pearl" else (5.0, 3.0)[min(1, j)]), "rim"
-    if k == "setting":
-        if face != "front":
-            return (5.5 if face == "up" else 3.5), "rim"
-        near = min(i, j, w - 1 - i, h - 1 - j)
-        lit = min(i, j) <= min(w - 1 - i, h - 1 - j)
-        return ((6.5 if lit else 3.0) if near == 0 else (5.0 if lit else 4.0) if near == 1 else .5), "rim"
-    if k == "stone":
-        if face != "front":
-            return {"up": 4.75, "left": 2.0, "right": 3.5}.get(face, 1.5), "gem"
-        left, top, right, bottom = i, j, w - 1 - i, h - 1 - j
-        near = min(left, top, right, bottom)
-        x, y = (i + .5) / w, (j + .5) / h
-        if p.art.get("table"):
-            if near == 0:
-                return (5.5 if near == top else 4.75 if near == left else 2.0 if near == bottom else 2.5), "gem"
-            if (i, j) in ((2, 2), (3, 2), (2, 3)):
-                return 7.0, "gem"
-            s = x + y
-            return (4.0 if .55 < s < .8 else 2.5 if s < 1.15 else 3.25 if s < 1.45 else 4.25), "gem"
-        tone = 4.75 if near == top else 3.75 if near == left else .5 if near == bottom else 1.5
-        return tone + (.75 if near == 0 and tone > 3 else 0), "gem"
-    raise ValueError(k)
+class _Face:
+    """One face under the brush. x, y = units from the viewer's left and from the top; colours are laid on top of
+    each other through masks (0..1)."""
+
+    def __init__(self, p, face, theme):
+        w, h, d = p.size
+        self.w, self.h = {"front": (w, h), "back": (w, h), "left": (d, h), "right": (d, h)}.get(face, (w, d))
+        self.p, self.face, self.theme = p, face, theme
+        self.nx, self.ny = max(1, round(self.w * D)), max(1, round(self.h * D))
+        self.x, self.y = np.meshgrid((np.arange(self.nx * FINER) + .5) / D / FINER, (np.arange(self.ny * FINER) + .5) / D / FINER)
+        x0, y0, z0 = p.pos
+        self.hx, self.hz = {"front": (x0 + self.x, z0 + 0 * self.x), "back": (x0 + w - self.x, z0 + d + 0 * self.x),
+                            "left": (x0 + w + 0 * self.x, z0 + d - self.x), "right": (x0 + 0 * self.x, z0 + self.x)}.get(
+                                face, (x0 + self.x, z0 + self.y))
+        self.hy = y0 + (h if face == "up" else 0 if face == "down" else h - self.y) + 0 * self.x
+        # where the point lies in the colour run of its crown: up the blades, along the sides of band and mouldings
+        along = 1 - np.minimum(abs(self.hx), abs(self.hz)) / 5
+        self.run = (np.clip((self.hy - TOP) / sum(s[1] for s in p.art["steps"]), 0, 1) ** 1.25 if p.kind == "blade"
+                    else along * (.5 if p.kind == "band" else .85))
+        self.rgb = np.zeros((*self.x.shape, 3))
+
+    def _colour(self, name, key, tone, run):
+        stops = RUNS[name].get("fine" if key == "lip" else key)
+        if not stops:
+            return _tones(material(name, key), tone)
+        v = np.clip(run + (.4 if key == "lip" else 0), 0, 1)[..., None] * 2
+        low, mid, high = (_tones(s, tone) for s in stops)
+        return np.where(v < 1, low + (mid - low) * v, mid + (high - mid) * (v - 1))
+
+    def lay(self, key, tone, mask=1.0):
+        tone = np.broadcast_to(np.clip(tone, 0, 7), self.x.shape)
+        colour = self._colour(self.theme, key, tone, self.run)
+        if self.theme == "balance":                     # ivory on the wearer's right, onyx on the left, cut clean through
+            left = (self.p.pivot[0] if self.p.yaw else self.hx) > 0
+            colour = np.where(np.broadcast_to(left, self.x.shape)[..., None], self._colour("balance_dark", key, tone, self.run), colour)
+        mask = np.broadcast_to(np.asarray(mask, float), self.x.shape)[..., None]
+        self.rgb = self.rgb * (1 - mask) + colour * mask
+
+    def texels(self):
+        fine = self.rgb.reshape(self.ny, FINER, self.nx, FINER, 3).mean((1, 3))
+        return np.clip(np.rint(fine), 0, 255).astype(np.uint8)
 
 
 def material(theme, key):
@@ -296,53 +246,202 @@ def material(theme, key):
     return t.get(key) or t["fine"]
 
 
-def _run(theme, key, v, tone):
-    """One texel of a colour run; v = 0 at its deep end, 1 at its bright end, in sixteen steps like hand-set pixels."""
-    stops = RUNS[theme].get(key)
-    if not stops:
-        return _mix(material(theme, key), tone)
-    v = round(max(0.0, min(1.0, v)) * 16) / 8
-    a, b = _mix(stops[min(1, int(v))], tone), _mix(stops[min(2, int(v) + 1)], tone)
-    k = v - min(1, int(v))
-    return tuple(round(x + (y - x) * k) for x, y in zip(a, b))
+def _metal(f, tone):
+    """The plain metal under everything: hammered by hand and polished after, wood with its long fibres."""
+    tone = tone + _cloud(f.hx, f.hy, f.hz) * .55
+    if THEMES[f.theme].get("wood"):
+        across = f.x + .12 * np.sin(f.hy * 2.1 + f.hx) + .05 * np.sin(f.hy * 5.3)
+        tone = tone - .55 * _slope(.35, .95, np.sin(across * 17)) - .35 * _slope(.5, .95, np.sin(across * 41 + 1))
+    f.lay("fine", tone)
 
 
-def _at(p, face, i, j):
-    """Head position (x, z) of a texel, on the surface of the face it belongs to."""
-    (x, _, z), (w, _, d) = p.pos, p.size
-    u = (i + .5) / D
-    return {"front": (x + u, z), "back": (x + w - u, z + d), "left": (x + w, z + d - u), "right": (x, z + u)}.get(
-        face, (x + u, z + (j + .5) / D))
+def _lozenge(f, key, x, y, a, b, light=0.0):
+    """A cut lozenge with half axes a, b in a round bezel; x, y from its middle, y down."""
+    r = abs(x) / a + abs(y) / b
+    px = 1 / min(a, b)                                  # one unit measured in r
+    f.lay("fine", .6, 1 - _slope(1 + .13 * px, 1 + .2 * px, r))
+    bezel = 1 + .065 * px
+    lit = _slope(-.5, .5, -(x / a + y / b))
+    f.lay("rim" if key != "rim" else "lip", 2.4 + 4.2 * lit, 1 - _slope(bezel + .045 * px, bezel + .065 * px, r))
+    f.lay(key, .3, 1 - _slope(1, 1 + .02 * px, r))
+    side = np.where(y < 0, np.where(x < 0, 5.3, 4.1), np.where(x < 0, 3.0, 1.7))
+    side = side + 1.1 * (r - .6) * np.where(y < 0, 1, -1) + light
+    table = 3.4 + 1.6 * _slope(-.35, .35, (x / a + y / b)) + light
+    glint = 3.2 * _spot(x / a, -.16, .11) * _spot(y / b, -.16, .13)
+    f.lay(key, side + .9 * _spot(r, .44, .05) * (lit - .2), 1 - _slope(.94, 1, r))
+    f.lay(key, table + glint, 1 - _slope(.38, .42, r))
 
 
-def _place(p, face, i, j):
-    """Where the texel lies in the colour run of its crown."""
-    if p.kind == "blade":
-        y = p.art["y"] + p.size[1] - ((j + .5) / D if face not in ("up", "down") else 0)
-        return (y / sum(s[1] for s in p.art["steps"])) ** 1.25
-    along = 1 - min(map(abs, _at(p, face, i, j))) / 5   # 0 at the corners, 1 in the middle of a side
-    return along * (.5 if p.kind == "band" else .85)
+def _bead(f, key, x, y, r):
+    """A polished ball of radius r in a dark seat."""
+    d = np.hypot(x, y) / r
+    f.lay("fine", .5, 1 - _slope(1.05, 1.35, d))
+    tone = 5.2 - 2.6 * (x * .6 + y) / r - 1.4 * d ** 3 + 3.4 * _spot(x / r, -.35, .28) * _spot(y / r, -.38, .28) + 1.2 * _spot(d, .85, .15) * (y > 0)
+    f.lay(key, tone, 1 - _slope(.92, 1.08, d))
+
+
+def _moulding(f, t, long):
+    """Round polished moulding: t runs over its height, 0 on top. The sky is a bright line, the ground a warm return."""
+    tone = 5.4 - 4.6 * _slope(.15, .85, t) + 1.5 * _spot(t, .95, .16) + 2.0 * _spot(t, .24, .11) * (.45 + long)
+    f.lay("rim", tone)
+
+
+def _gleam(f):
+    """Long soft highlights where the light meets a side."""
+    s = f.x / f.w
+    return _spot(s, .3, .11) + .45 * _spot(s, .74, .06) if f.w > 2 else 0 * f.x
+
+
+def _paint_edge(f):
+    p, face = f.p, f.face
+    if face == OPPOSITE[p.art["side"]]:
+        return f.lay("rim", 2.4 - 1.4 * f.y / f.h)
+    if face == "up":                                    # a flat top with a bevelled edge
+        near = np.minimum(np.minimum(f.x, f.y), np.minimum(f.w - f.x, f.h - f.y))
+        return f.lay("rim", 4.0 + 1.9 * (1 - _slope(.02, .16, near)) + .5 * _cloud(f.hx, f.hy, f.hz))
+    _moulding(f, f.y / f.h, _gleam(f))
+    if p.name.startswith("foot"):                       # the foot is a twisted cord of gold
+        along = np.where(abs(abs(f.hx) - 5.25) < 1e-6, f.hz, f.hx)
+        t = f.y / f.h
+        turn = ((along + .2 * np.sin((t - .5) * 2.4)) / .4375) % 1
+        cord = 5.0 - 3.4 * _slope(.2, .95, t) + 1.7 * np.sin(turn * np.pi) - 1.0 + 1.8 * _spot(turn, .38, .13) * _spot(t, .3, .2)
+        cord = cord - 2.6 * (1 - _slope(0, .14, np.minimum(turn, 1 - turn)))
+        f.lay("rim", cord + .8 * _gleam(f), _slope(.06, .12, t) * (1 - _slope(.88, .94, t)))
+
+
+def _paint_band(f):
+    p, face = f.p, f.face
+    if face in (OPPOSITE[p.art["side"]], "up"):
+        return f.lay("fine", 2.0 - .5 * f.y / f.h)
+    front = p.art["side"] == "front"
+    x = f.x - f.w / 2
+    if f.w <= 1:                                        # end of the front or back piece, the last eighth of a side
+        x = 4.5 + x if front == (face == "right") else -4.5 + x
+    y, t = f.y - f.h / 2, f.y / f.h
+    _metal(f, 1.7 + 1.5 * t + 1.1 * _gleam(f) - 1.6 * (1 - _slope(.1, .24, t)))
+    for at in (.115, .885):                             # a fine wire along both edges
+        f.lay("fine", .5, _spot(t, at, .075))
+        f.lay("rim", 6.2 - 3.6 * _slope(at - .045, at + .045, t), 1 - _slope(.036, .05, abs(t - at)))
+    # the setting covers the middle of the front, so its lozenges move out a little
+    big, small = ((3.1875,), (1.8125, 4.5625)) if front else ((0, 3), (1.5, 4.5))
+    for c in big:
+        for s in ((-1, 1) if c else (1,)):
+            _lozenge(f, "inlay", x - c * s, y, .95, .46)
+    for c in small:
+        for s in (-1, 1):
+            _bead(f, "rim", x - c * s, y, .17)
+            for up in (-1, 1):                          # two leaves engraved above and below every pearl
+                f.lay("fine", 5.0, .8 * (1 - _slope(.035, .055, abs(np.hypot(x - c * s, y - up * .5) - .22))) * (abs(y) < .47) * (up * y > .2))
+
+
+def _outline(steps, y):
+    """Half width at height y of the smooth outline the steps stand for."""
+    ends = np.cumsum([0] + [s[1] for s in steps])
+    return np.interp(y, ends, [s[0] / 2 for s in steps] + [.3])
+
+
+def _paint_blade(f):
+    p, face = f.p, f.face
+    steps = p.art["steps"]
+    total = sum(s[1] for s in steps)
+    if face == "up":
+        return f.lay("lip", 4.2)
+    if face not in (("left", "right") if p.art["turned"] else ("front", "back")):
+        s = f.x / f.w                                   # the narrow side: rounded, with a bright front edge
+        base = 4.4 if face in ("front", "right") else 3.6
+        f.lay("lip", base + 1.9 * (1 - _slope(.03, .16, s)) - 1.4 * _slope(.8, 1, s))
+        f.lay("fine", 1.4 + 1.6 * s, _slope(.24, .3, s) * (1 - _slope(.7, .76, s)))     # let in between two rims
+        return f.lay("lip", 6.0 - 5 * abs(s - .5), 1 - _slope(.05, .09, abs(s - .5)))
+    y, x = p.art["y"] + f.h - f.y, f.x - f.w / 2
+    half, up = _outline(steps, y), y / total
+    inside = half - abs(x)
+    ridge = _slope(-.09, .09, x)                        # the plate folds along its middle
+    sheen = 1.5 * _spot(x + (up - .62) * 1.1, 0, .2)    # light falling across it
+    _metal(f, 4.5 - 1.9 * ridge + .9 * up - 1.1 * (1 - _slope(0, .22, up)) + sheen)
+    f.lay("fine", 6.0, .55 * _spot(x, -.03, .035) * _slope(.5, .75, up))
+    cut = _spot(inside, .4, .035) * _slope(.5, .62, half)       # a fine line follows the outline
+    f.lay("fine", 1.0, .8 * cut)
+    f.lay("lip", 6.0, .7 * _spot(inside, .355, .025) * _slope(.5, .62, half))
+    f.lay("fine", .7, 1 - _slope(.17, .3, inside))      # groove and polished rim
+    t = inside / .19
+    f.lay("lip", np.where(x < 0, 6.6, 5.0) - 2.6 * (t - .4) ** 2 * 2 + .8 * _spot(t, .45, .25), 1 - _slope(.17, .2, inside))
+    a = steps[0][0] * .185
+    _lozenge(f, "drop", x, total * .36 - y, a, a * 1.75, light=1.3 * (up - .35))
+    _bead(f, "lip", x, total * .36 + a * 1.75 + .32 - y, .1)
+
+
+def _paint_splinter(f):
+    """A cut crystal: one bright and one deep facet per side, light gathers in the point."""
+    p = f.p
+    height = sum(c[1] for c in CRYSTAL)
+    y = p.art["y"] - sum(s[1] for s in p.art["steps"]) + f.h - f.y
+    up = np.clip(y / height, 0, 1) if f.face != "up" else .8
+    x = f.x - f.w / 2
+    seam = x + .09 * np.sin(up * 6)
+    tone = 1.5 + 4.2 * up ** 1.2 + 1.35 * (1 - _slope(-.03, .03, seam)) - .3
+    tone = tone + 1.6 * _spot(seam, -.02, .035) + 1.0 * _spot(up, .34, .05) - .9 * _spot(up, .42, .04)
+    tone = tone + 2.2 * _spot(x, -.17, .06) * _spot(up, .55, .16)
+    f.lay("gem", tone)
+
+
+def _paint_setting(f):
+    if f.face != "front":
+        return f.lay("rim", 5.5 if f.face == "up" else 4.2 - 1.6 * f.x / f.w)
+    left, top, right, bottom = f.x, f.y, f.w - f.x, f.h - f.y
+    near = np.minimum(np.minimum(left, top), np.minimum(right, bottom))
+    lit = _slope(-.08, .08, np.minimum(right, bottom) - np.minimum(left, top))
+    t = near / .34                                      # a rounded frame with a row of tiny grains on it
+    f.lay("rim", 2.2 + 3.4 * lit + 1.6 * _spot(t, .3, .22) - 2.2 * _slope(.65, 1, t))
+    along = np.where(np.minimum(top, bottom) < np.minimum(left, right), f.x, f.y)
+    grain = np.hypot((along / .1875) % 1 - .5, (near - .19) / .1875)
+    f.lay("rim", 1.2, 1 - _slope(.42, .56, grain))
+    f.lay("rim", 6.6 - 3.0 * _slope(.1, .5, grain) + .4 * lit, 1 - _slope(.36, .46, grain))
+    f.lay("rim", .4, _slope(.3, .36, near))
+
+
+def _paint_stone(f):
+    if f.face != "front":
+        base = {"up": 5.2, "left": 2.2, "right": 3.8}.get(f.face, 1.6)
+        return f.lay("gem", base + .8 * (1 - f.y / f.h))
+    x, y = f.x / f.w * 2 - 1, f.y / f.h * 2 - 1
+    near = 1 - np.maximum(abs(x), abs(y))
+    if not f.p.art.get("table"):                        # crown facets: eight planes round the table, each its own light
+        turn = np.arctan2(y, x)
+        plane = np.floor((turn + np.pi) / (np.pi / 4))
+        light = np.array([4.4, 5.4, 6.0, 4.9, 3.4, 1.5, 1.0, 2.6])[plane.astype(int) % 8]
+        f.lay("gem", light + 1.1 * (near - .2) + .9 * (1 - _slope(.02, .07, near)))
+        crease = abs((turn / (np.pi / 4) + .5) % 1 - .5) * np.hypot(x, y)
+        return f.lay("gem", 6.2, .45 * (1 - _slope(.02, .05, crease)))
+    # the table: a look into the deep stone, a star of pavilion facets, the window of the sky on top
+    r, turn = np.hypot(x, y), np.arctan2(y, x)
+    star = np.cos(turn * 4 + .4) * _slope(.12, .6, r)
+    tone = 2.1 + 2.6 * _slope(-.7, 1.3, x * .5 + y) + 1.0 * star + .9 * (1 - _slope(.1, .5, r))
+    f.lay("gem", tone)
+    f.lay("gem", np.where(y + x < 0, 6.2, 2.8), 1 - _slope(.06, .11, near))
+    window = (1 - _slope(.24, .3, np.maximum(abs(x + .42 + .12 * y), abs(y + .42)))) * (abs(x + .4) > .03)
+    f.lay("gem", 6.9 - 1.1 * _slope(-.7, -.1, y), .85 * window)
+    f.lay("gem", 7.0, .8 * _spot(x, .42, .13) * _spot(y, .48, .09))
+
+
+def _paint_small(f):
+    """Bows and pearls."""
+    if f.face == "up":
+        return f.lay("rim", 5.6)
+    if f.p.kind == "bow":
+        return _moulding(f, f.y / f.h, _gleam(f))
+    x, y = f.x / f.w * 2 - 1, f.y / f.h * 2 - 1
+    f.lay("rim", 4.4 - 1.7 * (x * .6 + y) - .9 * np.maximum(0, x * x + y * y - .8) + 3 * _spot(x, -.35, .3) * _spot(y, -.38, .3) + .9 * _spot(y, .8, .25))
+
+
+PAINTERS = {"edge": _paint_edge, "band": _paint_band, "blade": _paint_blade, "splinter": _paint_splinter,
+            "setting": _paint_setting, "stone": _paint_stone, "bow": _paint_small, "pearl": _paint_small}
 
 
 def paint(p, face, theme):
-    """Texels {(i, j): rgb} of one face at D per unit. face as seen by the wearer: front, back, left, right, up, down.
-    Balance is ivory on the wearer's right and onyx on the left, cut clean through the middle."""
-    w, h, d = p.size
-    fw, fh = {"front": (w, h), "back": (w, h), "left": (d, h), "right": (d, h)}.get(face, (w, d))
-    fw, fh = round(fw * D), round(fh * D)
-    out = {}
-    for j in range(fh):
-        for i in range(fw):
-            tone, key = _tone(p, face, i, j, fw, fh)
-            name = theme
-            if theme == "balance":
-                if (p.pivot[0] if p.yaw else _at(p, face, i, j)[0]) > 0:
-                    name = "balance_dark"
-            if key == "fine" and THEMES[name].get("wood") and face != "down" and (i + (j // 6) * 3) % 7 in (2, 3) and tone > 1:
-                tone -= .5                              # long fibres in the bare wood
-            elif key == "fine" and p.kind in ("band", "blade") and 2 <= tone <= 5.25 and face not in ("up", "down"):
-                x, z = _at(p, face, i, j)
-                tone += round(_cloud(x, p.pos[1] + h - (j + .5) / D, z) * 2.6) / 2   # hammered by hand, polished after
-            v = _place(p, face, i, j)
-            out[i, j] = _run(name, "fine", v + .4, tone) if key == "lip" else _run(name, key, v, tone)
-    return out
+    """RGB texels [row, column] of one face at D per unit. face as seen by the wearer: front, back, left, right, up, down."""
+    f = _Face(p, face, theme)
+    if face == "down":
+        f.lay("fine" if p.kind in ("band", "blade") else "gem" if p.kind in ("splinter", "stone") else "rim", 1.2)
+    else:
+        PAINTERS[p.kind](f)
+    return f.texels()

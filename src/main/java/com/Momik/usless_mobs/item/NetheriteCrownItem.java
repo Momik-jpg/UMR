@@ -2,6 +2,7 @@ package com.Momik.usless_mobs.item;
 
 import com.Momik.usless_mobs.effect.KingSlimeCrownEffects;
 import com.Momik.usless_mobs.Usless_mobs;
+import com.Momik.usless_mobs.client.CrownLight;
 import com.Momik.usless_mobs.client.KingCrownWornModel;
 import java.util.List;
 import java.util.function.Consumer;
@@ -62,6 +63,7 @@ public class NetheriteCrownItem extends ArmorItem {
                 }
                 if (model == null) {
                     model = KingCrownWornModel.create();
+                    CrownLight.texture("netherite_kings_krone");
                 }
                 ((HumanoidModel) original).copyPropertiesTo((HumanoidModel) model);
                 KingCrownWornModel.showCrown(model);

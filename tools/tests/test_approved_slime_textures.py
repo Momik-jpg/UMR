@@ -18,7 +18,7 @@ APPROVED_SLIME_TEXTURES = {
     "goldener_schleim.png": "670bf312fa916f45b531a0efa3442fc12b65c63e654a481b94378502ac50413f",
     "ender_schleim.png": "4da43e5c9e4f4c70ce60be5c8a1534d10df0cf192f132abb9dfb0bfdaaee2f2c",
     "king_slime_geo.png": "790f3d45f6cb4e24bfbfe624cee282d75adbd9e27e826bd0aa9f5477415b68a0",   # K1
-    "king_slime_crown.png": "9ed657dba321fbaf7e700ea8922683aa41c203dcb4c1bd07956897061e656655",
+    "king_slime_crown.png": "5e4454508312b67807d0532d901de4f6eacdb508695b209313cf98e0a337d91a",
     "celestial_slime.png": "9193fc771274a6fd1829ddb9d498f58a7d29f1fcf5d9dfdb7d421ebd98be958d",   # C1
     "celestial_slime_glowmask.png": "66c2e571a19461c273e0138b73039937a4794396e9613de49c163049f50d607f",
 }

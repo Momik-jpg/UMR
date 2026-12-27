@@ -38,9 +38,13 @@ public final class WornArmorTexture extends AbstractTexture {
         register(file + "_glow", true);
     }
 
-    private static void register(String file, boolean glow) {
-        ResourceLocation location =
-                ResourceLocation.fromNamespaceAndPath(Usless_mobs.MODID, "textures/models/armor/" + file + ".png");
+    /** {@code file} names a picture in textures/models/armor without its ending. */
+    static void register(String file, boolean glow) {
+        register(ResourceLocation.fromNamespaceAndPath(Usless_mobs.MODID, "textures/models/armor/" + file + ".png"), glow);
+    }
+
+    /** Any other picture that is drawn on an entity, such as the crown of the King Slime. */
+    static void register(ResourceLocation location, boolean glow) {
         Minecraft minecraft = Minecraft.getInstance();
         if (REGISTERED.contains(location) || minecraft.getResourceManager().getResource(location).isEmpty()) {
             return;
