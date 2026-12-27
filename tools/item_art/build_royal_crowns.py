@@ -43,6 +43,7 @@ class Box:
         self.name, self.kind, self.group, self.theme = name, kind, group, theme
         self.pos, self.size = (x, base - y - size[1], z), size
         self.uv = None
+        self.whole = None       # (left edge, width) of the part this box was cut from; it is painted in one piece
 
 
 def king(theme, tall=False, base=BASE):
@@ -53,7 +54,8 @@ def simple_crown(theme, tip="plain_point"):
     """Path crown: a smooth band, one stone in front, one point in the middle of each side and one on each corner.
 
     The points are plain steps of whole pixels (3, 2, 1 wide on the sides, 2, 1 on the corners); tip = the kind of the
-    last step. Material and tip are all that tells the paths apart. No engraving, no side stones, open on top."""
+    last step. Material and tip are all that tells the paths apart. The detail is in the paint
+    (crown_art.forged), not in extra parts; open on top."""
     out = []
 
     def add(name, kind, pos, size):
@@ -103,7 +105,7 @@ def design_balance():
         for side, x0, x1 in (("light", x, min(0, x + w)), ("dark", max(0, x), x + w)):
             if x1 - x0 > 0:
                 part = Box(f"{side}_{b.name}", b.kind, (x0, 0, z), (x1 - x0, h, d), theme="balance" if side == "light" else "balance_dark")
-                part.pos = (x0, y, z)
+                part.pos, part.whole = (x0, y, z), (x, w)
                 split.append(part)
     return split
 
@@ -155,7 +157,15 @@ def paint(boxes):
         shines = b.kind in crown_art.THEMES[b.theme].get("glow", ())
         for fname, (u, v, w, h) in face_rects(b).items():
             x0, y0 = round(u * D), round(v * D)
-            for (i, j), c in crown_art.king_face(b.name, b.kind, SIDE[fname], round(w * D), round(h * D), b.theme).items():
+            full, off = w, 0
+            if b.whole and fname not in ("east", "west"):
+                left, full = b.whole
+                off = left + full - b.pos[0] - b.size[0] if fname == "south" else b.pos[0] - left
+            art = crown_art.king_face(b.name, b.kind, SIDE[fname], round(full * D), round(h * D), b.theme)
+            for (i, j), c in art.items():
+                i -= round(off * D)
+                if not 0 <= i < round(w * D):
+                    continue
                 tp[x0 + i, y0 + j] = (*c, 255)
                 if shines:                              # drawn additively on top: half strength keeps the cut visible
                     gp[x0 + i, y0 + j] = (*(int(k * 0.55) for k in c), 255)

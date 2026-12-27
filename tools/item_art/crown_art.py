@@ -68,6 +68,66 @@ def metal(face, w, h, r=GOLD, deep=False, phase=0):
     return out
 
 
+def forged(name, part, face, w, h, r):
+    """Goldsmith's metal at full texel density. Light from the top left; every tone belongs to a shape, none is noise.
+
+    edge   polished round moulding with a notch every fourth texel
+    band   sunk between the edges (shadow above, light caught below), a chased wreath that runs to the stone
+    point  ground to a ridge like a blade: lit flank, bright ridge, shaded flank. The dark shoulders lead
+           the eye from step to step, so the steps read as one tapering point
+    """
+    side = name.rsplit("_", 1)[-1]
+    out = {}
+    if face == "down":
+        return {(i, j): _at(r, 1) for j in range(h) for i in range(w)}
+    if face == "up":                                    # bevelled top: bright rim, calm middle
+        return {(i, j): _at(r, 6 if min(i, j) == 0 else 4 if i == w - 1 or j == h - 1 else 5) for j in range(h) for i in range(w)}
+    inner = part != "point" and face == {"front": "back", "back": "front", "left": "right", "right": "left"}.get(side)
+    for j in range(h):
+        for i in range(w):
+            m = min(i, w - 1 - i)                       # notches mirrored, so both ends of a side look alike
+            if inner:
+                k = 2 if j else 1
+            elif part == "edge":
+                k = 6 if j == 0 else 4
+                if w > 8 and m % 4 == 3:
+                    k -= 2
+            elif part == "band":
+                mark = CHASING[j][m % 4 if w > 8 else i % 4] if h == len(CHASING) else "."
+                k = {"#": 6, "o": 4, "x": 3, ".": 2}[mark]
+                if j == 0:
+                    k = 1
+                elif j == h - 1:
+                    k = 4
+            else:
+                x = i + 0.5 - w / 2
+                k = 6 if i == 0 else 2 if i == w - 1 else 5 if x < 0 else 3
+                if x == -0.5:
+                    k = 6 if w <= 4 else 7              # the ridge
+                if j == 0:
+                    k = min(6, k + 1)
+                if j >= h - 1:
+                    k -= 1                              # contact shadow
+                if w > 4 or len(side) == 2 or (face in ("front", "back")) == (side in ("front", "back")):
+                    top = {12: 8, 8: 4}.get(w, 2)       # the cut runs from this step's foot to the foot of the next one
+                    if abs(x) > (top + (w - top) * (j + 1) / h) / 2:
+                        k = 3 if x < 0 else 1
+            if part != "point" and side == face == "front":
+                d = abs(i + 0.5 - w / 2)                # painted setting: bright frame round the stone, then its shadow
+                k = 7 if 4 < d < 5 and i < w / 2 else 5 if 4 < d < 5 else 1 if 5 < d < 6 else k
+            out[i, j] = _at(r, k)
+    return out
+
+
+# the chased wreath of the band, one leaf every four texels, both halves point to the stone: # lit, o body, x shade, . ground
+CHASING = ("....",
+           "#o..",
+           ".#ox",
+           ".oox",
+           "ox..",
+           "....")
+
+
 def gem(face, w, h, g):
     """Step-cut stone: four bevels lit from the top left around a table that glows towards its lower right."""
     out = {}
@@ -135,13 +195,21 @@ def bark(face, w, h, r=BARK):
     return out
 
 
-PLAIN = {"plain_band": 4, "plain_point": 5, "plain_edge": 6}
+PLAIN = {"plain_band": "band", "plain_edge": "edge", "plain_point": "point"}   # metal of the path crowns -> forged()
 
 
-def plain(face, w, h, r, k, deep=False):
-    """One tone per part, lighter on top: the simple path crowns live from their shape."""
-    k = 1 if face == "down" else k + 1 if face == "up" else k - 2 if deep else k
-    return {(i, j): _at(r, k) for j in range(h) for i in range(w)}
+def grown(name, part, face, w, h, r=BARK, green=LEAF):
+    """forged() in living wood: fibres run through the bark and the wreath on the band is a real vine."""
+    out = forged(name, part, face, w, h, r)
+    vine = forged(name, part, face, w, h, green)
+    chased = part == "band" and h == len(CHASING) and face not in ("up", "down")
+    for (i, j), c in out.items():
+        k = r.index(c)
+        if chased and k in (3, 4, 6) and 0 < j < h - 1:
+            out[i, j] = vine[i, j]
+        elif part != "edge" and face != "down" and (i + (j // 5) * 2) % 5 == 3:
+            out[i, j] = _at(r, k - 1)
+    return out
 
 
 def bezel(face, w, h, r=GOLD):
@@ -214,7 +282,7 @@ STONES = ("jewel", "table", "stone_a", "stone_b", "heart", "tip")
 def king_face(name, kind, face, w, h, theme="gold"):
     """Texels {(i, j): rgb} of one face, w x h sheet texels; drawn at half that density like the mobs (two per pixel).
     Only the stones use every texel, their facets need it."""
-    if kind in STONES or kind == "orb" and "glow" in THEMES[theme]:
+    if kind in STONES or kind in PLAIN or kind in ("gold", "leaf") or kind == "orb" and "glow" in THEMES[theme]:
         return _king_face(name, kind, face, w, h, theme)
     lw, lh = max(1, (w + 1) // 2), max(1, (h + 1) // 2)
     art = _king_face(name, kind, face, lw, lh, theme)
@@ -231,8 +299,7 @@ def _king_face(name, kind, face, w, h, theme):
         if face == opposite:
             return metal(face, w, h, r, deep=True)
     if kind in PLAIN:
-        inner = kind != "plain_point" and face == {"front": "back", "back": "front", "left": "right", "right": "left"}[side]
-        return plain(face, w, h, r, PLAIN[kind], deep=inner)
+        return (grown if t.get("wood") else forged)(name, PLAIN[kind], face, w, h, r)
     if kind in ("jewel", "stone_a", "stone_b", "heart"):
         return gem(face, w, h, GEMS[t["gem"]])
     if kind == "table":
@@ -244,9 +311,9 @@ def _king_face(name, kind, face, w, h, theme):
     if kind == "velvet":
         return velvet(face, w, h, t["velvet"])
     if kind == "gold":
-        return metal(face, w, h, GOLD)
+        return forged(name, "point", face, w, h, GOLD)
     if kind == "leaf":
-        return metal(face, w, h, LEAF)
+        return forged(name, "point", face, w, h, LEAF)
     if kind in ("rope", "pearl", "orb"):
         return metal(face, w, h, trim)
     return bark(face, w, h, r) if t.get("wood") else metal(face, w, h, r)
