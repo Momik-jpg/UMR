@@ -404,7 +404,7 @@ SPEC = {
     "density": D,
     "materials": material("normal"),
     "texture_variants": {f"_{g}": material(g) for g in GENES if g != "normal"},
-    "post_geo": finish, "details": light(folds=True),
+    "post_geo": finish, "details": light(folds=True, rims=(("hips", "north"), ("body", "south"))),
     # tools/blockbench/form_check.py: the old crate build fails these (counter-test 2026-12-15)
     "form_check": {"trunk": ["body", "hips"], "paws": "paw_",
                    "joints": {f"leg_{k}_{s}": (f"leg_{k}_{s}_lower", f"paw_{k}_{s}")

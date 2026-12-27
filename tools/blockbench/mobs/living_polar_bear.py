@@ -374,7 +374,7 @@ SPEC = {
     "min_contrast": (55, "white fur: vanilla polarbear.png itself measures p5-p95 = 32.9"),
     "materials": [("*", surface_material(_paint))],
     # contact shadows from the cubes themselves: neck root, under the head, leg roots, between the legs
-    "post_geo": finish, "details": light(folds=True),
+    "post_geo": finish, "details": light(folds=True, rims=(("hips", "north"), ("body", "south"))),
     # tools/blockbench/form_check.py: the old crate build fails these (counter-test 2026-12-14)
     "form_check": {"trunk": ["body", "hips"], "neck": "neck", "paws": "paw_",
                    "joints": {f"leg_{k}_{s}": (f"leg_{k}_{s}_lower", f"paw_{k}_{s}")

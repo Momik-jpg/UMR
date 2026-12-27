@@ -294,12 +294,21 @@ def edge_light(painter, geo: dict, skip: tuple[str, ...] = (), rim: float = 1.07
                     shade(u + i, v + h - 1, foot)
 
 
-def light(shadow: bool = True, skip: tuple[str, ...] = (), folds: bool = False):
-    """``details``: block edges, contact shadow in a warm tint, border texels."""
+def light(shadow: bool = True, skip: tuple[str, ...] = (), folds: bool = False,
+          rims: tuple[tuple[str, str], ...] = ()):
+    """``details``: block edges, contact shadow in a warm tint, border texels. ``rims`` names (bone,
+    face) pairs that keep their coat colour: end faces that show as a thin step around a joint."""
     def details(painter, geo):
         edge_light(painter, geo, skip)
         if shadow or folds:
+            before = painter.img.copy()
             contact_shadow(painter, geo, tints=_soft.WARM_SHADE, lift=1.1)
+            for b in geo["minecraft:geometry"][0]["bones"]:
+                for c in b.get("cubes", []):
+                    for face, f in c["uv"].items():
+                        if (b["name"], face) in rims:
+                            (u, v), (w, h) = f["uv"], f["uv_size"]
+                            painter.img.paste(before.crop((u, v, u + w, v + h)), (u, v))
         one_colour(painter, geo)
         dilate(painter, geo)
     return details
