@@ -45,6 +45,16 @@ REST = {
     "forearm_left": (-14, 0, 0),
     "scythe": (47.6, 48.2, 27.8),
 }
+# How it carries the scythe while it hovers and glides (idle, float_walk): in both hands across the chest,
+# the right fist high, the left fist low on the snath, the blade up over the right shoulder with its edge
+# to the front. Solved with forward kinematics; the actions start from REST with the scythe in one hand.
+HOLD = {
+    "arm_right": (-26.1, 1.4, 1.1),
+    "forearm_right": (-82.3, 0, 0),
+    "arm_left": (-41.4, 11.8, 21.5),
+    "forearm_left": (0, 0, 0),
+    "scythe": (147.3, 38.3, 51.8),
+}
 PK = -40                # rest lean of the hood peak (leans back)
 GRIP = 8                # the left fist holds the snath 8 px above the right fist in the cleave
 FIST = 13               # the fist point on the arm (1 px above the arm's lower end at y 12)
@@ -107,8 +117,13 @@ OVER_SKIRT = limb([(1.5, 0.2), (12, 0)], [(1.5, 6.0), (6, 5.4), (12.5, 4.4)], 0.
 
 
 def _opening(x: float, y: float) -> bool:
-    """The square opening of the hood round the face."""
-    return y < 32 and abs(x) < 3.5
+    """The pointed opening of the hood round the face."""
+    return abs(x) < (3.5 if y < 29.5 else 3.0 if y < 30.5 else 2.0 if y < 31.5 else 1.0 if y < 32 else 0)
+
+
+def _brim(w: float, y0: float, y1: float, z0: float, z1: float) -> list:
+    """One layer of the brim: ``w`` px to each side, the corners cut, open round the face."""
+    return plate(lambda x, y: abs(x) < w - max(0.0, y - y1 + 1.5) * 0.7 and not _opening(x, y), -6, 6, y0, y1, z0, z1)
 
 
 def _tongue(a: float) -> float:
@@ -170,17 +185,22 @@ def bones() -> list[Bone]:
         Bone("tatter_front", "robe_skirt", (0, 5, -3), cubes=tag("tatter", plate(lambda x, y: y > -0.4 + 1.4 * abs(x + 0.3), -1.5, 1.5, -1, 6, -3.75, -2.75))),
         Bone("tatter_back", "robe_skirt", (3, 5, 3), cubes=tag("tatter", plate(lambda x, y: y > -1 + 1.5 * abs(x - 2.7), 1.5, 4.5, -1, 6, 2.5, 3.5))),
         Bone("tatter_side", "robe_skirt", (-4, 5, 0), cubes=tag("tatter", plate(lambda z, y: y > -0.8 + 1.4 * abs(z), -1.5, 1.5, -1, 6, -4.75, -3.75, "x"))),
-        # the hood: one closed block; its thick front frames the face
+        # the hood: a deep cowl. The crown and the sides are one closed block; in front of it the brim steps
+        # forward, furthest over the brow, and leaves a pointed opening; below it falls in folds on the shoulders
         Bone("head", "body", (0, 24, 0), cubes=[
             *tag("hood", loft(HOOD, 23, 34, -3, 6.5)),
-            *tag("hood", plate(lambda x, y: abs(x) < 5 and 23.5 < y < 33.5 and not _opening(x, y), -5.5, 5.5, 23, 34, -5.25, -2.5)),
-            *tag("hood", plate(lambda x, y: abs(x) < 4.5 and 24 < y < 33 and not _opening(x, y), -5.5, 5.5, 23.5, 34, -6.25, -4.75))]),
-        # the skull is its own bone so it can drop out of the empty hood in the death; the teeth and chin are the jaw
+            *tag("hood", _brim(5.5, 23, 34, -5.5, -2.5)),
+            *tag("hood", _brim(5.0, 24.5, 34, -7.0, -5.0)),
+            *tag("hood", _brim(4.0, 28, 34.5, -8.0, -6.5)),
+            *tag("drape", [box(-6, 22, -3.5, 12, 3.5, 9), box(-5, 21, -4.5, 2.5, 3.5, 3), box(2.5, 21, -4.5, 2.5, 3.5, 3),
+                           box(-4, 20, 3, 8, 4, 3.5)])]),
+        # the face: nothing but darkness with two burning eyes; the dark is its own bone (it goes out in the
+        # death), its lower part is the jaw
         Bone("skull", "head", (0, 24, 0), cubes=tag("skull", [box(-4, 26, -4, 8, 6, 8)])),
-        Bone("jaw", "skull", (0, 26, 3), cubes=tag("jaw", [box(-4, 24, -4, 8, 2, 8)])),
+        Bone("jaw", "skull", (0, 26, 3), cubes=tag("jaw", [box(-4, 23.5, -4, 8, 2.5, 8)])),
         # the hood's peak rises from the back of the crown and leans back
         Bone("hood_peak", "head", (0, 32.5, -0.5), rotation=(PK, 0, 0), cubes=tag("hood", [
-            box(-3.5, 29.5, -3, 7, 4.5, 6.5), box(-2, 33.5, -1.5, 4, 4, 4)])),
+            box(-3.5, 29.5, -3, 7, 5, 6.5), box(-2.5, 34, -2, 5, 3.5, 5), box(-1.5, 37, -1, 3, 3, 3)])),
         *_arm(1),
         *_arm(-1),
         # the scythe, pivot in the right fist; authored along +Y (snath) with the blade along -Z
@@ -259,6 +279,9 @@ def clips() -> dict:
             out[bone] = keyed(keys)
         return out
 
+    # both fists stay closed on the snath, so the arms and the scythe move with the body as one
+    hold = {bone: keyed({0: list(pose)}) for bone, pose in HOLD.items()}
+
     # ---- idle: an unhurried hover. The bob is slow and deep; the cloth, smoke and tatters drift a
     # beat behind it; the head turns slowly to look round under the hood; the souls circle.
     L = 4.0
@@ -267,11 +290,8 @@ def clips() -> dict:
         "body": {"rotation": cycle(L, 16, lambda ph: [1.5 * wave(2 * ph % 1.0, 0.2), 0, 0])},
         "head": {"rotation": cycle(L, 16, lambda ph: [3 + 2 * wave(ph, 0.4), 18 * wave(ph), 0])},
         "hood_peak": {"rotation": cycle(L, 16, lambda ph: [PK + 3 * wave(2 * ph % 1.0, 0.45), 0, -4 * wave(ph, 0.2)])},
-        "arm_left": {"rotation": cycle(L, 16, lambda ph: [al[0] - 3 * wave(2 * ph % 1.0, 0.3), 0, al[2] - 3 * wave(2 * ph % 1.0)])},
-        "forearm_left": {"rotation": cycle(L, 16, lambda ph: [fl[0] - 6 * wave(2 * ph % 1.0, 0.4), 0, 0])},
-        "forearm_right": {"rotation": cycle(L, 16, lambda ph: [-2 * wave(2 * ph % 1.0, 0.4), 0, 0])},
+        **hold,
         "jaw": {"rotation": cycle(L, 16, lambda ph: [1 + 1 * wave(2 * ph % 1.0, 0.1), 0, 0])},
-        "arm_right": {"rotation": cycle(L, 16, lambda ph: [ar[0] + 1.5 * wave(2 * ph % 1.0, 0.3), ar[1], ar[2] + 1.5 * wave(2 * ph % 1.0)])},
         **drift(L, 2),
         **orbs(L, 1),
     }
@@ -284,9 +304,7 @@ def clips() -> dict:
         "body": {"rotation": cycle(W, 8, lambda ph: [7, 2 * wave(ph), 0])},
         "head": {"rotation": cycle(W, 8, lambda ph: [-6, -2 * wave(ph), 0])},
         "hood_peak": {"rotation": cycle(W, 8, lambda ph: [PK - 14 + 4 * wave(ph, 0.3), 0, 0])},
-        "arm_left": {"rotation": cycle(W, 8, lambda ph: [al[0] + 8 + 5 * wave(ph), 0, al[2]])},
-        "forearm_left": {"rotation": cycle(W, 8, lambda ph: [fl[0] - 8 - 6 * wave(ph, 0.15), 0, 0])},
-        "arm_right": {"rotation": cycle(W, 8, lambda ph: [ar[0] - 2 * wave(ph), ar[1], ar[2]])},
+        **hold,
         **drift(W, 1, lean=12, amp=1.3),
         **orbs(W, 1),
     }
@@ -474,7 +492,7 @@ def clips() -> dict:
         "forearm_right": keyed({0: Z, 0.18: [-30, 0, 0], 0.55: [-6, 0, 0], D: [-4, 0, 0]}),
         "head": {"rotation": kf({0: Z, 0.18: [-24, 0, 0], 0.5: [10, 0, 6], D: [16, 0, 8]}),
                  "position": kf({0: Z, 0.18: [0, 0.5, 0], 0.5: [0, -12, 0], 0.6: [0, -13.5, 0], D: [0, -14, 0]})},
-        "skull": {"rotation": kf({0: Z, 0.5: Z, 0.7: [-30, 10, 24], 0.82: [-22, 14, 30], 0.9: [-26, 14, 28], D: [-26, 14, 28]}),
+        "skull": {"scale": kf({0: ONE, 0.45: ONE, 0.75: [1, 0.05, 1], D: [1, 0.05, 1]}), "rotation": kf({0: Z, 0.5: Z, 0.7: [-30, 10, 24], 0.82: [-22, 14, 30], 0.9: [-26, 14, 28], D: [-26, 14, 28]}),
                   "position": kf({0: Z, 0.5: Z, 0.62: [0, -2, -3], 0.72: [0, -5.5, -6], 0.8: [0, -4.5, -7.5],
                                   0.88: [0, -5.5, -8.5], D: [0, -5.5, -8.5]})},
         "hood_peak": keyed({0: [PK, 0, 0], 0.18: [PK + 16, 0, 0], 0.5: [PK - 10, 0, 0], 0.75: [PK + 20, 0, 0], D: [PK + 16, 0, 0]}),
@@ -616,7 +634,6 @@ CLOTH = ["#1c1230", "#2a1c47", "#392760", "#4a357a", "#604896"]
 TRIM = ["#6e0f22", "#a01c34", "#cf3148", "#f0707c"]
 EYE = ["#d0162e", "#ff7a80"]
 BONE = ["#847d6c", "#aaa28d", "#cbc4ae", "#e6e0cd", "#f7f3e6"]
-HOLLOW = "#1a1320"
 WOOD = ["#2e1f15", "#463020", "#5f432c", "#79583a"]
 WRAP = ["#4e0c1a", "#7c1a2c", "#a42b40"]
 IRON = ["#3a3a4a", "#5a5a70", "#80809a", "#b4b4ca"]
@@ -625,20 +642,12 @@ VOID = ["#0e0819", "#1a0f30", "#2c1a52", "#8a54e6"]
 SPECK = ["#c9a6ff", "#6fe3d6", "#f2eaff"]                      # End-sky specks: lilac, teal, white
 SOUL = ["#7c44e0", "#a676f4", "#d2b4ff", "#ffffff"]
 
-# The face of the Minecraft skeleton, pixel for pixel, in the shadow of the hood: one letter per pixel from the
-# outer edge to the middle (mirrored), eyes that glow from dark red to pink
-FACE = (
-    "bbab",
-    "cded",
-    "ffgf",
-    "hhhh",
-    "hEeh",
-    "ffhc",
-    "dHHH",
-    "gghh",
-)
-FACE_TONE = {"a": "#45454a", "b": "#4d4d53", "c": "#66666b", "d": "#72727a", "e": "#76767a", "f": "#939196",
-             "g": "#a0a0a2", "h": "#acacae", "H": "#2c2a30"}
+# The face: darkness and two slanting eyes that burn. One letter per texel from the outer edge to the middle
+# (mirrored); E core, R fire, r embers, d their red glow on the dark, b/a the dark itself.
+FACE = ("aaaaaaaa", "aaaaaaaa", "aaaaaaaa", "aaaaaaaa", "addaaaaa", "drrddaaa", "drRRrdaa", "adREERda",
+        "aadrRRda", "aaadddaa", "aaaaaaaa", "aaabbbbb", "aabbaabb", "aaabbbbb", "aaaabbbb", "aaaaaaaa", "aaaaaaaa")
+EYES = {"E": "#ffd0b0", "R": "#ff2b26", "r": "#a80c18"}
+DARK = {"a": "#0b0712", "b": "#140d20", "d": "#3c0a18"}
 
 
 def _cloth(a: float, y: float, salt: int, top: float | None = None, width: float = 3.0, base: int = 2):
@@ -668,21 +677,22 @@ def _paint(kind, bone, p, n):
     side = 1 if x > 0 else -1
     if kind in ("skull", "jaw"):
         if n[2] < -0.5 and z < -3.4:
-            ch = pixels(FACE, p, 32, 4, 1)
-            eye = 27 < y < 28 and 1 < abs(x) < 3
-            return (_c(EYE[ch == "e"]), True) if eye else _c(FACE_TONE[ch])
-        if kind == "jaw" and n[1] > 0.5 or kind == "skull" and n[1] < -0.5:
-            return _c(HOLLOW)
-        return _c(FACE_TONE["b"])
-    if kind == "hood":
+            ch = pixels(FACE, p, 32, 4, 2)
+            if ch in EYES:
+                return _c(EYES[ch]), True
+            return _c(DARK[ch])
+        return _c(DARK["a"])
+    if kind in ("hood", "drape"):
         if bone == "hood_peak":
             return _cloth(around(p, 0, 1, 3), y, 5, None, 2.6)
-        if n[2] > -0.5 and _opening(x * 0.97, y - 0.1) and z < -2.9 or n[2] < -0.5 and -3.1 < z < -2.9:
-            return _c(CLOTH[0])
-        edge = min(3.5 - abs(x), 32 - y)
-        if z < -5.1 and -1.05 < edge < 0.1:
-            return _c(TRIM[1] if edge < -0.55 else CLOTH[0])
-        return _cloth(around(p, 0, 1, 5), y, 3, None, 4.2)
+        front = n[2] < -0.5
+        if kind == "hood" and z < -2.4 and not front and _opening(x * 0.96, y - 0.1):
+            return _c(CLOTH[0 if z > -6.5 else 1])                  # the lining: dark, deeper in darker
+        if kind == "hood" and front and z < -5.4 and (_opening(abs(x) - 0.55, y - 0.55) or _opening(x, y - 0.55)):
+            return _c(TRIM[2 if z < -7.9 else 1])
+        if kind == "drape" and y < 21.6 + 0.9 * (_m.floor(abs(x) * 0.8) % 2):
+            return _c(TRIM[1])
+        return _cloth(around(p, 0, 1, 5), y, 3, None, 4.2 if kind == "hood" else 2.4)
     if kind == "robe":
         if z < -2 and abs(x) < 1:
             return _c(TRIM[1 if abs(x) > 0.5 else 0])

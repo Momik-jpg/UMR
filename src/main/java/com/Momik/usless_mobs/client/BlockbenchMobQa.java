@@ -432,6 +432,18 @@ public final class BlockbenchMobQa {
             LOGGER.info("BBQA_NBT mob={} flag={}", MOB, action.substring(4));
             return;
         }
+        if (action.startsWith("size_") && subject instanceof net.minecraft.world.entity.monster.Slime slime) {
+            slime.setSize(Integer.parseInt(action.substring(5)), true);
+            return;
+        }
+        if (action.startsWith("wear_") && subject != null) {
+            // QA for worn armour (action wear_<material>, e.g. wear_iron): all four pieces and the sword
+            for (String piece : new String[] {"helmet", "chestplate", "leggings", "boots", "sword"}) {
+                net.minecraft.world.item.Item item = ForgeRegistries.ITEMS.getValue(ResourceLocation.tryParse("minecraft:" + action.substring(5) + "_" + piece));
+                if (item != Items.AIR) subject.setItemSlot(Mob.getEquipmentSlotForItem(new ItemStack(item)), new ItemStack(item));
+            }
+            return;
+        }
         if (action.startsWith("fx_") && subject != null && subject.level() instanceof net.minecraft.server.level.ServerLevel level) {
             // QA for the material particles (action fx_<name>): a burst of usless_mobs:<name> around the subject's body
             net.minecraft.core.particles.ParticleType<?> type = ForgeRegistries.PARTICLE_TYPES.getValue(
