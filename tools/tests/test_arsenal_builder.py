@@ -21,6 +21,7 @@ def test_every_worn_armour_method_parses_into_cubes():
             assert len(g["pose"]) == 6 and g["cubes"], (name, g["name"])
             for c in g["cubes"]:
                 assert len(c["box"]) == 6 and all(v > 0 for v in c["box"][3:]), (name, g["name"], c)
+                assert src is crown or c["faces"], (name, g["name"], "the generated armour names its visible faces")
 
 
 def test_every_true_path_method_name_exists():

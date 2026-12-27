@@ -265,6 +265,9 @@ def parse_parts(src: str, name: str) -> list[dict]:
                     dm = re.search(r"CubeDeformation\(([^)]*)\)", a[6])
                     inf = jnum(dm.group(1)) if dm else 0.0
                 cubes.append({"uv": [u, v], "box": [jnum(x) for x in a[:6]], "inflate": inf, "mirror": mirror})
+                shown = re.fullmatch(r'faces\("([nsweud]+)"\)', a[6]) if len(a) == 7 else None
+                if shown:                        # the other faces are not drawn and own no part of the atlas
+                    cubes[-1]["faces"] = shown.group(1)
             else:
                 raise ValueError(f"unknown builder call {call} in {name}")
         p = [jnum(x) for x in split_args(pose_args or "")]

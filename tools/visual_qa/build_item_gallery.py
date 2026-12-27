@@ -503,11 +503,15 @@ class WornModelInterpreter:
                     mirror = not a or a[0] == "true"
                 else:
                     box = [_num(x) for x in a[:6]]
-                    grow = 0.0
-                    if len(a) > 6:
+                    grow, shown = 0.0, None
+                    if len(a) > 6 and a[6].startswith("faces("):
+                        shown = a[6][len("faces("):-1].strip('"')      # only these faces are drawn
+                    elif len(a) > 6:
                         g = re.search(r"CubeDeformation\(([^)]*)\)", a[6])
                         grow = _num(g.group(1)) if g else _num(a[6])
                     cubes.append({"uv": [tex_u, tex_v], "box": box, "grow": grow, "mirror": mirror})
+                    if shown:
+                        cubes[-1]["faces"] = shown
             children = self.model["children"]
             children[:] = [c for c in children if not (c["parent"] == parents and c["name"] == m.group(2))]
             children.append({"parent": parents, "name": m.group(2), "pose": pose, "cubes": cubes})

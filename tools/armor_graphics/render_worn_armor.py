@@ -10,13 +10,14 @@ from typing import Iterable
 
 from PIL import Image, ImageDraw
 
-from tools.armor_graphics.tests.test_armor_graphics import worn_method_geometry
+from tools.armor_graphics.tests.test_armor_graphics import worn_method_faces, worn_method_geometry
 from tools.armor_graphics import cube_renderer
 
 FAMILIES = ("void", "celestial", "living")
 SLOTS = ("helmet", "chestplate", "leggings", "boots")
 VIEWS = ("front", "right", "back", "three_quarter")
-ATLAS = (256, 128)  # LayerDefinition.create(mesh, 256, 128) in WornTruePathArmorModel (since 01.12.2026)
+ATLAS = (256, 64)  # LayerDefinition.create(mesh, 256, 64) in WornTruePathArmorModel (since 27.12.2026)
+DETAIL = 4  # texels per UV unit the preview keeps of the atlas
 BONE_OFFSETS = {
     "head": (0.0, 0.0, 0.0), "body": (0.0, 0.0, 0.0),
     "right_arm": (-5.0, 2.0, 0.0), "left_arm": (5.0, 2.0, 0.0),
@@ -57,6 +58,12 @@ def _parsed_methods(repo_root: str) -> dict[str, dict[str, tuple]]:
     return {method: worn_method_geometry(source, method) for method in methods}
 
 
+@lru_cache(maxsize=8)
+def _drawn_faces(repo_root: str, method: str) -> dict[str, frozenset]:
+    source_path = Path(repo_root) / "src/main/java/com/Momik/usless_mobs/client/WornTruePathArmorModel.java"
+    return worn_method_faces(source_path.read_text(encoding="utf-8"), method)
+
+
 def _select_geometry(methods: dict[str, dict[str, tuple]], family: str, slot: str) -> dict[str, tuple]:
     # Since 30.11.2026 the generated model (build_true_path_worn.py) keeps every cuboid of one
     # family/slot in its own detail method, shells included.
@@ -68,6 +75,7 @@ def assemble_piece(repo_root: Path, family: str, slot: str) -> list[dict]:
     _validate_choice(family, FAMILIES, "family")
     _validate_choice(slot, SLOTS, "slot")
     geometry = _select_geometry(_parsed_methods(str(repo_root.resolve())), family, slot)
+    drawn = _drawn_faces(str(repo_root.resolve()), _DETAIL_METHOD[(family, slot)])
     cubes = []
     for name, (bone, uv, origin, dimensions, deformation, pose_type, offset, rotation) in geometry.items():
         cubes.append({
@@ -76,6 +84,7 @@ def assemble_piece(repo_root: Path, family: str, slot: str) -> list[dict]:
             "size": tuple(value + 2.0 * deformation for value in dimensions),
             "source_size": dimensions, "deformation": deformation, "pose_type": pose_type,
             "offset": offset, "rotation": rotation,
+            "hidden_faces": frozenset(cube_renderer.FACE_NAMES) - drawn[name],
         })
     return cubes
 
@@ -101,16 +110,13 @@ def box_uv_faces(uv: tuple[float, float], dimensions: tuple[float, float, float]
 
 
 def load_atlas(path: Path) -> Image.Image:
-    """The worn atlas at its 256 x 128 UV size. Since Alpha 1 the PNGs are painted at density 2 (512 x 256, like
-    the boss textures); the model UVs stay 256 x 128, so an HD atlas is sampled down one texel per UV texel."""
+    """The worn atlas with DETAIL texels per UV unit, sampled down from the density it is painted at."""
     with Image.open(path) as source:
         texture = source.convert("RGBA")
-    if texture.size == ATLAS:
-        return texture
     k = texture.size[0] // ATLAS[0]
-    if k < 1 or texture.size != (ATLAS[0] * k, ATLAS[1] * k):
-        raise ValueError(f"expected {ATLAS[0]}x{ATLAS[1]} armour texture (or a multiple), got {texture.size}")
-    return texture.resize(ATLAS, Image.NEAREST)
+    if k < DETAIL or k % DETAIL or texture.size != (ATLAS[0] * k, ATLAS[1] * k):
+        raise ValueError(f"expected {ATLAS[0]}x{ATLAS[1]} armour texture times a multiple of {DETAIL}, got {texture.size}")
+    return texture.resize((ATLAS[0] * DETAIL, ATLAS[1] * DETAIL), Image.NEAREST)
 
 
 def _texture_path(repo_root: Path, family: str, slot: str) -> Path:
@@ -136,7 +142,11 @@ def _render_inputs(repo_root: Path, family: str, slot: str):
         )
         cube = {
             "name": part["name"], "origin": part["origin"], "size": part["size"],
-            "uv": box_uv_faces(part["uv_origin"], part["source_size"]),
+            "hidden_faces": part["hidden_faces"],
+            "uv": {
+                face: {key: [value * DETAIL for value in values] for key, values in rectangle.items()}
+                for face, rectangle in box_uv_faces(part["uv_origin"], part["source_size"]).items()
+            },
         }
         result.append((cube, matrix))
     return result
@@ -144,11 +154,12 @@ def _render_inputs(repo_root: Path, family: str, slot: str):
 
 def _combined_set_inputs(repo_root: Path, family: str):
     """Combine the four slot atlases so the whole suit shares one depth pass."""
-    atlas = Image.new("RGBA", (ATLAS[0], ATLAS[1] * len(SLOTS)), (0, 0, 0, 0))
+    height = ATLAS[1] * DETAIL
+    atlas = Image.new("RGBA", (ATLAS[0] * DETAIL, height * len(SLOTS)), (0, 0, 0, 0))
     combined = []
     for slot_index, slot in enumerate(SLOTS):
         texture = load_atlas(_texture_path(repo_root, family, slot))
-        atlas_offset = slot_index * ATLAS[1]
+        atlas_offset = slot_index * height
         atlas.paste(texture, (0, atlas_offset))
         for cube, matrix in _render_inputs(repo_root, family, slot):
             shifted_cube = dict(cube)

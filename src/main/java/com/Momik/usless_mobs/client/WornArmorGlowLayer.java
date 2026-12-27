@@ -3,6 +3,7 @@ package com.Momik.usless_mobs.client;
 import com.Momik.usless_mobs.item.ArmorOfBalanceItem;
 import com.Momik.usless_mobs.item.TruePathArmorItem;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Minecraft;
@@ -28,7 +29,8 @@ import net.minecraftforge.client.ForgeHooksClient;
  * with {@link ArmorGlowRenderType} (eyes shader, additive, armour layering) and the glow mask
  * {@code <armor texture>_glow.png} next to the armour atlas.
  * The mask holds only the glowing texels (seraph fire, void eyes and cracks, the living heart and eyes), so they
- * stay lit in the dark while the rest of the armour keeps normal lighting. Items without a mask are skipped.
+ * stay lit in the dark while the rest of the armour keeps normal lighting. Every few seconds the band of light of
+ * {@link ArmorShine} is drawn on top.
  */
 public final class WornArmorGlowLayer<T extends LivingEntity, M extends HumanoidModel<T>> extends RenderLayer<T, M> {
     private static final EquipmentSlot[] SLOTS = {
@@ -47,6 +49,8 @@ public final class WornArmorGlowLayer<T extends LivingEntity, M extends Humanoid
         if (entity.isInvisible()) {
             return;
         }
+        float pulse = ArmorShine.pulse(entity, partialTick);
+        boolean shining = ArmorShine.isRunning(entity, partialTick);
         for (EquipmentSlot slot : SLOTS) {
             ItemStack stack = entity.getItemBySlot(slot);
             if (!(stack.getItem() instanceof ArmorItem armor) || armor.getEquipmentSlot() != slot
@@ -54,16 +58,24 @@ public final class WornArmorGlowLayer<T extends LivingEntity, M extends Humanoid
                 continue;
             }
             ResourceLocation glow = glowMask(entity, stack, slot);
-            if (glow == null) {
+            if (glow == null && !shining) {
                 continue;
             }
             // Same call HumanoidArmorLayer makes: the item copies the parent's pose into its worn model and
             // shows only the parts of this slot.
             Model model = ForgeHooksClient.getArmorModel(entity, stack, slot, getParentModel());
-            // slow breathing glow (additive: scaling the colour dims it); each wearer has its own phase
-            float pulse = 0.78F + 0.22F * net.minecraft.util.Mth.sin((ageInTicks + entity.getId() * 13) * 0.07F);
-            model.renderToBuffer(poseStack, buffer.getBuffer(ArmorGlowRenderType.armorGlow(glow)), LightTexture.FULL_BRIGHT,
-                    OverlayTexture.NO_OVERLAY, pulse, pulse, pulse, 1.0F);
+            if (glow != null) {   // additive: scaling the colour dims it
+                model.renderToBuffer(poseStack, buffer.getBuffer(ArmorGlowRenderType.armorGlow(glow)),
+                        LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pulse, pulse, pulse, 1.0F);
+            }
+            ResourceLocation texture = shining
+                    ? ResourceLocation.tryParse(ForgeHooksClient.getArmorTexture(entity, stack, "", slot, null)) : null;
+            if (texture != null) {
+                VertexConsumer band = ArmorShine.band(buffer.getBuffer(ArmorGlowRenderType.armorShine(texture)),
+                        poseStack, entity, partialTick);
+                model.renderToBuffer(poseStack, band, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+                        1.0F, 1.0F, 1.0F, 1.0F);
+            }
         }
     }
 

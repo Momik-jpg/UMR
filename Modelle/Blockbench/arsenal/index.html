@@ -405,7 +405,9 @@ function javaCube(q, c, W, H) {
     top: [P(x0, y0, z1), P(x1, y0, z1), P(x1, y0, z0), P(x0, y0, z0)],
     bottom: [P(x0, y1, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y1, z1)],
   };
+  const LETTER = { front: "n", back: "s", right: "w", left: "e", top: "u", bottom: "d" };
   for (const [f, corners] of Object.entries(faces)) {
+    if (c.faces && !c.faces.includes(LETTER[f])) continue;
     let src = f;
     if (c.mirror && f === "right") src = "left"; else if (c.mirror && f === "left") src = "right";
     const [x, y, ww, hh] = R[src];
