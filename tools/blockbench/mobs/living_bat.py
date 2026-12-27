@@ -1,12 +1,12 @@
-"""Living Bat (rebuilt body, head, ears and coat, 26.12.2026): a small fluffy microbat (brown
+"""Living Bat (rebuilt with round forms and new wings, 27.12.2026): a small fluffy microbat (brown
 long-eared look) in warm browns. One texel size (density 2) on the whole animal.
 
-Build (faces -Z, left = +X): a round furred ball of a body that tapers into the rump, a big round
-head with a short snout (jaw opens), tall wide ears that splay outwards in a V (owner-approved rest
-rotation (0, 0, 18)) with a rosy inner side. The wing has the real skeleton: upper arm stepping into
-the forearm at the elbow, the thumb claw at the wrist, the third finger along the leading edge and
-the fourth and fifth finger radiating from the wrist across the membrane, whose trailing edge hangs
-in clean arcs between the finger tips and runs back to the ankle. A tail membrane spans the legs.
+Build (faces -Z, left = +X): an egg-shaped furred body, a big round head with a short snout (jaw opens)
+and tall ears that splay outwards in a V (owner-approved rest rotation (0, 0, 18)) with a rosy inner
+side. The wing has the real skeleton: furred upper arm, forearm, a hooked thumb at the wrist and three
+long fingers. One closed membrane starts inside the body, runs through the middle of the bones and ends
+in shallow arcs between the finger tips; it is lighter where the skin is thin. Both sides show the same
+face, so nothing flickers. A tail membrane spans the legs.
 Motion after real bats: the downstroke sweeps the fully spread wing down and forward; on the
 upstroke the hand wing flexes at the wrist and trails, so the wing rises half folded. The head is
 kept steady (echolocation). Hover: body tilted up, stroke flatter. Roost: hanging head down by the
@@ -20,61 +20,60 @@ import copy
 import math
 
 from mobs._slime import track as _track
-from mobs._soft import lock, pad_rects, soft, soft_shadow, tuft, tx
+from mobs._form import egg, finish, light, loft, union
+from mobs._soft import lock, tuft, tx
 from surface import hexc, surface_material
 from umr_mob import Bone, box, clip, cycle, kf, mirror
 
 # ---------------------------------------------------------------- model
-MEMBRANE_Y = 10.25  # the wing plane runs through the arm bones, just above the legs (no z-fight)
+WING_Y = 10.5  # the wing plane runs through the middle of the arm bones and through both joints
+_trunk = union(egg(9.0, -0.8, 2.75, 2.6, 3.0, 2.5), egg(9.4, 1.8, 2.1, 2.0, 2.6, 2.3))
+_skull = union(egg(10.4, -5.0, 3.3, 3.1, 3.2, 2.5, back=2.7),
+               lambda y, z: 2.0 if z < -7 and 9.5 < y < 12.5 else 0)          # flat face for the eyes
 
 
 def bones() -> list[Bone]:
     b = [Bone("root", None, (0, 9, 0)),
-         Bone("body", "root", (0, 9, 0), cubes=[*soft(-2.5, 6.5, -3.5, 5, 5, 5, r=2),       # fluffy chest
-                                                *soft(-2, 7, -1, 4, 4, 4.5)]),              # rump
-         Bone("head", "body", (0, 10, -3), cubes=soft(-2.5, 8, -7.5, 5, 5, 4.5)),
-         Bone("snout", "head", (0, 9.5, -7), cubes=[box(-1, 8.5, -8.5, 2, 1.5, 1.5)]),
-         Bone("jaw", "head", (0, 9, -7), cubes=[box(-1, 8, -8.5, 2, 1, 1.5)]),
+         Bone("body", "root", (0, 9, 0), cubes=loft(_trunk, 6, 12, -4, 4.5)),
+         Bone("head", "body", (0, 10, -3), cubes=loft(_skull, 7, 14, -8, -2)),
+         Bone("snout", "head", (0, 9.5, -8), cubes=[box(-1, 8.5, -9, 2, 1.5, 1.5)]),
+         Bone("jaw", "head", (0, 9, -7), cubes=[box(-1, 7.75, -8.75, 2, 1, 2)]),
          Bone("tail", "body", (0, 9.5, 3), cubes=[box(-2.5, 9.75, 3, 5, 0, 4)])]
     left = [Bone("ear_left", "head", (1.5, 12, -4.5), rotation=(0, 0, 18),                  # splayed outwards in a V
-                 cubes=[box(0, 11.5, -5.5, 3, 4, 1), box(0.5, 15, -5.5, 2, 1, 1)]),
-            Bone("wing_left", "body", (2, 10.5, -2),
-                 cubes=[box(2, 10, -2, 2.5, 1, 1),                     # upper arm, set back from ...
-                        box(4, 10, -2.5, 4, 1, 1),                     # ... the forearm (elbow step)
-                        box(7, 10, -3.5, 1, 1, 1),                     # thumb claw at the wrist
-                        box(2, MEMBRANE_Y, -1.5, 6, 0, 8)]),           # arm membrane, body side to ankle
-            Bone("wing_left_outer", "wing_left", (8, 10.5, -2),
-                 cubes=[box(8, 10, -2.5, 8, 1, 1),                     # third finger (leading edge)
-                        box(8, MEMBRANE_Y, -1.5, 8, 0, 7)]),           # hand membrane between the fingers
-            Bone("leg_left", "body", (2, 9.5, 2),
-                 cubes=[box(1.5, 9, 2, 1, 1, 4), box(1.5, 8.5, 6, 1, 1, 1)])]  # leg trailing back, clawed foot
+                 cubes=[box(0.5, 11.5, -5.5, 2, 1.5, 1), box(0, 12.5, -5.5, 3, 3, 1), box(0.5, 15.5, -5.5, 2, 1, 1)]),
+            Bone("wing_left", "body", (2, WING_Y, -2),
+                 cubes=[box(1.5, 10, -2.5, 4, 1, 1.5),                 # furred upper arm out of the shoulder
+                        box(5, 10, -2.5, 3.5, 1, 1),                   # slimmer forearm to the wrist
+                        box(7, WING_Y, -4, 1, 0, 1.5),                 # thumb claw
+                        box(1, WING_Y, -2.5, 7, 0, 10.5)]),            # arm membrane, starts inside the body
+            Bone("wing_left_outer", "wing_left", (8, WING_Y, -2),
+                 cubes=[box(7.5, 10, -2.5, 4.5, 1, 1),                 # first joint of the third finger
+                        box(7.5, WING_Y - 0.05, -2.5, 10, 0, 10.5)]),  # hand membrane, a hair below the other
+            Bone("leg_left", "body", (1.5, 9, 2.5),
+                 cubes=[box(1, 8, 2, 1, 1, 3.5), box(1, 7.5, 5, 1, 1, 1)])]  # leg trailing back, clawed foot
     return b + left + mirror(left)
 
 
 # ---------------------------------------------------------------- texture
-FUR = ["#4e3524", "#654630", "#7d593d", "#98704d", "#b68f67", "#d6b68c", "#ead2ac"]   # back -> belly
-SKIN_TOP = ["#6b4a3a", "#5a3d30", "#4a3127"]      # membrane near the body, middle, rim
-SKIN_UNDER = ["#8c6552", "#785343", "#5d3f32"]
-BONE_TOP, BONE_UNDER = "#85604a", "#a67d64"
-EAR_IN, EAR_DEEP = "#dd9d8b", "#c07c6e"
-EYE, GLINT, NOSE, MOUTH, TOOTH = "#17100d", "#ffffff", "#a8584f", "#8e4540", "#f6eee0"
-CLAW = "#d9c6a4"
+FUR = ["#573a26", "#6d4a31", "#835b3e", "#9d744f", "#ba9169", "#d8b68c", "#efd8b4"]   # back -> belly
+SKIN = ["#5d3b31", "#6d463a", "#7f5445", "#945f4e"]                # rim .. thin skin that lets light through
+FINGER, KNUCKLE = "#4a2f27", "#a77a62"
+EAR_IN, EAR_DEEP = "#e5a594", "#c67f72"
+EYE, EYE_LOW, GLINT, NOSE, MOUTH, TOOTH = "#17100d", "#3c281e", "#ffffff", "#b0605a", "#8e4540", "#f6eee0"
+CLAW = "#e2d0b0"
 
-# half of the face from the outer edge to the centre line, rows from y = 13 down (one letter = one texel)
-FACE = ["22222", "33333", "3EW43", "3EE44", "3EE44", "44455", "45555", "55555", "55666", "55666"]
 WRIST = (8.0, -2.0)
-TIPS = [(16.0, -1.0), (14.5, 4.0), (10.0, 5.5), (2.0, 6.5)]     # third, fourth, fifth finger, ankle
+TIPS = [(17.25, 1.0), (14.25, 6.75), (9.0, 7.75), (1.0, 5.0)]      # third, fourth, fifth finger, flank
 
 
 def _edge() -> list[tuple[float, float]]:
-    """Outline of the membrane: straight along the arm, arcs drawn in towards the wrist between the
-    finger tips."""
-    out = [(2.0, -2.0), (16.0, -2.0)]
+    """Outline of the membrane: along the arm, a rounded wing tip, then shallow arcs between the finger tips."""
+    out = [(1.0, -2.5), (12.5, -2.5), (15.0, -1.75), (16.75, -0.5)]
     for (ax, az), (bx, bz) in zip(TIPS, TIPS[1:]):
         mx, mz = (ax + bx) / 2, (az + bz) / 2
-        cx, cz = mx + (WRIST[0] - mx) * 0.55, mz + (WRIST[1] - mz) * 0.55
-        for k in range(9):
-            t = k / 8
+        cx, cz = mx + (WRIST[0] - mx) * 0.42, mz + (WRIST[1] - mz) * 0.42
+        for k in range(13):
+            t = k / 12
             out.append(((1 - t) ** 2 * ax + 2 * t * (1 - t) * cx + t * t * bx,
                         (1 - t) ** 2 * az + 2 * t * (1 - t) * cz + t * t * bz))
     return out
@@ -91,53 +90,62 @@ def _inside(x: float, z: float) -> bool:
     return hit
 
 
-def _finger(x: float, z: float) -> bool:
-    for bx, bz in TIPS[1:3]:
-        ax, az = WRIST
+def _rays(x: float, z: float) -> tuple[float, float]:
+    """(distance to the nearest finger, how far out along it 0..1)."""
+    best = (9.0, 0.0)
+    for bx, bz in ((12.0, -2.0), *TIPS[:3]):
+        ax, az = WRIST if (bx, bz) != TIPS[0] else (12.0, -2.0)
         t = max(0.0, min(1.0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)))
-        if math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az)) < 0.28:
-            return True
-    return False
+        best = min(best, (math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az)), t))
+    return best
 
 
 def _membrane(p, n):
     x, z = (tx(abs(p[0])) + 0.5) / 2, (tx(p[2]) + 0.5) / 2     # texel centre
     if not _inside(x, z):
         return None
-    ramp = SKIN_UNDER if n[1] < 0 else SKIN_TOP
-    if _finger(x, z):
-        return hexc(BONE_UNDER if n[1] < 0 else BONE_TOP)
-    if not (_inside(x, z + 0.5) and _inside(x + 0.5, z)):
-        return hexc(ramp[2])
-    return hexc(ramp[0] if x < 5 + 0.5 * tuft(z, 3) else ramp[1])
+    d, t = _rays(x, z)
+    if d < 0.3 and t < 0.97:
+        return hexc(FINGER)
+    if not all(_inside(x + a, z + b) for a, b in ((0, 0.5), (0.5, 0), (0, -0.5))) and z > -2:
+        return hexc(SKIN[0])                                         # darker hem
+    if x < 3.5 + 0.5 * tuft(z, 3) and z < 5:
+        return _fur(1)                                               # the coat runs out onto the skin
+    arm = min(d, z + 1.5 if x < 8 else 9.0)                          # the skin is thinnest between the bones
+    return hexc(SKIN[1 + (arm > 0.9) + (arm > 1.9)])
 
 
 def _fur(t: int) -> tuple:
     return hexc(FUR[max(0, min(len(FUR) - 1, t))])
 
 
-def _coat(p, n, salt: int) -> tuple:
-    """Dark back, sandy belly; tufted borders and a few locks."""
+def _coat(p, n, salt: int, belly: float = 8.6) -> tuple:
+    """Dark back, sandy belly: soft tufted borders, a few locks."""
     x, y, z = p
-    if n[1] > 0.5 and y > 9:
-        return _fur(1 if lock(z, x + 20, salt, 7, 5) else 2)
-    if n[1] < -0.5:
-        return _fur(6 if abs(x) < 1.5 else 5)
     a = z if abs(n[0]) > 0.5 else x
-    v = y + 0.5 * tuft(a, salt)
-    return _fur(2 + sum(v < b for b in (10.5, 9.5, 8.5, 7.5)) - (1 if lock(a, y, salt + 1, 7, 6) else 0))
+    v = y + 0.5 * tuft(a, salt) + 0.18 * abs(x)
+    t = 1 + sum(v < belly + b for b in (2.4, 1.3, 0.4, -0.6, -1.5))
+    return _fur(t - (1 if t < 4 and lock(a + (x if abs(n[1]) > 0.5 else 0), y + z, salt + 1, 7, 6) else 0))
+
+
+EYES = {(1, 0): "G", (2, 0): "E", (3, 0): "E", (1, 1): "E", (2, 1): "E", (3, 1): "E", (1, 2): "L", (2, 2): "E", (3, 2): "E"}
 
 
 def _head(p, n) -> tuple:
     x, y, z = p
-    if n[2] < -0.5:
-        c = FACE[min(9, tx(13 - y))][4 - min(4, tx(abs(x)))]
-        if c in "EW":
-            return hexc(EYE if c == "E" or z > -7.4 else GLINT)
-        return _fur(int(c))
-    if n[1] > 0.5:
-        return _fur(1 if lock(z, x + 20, 5, 7, 5) else 2)
-    return _coat((x, y - 1.5, z), n, 21)
+    if n[2] < -0.5 and z < -7:
+        a, r = tx(abs(x)), tx(12 - y)
+        e = EYES.get((a, r))
+        if e:
+            return hexc({"E": EYE, "G": GLINT, "L": EYE_LOW}[e])
+        if r == -1 and 1 < a < 4:
+            return _fur(4)                                           # light brows
+    ax = abs(x)
+    v = y + 0.25 * tuft(x if abs(n[2]) > 0.5 else z, 21) + (0.5 * (z + 7.5) if z > -7.5 else 0)
+    if z < -6.4 and v < 10.2:
+        return _fur(5 if v < 9.4 or ax < 1.5 else 4)                 # pale cheeks and chin
+    t = 1 + sum(v < b for b in (12.6, 11.4, 10.0, 8.8))
+    return _fur(t - (1 if lock(x if abs(n[2]) > 0.5 else z, y, 5, 7, 6) and t < 4 else 0))
 
 
 def _snout(p, n) -> tuple:
@@ -146,42 +154,34 @@ def _snout(p, n) -> tuple:
         r, a = tx(10 - y), tx(abs(x))
         return hexc(NOSE) if r == 0 and a == 0 else _fur(6)
     if n[1] > 0.5:
-        return _fur(5)
+        return hexc(NOSE) if z < -8.5 and abs(x) < 0.5 else _fur(5)
     if n[1] < -0.5:
-        return hexc(TOOTH if z < -8 and abs(x) > 0.5 else MOUTH)     # two tiny fangs, seen when it bites
+        return hexc(TOOTH if z < -8.5 and abs(x) > 0.5 else MOUTH)   # two tiny fangs, seen when it bites
     return _fur(6)
 
 
 def _ear(p, n) -> tuple:
     x, y, z = p
     a = tx(abs(x))                                                   # 0 .. 5 from the head outwards
-    if y < 12:
-        return _fur(3)
-    if n[2] < -0.5:
-        if a in (0, 5) or y >= 15.5 or (y >= 15 and a in (1, 4)):
-            return _fur(2)
-        return hexc(EAR_DEEP if y < 12.5 or (a == 1 and y < 14) else EAR_IN)
-    return _fur(2 if y > 13.5 else 3)
+    if n[2] < -0.5 and 12 <= y < 16 and a not in (0, 5) and not (y >= 15.5 and a in (1, 4)) and not (y < 13 and a in (1, 4)):
+        return hexc(EAR_DEEP if y < 13 or a == 1 else EAR_IN)
+    return _fur(1 if y > 14 else 2 if y > 12.5 else 3)
 
 
 def _arm(bone, p, n) -> tuple:
-    x, y, z = p
-    ax = abs(x)
-    if not bone.endswith("_outer"):
-        if z < -2.5:
-            return hexc(CLAW)                                        # thumb
-        if ax < 3.5:
-            return _fur(3 if n[1] > -0.5 else 5)                     # furred shoulder
-    return hexc(BONE_UNDER if n[1] < -0.5 else BONE_TOP)
+    x = abs(p[0])
+    if not bone.endswith("_outer") and x < 5.5:
+        return _fur(2 if x < 4 + 0.5 * tuft(p[2], 8) else 1)         # furred shoulder and upper arm
+    if 7.4 < x < 8.6:
+        return hexc(KNUCKLE)                                         # wrist
+    return hexc(FINGER)
 
 
 def _tail(p, n):
     c, r = tx(abs(p[0])), tx(p[2] - 3)
     if c > [4, 4, 4, 3, 3, 2, 1, 0][min(7, r)]:
         return None                                                  # rounded V between the legs
-    if c == 0:
-        return hexc(BONE_UNDER if n[1] < 0 else BONE_TOP)
-    return hexc((SKIN_UNDER if n[1] < 0 else SKIN_TOP)[0])
+    return hexc(FINGER if c == 0 else SKIN[2])
 
 
 def _paint(bone, p, n):
@@ -196,13 +196,16 @@ def _paint(bone, p, n):
     if bone.startswith("ear_"):
         return _ear(p, n)
     if bone.startswith("wing_"):
-        if abs(p[1] - MEMBRANE_Y) < 1e-3 and n[1] != 0:
+        if abs(p[1] - WING_Y) < 0.1 and n[1] != 0:
+            if p[2] < -2.5:
+                a, r = tx(abs(p[0]) - 7), tx(p[2] + 4)               # hooked thumb
+                return hexc(CLAW if r else FUR[6]) if (a, r) in ((0, 0), (0, 1), (1, 1), (0, 2), (1, 2)) else None
             return _membrane(p, n)
         return _arm(bone, p, n)
     if bone == "tail":
         return _tail(p, n)
     z = p[2]                                                         # legs
-    return hexc(CLAW) if z > 6.4 else _fur(3) if z < 3.5 else hexc(BONE_TOP)
+    return hexc(CLAW) if z > 5.4 else _fur(2) if z < 4 else hexc(FINGER)
 
 
 # ---------------------------------------------------------------- animation
@@ -393,6 +396,7 @@ SPEC = {
     "sounds": ["living_bat/ambient", "living_bat/hurt", "living_bat/death"],
     "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 1),
     "density": 2,
+    "min_contrast": (110, "soft brown coat without hard dark areas"),
     "materials": [("*", surface_material(_paint))],
-    "post_geo": pad_rects, "details": soft_shadow,
+    "post_geo": finish, "details": light(1.0, 0.8, skip=("wing_", "tail")),
 }
