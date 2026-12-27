@@ -1,39 +1,38 @@
-"""Living Warden (living_boss): a giant forest-guardian stag of living wood, moss and leafy antlers
-(rebuilt body, legs, head and bark, 26.12.2026).
+"""Living Warden (living_boss): a giant forest-guardian stag of living wood, moss and leafy antlers.
 
-A majestic elk in the vanilla cuboid style (hitbox 3.70 x 2.95, rendered at 2x). Every part is a
-rounded block (mobs/_soft.py), so the stag reads as one grown body instead of stacked crates:
-- a deep chest, a tucked-up waist and a round rump under one back line;
-- legs with a muscular shoulder / thigh, a forearm, a cannon and a cloven hoof;
-- a neck that grows out of the shoulders, leaning forward 30 degrees, with a moss mane along its back;
-- a deer face: round skull, a muzzle that narrows to a small dark nose, pale wood round the mouth,
-  glowing green eyes that lie flat on the sides, ears sticking out sideways, a moss beard;
-- the hero feature: two big symmetrical branching antlers (brow tine forward, middle tine, tall outer
-  tine with side tines, tapered tips), crowned by leaves and flowering azalea;
-- a moss mantle that hangs over the shoulders and a moss blanket on the rump, both with a ragged
-  fringe, and a glowing sap heart in a crack of the chest.
-Texture at 2 texels per model pixel: calm bark with a few long grain lines, clustered moss and leaves,
-no per-texel noise. Faces -Z, model left = +X.
+A majestic elk (hitbox 3.70 x 2.95, rendered at 2x). Every part is a round form on a half-pixel grid
+(mobs/_form.py), so the stag reads as one grown body:
+- a deep chest, a tucked-up waist and a round rump under one back line, legs with a muscular top, a
+  hock and a cloven hoof under a moss tuft;
+- a neck that grows out of the shoulders with a moss mane, a deer face whose muzzle narrows to a small
+  dark nose, glowing green eyes that lie flat on the sides, a moss beard;
+- the hero feature: two sweeping antlers whose beam curves out and up with five tapered tines, dressed
+  with leaves and flowering azalea;
+- one moss blanket from the withers to the rump with a ragged fringe and small flowers, and a glowing
+  sap heart in a crack of the breast.
+The bark grain follows the trunk and the limbs; the light is baked (BakedLightRenderer). Faces -Z,
+model left = +X.
 """
 from __future__ import annotations
 
 import math
 
 from mobs._fk_gait import Rig, close_ends, eased, lift_clear, lift_root, plant_rigid, smooth
-from mobs._soft import pad_rects, soft, soft_shadow, tuft, tx
+from mobs._form import blob, curve, finish, light, loft, tube
 from surface import cell_spots, hash01, hexc, surface_material
 from umr_mob import Bone, box, clip, cycle, kf, mirror, wave
 
 # ---------------------------------------------------------------- palette (dark -> light)
-BARK = ["#22150a", "#3e2a15", "#684c2c", "#87683f", "#b39260"]        # living oak bark
-PALE = ["#a88658", "#c9a876", "#e6cb9c"]                              # bare wood round the mouth
-MOSS = ["#263f13", "#467022", "#649736", "#93c954"]
-LEAF = ["#2f5a1e", "#417a29", "#579a36", "#74b748"]
-BLOOM = ["#c65fb0", "#ef9fdc", "#ffe3f6"]                             # flowering azalea
-ANTLER = ["#7a6548", "#a89068", "#d2bd92", "#f0e4c4"]                 # weathered pale wood
-HOOF = ["#231b15", "#3a2e25", "#544436"]
-NOSE, NOSE_HI, MOUTH = "#1e1713", "#5a4a40", "#4a3420"
-EAR_IN = "#c79a6c"
+BARK = ["#3b2714", "#6b4d2c", "#8a6840", "#9c7a4e", "#b08d5e"]        # living oak bark
+PALE = ["#c4a274", "#dcbf90", "#efd9ad"]                              # bare wood round the mouth
+MOSS = ["#3f6a1f", "#5b8c2d", "#6fa53a", "#8cc24e"]
+LEAF = ["#3c7324", "#4f9130", "#68ac40", "#86c656"]
+BLOOM = ["#e07fcb", "#f7b4e6", "#fff0a8"]                             # flowering azalea
+DAISY = ["#fff8e6", "#f2c94a"]                                        # small flowers in the moss
+ANTLER = ["#8e7450", "#b89c70", "#d8c096", "#f3e6c4"]                 # weathered pale wood
+HOOF = ["#1d1611", "#3a2e25", "#554538"]
+NOSE, NOSE_HI, MOUTH = "#1e1713", "#6a584c", "#4a3420"
+EAR_IN = "#e0b488"
 EYE = {"g": "#2fbf3a", "G": "#8dff6a", "W": "#f2ffe0"}                # full-bright (glowmask)
 SAP = ["#3a9a2c", "#8ff05a", "#e2ffb4"]                               # full-bright (glowmask)
 SPORE = "#b8ff7a"                                                     # full-bright (glowmask)
@@ -41,125 +40,193 @@ SPORE = "#b8ff7a"                                                     # full-bri
 # rest pose of the neck chain (the clips are offsets from it)
 NECK_REST, HEAD_REST, ANTLER_REST = 30, -20, -18
 
+# ---------------------------------------------------------------- form
+BACK = [(-16.5, 26), (-14, 28.4), (-9, 29.5), (-3, 28.4), (3, 28), (9, 28.8), (13, 27.4), (15, 25)]
+BELLY = [(-16.5, 18), (-14, 15.8), (-9, 14.5), (-3, 15.6), (3, 17), (9, 16.4), (13, 18), (15, 20.5)]
+WIDTH = [(-16.5, 3.4), (-14, 5.8), (-9, 7), (-3, 6.4), (3, 5.9), (9, 6.7), (13, 5.4), (15, 3)]
+TRUNK = tube(BACK, BELLY, WIDTH, 2.7)
+
+
+def _moss_edge(z: float) -> float:
+    """Where the moss blanket ends on the flank: long over the shoulders and the rump, short between."""
+    lane = math.floor(z / 1.5)
+    lock = 3.4 * hash01(lane, 7, 9) + (1.3 if hash01(lane, 3, 4) > 0.7 else 0)
+    ends = 5.5 * max(0.0, (-11 - z) / 3, (z - 11) / 3) ** 2
+    return 23.2 - 1.6 * math.exp(-((z + 8.5) / 3.5) ** 2) - 1.0 * math.exp(-((z - 8.5) / 3) ** 2) + ends - lock * 0.8 + 1.4
+
+
+def _blanket(trunk: list) -> list:
+    """The trunk above the flank, grown by half a pixel on every side."""
+    out = []
+    for (x, y, z), (w, h, d), *_ in trunk:
+        y0, y1 = max(y, 21.0), y + h + 0.5
+        z0, z1 = max(z - 0.5, -14.5), min(z + d + 0.5, 14)
+        if y1 - y0 >= 1.5 and z1 - z0 >= 1.5:
+            out.append(box(x - 0.5, y0, z0, w + 1, y1 - y0, z1 - z0))
+    return out
+
+
+def _limb(centre, radii, depth: float = 1.15, p: float = 2.5):
+    """An upright leg whose centre line may bend along z (hock, knee)."""
+    c, r = curve(centre), curve(radii)
+
+    def f(y, z):
+        q = 1 - abs((z - c(y)) / (r(y) * depth)) ** p
+        return r(y) * q ** (1 / p) if q > 0 else 0.0
+    return f
+
+
+def _rod(points, radii) -> list:
+    """A tapered branch through ``points``: boxes on the half-pixel grid, one per run of equal cross
+    sections along the main axis, each overlapping its neighbour by half a pixel."""
+    cubes = []
+    n = len(points)
+    for i in range(n - 1):
+        a, b = points[i], points[i + 1]
+        ra, rb = (radii[0] + (radii[1] - radii[0]) * j / (n - 1) for j in (i, i + 1))
+        ax = max(range(3), key=lambda k: abs(b[k] - a[k]))
+        o1, o2 = (k for k in range(3) if k != ax)
+        lo, hi = sorted((round(a[ax] * 2), round(b[ax] * 2)))
+        runs = []
+        for c in range(lo, max(hi, lo + 2)):
+            t = min(1, max(0, ((c + 0.5) / 2 - a[ax]) / (b[ax] - a[ax])))
+            w = max(2, round(4 * (ra + (rb - ra) * t)))
+            key = (w, *(round((a[k] + (b[k] - a[k]) * t) * 2 - w / 2) for k in (o1, o2)))
+            if runs and runs[-1][0] == key:
+                runs[-1][2] = c + 1
+            else:
+                runs.append([key, c, c + 1])
+        for (w, u, v), c0, c1 in runs:
+            o, s = [0.0] * 3, [w / 2] * 3
+            o[o1], o[o2], o[ax], s[ax] = u / 2, v / 2, (c0 - 1) / 2, (c1 - c0 + 1) / 2
+            cubes.append(box(*o, *s))
+    return cubes
+
+
+SKULL = tube([(-29, 37.6), (-27, 38.4), (-23, 39.2), (-19.5, 40.2), (-17, 41.7), (-14, 42), (-11, 40.6), (-9.5, 38.5)],
+             [(-29, 34.6), (-27, 34), (-20, 34), (-14, 34), (-11, 35), (-9.5, 36.5)],
+             [(-29, 1.5), (-28, 2.2), (-24, 2.6), (-20, 3.3), (-17, 4.2), (-13, 4.2), (-11, 3.4), (-9.5, 2)], 3.0)
+
 
 # ---------------------------------------------------------------- model
 def bones() -> list[Bone]:
+    trunk = loft(TRUNK, 14, 30, -16.5, 15, step=2)
     core = [
         Bone("root", None, (0, 0, 0)),
-        Bone("body", "root", (0, 22, 0), cubes=[*soft(-7, 14.5, -16, 14, 14.5, 15, r=3),      # deep chest
-                                                *soft(-6, 17, -4, 12, 11, 12, r=2),           # tucked-up waist
-                                                *soft(-6.5, 16, 2.5, 13, 12.5, 12, r=3)]),    # round rump
-        # moss: a mantle over the withers and a blanket over the rump, both half a pixel off the bark
-        Bone("moss_mantle", "body", (0, 29, -8), cubes=[*soft(-7.5, 21, -15, 15, 9, 12.5, r=2),
-                                                        *soft(-7, 22, 2, 14, 7.5, 11, r=2)]),
-        Bone("tail", "body", (0, 27, 14), rotation=(25, 0, 0), cubes=[*soft(-1.5, 22, 13, 3, 5, 2.5), box(-1, 20.5, 13.5, 2, 2, 1.5)]),
+        Bone("body", "root", (0, 22, 0), cubes=trunk),
+        # one moss blanket from the withers to the rump, half a pixel off the bark
+        Bone("moss_mantle", "body", (0, 29, -8), cubes=_blanket(trunk)),
+        Bone("tail", "body", (0, 27, 14), rotation=(25, 0, 0), cubes=blob(0, 24, 14.5, 1.9, 4, 1.8, 2.4)),
         # the neck slims from the shoulders to the head, a moss mane along its back
-        Bone("neck", "body", (0, 24, -13), rotation=(NECK_REST, 0, 0),
-             cubes=[*soft(-4.5, 19, -19, 9, 10, 11, r=2), *soft(-3.5, 24, -19.5, 7, 13, 10, r=2),
-                    *soft(-2, 25, -11, 4, 12.5, 3.5)]),
+        Bone("neck", "body", (0, 24, -13), rotation=(NECK_REST, 0, 0), cubes=[
+            *loft(_limb([(18, -13.2), (26, -14), (37, -14.6)], [(18, 4.4), (22, 5), (28, 4.1), (34, 3.5), (38, 3.3)], 1.24), 18.5, 37.5, -20, -7),
+            *loft(_limb([(24, -8.6), (30, -10.2), (38, -10.6)], [(24, 1.6), (28, 2.4), (35, 2.2), (39, 1.2)], 1.0), 24.5, 38.5, -13, -6)]),
         # the sap heart sits in a crack of the breast, where the neck grows out of the chest
-        Bone("heart", "neck", (0, 23, -19.5), cubes=[box(-1.5, 21.5, -19.5, 3, 3, 1)]),
-        Bone("head", "neck", (0, 35, -14), rotation=(HEAD_REST, 0, 0),
-             cubes=[*soft(-4, 34, -19.5, 8, 7.5, 9, r=2),                                      # skull
-                    *soft(-3, 34, -24, 6, 5.5, 7, r=1), *soft(-2.5, 34, -27, 5, 4.5, 5, r=1),
-                    box(-2, 34.5, -29, 4, 3.5, 3)]),  # muzzle
-        Bone("jaw", "head", (0, 34, -18), cubes=soft(-1.5, 32.5, -28, 3, 2, 10)),
-        Bone("beard", "jaw", (0, 32, -22), cubes=[*soft(-1.5, 29.5, -25, 3, 3, 4), box(-1, 27.5, -24, 2, 2.5, 2)]),
+        Bone("heart", "neck", (0, 23, -19.5), cubes=blob(0, 23, -19.5, 2, 2, 1.5, 2.2)),
+        Bone("head", "neck", (0, 35, -14), rotation=(HEAD_REST, 0, 0), cubes=loft(SKULL, 34, 42, -29, -9.5)),
+        Bone("jaw", "head", (0, 34, -18), cubes=loft(tube([(-28, 34.4), (-18, 34.6)], [(-28, 33.2), (-24, 32.4), (-18, 32.8)],
+                                                          [(-28, 1.3), (-24, 1.9), (-18, 2.2)], 2.6), 32.5, 34.5, -28, -18)),
+        Bone("beard", "jaw", (0, 32, -22), cubes=loft(_limb([(27, -23), (33, -22.4)], [(26.5, 0.5), (29, 1.3), (33, 1.9)], 1.1), 27, 33, -25, -20)),
     ]
     left = [
-        Bone("ear_left", "head", (4, 39, -12.5), rotation=(0, 15, -15),
-             cubes=[box(3.5, 37.5, -13, 4, 3, 1), box(7, 38, -13, 1.5, 2, 1)]),
-        # burr, beam out, brow tine forward, middle tine, a tall main tine with a forward tine, a side
-        # tine and a tip that curls outwards; every tine ends in a thinner tip
+        Bone("ear_left", "head", (4, 39, -12.5), rotation=(0, 15, -15), cubes=[
+            box(3, 38, -13, 2, 2, 1), box(4.5, 37.5, -13, 3, 3, 1), box(7, 38, -13, 1.5, 2, 1)]),
+        # one beam that sweeps out and up; brow, middle, front, side and crown tine, all tapered
         Bone("antler_left", "head", (3.5, 41, -13.5), rotation=(ANTLER_REST, 0, 0), cubes=[
-            *soft(1.5, 40.5, -15, 3.5, 3.5, 3), box(4.5, 42, -14.5, 8, 2, 2),
-            box(2.5, 42.5, -19, 2, 2, 4.5), box(2.5, 44, -19.5, 2, 2, 1.5), box(3, 45.5, -19.5, 1, 1.5, 1),
-            box(7.5, 43.5, -14.5, 2, 7, 2), box(8, 50, -14, 1, 2.5, 1),
-            box(12, 42.5, -14.5, 2, 12, 2), box(12, 49.5, -18, 2, 2, 4), box(12.5, 50.5, -19, 1, 1.5, 1.5),
-            box(13.5, 46.5, -14.5, 3, 2, 2), box(15.5, 47.5, -14, 1, 2, 1),
-            box(12.5, 54, -14.5, 2.5, 2, 2), box(14, 55, -14, 1, 2.5, 1)]),
-        Bone("leaf_left", "antler_left", (12, 45, -13), cubes=[*soft(8.5, 43.5, -15.5, 4.5, 3.5, 4.5),
-                                                               *soft(14.5, 48.5, -15.5, 4, 2.5, 4)]),
-        # rigid legs in four grown sections
+            *blob(3, 41.5, -13.5, 1.8, 1.2, 1.8, 2.6),
+            *_rod([(3, 41.5, -13.5), (6.5, 43.6, -12.8), (10.5, 45.4, -12.4), (13, 49, -12.8), (14, 53, -14), (13.4, 57.5, -15.5)], (1.35, 0.5)),
+            *_rod([(4.5, 42.4, -13.4), (4.8, 43.4, -17), (4.4, 47, -19)], (0.9, 0.5)),
+            *_rod([(8.8, 44.6, -12.6), (9, 48.5, -13.5), (8.4, 52, -15)], (0.95, 0.5)),
+            *_rod([(13, 49, -13), (13.6, 50, -16.5), (13.2, 53, -18.5)], (0.85, 0.5)),
+            *_rod([(11.8, 47, -12.6), (15.6, 48.2, -12.2), (17.4, 51.5, -12.2)], (0.85, 0.5)),
+            *_rod([(14, 53, -13.8), (16.2, 54.4, -13.2), (17, 57, -13)], (0.75, 0.5))]),
+        Bone("leaf_left", "antler_left", (12, 45, -13), cubes=[
+            *blob(10.5, 45.5, -12.5, 2.4, 1.9, 2.4), *blob(6, 43.5, -12, 1.6, 1.3, 1.6),
+            *blob(15.5, 48.5, -12.2, 2.1, 1.7, 2.1), *blob(14, 53, -13.8, 1.6, 1.3, 1.6)]),
+        # rigid legs, grown from one form
         Bone("leg_front_left", "body", (3.5, 17, -11.5), cubes=[
-            *soft(0.75, 12, -15, 6, 7, 7, r=2), *soft(1, 6.5, -14.25, 5, 7, 5.5), *soft(1.5, 2, -13.5, 4, 5.5, 4),
-            box(1, 0, -14, 5, 2, 5), box(1.5, 1.5, -13.75, 4, 1.5, 4.5)]),
+            *loft(_limb([(2, -11.7), (8, -11.4), (14, -11.6), (20, -11)],
+                        [(2, 1.7), (5, 1.8), (7.5, 2.3), (10, 2.3), (14, 3.1), (17, 3.2), (20, 2)]), 2, 20, -16, -6.5, 3.5),
+            *loft(_limb([(0, -12), (2, -11.7)], [(0, 2.6), (2, 2.1)]), 0, 2, -15.5, -8.5, 3.5),
+            *loft(_limb([(1.5, -11.5), (4, -11.6)], [(1.5, 2.7), (2.5, 2.5), (4, 1.9)]), 1.5, 4, -15, -8, 3.5)]),
         Bone("leg_back_left", "body", (3.5, 18, 10.5), cubes=[
-            *soft(0.75, 11.5, 5.5, 6, 9, 8.5, r=2), *soft(1, 7, 7.5, 5, 7, 6), *soft(1.5, 2, 8.5, 4, 6.5, 4.5),
-            box(1, 0, 8, 5, 2, 5), box(1.5, 1.5, 8.25, 4, 1.5, 4.5)]),
+            *loft(_limb([(2, 10.6), (6, 11.2), (9, 11), (14, 9), (21, 8.6)],
+                        [(2, 1.7), (5, 1.8), (8, 2.2), (11, 2.7), (15, 3.4), (18, 3.3), (21, 2)], 1.28), 2, 21, 4, 15, 3.5),
+            *loft(_limb([(0, 10.2), (2, 10.5)], [(0, 2.6), (2, 2.1)]), 0, 2, 7, 14, 3.5),
+            *loft(_limb([(1.5, 10.7), (4, 10.7)], [(1.5, 2.7), (2.5, 2.5), (4, 1.9)]), 1.5, 4, 7, 14, 3.5)]),
     ]
     return core + left + mirror(left)
 
 
+def _post(geo: dict) -> None:
+    """The moss blanket has no underside (it is open below its fringe), and the back below it is
+    never seen, so those faces need no texels."""
+    for b in geo["minecraft:geometry"][0]["bones"]:
+        if b["name"] == "moss_mantle":
+            for c in b["cubes"]:
+                c["uv"].pop("down", None)
+        if b["name"] == "body":
+            for c in b["cubes"]:
+                (_, y, z), (_, h, d) = c["origin"], c["size"]
+                if y + h >= 25.5 and z >= -13.5 and z + d <= 13:
+                    c["uv"].pop("up", None)
+    finish(geo)
+
+
 # ---------------------------------------------------------------- painting helpers
-def _grain(across: float, along: float, salt: int) -> int:
-    """Long grain lines: one dark line in most 5-texel lanes, broken into strokes of 6-12 texels with
-    calm gaps between them; -1 on a line, 0 elsewhere."""
-    a, b = tx(across), tx(along)
-    lane = a // 5
-    if a - lane * 5 != 1 + int(hash01(lane, salt, 1) * 3):
-        return 0
-    length = 12 + int(hash01(lane, salt, 2) * 6)
-    b += int(hash01(lane, salt, 3) * length)
-    return -1 if b % length < 5 + int(hash01(lane, b // length, salt) * 6) else 0
+def _bark(across: float, along: float, salt: int, base: int = 2):
+    """Calm bark: long strokes of darker and lighter grain that run along the limb."""
+    lane = math.floor(across / 1.5)
+    along += 9 * hash01(lane, salt, 3)
+    step = math.floor(along / 5.0)
+    h, u = hash01(lane, step, salt), (along / 5.0) % 1
+    if h < 0.42 and across - lane * 1.5 < 0.5 and u < 0.45 + 0.5 * hash01(step, lane, salt + 1):
+        return hexc(BARK[base - 1])
+    if h > 0.72 and 0.5 <= across - lane * 1.5 < 1.0 and u < 0.6:
+        return hexc(BARK[base + 1])
+    return hexc(BARK[base])
 
 
-def _bark(p, n, bands, salt, upright=True, base=3):
-    """Bark tone by height (darker towards the belly, tufted borders) plus the grain lines."""
+def _around(p, cx: float, cy: float, r: float, axis: str) -> float:
+    """Length round a trunk (axis z) or an upright limb (axis y)."""
     x, y, z = p
-    if n[1] < -0.5:
-        return hexc(BARK[1])
-    if n[1] > 0.5:
-        return hexc(BARK[min(4, base + 1) + _grain(x + 30, z, salt)])
-    a = z if abs(n[0]) > 0.5 else x
-    i = base - sum(y + 0.5 * tuft(a, salt) < b for b in bands)
-    across, along = (a, y) if upright or abs(n[2]) > 0.5 else (y, z)
-    return hexc(BARK[max(0, min(4, i + _grain(across + 30, along, salt + 1)))])
+    return r * (math.atan2(y - cy, abs(x) - cx) if axis == "z" else math.atan2(z - cy, x - cx)) + 40
 
 
-def _moss(p, n, bottom, salt, fringe=0):
-    """Clustered moss, light on top; ``fringe``: the lower edge hangs in ragged locks this many
-    texels long, the rest of the skirt stays open."""
+def _moss(p, salt: int, flowers: bool = False):
+    """Soft moss cushions; ``flowers``: a few daisies and glowing spores on top."""
     x, y, z = p
-    if n[1] > 0.5:
-        d, cid = cell_spots((x, 0.0, z), 3.2, salt=salt)
-        if fringe and d < 0.13 and cid % 7 == 0:
-            return hexc(SPORE), True             # a few glowing spores
-        return hexc(MOSS[3] if d < 0.35 else MOSS[2])
-    if n[1] < -0.5:
-        return None if fringe else hexc(MOSS[0])
-    a = z if abs(n[0]) > 0.5 else x
-    if fringe:
-        lane = tx(a) // 3
-        end = bottom + 0.5 * int(hash01(lane, salt, 9) * fringe)
-        if y < end:
-            return None
-        if y < end + 1:
-            return hexc(MOSS[0])
-    d, _ = cell_spots((a, y * 0.8, salt * 1.0), 2.6, salt=salt)
-    return hexc(MOSS[2] if d < 0.4 else MOSS[1])
+    if flowers and y > 26:
+        cx, cz = math.floor(x / 4), math.floor(z / 4)
+        if hash01(cx, cz, salt) > 0.62:
+            tx, tz = math.floor((x - cx * 4) * 2) - 3, math.floor((z - cz * 4) * 2) - 3
+            if (tx, tz) == (0, 0):
+                return hexc(DAISY[1])
+            if abs(tx) + abs(tz) == 1:
+                return hexc(DAISY[0])
+        elif hash01(cz, cx, salt + 5) > 0.8 and math.floor(x * 2) % 8 == 3 and math.floor(z * 2) % 8 == 5:
+            return hexc(SPORE), True
+    d, _ = cell_spots((x, y, z), 2.6, salt=salt)
+    return hexc(MOSS[3] if d < 0.22 else MOSS[2] if d < 0.62 else MOSS[1])
 
 
-def _leaf(p, n, bloom):
-    """Leaf clusters: 2 x 2 texel leaves in three greens; pink blossoms on the azalea clump."""
+def _leaf(p, bloom: bool):
+    """Overlapping leaves in greens; pink blossoms with a yellow heart on the azalea clumps."""
+    if bloom:
+        d, cid = cell_spots(p, 2.2, salt=9)
+        if cid % 5 < 3 and d < 0.62:
+            return hexc(BLOOM[2] if d < 0.2 else BLOOM[1] if d < 0.45 else BLOOM[0])
+    d, cid = cell_spots(p, 1.5, salt=5)
+    return hexc(LEAF[1 + cid % 3] if d < 0.55 else LEAF[0 if d > 0.8 else 1])
+
+
+def _antler(p):
+    """Weathered pale wood, darker at the burr and lighter towards the tips."""
     x, y, z = p
-    a, b = (x, z) if abs(n[1]) > 0.5 else (z, y) if abs(n[0]) > 0.5 else (x, y)
-    ta, tb = tx(a), tx(b)
-    h = hash01(ta // 2, tb // 2, 5)
-    if bloom and h > 0.45:
-        return hexc(BLOOM[2] if (ta + tb) % 4 == 0 else BLOOM[1] if h > 0.6 else BLOOM[0])
-    i = 1 + int(h * 2.2) + (1 if n[1] > 0.5 else -1 if n[1] < -0.5 else 0)
-    return hexc(LEAF[max(0, min(3, i))])
-
-
-def _antler(p, n, y0):
-    """Weathered pale wood, lighter towards the tips."""
-    x, y, z = p
-    i = 1 + (y > 47) + (1 if n[1] > 0.5 else -1 if n[1] < -0.5 else 0)
-    a = z if abs(n[0]) > 0.5 else x
-    if abs(n[1]) < 0.5 and (tx(a) + tx(y) // 5) % 5 == 0:
+    i = 1 + (y > 44) + (y > 52 or (z < -17.5 and y > 45))
+    if hash01(math.floor(y / 2.5), math.floor((x + z) / 1.0), 4) < 0.18:
         i -= 1
-    return hexc(ANTLER[max(0, min(3, i))])
+    return hexc(ANTLER[i])
 
 
 EYE_GRID = [".gGG.", "gGWWG", "gGGWG", ".ggG."]    # rows top -> bottom, columns front -> back
@@ -167,74 +234,79 @@ EYE_GRID = [".gGG.", "gGWWG", "gGGWG", ".ggG."]    # rows top -> bottom, columns
 
 def _head(p, n):
     x, y, z = p
-    if abs(n[0]) > 0.5 and abs(x) > 3.9:                    # glowing eye, flat on the side of the skull
-        r, c = tx(39.5 - y), tx(z + 18)
+    r, c = math.floor((39.5 - y) * 2), math.floor((z + 18.5) * 2)
+    if abs(x) > 2.4 and abs(n[1]) < 0.5:                    # glowing eye, flat on the side of the skull
         if 0 <= r < 4 and 0 <= c < 5 and EYE_GRID[r][c] != ".":
             return hexc(EYE[EYE_GRID[r][c]]), True
-        if -1 <= r < 5 and -1 <= c < 6:
-            return hexc(BARK[1])                            # dark socket round the glow
-    if z < -28.9 and n[2] < -0.5:                           # nose tip
-        if y > 36.5 and abs(x) < 1.5 and not (y < 37 and abs(x) > 1):
-            return hexc(NOSE_HI if y > 37.5 and 0 < x < 0.5 else NOSE)
-        if y < 36.5 and abs(x) < 0.26:
-            return hexc(PALE[0])
-        return hexc(PALE[2] if y > 35.5 else PALE[1])
-    if n[1] > 0.5 and z < -28 and abs(x) < 1.5:
-        return hexc(NOSE)
-    pale = -25.5 + 0.5 * tuft(y if abs(n[0]) > 0.5 else x, 61) - (1.5 if y > 38 else 0)
-    if z < pale:                                            # bare pale wood round the mouth
-        return hexc(PALE[0] if n[1] < -0.5 or y < 34.5 else PALE[2] if n[1] > 0.5 else PALE[1])
-    if n[1] > 0.5 and abs(x) < 1 and z < -13:
-        return hexc(BARK[4])                                # light blaze down the bridge of the nose
-    return _bark(p, n, (36.5, 35.0), 51, upright=False)
+        if -1 <= r < 5 and -1 <= c < 6 and not (r in (-1, 4) and c in (-1, 5)):
+            return hexc(BARK[0])                            # dark socket round the glow
+    if z < -27.4 and y > 36.1 and abs(x) < 1.6:             # nose
+        return hexc(NOSE_HI if y > 37.4 and 0 < x < 1 and z < -28 else NOSE)
+    if z < -28.4 and abs(x) < 0.26:
+        return hexc(PALE[0])
+    muzzle = -24.6 + 0.9 * (37 - y) * 0.5 + 0.8 * (hash01(math.floor(y), 3, 1) - 0.5)
+    if z < muzzle:                                          # bare pale wood round the mouth
+        return hexc(PALE[2] if z < muzzle - 1.4 else PALE[1])
+    if y > 38 and abs(x) < 1 and z < -17.5:
+        return hexc(BARK[4] if z > -24 else PALE[0])        # light blaze down the bridge of the nose
+    if z > -16.5 and y > 40.4 + 0.5 * hash01(math.floor(x), math.floor(z), 2):
+        return _moss(p, 23)                                 # moss cap between the antlers
+    return _bark(_around(p, 0, 37.5, 4, "z"), z, 51, 3)
 
 
-# glowing crack down the breast, rows above and below the heart: (texel column from the centre)
-CRACK = {28.0: 1, 27.5: 1, 27.0: 0, 26.5: 0, 26.0: -1, 25.5: -1, 24.5: 0, 24.0: 0, 21.0: 0, 20.5: 1}
+# glowing crack up the breast: height above the heart -> texel column from the centre
+CRACK = {30.0: 2, 29.5: 2, 29.0: 1, 28.5: 1, 28.0: 0, 27.5: 0, 27.0: 0, 26.5: -1, 26.0: -1, 25.5: -1, 25.0: 0, 21.0: 0, 20.5: 1, 20.0: 1, 19.5: 0}
 
 
 def _paint(bone: str, p, n):
     x, y, z = p
     if bone == "moss_mantle":
-        return _moss(p, n, 21 if z < -1 else 22, 71 if z < -1 else 77, fringe=13 if z < -1 else 11)
+        if n[1] < -0.5 or (abs(n[2]) > 0.5 and y < 24):
+            return None
+        edge = _moss_edge(z)
+        if y < edge:
+            return None
+        return hexc(MOSS[0]) if y < edge + 0.7 else _moss(p, 71, n[1] > 0.5)
     if bone in ("beard", "tail"):
-        return _moss(p, n, 0, 81)
+        return _moss(p, 81)
     if bone == "heart":
-        return hexc(SAP[0] if n[2] > -0.5 else SAP[2] if 22.5 <= y < 23.5 and abs(x) < 1 else SAP[1]), True
+        return hexc(SAP[2] if abs(x) < 1 and 22.5 < y < 24 else SAP[1] if abs(x) < 1.5 and 21.5 < y < 24.5 else SAP[0]), True
     if bone.startswith("leaf_"):
-        return _leaf(p, n, bloom=abs(x) > 14)
+        return _leaf((abs(x), y, z), abs(x) > 13)
     if bone.startswith("antler_"):
-        return _antler(p, n, 41)
+        return _antler((abs(x), y, z))
     if bone == "body":
-        return _bark(p, n, (23.5, 19.5, 17.0), 11, upright=False)
+        return _bark(_around(p, 0, 22, 6.5, "z"), z, 11)
     if bone == "neck":
-        if n[2] < -0.5 and z < -17.9 and abs(x) < 2.5:
+        if z < -17.2 and abs(x) < 2.5:
             c = CRACK.get(math.floor(y * 2) / 2)
-            if c is not None and tx(x) == c:
+            if c is not None and math.floor(x * 2) == c:
                 return hexc(SAP[1]), True
-            if (c is not None and abs(tx(x) - c) == 1) or (21 <= y < 25 and abs(x) < 2):
+            if (c is not None and abs(math.floor(x * 2) - c) == 1) or (abs(x) / 2.3) ** 2 + ((y - 23) / 2.8) ** 2 < 1:
                 return hexc(BARK[0])
-        if z > -9.6 and (abs(x) < 2.01 and y > 25):         # mane
-            return _moss(p, n, 0, 83)
-        return _bark(p, n, (27.0,), 31)
+        if z > -9.4 + 0.5 * hash01(math.floor(y), 5, 5) and y > 24:      # mane
+            return _moss(p, 83)
+        return _bark(_around(p, 0, -14, 4.5, "y"), y, 31)
     if bone == "head":
         return _head(p, n)
     if bone == "jaw":
         if n[1] > 0.5:
             return hexc(MOUTH)
-        return hexc(PALE[0] if z < -23 and n[1] > -0.5 else BARK[2])
+        return hexc(PALE[1]) if z < -23.5 else _bark(x + 20, z, 53, 3)
     if bone.startswith("ear_"):
-        if n[2] < -0.5 and 38 < y < 40 and 4 < abs(x) < 7.5:
-            return hexc(EAR_IN)
-        return hexc(BARK[2 if abs(x) > 7 else 3])
+        return hexc(EAR_IN) if n[2] < -0.5 and 38 < y < 40 and 4.5 < abs(x) < 8 else hexc(BARK[2])
     # legs: bark, a moss tuft over the cloven hoof
-    if y < 2:
-        if n[2] < -0.5 and abs(abs(x) - 3.5) < 0.26:
+    cz = -11.7 if "front" in bone else 10.3
+    if y < 2 and n[1] < 0.5 and y < 1.5 + 0.5 * (hash01(math.floor(x * 1.0), math.floor(z), 8) > 0.5):
+        if z < cz and abs(abs(x) - 3.5) < 0.26:
             return hexc(HOOF[0])
-        return hexc(HOOF[0] if n[1] < -0.5 else HOOF[2] if y > 1 else HOOF[1])
-    if y < 3 + 0.5 * tuft(z if abs(n[0]) > 0.5 else x, 91):
-        return hexc(MOSS[2] if n[1] > 0.5 else MOSS[1])
-    return _bark(p, n, (13.0, 7.0), 41 if "front" in bone else 45)
+        return hexc(HOOF[2] if y > 1 else HOOF[1])
+    if y < 3.2 + 1.2 * hash01(math.floor(_around((abs(x), y, z), 3.5, cz, 2, "y")), 6, 6):
+        return _moss(p, 91)
+    if y > 4:
+        a = _around((abs(x), y, z), 3.5, cz, 2.8, "y")
+        return _bark(a, y, 41 if "front" in bone else 45)
+    return hexc(BARK[1])
 
 
 # ---------------------------------------------------------------- animation
@@ -553,11 +625,12 @@ def clips() -> dict:
 
 
 SPEC = {
+    "min_contrast": (85, "calm wood and moss with baked light; eyes, heart and spores glow"),
     "name": "Living Warden", "name_de": "Lebendiger Wächter", "faction": "Living", "boss": True,
     "summary": "Uralter Waldwächter in Gestalt eines riesigen Hirsches aus lebendem Eichenholz: Moos auf Schultern und Kruppe, ein gewaltiges verzweigtes Holzgeweih mit Laub und Azaleenblüten, leuchtende Augen und ein Saftherz im Riss der Brust. Wurzelwelle, Erdbruch, Wurzelkäfig und Herzpuls.",
     "abilities": ["Wurzelwelle (Aufbäumen und Stampfen)", "Erdbruch (Aufbäumen und Aufschlag)", "Wurzelkäfig (Röhren)",
                   "Herzpuls mit Wurzelring", "Geweihsturm (prallt er gegen eine Wand, taumelt er)", "Ruft Wurzelgeister und lebende Schwärme"],
     "sounds": [], "triggers": ["root_wave", "rupture", "root_cage", "roar", "pulse", "charge_intro", "charge", "stagger"],
-    "density": 2, "post_geo": pad_rects, "details": soft_shadow, "bones": bones, "clips": clips, "scale": 2.0, "bounds": (5, 4),
+    "density": 2, "post_geo": _post, "details": light(1.5, 1.0, skip=("heart",), folds=True, warm=0.2), "bones": bones, "clips": clips, "scale": 2.0, "bounds": (5, 4),
     "materials": [("*", surface_material(_paint))],
 }
