@@ -372,7 +372,6 @@ class Cube:
     offset: tuple[float, float, float] | None = None
     rot: tuple[float, float, float] | None = None
     tex: tuple[int, int] | None = field(default=None, compare=False)
-    glow: bool = True  # False: emissive-coloured texels of this cube stay unlit
 
     @property
     def key(self) -> str:
@@ -1112,11 +1111,9 @@ def pack(cubes: list[Cube]) -> dict[str, tuple[int, int]]:
     return out
 
 
-def paint_atlas(cubes: list[Cube], emissive: set[str] = frozenset()) -> tuple[Image.Image, Image.Image]:
-    """Paint the atlas and its glow mask (texels in an emissive colour of a glowing cube, same UVs)."""
+def paint_atlas(cubes: list[Cube]) -> Image.Image:
+    """Paint the material map: one texel per model unit."""
     img = Image.new("RGBA", (TEX_W, TEX_H), (0, 0, 0, 0))
-    glow = Image.new("RGBA", (TEX_W, TEX_H), (0, 0, 0, 0))
-    lit = {_rgb(c) for c in emissive}
     done: set[str] = set()
     for c in cubes:
         if c.key in done:
@@ -1132,11 +1129,8 @@ def paint_atlas(cubes: list[Cube], emissive: set[str] = frozenset()) -> tuple[Im
                 for xx in range(fw):
                     col = f.px[yy][fw - 1 - xx] if c.mirror else f.px[yy][xx]
                     if col is not None:
-                        rgba = _rgb(col)
-                        img.putpixel((x + xx, y + yy), rgba)
-                        if c.glow and rgba in lit:
-                            glow.putpixel((x + xx, y + yy), rgba)
-    return img, glow
+                        img.putpixel((x + xx, y + yy), _rgb(col))
+    return img
 
 
 def palette_size(img: Image.Image) -> int:
@@ -1147,27 +1141,22 @@ MAX_COLOURS = 200  # material surfaces (boss level, 67-97 colours) add in-betwee
 
 
 def material_ramps() -> list:
-    """Painted ramp -> material of tools/item_art/armor_finish.py. Glowing ramps stay as painted."""
+    """Painted ramp -> material of tools/item_art/relief.py."""
     return [(GOLD, "gold"), (WHITE, "ivory"), (ONYX, "onyx"), (OBSIDIAN, "obsidian"), (AMETHYST_DIM, "amethyst"),
             (AMETHYST, "amethyst"), (HOLY, "holy"), (OLDBARK, "wood"), (GREEN_DIM, "moss"), (GREEN, "moss"),
-            (HORN, "horn"), (TEETH, "bone"), (FIRE, None), (LIFE, None), (MAGENTA, None)]
+            (HORN, "horn"), (WING_SKIN, "skin"), (FIRE, "fire"), (LIFE, "life"), (MAGENTA, "magenta"),
+            ((GOLD_DEEP, GOLD_SPARK), "gold")]
 
 
-DENSITY = 2   # texels per model pixel, like the boss textures; the Java model keeps its 256 x 128 UV size
+DENSITY = 4   # texels per model unit, like the crowns; the Java model keeps its 256 x 128 UV size
 
 
-def material_surface(img: Image.Image, cubes: list) -> Image.Image:
-    """Worked plates instead of flat tones (armor_finish.py), cube face by cube face. Emissive colours belong to no
-    material, so they are only enlarged and the glow layer keeps matching."""
+def material_surface(img: Image.Image, cubes: list, emissive: set[str]) -> tuple[Image.Image, Image.Image]:
+    """The painted material map worked into real surfaces (relief.py), cube face by cube face, and its glow layer."""
     sys.path.insert(0, str(REPO_ROOT / "tools/item_art"))
-    import armor_finish
-    labels = np.zeros((TEX_H, TEX_W), int)
-    n = 0
-    for c in cubes:
-        for x, y, w, h in face_rects(*c.tex, *c.dims).values():
-            n += 1
-            labels[y:y + h, x:x + w] = n
-    return armor_finish.finish(img, material_ramps(), labels, factor=DENSITY, relief={"metal": 0.0, "crystal": 0.0, "wood": 0.5, "leaf": 0.6})
+    import relief
+    areas = [(c.name, name, *rect) for c in cubes for name, rect in face_rects(*c.tex, *c.dims).items()]
+    return relief.work(img, material_ramps(), areas, DENSITY, emissive)
 
 
 # ----------------------------------------------------------------------------------------- build
@@ -1187,9 +1176,7 @@ def build() -> Build:
             origin = pack(cubes)
             for c in cubes:
                 c.tex = origin[c.key]
-            img, glow = paint_atlas(cubes, EMISSIVE[set_name])
-            img = material_surface(img, cubes)
-            glow = glow.resize((TEX_W * DENSITY, TEX_H * DENSITY), Image.NEAREST)
+            img, glow = material_surface(paint_atlas(cubes), cubes, EMISSIVE[set_name])
             if palette_size(img) > MAX_COLOURS:
                 raise ValueError(f"true_{set_name}_layer_{layer}: {palette_size(img)} colours > {MAX_COLOURS}")
             textures[f"true_{set_name}_layer_{layer}.png"] = img
