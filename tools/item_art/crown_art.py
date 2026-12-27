@@ -68,6 +68,41 @@ def metal(face, w, h, r=GOLD, deep=False, phase=0):
     return out
 
 
+def spire(face, w, h, r, level):
+    """One step of a point. The steps share one light, brighter towards the tip, so they read as one tapering piece."""
+    out = {}
+    for j in range(h):
+        for i in range(w):
+            k = min(6, 3 + (level + 1) // 2)
+            if face == "down":
+                k = 1
+            elif face == "up":
+                k = 6
+            elif w > 1:
+                k += 1 if i == 0 else -1 if i == w - 1 else 0
+            out[i, j] = _at(r, k)
+    return out
+
+
+def beads(face, w, h, r):
+    """A string of small balls: lit, body, gap."""
+    return {(i, j): _at(r, 1 if face == "down" else (6, 4, 2)[(i if w >= h else j) % 3]) for j in range(h) for i in range(w)}
+
+
+def engraved(face, w, h, r):
+    """Band with a groove along both edges and a row of small lozenges between them."""
+    out = metal(face, w, h, r)
+    if face in ("up", "down") or h < 6 or w < 8:
+        return out
+    for i in range(w):
+        out[i, 1] = _at(r, 2)
+        out[i, h - 2] = _at(r, 1)
+        m = min(i, w - 1 - i) % 4                       # mirrored, so both ends look alike
+        for j in (2, 3):
+            out[i, j] = _at(r, {0: 5, 1: 6 if j == 2 else 3, 2: 3, 3: 2}[m] if m else 4)
+    return out
+
+
 def gem(face, w, h, g):
     """Step-cut stone: four bevels lit from the top left around a table that glows towards its lower right."""
     out = {}
@@ -145,8 +180,8 @@ def bezel(face, w, h, r=GOLD):
 # ------------------------------------------------------------------------------------------------ the king's crown
 # metal = the crown itself, cord = its rim, settings and balls (default: the same metal), gem = every stone
 THEMES = {
-    "gold": dict(metal=GOLD, velvet=VELVET["crimson"], gem="ruby"),
-    "netherite": dict(metal=NETHERITE, velvet=VELVET["wine"], gem="ruby"),
+    "gold": dict(metal=GOLD, velvet=VELVET["crimson"], gem="ruby", engraved=True),
+    "netherite": dict(metal=NETHERITE, velvet=VELVET["wine"], gem="ruby", engraved=True),
     "void": dict(metal=OBSIDIAN, velvet=VELVET["violet"], gem="void", tip="void", cord=AMETHYST, glow=("jewel", "table", "tip", "heart", "orb")),
     "celestial": dict(metal=GOLD, velvet=VELVET["sky"], gem="diamond", tip="topaz", cord=GOLD, glow=("jewel", "table", "tip", "orb")),
     "living": dict(metal=BARK, velvet=VELVET["forest"], gem="emerald", tip="slime", cord=LEAF, wood=True,
@@ -179,23 +214,35 @@ def king_boxes(tall=True):
     around("jewel_table", "table", 0, 1.75, 1.5, 1, 6, 0.5)
     around("stone_a", "stone_a", -3.25, 1.5, 1.5, 1.5, 5.25, 0.5)
     around("stone_b", "stone_b", 3.25, 1.5, 1.5, 1.5, 5.25, 0.5)
-    lift = 1 if tall else 0
-    around("stem", "point", 0, 4, 2, 2 + lift, 5, 1)                    # lily: stem, two leaves, spike, gem heart
-    around("leaves", "point", 0, 4.75 + lift, 4, 1, 5.25, 1.5)
-    around("spike", "point", 0, 5.75 + lift, 1.5, 1.25, 5, 1)
-    around("heart", "heart", 0, 4.5 + lift, 1.5, 1.5, 5.5, 0.75)
-    around("tip", "point", 0, 7 + lift, 0.75, 0.75, 4.75, 0.5)
-    for sx in (-1, 1):
+    # one lily per side: it grows wide out of the rim, two petals curl outwards, the blade runs out in a fine point
+    around("lily0_foot", "spire", 0, 4, 4, 0.75, 5, 1)
+    around("lily1_stem", "spire", 0, 4.75, 2, 0.75, 5, 1)
+    around("lily2_bar", "spire", 0, 5.5, 3.5, 0.75, 5.25, 1.25)
+    for s, x in (("a", -2), ("b", 2)):
+        around(f"lily3_petal_{s}", "spire", x, 6, 1, 0.75, 5.25, 1)
+        around(f"lily4_petal_{s}", "spire", x * 1.125, 6.75, 0.5, 0.75, 5, 0.5)
+    around("lily2_blade", "spire", 0, 6.25, 2, 1.25, 5, 1)
+    around("lily3_blade", "spire", 0, 7.5, 1.25, 1, 5, 0.75)
+    around("lily4_blade", "spire", 0, 8.5, 0.5, 0.75, 4.75, 0.5)
+    around("heart", "heart", 0, 6, 1, 1.25, 5.5, 0.5)
+    for s, x in (("a", -2.875), ("b", 2.875)):                          # small spikes with a ruby between them
+        around(f"spikelet3_{s}", "spire", x, 4, 0.75, 1, 4.875, 0.75)
+        around(f"spikelet_gem_{s}", "heart", x, 5, 0.75, 0.75, 4.875, 0.75)
+    for sx in (-1, 1):                                                  # corners: a slim spire with a small ball
         for sz in (-1, 1):
             n = f"{'l' if sx > 0 else 'r'}{'f' if sz < 0 else 'b'}"
-            b.append((f"corner_{n}", "point", (4 if sx > 0 else -5, 4, 4 if sz > 0 else -5), (1, 1 + lift, 1)))
-            b.append((f"pearl_{n}", "pearl", (3.75 if sx > 0 else -5.25, 5 + lift, 3.75 if sz > 0 else -5.25), (1.5, 1.5, 1.5)))
-    b += [("cap", "velvet", (-4, 3, -4), (8, 2, 8)), ("cap_top", "velvet", (-3, 5, -3), (6, 1, 6)),
-          ("arch_x", "point", (-4.25, 4, -0.5), (8.5, 1.5, 1)), ("arch_z", "point", (-0.5, 4, -4.25), (1, 1.5, 8.5)),
-          ("arch_x_top", "point", (-3.25, 5.25, -0.5), (6.5, 1.25, 1)), ("arch_z_top", "point", (-0.5, 5.25, -3.25), (1, 1.25, 6.5)),
-          ("orb", "orb", (-1, 6.25, -1), (2, 2, 2))]
-    if tall:
-        b += [("cross", "point", (-0.5, 8.25, -0.5), (1, 2.25, 1)), ("cross_arm", "point", (-1.5, 9, -0.5), (3, 0.75, 1))]
+            y = 4
+            for i, (w, h) in enumerate(((1.75, 0.75), (1.25, 1), (0.75, 1))):
+                b.append((f"corner{i + 1}_{n}", "spire", (sx * 4.125 - w / 2, y, sz * 4.125 - w / 2), (w, h, w)))
+                y += h
+            b.append((f"pearl_{n}", "pearl", (sx * 4.125 - 0.5, y, sz * 4.125 - 0.5), (1, 1, 1)))
+            b.append((f"finial4_{n}", "spire", (sx * 4.125 - 0.25, y + 1, sz * 4.125 - 0.25), (0.5, 0.75, 0.5)))
+    b += [("cap", "velvet", (-4, 3, -4), (8, 2, 8)), ("cap_top", "velvet", (-3, 5, -3), (6, 1, 6))]
+    if tall:                                                            # the worn crown stays open: its points stand free
+        b += [("arch_x", "point", (-4.25, 4, -0.5), (8.5, 1.5, 1)), ("arch_z", "point", (-0.5, 4, -4.25), (1, 1.5, 8.5)),
+              ("arch_x_top", "point", (-3.25, 5.25, -0.5), (6.5, 1.25, 1)), ("arch_z_top", "point", (-0.5, 5.25, -3.25), (1, 1.25, 6.5)),
+              ("orb", "orb", (-1, 6.25, -1), (2, 2, 2)),
+              ("cross", "point", (-0.5, 8.25, -0.5), (1, 2.25, 1)), ("cross_arm", "point", (-1.5, 9, -0.5), (3, 0.75, 1))]
     return b
 
 
@@ -221,6 +268,8 @@ def _king_face(name, kind, face, w, h, theme):
         opposite = {"front": "back", "back": "front", "left": "right", "right": "left"}[side]
         if face == opposite:
             return metal(face, w, h, r, deep=True)
+        if kind == "band" and t.get("engraved"):
+            return engraved(face, w, h, r)
     if kind in ("jewel", "stone_a", "stone_b", "heart"):
         return gem(face, w, h, GEMS[t["gem"]])
     if kind == "table":
@@ -231,10 +280,14 @@ def _king_face(name, kind, face, w, h, theme):
         return bezel(face, w, h, trim)
     if kind == "velvet":
         return velvet(face, w, h, t["velvet"])
+    if kind == "spire":
+        return spire(face, w, h, r, int(next(c for c in name if c.isdigit())))
     if kind == "gold":
         return metal(face, w, h, GOLD)
     if kind == "leaf":
         return metal(face, w, h, LEAF)
+    if kind == "rope" and t.get("engraved"):
+        return beads(face, w, h, trim)
     if kind in ("rope", "pearl", "orb"):
         return metal(face, w, h, trim)
     return bark(face, w, h, r) if t.get("wood") else metal(face, w, h, r)

@@ -10,6 +10,7 @@ Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Da
 - **Jeder fünfte Treffer** eines vollen Sets ist ein besonderer Schlag.
 - **Höhere Werte:** True-Rüstung hält dreimal, Kristall- und Balance-Rüstung doppelt so lange wie Netherit. Void schlägt härter, Himmel ist schneller und steigt ganze Blöcke, Leben hat am meisten Rüstung und Härte.
 - **Flügel:** Mit vollem Void- oder Celestial-Set gleitet man wie mit Elytren, für 1 Haltbarkeit pro Sekunde. Am Boden liegen die Flügel an, in der Luft klappen sie auf. Der Sternensprung schiebt im Flug an.
+- **King-Slime- und Netherit-Krone** haben schlanke Spitzen: vier Lilien mit feiner Klinge, Ecktürmchen mit Kugel und kleine Rubinspitzen dazwischen, dazu ein Perlrand und ein graviertes Band. Auch der King Slime trägt sie, und das Symbol im Inventar ist klarer.
 - **Pfadkronen neu geformt:** niedriges Band, schlanke Spitzen mit eigenem Abschluss je Pfad (Kristall, Goldkugel, Knospe, Gold) und ein einziger Stein. Alle Kronen liegen als Reif um den Helm, der Schmuck oben auf dem Helm macht ihnen Platz.
 - **Neue Helme und Schultern** für Void, Celestial, Living und Balance: Stirnplatte, Wangen- und Nackenschutz, gebogene Hörner, Flügelhelm, Geweih, kleinere Waage. Die Schultern haben eine zweite Platte, neben dem Kopf ragen keine losen Federn und Äste mehr auf.
 - **Pfadkronen** geben keine Effekte mehr, sondern machen Fähigkeit und Schutz ihrer Rüstung ein Viertel schneller bereit.
