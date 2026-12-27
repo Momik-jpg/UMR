@@ -152,12 +152,12 @@ public class SlimeEquipmentLayer extends RenderLayer<Slime, SlimeModel<Slime>> {
             places[i] = places[j];
             places[j] = place;
         }
-        stuck(pose, buffers, light, slime, EquipmentSlot.HEAD, places[0], random, 0.46F, 0.0F, -4.0F, true, true);
-        stuck(pose, buffers, light, slime, EquipmentSlot.CHEST, places[1], random, 0.42F, 0.0F, 5.0F, true, true);
-        stuck(pose, buffers, light, slime, EquipmentSlot.LEGS, places[2], random, 0.42F, 0.0F, 18.0F, true, true);
-        stuck(pose, buffers, light, slime, EquipmentSlot.FEET, places[3], random, 0.42F, -1.9F, 21.0F, true, false);
-        stuck(pose, buffers, light, slime, EquipmentSlot.FEET, random.nextBoolean() ? 4 : 5, random, 0.38F, 1.9F, 21.0F, false, true);
-        swallowedWeapon(pose, buffers, light, slime, random, 0.6F);
+        stuck(pose, buffers, light, slime, EquipmentSlot.HEAD, places[0], random, 0.40F, 0.0F, -4.0F, true, true);
+        stuck(pose, buffers, light, slime, EquipmentSlot.CHEST, places[1], random, 0.37F, 0.0F, 5.0F, true, true);
+        stuck(pose, buffers, light, slime, EquipmentSlot.LEGS, places[2], random, 0.37F, 0.0F, 18.0F, true, true);
+        stuck(pose, buffers, light, slime, EquipmentSlot.FEET, places[3], random, 0.37F, -1.9F, 21.0F, true, false);
+        stuck(pose, buffers, light, slime, EquipmentSlot.FEET, random.nextBoolean() ? 4 : 5, random, 0.34F, 1.9F, 21.0F, false, true);
+        swallowedWeapon(pose, buffers, light, slime, random, 0.55F);
     }
 
     private static void limp(HumanoidModel<LivingEntity> model) {

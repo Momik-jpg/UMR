@@ -10,6 +10,8 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -25,6 +27,7 @@ public final class SlimeSwallowedGearGameTests {
         int sets = 0;
         for (int i = 0; i < 3000; i++) {
             BlueSlimeEntity slime = ModEntities.BLAUER_SCHLEIM.get().create(level);
+            slime.setPos(helper.absoluteVec(new Vec3(4.0D, 60.0D, 4.0D))); // room for every size
             slime.finalizeSpawn(level, level.getCurrentDifficultyAt(helper.absolutePos(BlockPos.ZERO)), MobSpawnType.NATURAL, null, null);
             int armor = 0;
             for (ItemStack stack : slime.getArmorSlots()) {
@@ -58,5 +61,23 @@ public final class SlimeSwallowedGearGameTests {
             helper.assertItemEntityPresent(Items.IRON_SWORD, new BlockPos(4, 2, 4), 6.0D);
             helper.assertItemEntityPresent(Items.IRON_CHESTPLATE, new BlockPos(4, 2, 4), 6.0D);
         });
+    }
+
+    @GameTest(template = "umr_combat_empty", timeoutTicks = 40)
+    public static void slimesAreLargerAndNeverSpawnInsideBlocks(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        for (int x = 0; x < 8; x++) for (int z = 0; z < 8; z++) {
+            helper.setBlock(x, 1, z, Blocks.STONE);
+            helper.setBlock(x, 4, z, Blocks.STONE); // two blocks of air
+        }
+        for (int i = 0; i < 60; i++) {
+            BlueSlimeEntity slime = ModEntities.BLAUER_SCHLEIM.get().create(level);
+            slime.setPos(helper.absoluteVec(new Vec3(4.0D, 2.0D, 4.0D)));
+            slime.finalizeSpawn(level, level.getCurrentDifficultyAt(slime.blockPosition()), MobSpawnType.NATURAL, null, null);
+            helper.assertTrue(level.noCollision(slime), "a slime of size " + slime.getSize() + " spawned inside blocks");
+            slime.setSize(4, true);
+            helper.assertTrue(slime.getBbWidth() > 2.6F, "size 4 is only " + slime.getBbWidth() + " wide");
+        }
+        helper.succeed();
     }
 }

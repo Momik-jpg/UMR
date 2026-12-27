@@ -29,7 +29,9 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
@@ -147,8 +149,34 @@ public class BlueSlimeEntity extends Slime {
         boolean canRollGolden = spawnType == MobSpawnType.NATURAL || spawnType == MobSpawnType.CHUNK_GENERATION || spawnType == MobSpawnType.REINFORCEMENT;
         this.setGolden(canRollGolden && level.getRandom().nextFloat() < GOLDEN_VARIANT_CHANCE);
         this.setSize(MIN_SIZE + level.getRandom().nextInt(MAX_SIZE), true);
+        if (canRollGolden) {
+            this.makeRoom(level);
+        }
         SlimeEquipmentRules.equip(this, level.getRandom(), difficulty);
         return data;
+    }
+
+    /** The size is only known after the spawn place was checked: move a slime that sticks in blocks up, or shrink it. */
+    private void makeRoom(ServerLevelAccessor level) {
+        while (this.getSize() > MIN_SIZE) {
+            for (int up = 0; up <= 3; up++) {
+                if (level.noCollision(this, this.getBoundingBox().move(0.0D, up, 0.0D))) {
+                    this.setPos(this.getX(), this.getY() + up, this.getZ());
+                    return;
+                }
+            }
+            this.setSize(this.getSize() - 1, true);
+        }
+    }
+
+    /** How much larger than a vanilla slime of the same size it is: 1.45 times for the smallest, 1.2 for the largest. */
+    public static float growth(int size) {
+        return 1.5F - 0.05F * size;
+    }
+
+    @Override
+    public EntityDimensions getDimensions(Pose pose) {
+        return super.getDimensions(pose).scale(growth(this.getSize()));
     }
 
     @Override
@@ -251,7 +279,7 @@ public class BlueSlimeEntity extends Slime {
         }
 
         int size = this.getSize();
-        float attackReach = 0.6F * size;
+        float attackReach = 0.6F * size * growth(size);
 
         if (this.distanceToSqr(target) > (double) (attackReach * attackReach) || !this.hasLineOfSight(target)) {
             return;

@@ -31,6 +31,14 @@ public class BlueSlimeRenderer extends SlimeRenderer {
         // the solid core would hide what floats in the jelly; eyes and mouth stay
         this.model.root().getChild("cube").visible = !SlimeEquipmentLayer.hasSwallowed(slime);
         super.render(slime, yaw, partialTicks, pose, buffers, light);
+        this.shadowRadius *= BlueSlimeEntity.growth(slime.getSize());
+    }
+
+    @Override
+    protected void scale(Slime slime, PoseStack pose, float partialTicks) {
+        super.scale(slime, pose, partialTicks);
+        float growth = BlueSlimeEntity.growth(slime.getSize());
+        pose.scale(growth, growth, growth);
     }
 
     @SuppressWarnings("unchecked")
