@@ -4,7 +4,11 @@ import re
 from tools.umr_core.slime_equipment_sim import (
     BASE_SET_CHANCE,
     BASE_WEAPON_CHANCE,
+    CHAINMAIL_SHARE,
+    DIAMOND_SHARE,
+    ENCHANTED_DIAMOND_SHARE,
     EQUIPMENT_DROP_CHANCE,
+    SLIPPERY_CHANCE,
     simulate,
 )
 
@@ -19,20 +23,26 @@ def test_simulator_constants_match_java_rules():
         ("BASE_WEAPON_CHANCE", BASE_WEAPON_CHANCE),
         ("BASE_SET_CHANCE", BASE_SET_CHANCE),
         ("EQUIPMENT_DROP_CHANCE", EQUIPMENT_DROP_CHANCE),
+        ("CHAINMAIL_SHARE", CHAINMAIL_SHARE),
+        ("DIAMOND_SHARE", DIAMOND_SHARE),
+        ("ENCHANTED_DIAMOND_SHARE", ENCHANTED_DIAMOND_SHARE),
+        ("SLIPPERY_CHANCE", SLIPPERY_CHANCE),
     ):
-        match = re.search(rf"{name}\s*=\s*([0-9.]+)F", source)
+        match = re.search(rf"\b{name}\s*=\s*([0-9.]+)F", source)
         assert match, name
         assert float(match.group(1)) == expected
 
 
-def test_gold_enchant_rate_exceeds_diamond_because_of_enchantability():
+def test_golden_slimes_carry_plain_and_enchanted_diamond():
     report = simulate(seed=90641, spawns_per_case=100_000)
-    assert report["gold_weapon"]["enchanted_rate"] > report["diamond_weapon"]["enchanted_rate"]
+    diamond, gold = report["diamond_weapon"], report["gold_weapon"]
+    assert abs(diamond["total"] / (diamond["total"] + gold["total"]) - DIAMOND_SHARE) < 0.01
+    assert 0.44 < diamond["enchanted_rate"] < 0.65
 
 
 def test_no_forbidden_material_or_weapon_is_generated():
     report = simulate(seed=90641, spawns_per_case=100_000)
-    assert not ({"netherite", "wood", "stone"} & set(report["materials"]))
+    assert not ({"netherite", "wood", "stone", "leather"} & set(report["materials"]))
     assert set(report["weapon_types"]) == {"sword", "axe", "hoe"}
 
 

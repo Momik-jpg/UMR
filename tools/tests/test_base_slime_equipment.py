@@ -34,9 +34,9 @@ def test_ordinary_and_golden_material_pools_are_distinct():
     ordinary = _method(rules, "ordinaryArmor")
     golden = _method(rules, "goldenArmor")
 
-    for material in ("LEATHER_", "CHAINMAIL_", "IRON_"):
+    for material in ("CHAINMAIL_", "IRON_"):
         assert material in ordinary
-    for material in ("GOLDEN_", "DIAMOND_"):
+    for material in ("LEATHER_", "GOLDEN_", "DIAMOND_"):
         assert material not in ordinary
 
     for material in ("GOLDEN_", "DIAMOND_"):

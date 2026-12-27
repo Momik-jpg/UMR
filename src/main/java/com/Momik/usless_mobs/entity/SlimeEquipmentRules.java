@@ -8,11 +8,13 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.mysith.enchantment.SlipperyCurseEnchantment;
+import net.mysith.registry.ModEnchantments;
 
 /**
  * Base-UMR equipment distribution for naturally spawned blue and golden slimes.
- * The pools deliberately stop at iron for ordinary slimes and diamond for the
- * rare golden variant; stronger progression gear belongs to the optional
+ * Blue slimes carry chainmail and iron, the rare golden variant gold, diamond or
+ * enchanted diamond; stronger progression gear belongs to the optional
  * Further Endgame layer. What a slime carries is what it has swallowed: a small one
  * only fits a weapon, from {@link BlueSlimeEntity#FULL_SET_SIZE} on it is a whole
  * adventurer with weapon and full armour of one material, or nothing.
@@ -21,6 +23,13 @@ final class SlimeEquipmentRules {
     static final float BASE_WEAPON_CHANCE = 0.16F;
     static final float BASE_SET_CHANCE = 0.16F;
     static final float EQUIPMENT_DROP_CHANCE = 0.15F;
+    /** Share of the armour sets of a blue slime that are chainmail; the others are iron. */
+    static final float CHAINMAIL_SHARE = 0.45F;
+    /** Share of a golden slime's finds that are diamond, and the part of all its finds that is enchanted diamond. */
+    static final float DIAMOND_SHARE = 0.36F;
+    static final float ENCHANTED_DIAMOND_SHARE = 0.16F;
+    /** Chance that a weapon out of a slime is still smeared with jelly, see {@link SlipperyCurseEnchantment}. */
+    static final float SLIPPERY_CHANCE = 0.35F;
 
     private SlimeEquipmentRules() {
     }
@@ -31,40 +40,49 @@ final class SlimeEquipmentRules {
         float localDifficulty = Mth.clamp(difficulty.getSpecialMultiplier(), 0.0F, 1.0F);
         float difficultyFactor = 0.65F + localDifficulty;
 
-        if (size < BlueSlimeEntity.FULL_SET_SIZE) {
-            if (random.nextFloat() < BASE_WEAPON_CHANCE * difficultyFactor) {
-                equipSlot(slime, EquipmentSlot.MAINHAND, pickWeapon(random, golden, golden && random.nextFloat() < 0.22F), random, difficulty);
-            }
+        boolean large = size >= BlueSlimeEntity.FULL_SET_SIZE;
+        float chance = large
+                ? BASE_SET_CHANCE * (1.0F + (size - BlueSlimeEntity.FULL_SET_SIZE) * 0.15F) * (golden ? 1.20F : 1.0F)
+                : BASE_WEAPON_CHANCE;
+        if (random.nextFloat() >= chance * difficultyFactor) {
             return;
         }
-
-        float sizeFactor = 1.0F + (size - BlueSlimeEntity.FULL_SET_SIZE) * 0.15F;
-        if (random.nextFloat() >= BASE_SET_CHANCE * sizeFactor * difficultyFactor * (golden ? 1.20F : 1.0F)) {
-            return;
-        }
-        // one roll for the material of the whole set
+        // one roll for the material of everything it carries
         float roll = random.nextFloat();
-        boolean diamond = golden && roll < (size >= 5 ? 0.32F : 0.22F);
-        equipSlot(slime, EquipmentSlot.MAINHAND, pickWeapon(random, golden, diamond), random, difficulty);
+        boolean diamond = golden && roll < DIAMOND_SHARE;
+        boolean enchanted = golden && roll < ENCHANTED_DIAMOND_SHARE;
+        equipSlot(slime, EquipmentSlot.MAINHAND, pickWeapon(random, golden, diamond), enchanted, random, difficulty);
+        if (!large) {
+            return;
+        }
         for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
-            equipSlot(slime, slot, golden ? goldenArmor(diamond, slot) : ordinaryArmor(roll, slot), random, difficulty);
+            equipSlot(slime, slot, golden ? goldenArmor(diamond, slot) : ordinaryArmor(roll, slot), enchanted, random, difficulty);
+        }
+    }
+
+    /** Called when the slime dies, before its gear drops: the curse is a surprise, it does not show inside the slime. */
+    static void smearWeapon(BlueSlimeEntity slime, RandomSource random) {
+        ItemStack weapon = slime.getMainHandItem();
+        if (ModEnchantments.SLIPPERY_CURSE.get().canEnchant(weapon) && !SlipperyCurseEnchantment.isOn(weapon)
+                && random.nextFloat() < SLIPPERY_CHANCE) {
+            weapon.enchant(ModEnchantments.SLIPPERY_CURSE.get(), 1);
         }
     }
 
     private static void equipSlot(BlueSlimeEntity slime, EquipmentSlot slot, ItemStack stack,
-                                  RandomSource random, DifficultyInstance difficulty) {
+                                  boolean enchanted, RandomSource random, DifficultyInstance difficulty) {
         if (stack.isEmpty()) {
             return;
         }
-        slime.setItemSlot(slot, enchantMaybe(stack, random, difficulty));
+        slime.setItemSlot(slot, enchantMaybe(stack, enchanted, random, difficulty));
         slime.setDropChance(slot, EQUIPMENT_DROP_CHANCE);
     }
 
-    private static ItemStack enchantMaybe(ItemStack stack, RandomSource random, DifficultyInstance difficulty) {
+    private static ItemStack enchantMaybe(ItemStack stack, boolean always, RandomSource random, DifficultyInstance difficulty) {
         int enchantability = stack.getEnchantmentValue();
         float chance = Mth.clamp(0.03F + enchantability / 100.0F
                 + difficulty.getSpecialMultiplier() * 0.08F, 0.0F, 0.34F);
-        if (enchantability <= 0 || random.nextFloat() >= chance) {
+        if (enchantability <= 0 || !always && random.nextFloat() >= chance) {
             return stack;
         }
 
@@ -87,11 +105,7 @@ final class SlimeEquipmentRules {
     }
 
     private static ItemStack ordinaryArmor(float roll, EquipmentSlot slot) {
-        if (roll < 0.20F) {
-            return armorPiece(slot, Items.LEATHER_HELMET, Items.LEATHER_CHESTPLATE,
-                    Items.LEATHER_LEGGINGS, Items.LEATHER_BOOTS);
-        }
-        if (roll < 0.55F) {
+        if (roll < CHAINMAIL_SHARE) {
             return armorPiece(slot, Items.CHAINMAIL_HELMET, Items.CHAINMAIL_CHESTPLATE,
                     Items.CHAINMAIL_LEGGINGS, Items.CHAINMAIL_BOOTS);
         }

@@ -1,5 +1,6 @@
 package net.mysith.registry;
 
+import com.Momik.usless_mobs.registry.EditionRegister;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -8,6 +9,7 @@ import net.mysith.enchantment.BeheadingEnchantment;
 import net.mysith.enchantment.CrimsonEdgeEnchantment;
 import net.mysith.enchantment.DeathMarkEnchantment;
 import net.mysith.enchantment.ReapingEnchantment;
+import net.mysith.enchantment.SlipperyCurseEnchantment;
 import net.mysith.enchantment.SoulDrainEnchantment;
 import net.mysith.enchantment.WhirlwindMasterEnchantment;
 import net.mysith.MySithMod;
@@ -33,4 +35,8 @@ public class ModEnchantments {
 
     public static final RegistryObject<Enchantment> DEATH_MARK =
             ENCHANTMENTS.register("death_mark", DeathMarkEnchantment::new);
+
+    /** Only slimes give it, so it is left out of UMR Core together with them. */
+    public static final RegistryObject<Enchantment> SLIPPERY_CURSE =
+            EditionRegister.register(ENCHANTMENTS, "slippery_curse", SlipperyCurseEnchantment::new);
 }

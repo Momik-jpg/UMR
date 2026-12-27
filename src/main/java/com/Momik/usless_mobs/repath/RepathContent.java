@@ -39,7 +39,7 @@ public final class RepathContent {
      */
     private static final List<String> CORE_EXCLUDED_PREFIXES = List.of(
             "blauer_schleim", "goldener_schleim", "ender_schleim", "void_schleim", "slime_kompass", "site_compass",
-            "slime_spike", "slime_cave");
+            "slime_spike", "slime_cave", "slippery_curse");
 
     /** Registered and shipped only in UMR Complete: Repath content and the content Core leaves out. */
     public static boolean isCompleteOnly(ResourceLocation id) {
