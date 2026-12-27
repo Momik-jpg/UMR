@@ -6,8 +6,6 @@ fins with black rims.
 """
 from __future__ import annotations
 
-import math
-
 from mobs import _reef, _reef_plans as plans
 
 ORANGE, LIGHT, DEEP, WHITE, EDGE = "#fb8220", "#ffa649", "#e76812", "#fffaf0", "#231a18"

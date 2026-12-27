@@ -12,6 +12,7 @@
   "id": "reef_ornate_butterflyfish",
   "scale": 0.45,
   "glow": false,
+  "baked_light": true,
   "clips": [
     "attack",
     "death",

@@ -20,7 +20,7 @@ from mobs._fk_gait import Rig, Sampler, close_ends, eased, key_times, lift_clear
 from mobs._form import blob, column, egg, finish, light, loft, tube, union
 from mobs._soft import lock, tuft, tx
 from surface import hexc, surface_material
-from umr_mob import Bone, box, clip, cycle, kf, mirror, wave
+from umr_mob import Bone, clip, cycle, kf, mirror, wave
 
 D = 2  # texels per model pixel
 

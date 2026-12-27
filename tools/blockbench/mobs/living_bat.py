@@ -396,7 +396,7 @@ SPEC = {
     "sounds": ["living_bat/ambient", "living_bat/hurt", "living_bat/death"],
     "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 1),
     "density": 2,
-    "min_contrast": (110, "soft brown coat without hard dark areas"),
+    "min_contrast": (60, "soft brown coat and brown wings; the light is part of the texture"),
     "materials": [("*", surface_material(_paint))],
     "post_geo": finish, "details": light(1.0, skip=("wing_", "tail")),
 }

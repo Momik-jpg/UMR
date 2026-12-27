@@ -12,6 +12,7 @@
   "id": "reef_yellow_tang",
   "scale": 0.45,
   "glow": false,
+  "baked_light": true,
   "clips": [
     "attack",
     "death",
