@@ -13,6 +13,7 @@
   "id": "living_squid",
   "scale": 0.7,
   "glow": true,
+  "baked_light": true,
   "clips": [
     "attack",
     "death",

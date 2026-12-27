@@ -10,11 +10,11 @@ from __future__ import annotations
 from mobs import giant_squid as base
 
 SPEC = {
-    "name": "Living Glow Squid", "name_de": "Lebendiger Leuchttintenfisch", "faction": "Living", "density": 1, "post_geo": base.density_one_geo,
+    "name": "Living Glow Squid", "name_de": "Lebendiger Leuchttintenfisch", "faction": "Living", "density": 2, "post_geo": base.finish,
     "summary": "Vanilla-Leuchttintenfisch im echten Kalmar-Körperbau: Leuchtpunkte (Photophoren) entlang Mantel und Saugnapfreihen, pulsiert beim Schwimmen.",
     "abilities": ["Leuchtpunkte (Photophoren) im Dunkeln", "Rückstoss-Schwimmen mit Mantelpuls", "Droppt Leuchttinte für Leuchtfackeln"],
     "sounds": [],
     "bones": base.common_bones, "clips": base.common_clips, "scale": 0.55, "bounds": (4, 2),
-    "materials": base.squid_materials("living_glow_squid"),
-    "contact_shadow": {"radius": 4.0},  # contact shadow of the cubes baked into the texture
+    "materials": base.squid_materials("living_glow_squid", common=True),
+    "details": base.SQUID_LIGHT, "min_contrast": base.CONTRAST,
 }

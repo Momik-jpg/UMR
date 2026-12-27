@@ -19,6 +19,7 @@
   "id": "octopus",
   "scale": 1.0,
   "glow": false,
+  "baked_light": true,
   "clips": [
     "attack",
     "camo",

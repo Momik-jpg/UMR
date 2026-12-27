@@ -1,14 +1,13 @@
 """Octopus (V3 rework), after the common octopus (Octopus vulgaris).
 
-Build (faces -Z, left = +X, ground y = 0): a low head carrying two raised eye turrets (pale lid
-ring, golden iris, horizontal bar pupil, a papilla "horn" above each eye), behind it the soft,
-bulbous mantle that lies back over the body and sags at its end, with skin folds across it and
-six papillae that rise when it camouflages. Eight muscular arms radiate from under the head,
-joined at the base by a scalloped web; each arm has five segments that taper from 3 x 2 px to a
-thin 1 px tip which curls up at rest. A siphon on the right flank.
-Skin (1 texel per model pixel, eyes 2): rust red-brown, light from above, deliberate darker
-mottling patches, pale papillae dots, dark cross bands on the arms, pale underside with two
-staggered rows of suckers under each arm. Camouflage: a near-white "_camo" texture variant with
+Build (faces -Z, left = +X, ground y = 0): a round head with two eye domes that grow out of it (golden
+eye with a bar pupil, painted flat), behind it the soft bulbous mantle that lies back over the body, six
+papillae that rise when it camouflages. Eight muscular arms with rounded corners radiate from under the
+head, joined at the base by a scalloped web; each arm has five segments that taper to a thin tip which
+curls up at rest. A siphon on the right flank. Round forms from mobs/_form.py.
+Skin (2 texels per model pixel): warm rust red, a few soft darker patches with pale dots, a paler flank,
+cream underside with two staggered rows of round suckers under each arm; the light of the round body is
+baked in. Camouflage: a near-white "_camo" texture variant with
 the same UV layout that the renderer tints towards the colour of the ground (see OctopusEntity)
 while the papillae rise and the body flattens.
 Motion: every arm moves as a wave that runs from the base to the tip (each segment lags the one
@@ -21,30 +20,28 @@ from __future__ import annotations
 
 import math
 
+from mobs._form import blob, egg, finish, light, loft
 from surface import cell_spots, hash01, hexc, surface_material
-from umr_mob import Bone, box, clip, cycle, hurt_flinch, kf, mirror, to_geo_hd, wave
+from umr_mob import Bone, box, clip, cycle, hurt_flinch, mirror, wave
 
 ARMS = 8
 # suffix, width, height, length (model px); the arm starts 2 px from the centre under the head
-SEGMENTS = (("", 3, 2, 5), ("_mid", 2, 2, 4), ("_end", 2, 1, 4), ("_tip", 1, 1, 3), ("_curl", 1, 1, 2))
+SEGMENTS = (("", 3.5, 3, 5), ("_mid", 3, 2.5, 4), ("_end", 2.5, 2, 4), ("_tip", 2, 1.5, 3), ("_curl", 1, 1, 2))
 SUFFIXES = tuple(s for s, *_ in SEGMENTS)
 ARM_START = 2.0
 REST_CURL = {"": 0, "_mid": 0, "_end": -4, "_tip": -16, "_curl": -42}  # tips curl up off the ground
 REST_SWAY = (7, -9, 6, -7, 8, -6, 9, -8)  # each arm bends a little to one side, never in step
 SWAY_SHARE = {"": 0, "_mid": 0.5, "_end": 1.0, "_tip": 1.6, "_curl": 2.6}
-MANTLE_MAIN = (-5, 4, 1, 10, 7, 10)   # x, y, z, sx, sy, sz
-MANTLE_CAP = (-4, 11, 2, 8, 1, 8)
+MANTLE = dict(cy=9.0, cz=6.5, rx=6.0, ry=4.8, rz=5.6, p=2.3)
 PAPILLAE = ((-2, 3.5), (2, 3.5), (0, 5), (-2, 6.5), (2, 6.5), (0, 7.5))  # (x, z) on the mantle crown
+EYE = (4.0, 7.5, -1.8)                # centre of the left eye dome
 
-NORMAL = dict(deep="#3e160f", dark="#5a2117", base="#7b321f", light="#974427", high="#b25c37",
-              dot="#d08c62", side="#a65e46", belly="#e0b294", belly_dark="#c08b70",
-              sucker="#f6e6d2", web="#8a3c24", web_edge="#5a2117",
-              lid="#c99c74", beak="#2a120c")
-CAMO = dict(deep="#a9a9a3", dark="#bcbcb6", base="#d0d0ca", light="#dcdcd6", high="#e8e8e2",
-            dot="#f6f6f0", side="#e0e0da", belly="#ececE6", belly_dark="#d8d8d2",
-            sucker="#fafaf6", web="#d4d4ce", web_edge="#b4b4ae",
-            lid="#f4f4ee", beak="#8c8c86")  # near white: the renderer multiplies in the ground colour
-IRIS, IRIS_DARK, PUPIL, GLINT = "#d9ab3c", "#9c6f1e", "#120a06", "#fff6de"
+NORMAL = dict(dark="#7c2c20", base="#a8452d", light="#c05c3a", dot="#eba878", side="#cd7a55", belly="#f3d0b2",
+              sucker="#fff1e0", groove="#d99a78", web="#b9563a", web_edge="#7c2c20", beak="#2a120c")
+CAMO = dict(dark="#b6b6b0", base="#d0d0ca", light="#deded8", dot="#f8f8f2", side="#e2e2dc", belly="#eeeee8",
+            sucker="#fafaf6", groove="#d8d8d2", web="#d4d4ce", web_edge="#b4b4ae",
+            beak="#8c8c86")  # near white: the renderer multiplies in the ground colour
+IRIS, PUPIL, GLINT = "#f0bf4a", "#160c08", "#fffaea"
 
 
 def arm_yaw(i: int) -> float:
@@ -56,253 +53,121 @@ def front_factor(i: int) -> float:
     return math.cos(math.radians(arm_yaw(i)))
 
 
+def _rod(w: float, h: float, z0: float, z1: float) -> list:
+    """Piece of an arm that lies on the ground: flat below, rounded above."""
+    if w < 2:
+        return [box(-w / 2, 0, z0, w, h, z1 - z0)]
+    return [box(-w / 2, 0, z0, w, h - 0.5, z1 - z0), box(-w / 2 + 0.5, h - 1, z0, w - 1, 1, z1 - z0)]
+
+
 def bones() -> list[Bone]:
+    mantle = egg(**MANTLE)
     b = [Bone("root", None, (0, 0, 0)),
-         Bone("body", "root", (0, 4, 0), cubes=[box(-4, 2, -4, 8, 4, 7),      # low head over the arm crown
-                                                 box(-2.5, 6, -3, 5, 1, 5)]),  # dome between the eyes
-         Bone("web", "body", (0, 1, 0), cubes=[box(-7, 0.5, -7, 14, 1, 14)]),
-         # ONE soft mantle sac: a big main block and a single low cap (rounded by painted, darkened
-         # rims, not by more steps), plus the skin fold where it leaves the head
-         Bone("mantle", "body", (0, 6, 2), rotation=(-7, 0, 0),  # lies back, the end sagging
-              cubes=[box(*MANTLE_MAIN), box(*MANTLE_CAP), box(-4.5, 5.5, 0, 9, 2, 1)]),
-         Bone("siphon", "body", (-4, 4, 1), rotation=(0, 0, 18), cubes=[box(-5, 3, 0, 1, 2, 2)])]
+         Bone("body", "root", (0, 4, 0), cubes=loft(egg(4.5, -0.5, 5.2, 3.6, 4.6, 2.5), 1, 8, -5, 4)),
+         Bone("web", "body", (0, 1, 0), cubes=[box(-7.5, 1.25, -7.5, 15, 0, 15)]),
+         # one soft mantle sac that lies back over the body
+         Bone("mantle", "body", (0, 6, 2), rotation=(-7, 0, 0), cubes=loft(mantle, 4, 14, 1, 12.5)),
+         Bone("siphon", "body", (-4, 4, 1), rotation=(0, 0, 18), cubes=[box(-6, 3, 0, 1.5, 2, 2.5)])]
     for k, (px, pz) in enumerate(PAPILLAE):
         # half sunk at rest (a low wart); camouflage raises them to 2.5 px horns
-        b.append(Bone(f"papilla_{k}", "mantle", (px, 11.5, pz), cubes=[box(px - 0.5, 11.5, pz - 0.5, 1, 1, 1)]))
-    # eye turrets stand 2 px out from the head side so they also read from the front
-    left = [Bone("eye_left", "body", (4.5, 6, -1.5), cubes=[box(3, 4.5, -3, 3, 3, 3)]),
-            Bone("eye_horn_left", "eye_left", (4.5, 7.5, -1.5), cubes=[box(4, 7.5, -2, 1, 1, 1)])]
+        top = next(y / 2 for y in range(28, 10, -1) if mantle(y / 2 - 0.25, pz) >= abs(px) + 0.5)
+        b.append(Bone(f"papilla_{k}", "mantle", (px, top - 0.5, pz), cubes=[box(px - 0.5, top - 0.5, pz - 0.5, 1, 1, 1)]))
+    x, y, z = EYE
+    left = [Bone("eye_left", "body", EYE, cubes=blob(x, y, z, 2.0, 2.0, 2.2, 3.0)),
+            Bone("eye_horn_left", "eye_left", (x, y + 1.5, z), cubes=[box(x - 0.5, y + 1.25, z, 1, 1, 1)])]
     for i in range(ARMS):
         z, parent = -ARM_START, "body"
-        for suffix, w, h, length in SEGMENTS:
+        for k, (suffix, w, h, length) in enumerate(SEGMENTS):
             name = f"arm_{i}{suffix}"
             yaw = arm_yaw(i) if not suffix else REST_SWAY[i] * SWAY_SHARE[suffix]
             curl = REST_CURL[suffix] - (5 if not suffix and i in (0, 7) else 0)  # front pair a little raised
-            b.append(Bone(name, parent, (0, h / 2, z), rotation=(curl, yaw, 0),
-                          cubes=[box(-w / 2, 0, z - length, w, h, length)]))
+            tip_w, tip_h = SEGMENTS[min(k + 1, 4)][1:3]
+            mid = z - length // 2 if k < 4 else z - 1
+            b.append(Bone(name, parent, (0, h / 2, z), rotation=(curl, yaw, 0), cubes=[
+                *_rod(w, h, mid, z + 0.5), *_rod((w + tip_w) / 2 if k < 3 else tip_w, tip_h, z - length, mid)]))
             parent, z = name, z - length
     return b + left + mirror(left)
 
 
-EYE_FACES = {f"eye_{s}:{f}": 2 for s in ("left", "right") for f in ("north", "south", "east", "west", "up", "down")}
-
-
-def _post_geo(geo: dict) -> None:
-    """Per-face UVs at 1 texel per model pixel (build_mob only builds per-face UVs above density 1);
-    the eye turrets get 2 texels per pixel for lid ring, iris, bar pupil and glint."""
-    desc = geo["minecraft:geometry"][0]["description"]
-    hd = to_geo_hd(bones(), desc["identifier"], density=1,
-                   bounds=(desc["visible_bounds_width"], desc["visible_bounds_height"]),
-                   sizes=(64, 128, 256), face_density=EYE_FACES)
-    geo.clear()
-    geo.update(hd)
-
-
 # ---------------------------------------------------------------- texture
-def _i(v: float) -> int:
-    return math.floor(v + 1e-6)
+def _patch(p, cell: float, salt: int) -> str | None:
+    """Soft round darker patches a few pixels across, some with a pale dot in the middle."""
+    d, cid = cell_spots(p, cell, 0.3, salt)
+    r = 0.24 + 0.14 * ((cid & 255) / 255)
+    if cid % 3 == 0 or d > r:
+        return None
+    return "dot" if cid % 3 == 1 and d < 0.11 else "dark"
 
 
-def _patch(p, salt: int) -> str | None:
-    """Deliberate mottling: darker patches 2-4 px across on a jittered lattice, a few deep cores,
-    and single pale papilla dots between them."""
-    q = (_i(p[0]) + 0.5, _i(p[1]) + 0.5, _i(p[2]) + 0.5)
-    d, cid = cell_spots(q, 4.0, 0.3, salt)
-    if d < 0.2:
-        return "deep" if cid % 3 == 0 else "dark"
-    if d < 0.36:
-        return "dark"
-    d2, _ = cell_spots(q, 3.0, 0.25, salt + 11)
-    if d2 < 0.17:
-        return "dot"
-    return None
-
-
-def _skin(c, p, n, salt: int, top: float, bottom: float):
-    """Head, mantle and arm skin: lit from above, darker low on the sides, mottled."""
-    if n[1] > 0:
-        tone = "light"
-    elif n[1] < 0:
+def _skin(p, n, low: float, high: float):
+    v = (p[1] - low) / (high - low) + 0.05 * math.sin(p[2] * 1.1 + p[0] * 0.7)
+    if v < 0.16:
         return "belly"
-    else:
-        h = (p[1] - bottom) / max(top - bottom, 1e-6)
-        tone = "light" if h > 0.75 else "base" if h > 0.2 else "dark"
-    mark = _patch(p, salt)
-    if mark == "dot":
-        return "dot" if tone != "dark" else "side"
-    if mark:
-        return "deep" if tone == "dark" or mark == "deep" else "dark"
-    return tone
+    if v < 0.36:
+        return "side"
+    return _patch(p, 4.2, 21) or ("light" if v > 0.82 else "base")
 
 
 def _arm(bone: str, p, n):
     i = int(bone.split("_")[1])
-    seg = next((sf for sf in reversed(SUFFIXES) if sf and bone.endswith(sf)), "")
-    w, h = next((sw, sh) for sf, sw, sh, _ in SEGMENTS if sf == seg)
-    t = -p[2]  # distance from the centre along the arm
-    x = p[0]
-    if n[1] < 0:  # underside: pale, two staggered rows of suckers along the groove
-        row = _i(t)
-        if w == 3:
-            col = _i(x + 1.5)  # 0, 1, 2
-            if col == 1:
-                return "belly_dark"  # the groove between the two rows
-            return "sucker" if (row + col // 2) % 2 == 0 else "belly"
-        if w == 2:
-            col = _i(x + 1)
-            return "sucker" if (row + col) % 2 == 0 else "belly"
-        return "sucker" if row % 2 == 0 else "belly_dark"
-    if n[2] < 0:  # the cut end of a segment that shows: paler tip
-        return "side" if seg in ("_tip", "_curl") else "base"
-    # dark cross bands round the arm (a few broken), fading out towards the tip
-    band = (_i(t) + 2 * i) % 4 == 0 and t < 15 and hash01(i, _i(t)) < 0.75
-    mark = _patch((x + 13 * i, p[1], t), 41)
-    if mark in ("dark", "deep") and n[1] > 0 and t < 14:
-        return "dark"
-    pale_tip = t >= 15.5
-    if n[1] > 0:
-        if band:
-            return "dark"
-        if pale_tip:
-            return "high"
-        if w == 3 and abs(x) < 0.6 and (_i(t) + i) % 4 == 2:
-            return "dot"  # papillae along the arm crest
-        return "light"
-    # sides: upper part skin tone, lowest row pale where the suckers begin
-    if h == 2 and p[1] < 1:
+    k = max(range(5), key=lambda j: bone.endswith(SUFFIXES[j]) * (len(SUFFIXES[j]) + 1))
+    w, h = SEGMENTS[k][1:3]
+    x, y, t = p[0], p[1], -p[2]  # t: distance from the centre along the arm
+    if n[1] < 0:  # underside: cream, two staggered rows of round suckers
+        row = 1 if x > 0 else -1
+        off = w * 0.24 if w > 1.5 else 0
+        a = (t + (0.75 if row > 0 and off else 0)) % 1.5 - 0.75
+        return "sucker" if math.hypot(a, x - row * off) < (0.55 if w > 2 else 0.4) else "groove"
+    if y < h * 0.4:
         return "side"
-    if band:
-        return "deep" if h == 2 else "dark"
-    return "high" if pale_tip else "base"
+    if t > 14:
+        return "light"
+    return _patch((x + 13 * i, y, t), 3.4, 41) or ("light" if y > h - 0.6 else "base")
 
 
-def _eye_disc(u: int, v: int):
-    """6 x 6 texel eye: pale lid ring, golden iris, horizontal bar pupil, one glint."""
-    if (u in (0, 5)) and (v in (0, 5)):
-        return "base"
-    if u in (0, 5) or v in (0, 5):
-        return "lid"
-    if v == 2:
-        return PUPIL
-    if v == 1 and u == 2:
-        return GLINT
-    if v == 1 or (v == 3 and u in (2, 3)):
+def _eye(p, n):
+    x, y, z = p
+    ax, dy = abs(x), y - EYE[1]
+    # one band of gold wraps round the outer front corner of the dome, the pupil is a bar in it
+    if -1.0 < dy < 1.0 and (n[2] < 0 or n[0] * x > 0) and z < -0.6 and ax > 2.6 and (ax > 3.5 or z < -2.4):
+        if (dy > 0.5 or dy < -0.5) and (z > -1.1 or ax < 3.1):
+            return "dark"
+        if -0.5 < dy < 0.5:
+            return GLINT if 0 < dy and n[2] < 0 and 4.0 < ax < 4.5 else PUPIL if z < -2.1 and 3.5 < ax else IRIS
         return IRIS
-    return IRIS_DARK
+    return "light" if dy > 0.9 else "base"
 
 
-def _eye(bone: str, p, n):
-    x, y, z = p
-    side = 1 if bone.endswith("left") else -1
-    v = _i((7.5 - y) * 2)  # 0 = top
-    if n[2] < 0:  # front of the turret: the eye seen from ahead (0 = next to the head)
-        return _eye_disc(_i((abs(x) - 3) * 2), v)
-    if n[0] * side > 0:  # the eye looks outwards: 6 x 6 texels at 2 per pixel
-        return _eye_disc(_i((z + 3) * 2), v)  # u 0 = front
-    if n[1] > 0:  # lid on top: pale ring on the outer edge, skin inside
-        return "lid" if abs(x) > 5.5 or z < -2.5 else "light"
-    if n[1] < 0:
-        return "belly"
-    if abs(x) > 5.5:  # back face: pale rim along the outer edge
-        return "lid"
-    return "base" if y > 5.5 else "dark"
-
-
-def _web(p, n):
+def _web(p):
     x, _, z = p
-    ang = math.atan2(x, z)
-    r = math.hypot(x, z)
-    edge = 5.0 + 1.7 * math.cos(ang * 8)  # reaches furthest between the arms
-    if r > edge:
-        return None
-    if n[1] < 0:
-        return "belly"
-    if n[1] > 0:
-        return "web_edge" if r > edge - 0.9 else "web"
-    return "web_edge"
-
-
-def _body(p, n):
-    x, y, z = p
-    if n[1] < 0:  # beak in the middle of the arm crown, pale lips round it
-        if abs(x) < 1 and -1.5 < z < 0.5:
-            return "beak"
-        if abs(x) < 2 and -2.5 < z < 1.5:
-            return "belly_dark"
-        return "belly"
-    if n[1] > 0 and y > 6.5:
-        return "high" if abs(x) < 1.5 and -2 < z < 1 else "light"
-    if n[2] < 0 and 4 <= y < 5 and abs(x) < 3:  # front of the head: darker brow band under the eyes
-        return "dark"
-    return _skin(None, p, n, 21, 6, 2)
-
-
-def _mantle(bone: str, p, n):
-    x, y, z = p
-    if bone == "mantle" and 0 <= z < 1:  # the skin fold where the sac leaves the head
-        return "dark" if n[1] > 0 else "base"
-    if n[1] > 0 or (n[0] != 0 and y > 7):
-        # two soft transverse skin folds (wavy, not ruled): a dark crease behind a lit ridge
-        wob = 1 if (_i(x) // 2) % 2 else 0
-        for crease in (4.5, 8.5):
-            c = crease + wob
-            if c <= z < c + 1:
-                return "dark"
-            if c - 1 <= z < c:
-                return "high"
-    return _skin(None, p, n, 31, 11, 4)
-
-
-DARKER = {"high": "light", "light": "base", "dot": "base", "base": "dark", "dark": "deep", "deep": "deep",
-          "belly": "belly_dark", "belly_dark": "belly_dark"}
-
-
-def _rim(bone: str, p, n) -> int:
-    """How many face edges a mantle texel touches (0 inside, 1 along a rim, 2 in a corner): the
-    rims are painted darker so the blocks read as one rounded sac instead of more steps."""
-    for x0, y0, z0, sx, sy, sz in (MANTLE_MAIN, MANTLE_CAP):
-        lo, hi = (x0, y0, z0), (x0 + sx, y0 + sy, z0 + sz)
-        if all(lo[a] - 1e-3 <= p[a] <= hi[a] + 1e-3 for a in range(3)):
-            axes = [a for a in range(3) if n[a] == 0]
-            return sum(1 for a in axes if p[a] - lo[a] < 1 or hi[a] - p[a] < 1)
-    return 0
-
-
-def _mantle_round(bone: str, p, n):
-    tone = _mantle(bone, p, n)
-    if bone == "mantle" and 0 <= p[2] < 1:
-        return tone
-    for _ in range(_rim(bone, p, n)):
-        tone = DARKER.get(tone, tone)
-    return tone
+    r, edge = math.hypot(x, z), 5.8 + 1.3 * math.cos(math.atan2(x, z) * 8 + math.pi)  # furthest along the arms
+    return None if r > edge else "web_edge" if r > edge - 0.75 else "web"
 
 
 def _paint(bone: str, p, n):
     if bone.startswith("arm_"):
         return _arm(bone, p, n)
     if bone.startswith("eye_horn"):
-        return "dot" if n[1] > 0 else "light"
+        return "side"
     if bone.startswith("eye_"):
-        return _eye(bone, p, n)
+        return _eye(p, n)
     if bone.startswith("papilla"):
-        return "high" if n[1] > 0 else "light"
+        return "dot" if n[1] > 0 else "light"
     if bone == "web":
-        return _web(p, n)
+        return _web(p)
     if bone == "siphon":
-        if n[2] < 0:
-            return "deep"  # the opening
-        return "belly_dark" if n[1] < 0 else "base"
-    if bone.startswith("mantle"):
-        return _mantle_round(bone, p, n)
-    return _body(p, n)
+        return "dark" if n[0] < 0 or n[2] < 0 else "side"
+    if bone == "mantle":
+        return _skin(p, n, 4.2, 13.8)
+    if n[1] < 0 and math.hypot(p[0], p[2]) < 1.2:
+        return "beak"
+    return _skin(p, n, 0.9, 8.1)
 
 
 def painter(c: dict):
     def paint(bone, p, n):
         tone = _paint(bone, p, n)
-        if tone is None:
-            return None
-        return hexc(c.get(tone, tone) if not tone.startswith("#") else tone)
+        return None if tone is None else hexc(tone if tone.startswith("#") else c[tone])
 
     return surface_material(paint)
 
@@ -550,9 +415,9 @@ SPEC = {
                   "Tintenwolke", "Hinterhalt aus der Tarnung"],
     "sounds": ["octopus/ambient", "octopus/grab", "octopus/squeeze", "octopus/ink", "octopus/camouflage"],
     "triggers": ["grab", "squeeze", "ink"],
-    "bones": bones, "clips": clips, "scale": 1.0, "bounds": (3, 2), "density": 1, "face_density": EYE_FACES,
-    "post_geo": _post_geo,
+    "bones": bones, "clips": clips, "scale": 1.0, "bounds": (3, 2), "density": 2, "post_geo": finish,
     "materials": [("*", painter(NORMAL))],
     "texture_variants": {"_camo": [("*", painter(CAMO))]},
-    "contact_shadow": {"radius": 4.0},  # contact shadow of the cubes baked into the texture
+    "details": light(1.3, 0.95, shadow=False, skip=("web",), folds=True, warm=0.2),
+    "min_contrast": (75, "the light of the round body is baked softly instead of hard dark steps"),
 }

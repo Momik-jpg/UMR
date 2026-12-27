@@ -11,101 +11,136 @@ Attacks follow the real prey strike: arms open like a flower, the feeding tentac
 forward (bone scale lengthens them), the clubs snap shut and the arms close over the prey.
 Ink: the mantle contracts, the funnel aims, the squid jets backwards.
 
-Texture: hand-designed pixel painter (_squid_paint.py) at 2 texels per model pixel: maroon back,
-red flanks, pink-cream belly, chromatophore clusters, dark-rimmed fins, silver-ringed eye with glint,
-ringed sucker rows on the arms and hooked clubs. Rendered at 1.6x: ~10 blocks from mantle tip to
-tentacle clubs.
+Body: one round tube for the mantle and one for the head (mobs/_form.py), arms with rounded, tapering
+segments, rounded terminal fins. Texture: _squid_paint.py at 2 texels per model pixel, coloured by the
+place on the animal, with the light of the round body baked in. Rendered at 1.6x: ~10 blocks from
+mantle tip to tentacle clubs.
 """
 from __future__ import annotations
 
 import math
 
-from umr_mob import Bone, box, clip, cycle, kf, mirror, to_geo_hd, wave
-from mobs._squid_paint import FIN_RECTS
+from mobs._form import curve, finish, light, loft, tube
+from umr_mob import Bone, box, clip, cycle, mirror, wave
 
 ARMS = 8
-SEGMENTS = (("", 9, 3), ("_b", 9, 2), ("_c", 8, 2), ("_d", 7, 1))  # suffix, length, thickness
+# suffix, length, thickness at the root and at the end of the segment
+SEGMENTS = (("", 9, 3.5, 3), ("_b", 9, 3, 2.5), ("_c", 8, 2.5, 2), ("_d", 7, 2, 1))
+TENTACLE = (("", 14, 2.5, 2), ("_b", 14, 2, 1.5), ("_c", 12, 1.5, 1.5))
 # common squids (living_squid, living_glow_squid) read like the vanilla squid: eight equal, evenly
 # fanned arms, a little longer than the giant's, and no long feeding tentacles
-COMMON_SEGMENTS = (("", 10, 3), ("_b", 10, 2), ("_c", 9, 2), ("_d", 8, 1))
+COMMON_SEGMENTS = (("", 10, 4, 3.5), ("_b", 10, 3.5, 3), ("_c", 9, 3, 2.5), ("_d", 8, 2, 1))
 
 
-def _rings(z: float, rings) -> list:
-    """Mantle segment as rings (length, width, height) that narrow one pixel at a time, centred on
-    y = 10: a smooth cone instead of a few big boxes. Each ring is a plus shape: the main box and a
-    1 px wider, 4 px lower flank band (bevelled edges), as long as the ring is at least 6 high."""
-    out = []
-    for length, w, h in rings:
-        out.append(box(-w / 2, 10 - h / 2, z, w, h, length))
-        if h - 4 >= 2:
-            out.append(box(-w / 2 - 1, 10 - h / 2 + 2, z, w + 2, h - 4, length))
-        z += length
-    return out
+# half height / half width of the body over z; the common squids are plumper and blunter
+SHAPE = {
+    False: dict(height=[(4, 6.0), (6, 6.6), (14, 6.6), (24, 5.4), (34, 3.8), (44, 2.2), (52, 0.8)],
+                width=[(4, 6.8), (6, 7.5), (14, 7.6), (24, 6.2), (34, 4.4), (44, 2.6), (52, 0.8)]),
+    True: dict(height=[(4, 6.4), (6, 7.2), (15, 7.6), (25, 6.8), (35, 5.2), (43, 3.4), (48, 1.6)],
+               width=[(4, 7.0), (6, 8.0), (15, 8.5), (25, 7.6), (35, 5.8), (43, 3.8), (48, 1.6)]),
+}
+HEAD_H = [(-7, 3.6), (-5, 4.6), (-2, 5.4), (2, 5.3), (5, 4.8)]
+HEAD_W = [(-7, 3.9), (-5, 5.2), (-2, 6.5), (1, 6.5), (5, 5.6)]
+# rounded terminal fins: outer edge over z
+FIN = {False: curve([(27, 0), (28, 5.5), (31, 9), (35, 12.5), (39, 14.2), (43, 13), (47, 8.5), (51, 3), (52, 0)]),
+       True: curve([(20, 0), (21, 8), (24, 11.5), (29, 14.5), (34, 15.4), (39, 14), (43, 10.5), (47, 5), (48, 0)])}
+
+
+def _tube(height, width, p: float = 2.3):
+    return tube([(z, 10 + h) for z, h in height], [(z, 10 - h) for z, h in height], width, p)
+
+
+def _round(x: float, y: float, z0: float, z1: float, t: float) -> list:
+    """One piece of an arm: a rod with cut corners (from 2 px on)."""
+    if t < 2:
+        return [box(x - t / 2, y - t / 2, z0, t, t, z1 - z0)]
+    return [box(x - t / 2, y - t / 2 + 0.5, z0, t, t - 1, z1 - z0), box(x - t / 2 + 0.5, y - t / 2, z0, t - 1, t, z1 - z0)]
+
+
+def _segment(x: float, y: float, z: float, length: float, thick: float, tip: float) -> list:
+    """Arm segment from z to z - length that tapers half way; it reaches a little into its parent."""
+    mid = z - length // 2
+    return _round(x, y, mid, z + min(1.0, thick / 2), thick) + _round(x, y, z - length, mid, tip)
 
 
 def bones(common: bool = False) -> list[Bone]:
+    shape = SHAPE[common]
+    mantle, head = _tube(**shape), _tube(HEAD_H, HEAD_W)
+    end = 48 if common else 52
+    fin, x0, z0 = FIN[common], 3, 20 if common else 27
     b = [Bone("root", None, (0, 0, 0)),
-         Bone("body", "root", (0, 10, 0), cubes=[box(-6, 5, -5, 12, 10, 9), box(-7, 7, -5, 14, 6, 9)]),
-         Bone("beak", "body", (0, 10, -5), cubes=[box(-1.5, 8.5, -6, 3, 3, 1)]),
-         Bone("siphon", "body", (0, 5, 3), rotation=(-15, 0, 0), cubes=[box(-2, 3, 2, 4, 2, 5)]),
-         Bone("mantle", "body", (0, 10, 4), cubes=_rings(4, [(14, 14, 12)])),
-         Bone("mantle_2", "mantle", (0, 10, 18), cubes=_rings(18, [(5, 13, 11), (5, 12, 10), (4, 11, 9)])),
-         Bone("mantle_3", "mantle_2", (0, 10, 32), cubes=_rings(32, [(4, 10, 8), (4, 9, 7), (4, 8, 6)])),
-         Bone("mantle_tip", "mantle_3", (0, 10, 44), cubes=_rings(44, [(3, 6, 5), (3, 4, 4), (2, 2, 2)])),
-         # rhomboid terminal fin: stepped diamond, widest behind its middle, root along mantle_3
-         Bone("fin_left", "mantle_3", (5, 10, 38), cubes=[box(x0, 10, z0, x1 - x0, 0, z1 - z0) for x0, x1, z0, z1 in FIN_RECTS]),
-         Bone("eye_left", "body", (7, 10, -1), cubes=[box(7, 7, -4, 1, 6, 6)]),
-         Bone("eyelid_upper_left", "eye_left", (7.5, 13, -1), cubes=[box(6.5, 13, -4.5, 2, 1, 7)]),
-         Bone("eyelid_lower_left", "eye_left", (7.5, 7, -1), cubes=[box(6.5, 6, -4.5, 2, 1, 7)]),
-         Bone("pupil_left", "eye_left", (8.05, 10, -1), cubes=[box(8.05, 8.5, -2.5, 0, 3, 3)]),
-         Bone("glint_left", "eye_left", (8.1, 11.5, -2.5), cubes=[box(8.1, 11, -3, 0, 1, 1)])]
+         Bone("body", "root", (0, 10, 0), cubes=loft(head, 3, 17, -7, 5, step=2)),
+         Bone("beak", "body", (0, 10, -5), cubes=[box(-1.5, 8.5, -8, 3, 3, 1.5), box(-1, 8, -8.5, 2, 2, 1)]),
+         Bone("siphon", "body", (0, 5, 3), rotation=(-15, 0, 0), cubes=_round(0, 4.5, 1, 7, 3.5)),
+         Bone("mantle", "body", (0, 10, 4), cubes=loft(mantle, 1, 19, 4, 18.5, step=2)),
+         Bone("mantle_2", "mantle", (0, 10, 18), cubes=loft(mantle, 1, 19, 17.5, 32.5, step=2)),
+         Bone("mantle_3", "mantle_2", (0, 10, 32), cubes=loft(mantle, 1, 19, 31.5, 44.5, step=2)),
+         Bone("mantle_tip", "mantle_3", (0, 10, 44), cubes=loft(mantle, 1, 19, 43.5, end, step=2)),
+         Bone("fin_left", "mantle_3", (5 if not common else 6, 10, 38), cubes=[box(x0, 10, z0, 13, 0, end - z0)]),
+         # the eye lies almost flush in the round head; the lids slide over it
+         Bone("eye_left", "body", (7, 10, -1), cubes=[box(5.75, 7.5, -2.5, 1, 5, 3), box(5.75, 8.5, -3.5, 1, 3, 5)]),
+         Bone("eyelid_upper_left", "eye_left", (6.5, 12.5, -1), cubes=[box(5.8, 12.25, -3.25, 1, 1, 4.5)]),
+         Bone("eyelid_lower_left", "eye_left", (6.5, 7.5, -1), cubes=[box(5.8, 6.75, -3.25, 1, 1, 4.5)]),
+         Bone("pupil_left", "eye_left", (6.8, 10, -1), cubes=[box(6.8, 8, -3, 0, 4, 4)]),
+         Bone("glint_left", "eye_left", (6.84, 11, -2), cubes=[box(6.84, 10.5, -2.5, 0, 1, 1)])]
     for i in range(ARMS):
         a = math.radians(22.5 + i * 45)
         x, y = round(3.6 * math.cos(a), 1), round(10 + 3.0 * math.sin(a), 1)
         z, parent = -5.0, "body"
-        for k, (suffix, length, thick) in enumerate(COMMON_SEGMENTS if common else SEGMENTS):
+        for k, (suffix, length, thick, tip) in enumerate(COMMON_SEGMENTS if common else SEGMENTS):
             name = f"arm_{i}{suffix}"
             b.append(Bone(name, parent, (x, y, z), rotation=tuple(arm_rest(i, k, common)),
-                          cubes=[box(x - thick / 2, y - thick / 2, z - length, thick, thick, length)]))
+                          cubes=_segment(x, y, z, length, thick, tip)))
             parent, z = name, z - length
     if common:
         return b + mirror(b)
     z, parent = -5.0, "body"
-    for suffix, length, thick in (("", 14, 2), ("_b", 14, 1), ("_c", 12, 1)):
+    for suffix, length, thick, tip in TENTACLE:
         name = f"tentacle_left{suffix}"
         extra = TENTACLE_REST[suffix]
         b.append(Bone(name, parent, (3, 8, z), rotation=(extra[0], -3 if not suffix else 0, 0),
-                      cubes=[box(3 - thick / 2, 8 - thick / 2, z - length, thick, thick, length)]))
+                      cubes=_segment(3, 8, z, length, thick, tip)))
         parent, z = name, z - length
-    b.append(Bone("tentacle_left_club", parent, (3, 8, z), cubes=[box(1.5, 7, z - 8, 3, 2, 8)]))
+    b.append(Bone("tentacle_left_club", parent, (3, 8, z), cubes=[
+        box(2, 7, z - 1.5, 2, 2, 2), box(1.25, 7, z - 7, 3.5, 2, 5.5), box(1.75, 6.5, z - 6.5, 2.5, 3, 4.5), box(2.25, 7.25, z - 9, 1.5, 1.5, 2)]))
     return b + mirror(b)
 
 
-def squid_materials(mob_id: str) -> list:
-    """Hand-designed pixel painter for any squid on this skeleton (palette per mob)."""
+def _arm_axes(common: bool) -> dict:
+    """bone -> (axis x, axis y, unit vector towards the middle of the crown, first z, last z of the segment)."""
+    out = {}
+    for i in range(ARMS):
+        a = math.radians(22.5 + i * 45)
+        x, y, z = round(3.6 * math.cos(a), 1), round(10 + 3.0 * math.sin(a), 1), -5.0
+        # the pale side faces the middle: the nearest of the four sides of the rod
+        v = (-math.copysign(1, math.cos(a)), 0.0) if abs(math.cos(a)) > abs(math.sin(a)) else (0.0, -math.copysign(1, math.sin(a)))
+        for suffix, length, *_ in COMMON_SEGMENTS if common else SEGMENTS:
+            out[f"arm_{i}{suffix}"] = (x, y, v, z, z - length)
+            z -= length
+    for side, s in (("left", 1), ("right", -1)):
+        z = -5.0
+        for suffix, length, *_ in (*TENTACLE, ("_club", 9)):
+            out[f"tentacle_{side}{suffix}"] = (3 * s, 8, (0.0, -1.0), z, z - length)
+            z -= length
+    return out
+
+
+def squid_materials(mob_id: str, common: bool = False) -> list:
+    """The shared skin (_squid_paint.py) in the palette of one squid."""
     from mobs._squid_paint import painter
-    return [("*", painter(mob_id))]
+    shape = SHAPE[common]
+    body, head = {k: curve(v) for k, v in shape.items()}, (curve(HEAD_H), curve(HEAD_W))
+    return [("*", painter(mob_id, lambda z: body["height"](z) if z >= 4 else head[0](z),
+                          lambda z: body["width"](z) if z >= 4 else head[1](z), FIN[common], _arm_axes(common)))]
 
 
-# the eye, pupil and glint planes get 2 texels per pixel so the iris ring and the pupil stay round
-EYE_FACE_DENSITY = {**{f"eye_{s}:{'west' if s == 'left' else 'east'}": 2 for s in ("left", "right")},
-                    **{f"{b}_{s}:{f}": 2 for b in ("pupil", "glint") for s in ("left", "right") for f in ("west", "east")}}
+SQUID_LIGHT = light(1.8, 0.85, shadow=False, skip=("eye_", "pupil_", "glint_"), folds=True, warm=0.15)
+CONTRAST = (60, "the light of the round body is baked softly instead of hard dark steps")
 
 
 def common_bones() -> list[Bone]:
     """The common squids' skeleton: the eight arms only (see COMMON_SEGMENTS)."""
     return bones(common=True)
-
-
-def density_one_geo(geo: dict) -> None:
-    """post_geo for the small squids: per-face UVs at 1 texel per model pixel (build_mob only builds
-    per-face UVs above density 1), eye planes at 2."""
-    desc = geo["minecraft:geometry"][0]["description"]
-    hd = to_geo_hd(common_bones(), desc["identifier"], density=1,
-                   bounds=(desc["visible_bounds_width"], desc["visible_bounds_height"]),
-                   sizes=(64, 128, 256), face_density=EYE_FACE_DENSITY)
-    geo.clear()
-    geo.update(hd)
 
 
 # ---------------------------------------------------------------------------- motion
@@ -166,7 +201,7 @@ def arm_chain(i: int, base: float, wave_amp: float, period: float, phase: float,
     """Base opening plus a travelling wave down the four segments (each later and wider).
     ``cancel_rest`` first straightens the organic rest curl (streamlined swim)."""
     out = {}
-    for k, (suffix, _, _) in enumerate(SEGMENTS):
+    for k, (suffix, *_) in enumerate(SEGMENTS):
         amp = wave_amp * (1 + 0.35 * k)
         name = f"arm_{i}{suffix}"
         def fn(ph, k=k, amp=amp, name=name):
@@ -773,7 +808,7 @@ SPEC = {
     "materials": squid_materials("giant_squid"),
     # Leuchtender Riesenkalmar: 25 % of giant squids spawn as this bioluminescent variant
     "texture_variants": {"_glow": squid_materials("giant_squid_glow")},
-    "contact_shadow": {"radius": 4.0},  # contact shadow of the cubes baked into the texture
+    "post_geo": finish, "details": SQUID_LIGHT, "min_contrast": CONTRAST,
 }
 
 
