@@ -50,6 +50,7 @@ import java.util.Map;
  * ({@code head, chest, legs, feet, mainhand, offhand}) or a Curios slot id (player only), and the
  * flags {@code block} (hold use: shield raised), {@code charge} (hold use about 3 s: scythe charge), {@code hit}
  * (hit a still husk in front: impact flash) and {@code walk} (walking pose, player only).
+ * {@code look=<yaw>/<pitch>} turns the player's head against the body, to find parts that cut into each other.
  * {@code health=<n>} plays the case in survival with the HUD on and n health and takes one shot of the screen
  * ({@code --hud}); {@code effect=<ns>:<id>} adds an effect to it, {@code ability} presses the armour ability key first.
  *
@@ -199,10 +200,10 @@ public final class BlockbenchItemQa {
             var player = minecraft.player;
             player.setYRot(180F);
             player.yRotO = 180F;
-            player.setXRot(0F);
-            player.xRotO = 0F;
-            player.setYHeadRot(180F);
-            player.yHeadRotO = 180F;
+            player.setXRot(headTurn[1]);
+            player.xRotO = headTurn[1];
+            player.setYHeadRot(180F + headTurn[0]);
+            player.yHeadRotO = 180F + headTurn[0];
             player.yBodyRot = 180F;
             player.yBodyRotO = 180F;
             if (walking) {
@@ -318,6 +319,11 @@ public final class BlockbenchItemQa {
     /** Cases whose scythe gets an awake eye (flag {@code eyeopen}: kill counter already full). */
     private static final java.util.Set<String> EYE_OPEN_CASES = new java.util.HashSet<>();
 
+    private static final float[] STRAIGHT = {0F, 0F};
+    /** Head yaw against the body and pitch per case (token {@code look=}), and the one held right now. */
+    private static final Map<String, float[]> HEAD_TURNS = new HashMap<>();
+    private static float[] headTurn = STRAIGHT;
+
     private static List<Case> readCases() {
         String fileName = System.getProperty("umr.qa.bbcasesfile", "umr-bbqa-cases.txt");
         Path file = Minecraft.getInstance().gameDirectory.toPath().resolve(fileName);
@@ -342,7 +348,10 @@ public final class BlockbenchItemQa {
                     else if ("walk".equals(token)) walk = true;
                     else if ("charge".equals(token)) charge = true;
                     else if ("hit".equals(token)) hit = true;
-                    else if (token.startsWith("health=")) health = Float.parseFloat(token.substring(7));
+                    else if (token.startsWith("look=")) {
+                        String[] turn = token.substring(5).split("/");
+                        HEAD_TURNS.put(name, new float[] {Float.parseFloat(turn[0]), Float.parseFloat(turn[1])});
+                    } else if (token.startsWith("health=")) health = Float.parseFloat(token.substring(7));
                     else if (token.startsWith("effect=")) effects.add(token.substring(7));
                     else if ("ability".equals(token)) ability = true;
                     else if ("eyeopen".equals(token)) EYE_OPEN_CASES.add(name);
@@ -380,6 +389,7 @@ public final class BlockbenchItemQa {
             at(start, () -> {
                 blocking = false;
                 walking = false;
+                headTurn = HEAD_TURNS.getOrDefault(c.name(), STRAIGHT);
                 minecraft.options.keyUse.setDown(false);
                 server.execute(() -> equip(c));
             });

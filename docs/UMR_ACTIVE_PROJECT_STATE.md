@@ -65,7 +65,7 @@ Testlage am 09.12.2026: CI (`.github/workflows/build.yml`) ist auf `main` grün 
 - Grundsatz: Rüstung gibt Werte, Herzen und Fähigkeiten, keine dauernden Trank-Effekte. Erlaubt sind eigene Effekte und kurz Regeneration I oder II.
 - Paket `armor/`: `ArmorSet` (Sets und Abklingzeiten), `ArmorAbilities` (Taste V, Paket `ArmorAbilityPacket`), `ArmorGuards` (Schattenform, Sternenschild, Rindenhaut), `ArmorSetHandler` (jeder fünfte Treffer, Abbautempo), `HeartArmor`/`HeartLayout`/`SpecialHearts` (Herzen), `ArmorHealthHandler` (Leben über 20 nach dem Einloggen).
 - Anzeige: `ArmorHeartsOverlay` zeichnet die ganze Herzleiste selbst, sobald ein besonderes Herz da ist; `ArmorAbilityHud` daneben. Bilder aus `tools/item_art/build_armor_gui.py`.
-- Kronen: `CrownFit` stellt sie auf den Helm, `WornCrowns` und `WornTruePathArmorModel.showCrest` blenden den Helmschmuck darunter aus.
+- Kronen: `CrownFit` legt sie als Reif um den Helm (Breite 1,12, Höhe 0,95, Unterkante über der Stirnplatte bei 6,5 px); feste Helmteile bleiben darunter, `WornCrowns` und `WornTruePathArmorModel.showCrest` blenden den Helmschmuck darunter aus. Helmform: `helm_guards` und `shoulder_lame` in `build_true_path_worn.py`. Kopfdrehung prüfen: Token `look=<Gier>/<Neigung>` in der Fälle-Datei.
 - Sichtprüfung der Anzeige: Fall `health=<n>` (dazu `effect=`, `ability`) in der Fälle-Datei von `BlockbenchItemQa`.
 
 ## Release-Stand und Repository (09.12.2026)

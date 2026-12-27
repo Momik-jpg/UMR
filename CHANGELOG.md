@@ -9,7 +9,9 @@ Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Da
 - **Kein Effekt-Spam mehr:** Resistenz, Absorption, Tempo, Sprungkraft, Eile, Stärke und Leuchten kommen nicht mehr von Rüstung und Kronen. Dafür gibt es drei eigene Notfall-Effekte bei wenig Leben (Schattenform, Sternenschild, Rindenhaut) und kurz Regeneration I oder II.
 - **Jeder fünfte Treffer** eines vollen Sets ist ein besonderer Schlag.
 - **Höhere Werte:** True-Rüstung hält dreimal, Kristall- und Balance-Rüstung doppelt so lange wie Netherit. Void schlägt härter, Himmel ist schneller und steigt ganze Blöcke, Leben hat am meisten Rüstung und Härte.
-- **Kronen sitzen auf dem Helm.** Der Schmuck oben auf dem Helm macht ihnen Platz. Pfadkronen geben keine Effekte mehr, sondern machen Fähigkeit und Schutz ihrer Rüstung ein Viertel schneller bereit.
+- **Kronen liegen als Reif um den Helm**, knapp über der Stirn, statt als zweiter Kasten obendrauf. Der Schmuck oben auf dem Helm macht ihnen Platz.
+- **Neue Helme und Schultern** für Void, Celestial, Living und Balance: Stirnplatte, Wangen- und Nackenschutz, gebogene Hörner, Flügelhelm, Geweih, kleinere Waage. Die Schultern haben eine zweite Platte, neben dem Kopf ragen keine losen Federn und Äste mehr auf.
+- **Pfadkronen** geben keine Effekte mehr, sondern machen Fähigkeit und Schutz ihrer Rüstung ein Viertel schneller bereit.
 - Waffen der Himmels- und Balance-Linie lassen Gegner nicht mehr leuchten und geben keine Absorption mehr.
 - Weniger Partikel um den Kopf, keine mehr vor der eigenen Kamera.
 - Leben über 20 bleibt beim Neueinloggen erhalten.
