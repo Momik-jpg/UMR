@@ -66,7 +66,8 @@ Testlage am 09.12.2026: CI (`.github/workflows/build.yml`) ist auf `main` grün 
 - Paket `armor/`: `ArmorSet` (Sets und Abklingzeiten), `ArmorAbilities` (Taste V, Paket `ArmorAbilityPacket`), `ArmorGuards` (Schattenform, Sternenschild, Rindenhaut), `ArmorSetHandler` (jeder fünfte Treffer, Abbautempo), `HeartArmor`/`HeartLayout`/`SpecialHearts` (Herzen), `ArmorHealthHandler` (Leben über 20 nach dem Einloggen).
 - Anzeige: `ArmorHeartsOverlay` zeichnet die ganze Herzleiste selbst, sobald ein besonderes Herz da ist; `ArmorAbilityHud` daneben. Bilder aus `tools/item_art/build_armor_gui.py`.
 - Kronen: `CrownFit` legt sie als Reif um den Helm (Breite 1,12, Höhe 0,95, Unterkante über der Stirnplatte bei 6,5 px); feste Helmteile bleiben darunter, `WornCrowns` und `WornTruePathArmorModel.showCrest` blenden den Helmschmuck darunter aus. Helmform: `helm_guards` und `shoulder_lame` in `build_true_path_worn.py`. Kopfdrehung prüfen: Token `look=<Gier>/<Neigung>` in der Fälle-Datei.
-- Stil (27.12.2026): simpel, ruhige Flächen, wenige grosse Teile, keine Gravuren.
+- Stil (27.12.2026): einfache Form aus wenigen grossen Teilen, die Details stecken in der Textur.
+- Oberflächen der Path-Rüstung: `tools/item_art/relief.py` (Relief je Material, Licht von oben links), 4 Texel je Einheit.
 - Pfadkronen: `simple_crown` in `tools/item_art/build_royal_crowns.py`.
 - Rüstungsbreite: `*_CUT` und `*_GROW` in `tools/armor_graphics/build_true_path_worn.py`; `taper` teilt eine Schale in verschieden breite Stücke, `panel` malt die schlichten Platten.
 - Flügel (Void, Celestial): `TruePathArmorItem.canElytraFly` nur mit vollem Set. Formen und beide Stellungen (angelegt, offen) in `wing_part` von `build_true_path_worn.py`, Übergang in `WornWings`. Offen ansehen: Token `glide` (stehend) oder `fly` (Flughaltung) in der Fälle-Datei.

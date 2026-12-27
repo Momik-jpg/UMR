@@ -1261,9 +1261,9 @@ class WornArmorContract(unittest.TestCase):
         for layer in self.LAYERS:
             with self.subTest(layer=layer):
                 path = resource_path(f"{NAMESPACE}:models/armor/{layer}", "textures", ".png")
-                # Alpha 1: painted at density 2 (512 x 256) on the 256 x 128 UV atlas, like the boss textures
+                # painted at density 4 (1024 x 512) on the 256 x 128 UV atlas, like the crowns
                 w, h = png_dimensions(path)
-                self.assertIn((w, h), ((256, 128), (512, 256)), f"{path} must be the 256x128 worn atlas or its HD x2")
+                self.assertEqual((1024, 512), (w, h), f"{path} must be the 256x128 worn atlas at density 4")
 
     def test_vanilla_layout_layers_are_64_by_32_binary_alpha(self):
         for layer in VANILLA_LAYOUT_LAYERS:
@@ -1357,7 +1357,7 @@ class WornArmorContract(unittest.TestCase):
                 cubes = [c for slot, cs in slots.items() if module.LAYER_OF_SLOT[slot] == layer for c in cs]
                 with Image.open(module.ARMOR_DIR / f"true_{set_name}_layer_{layer}.png") as source:
                     atlas = source.convert("RGBA")
-                if atlas.width != 256:   # HD (density 2): check coverage on the 256 x 128 UV grid
+                if atlas.width != 256:   # HD (density 4): check coverage on the 256 x 128 UV grid
                     atlas = atlas.resize((256, 128), Image.NEAREST)
                 claimed = {}
                 for cube in cubes:
