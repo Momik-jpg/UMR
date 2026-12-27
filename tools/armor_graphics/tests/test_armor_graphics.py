@@ -1261,9 +1261,9 @@ class WornArmorContract(unittest.TestCase):
         for layer in self.LAYERS:
             with self.subTest(layer=layer):
                 path = resource_path(f"{NAMESPACE}:models/armor/{layer}", "textures", ".png")
-                # painted at density 4 (1024 x 512) on the 256 x 128 UV atlas, like the crowns
+                # painted at density 8 (2048 x 1024) on the 256 x 128 UV atlas
                 w, h = png_dimensions(path)
-                self.assertEqual((1024, 512), (w, h), f"{path} must be the 256x128 worn atlas at density 4")
+                self.assertEqual((2048, 1024), (w, h), f"{path} must be the 256x128 worn atlas at density 8")
 
     def test_vanilla_layout_layers_are_64_by_32_binary_alpha(self):
         for layer in VANILLA_LAYOUT_LAYERS:

@@ -49,40 +49,63 @@ def _seed(*key):
     return np.random.default_rng(zlib.crc32(repr(key).encode()))
 
 
-def _depth(a):
-    """Distance of every texel of an area from its outline (1 = the outermost texel)."""
-    return ndimage.distance_transform_cdt(np.pad(a, 1), "chessboard")[1:-1, 1:-1].astype(float)
+S = 2.0                                                 # texels per quarter of a model unit; all marks below are in quarters
 
 
-def _plate(a, rng, stone, form="frame"):
-    """Polished, bevelled plate with a clean sheen; legs have a keel down the middle, sleeves overlapping lames.
-    The inlaid line of the large plates is set by inlay()."""
-    d = _depth(a)
+def _grid(a):
     ph, pw = a.shape
-    h = np.minimum(d, 2.0) * 0.8
-    tone = np.zeros(a.shape)
     yy, xx = np.mgrid[0:ph, 0:pw]
-    if stone:                                           # struck obsidian: large flat facets that meet in soft ridges
-        n = max(2, ph * pw // 110)
+    return (yy + 0.5) / S, (xx + 0.5) / S, ph / S, pw / S
+
+
+def _depth(a):
+    """Distance of every texel of an area from its outline, in quarters of a unit."""
+    return ndimage.distance_transform_cdt(np.pad(a, 1), "chessboard")[1:-1, 1:-1] / S
+
+
+def _plate(a, rng, stone, form="frame", left=False):
+    """Polished, bevelled plate. form says how the smith worked it:
+
+    breast   gothic fluting: fine channels that fan out from the foot of the central ridge
+    lame     one channel along each unit of the edge, like a scallop shell
+    keel     two flat sides that meet in a ridge
+    frame    plain, with one broad clean sheen
+    Obsidian is struck instead of forged: flat facets that meet in sharp bright ridges."""
+    d = _depth(a)
+    yy, xx, ph, pw = _grid(a)
+    if left:
+        xx = pw - xx
+    h = np.minimum(d, 1.5) * 1.0
+    tone = np.zeros(a.shape)
+    if stone:
+        n = max(2, int(ph * pw / 70))
         pts = np.stack([rng.uniform(0, ph, n), rng.uniform(0, pw, n)], 1)
-        dist = np.sqrt((yy[..., None] - pts[:, 0]) ** 2 + 1.6 * (xx[..., None] - pts[:, 1]) ** 2)
+        dist = np.sqrt((yy[..., None] - pts[:, 0]) ** 2 + 1.7 * (xx[..., None] - pts[:, 1]) ** 2)
         near = np.argsort(dist, -1)[..., :2]
-        tone += rng.uniform(-0.8, 0.8, n)[near[..., 0]]
+        lean = rng.uniform(-0.8, 0.8, (n, 3))[near[..., 0]]   # every facet has its own light and a slight gradient
+        off = pts[near[..., 0]]
+        tone += lean[..., 0] + 0.10 * lean[..., 1] * (yy - off[..., 0]) + 0.10 * lean[..., 2] * (xx - off[..., 1])
         gap = np.take_along_axis(dist, near, -1)
-        tone += np.where((gap[..., 1] - gap[..., 0] < 1.0) & (d > 2), 0.55, 0.0)
-    if form == "keel" and pw >= 12:                    # two flat sides that meet in a ridge
-        side = xx - (pw - 1) / 2
-        tone += np.where(d > 1, np.where(side < 0, 0.4, -0.45), 0.0)
-        tone += np.where(np.abs(side + 0.5) < 0.6, 0.9, 0.0) * (d > 1)
-        h -= np.where((np.minimum(xx, pw - 1 - xx) == 3) & (d > 2), 0.5, 0.0)
-    elif form == "lame" and pw >= 12 and ph >= 12:      # each lame lies over the next one, its rim polished bright
-        row = yy % 8
-        h += np.where(row == 7, -0.9, 0.0) + np.where(row == 0, 0.5, 0.0)
-        tone += 0.35 - 0.1 * row
-    if form != "keel" and ph >= 10 and pw >= 10:        # mirror polish: one broad sheen with a sharp line beside it
+        tone += np.where((gap[..., 1] - gap[..., 0] < 0.55) & (d > 1), 0.9, 0.0)
+    elif form == "breast":
+        angle = np.degrees(np.arctan2(pw + 1.5 - xx, ph + 3 - yy))    # 0 = straight up along the ridge
+        t = (angle % 11.0) / 11.0
+        reach = np.hypot(pw + 1.5 - xx, ph + 3 - yy)
+        on = (reach > 9) & (d > 2)
+        tone += np.where(on, np.where(t < 0.16, -1.1, np.where(t < 0.32, 0.8, 0.25 - 0.4 * t)), 0.0)
+    elif form == "lame" and min(ph, pw) >= 4:
+        long, n = (xx, pw) if pw >= ph else (yy, ph)
+        t = (long % 4) / 4
+        tone += np.where(d > 1, np.where(t < 0.14, -0.9, np.where(t < 0.3, 0.7, 0.2 - 0.4 * t)), 0.0)
+    if form == "keel" and pw >= 8:
+        side = xx - pw / 2
+        tone += np.where(d > 1, np.where(side < 0, 0.45, -0.5), 0.0)
+        tone += np.where((np.abs(side + 0.25) < 0.5) & (d > 1), 1.2, 0.0)
+        tone += np.where((np.abs(np.abs(side) - pw / 2 + 2.25) < 0.3) & (d > 1.5), -0.7, 0.0)
+    if form == "frame" and ph >= 8 and pw >= 8:         # mirror polish: one broad sheen with a sharp line beside it
         s = (xx + yy) / (ph + pw)
-        gain = 0.7 if stone else 1.0
-        tone += gain * (np.where((s > 0.28) & (s < 0.42), 0.7, 0.0) + np.where((s > 0.45) & (s < 0.48), 0.7, 0.0))
+        gain = 0.6 if stone else 1.0
+        tone += gain * (np.clip(0.9 - np.abs(s - 0.35) / 0.09, 0, 0.8) + np.where(np.abs(s - 0.475) < 0.014, 0.7, 0.0))
     return h, tone
 
 
@@ -92,153 +115,132 @@ def inlay(mat, plates, metal):
     for m in plates:
         areas, _ = ndimage.label(mat == m)
         for k, (sy, sx) in enumerate(ndimage.find_objects(areas), 1):
-            ph, pw = sy.stop - sy.start, sx.stop - sx.start
-            if min(ph, pw) < 20:
+            here = areas[sy, sx] == k
+            ph, pw = here.shape
+            if min(ph, pw) < 20 * S:
                 continue
             yy, xx = np.mgrid[0:ph, 0:pw]
-            dy, dx = np.minimum(yy, ph - 1 - yy), np.minimum(xx, pw - 1 - xx)
+            dy, dx = np.minimum(yy, ph - 1 - yy) // S, np.minimum(xx, pw - 1 - xx) // S
             line = ((dy == 3) & (dx >= 6)) | ((dx == 3) & (dy >= 6)) | ((dy == 6) & (dx >= 3) & (dx <= 6)) | ((dx == 6) & (dy >= 3) & (dy <= 6))
-            out[sy, sx][line & (areas[sy, sx] == k)] = metal
+            out[sy, sx][line & here] = metal
     return out
 
 
 def _trim(a, rng):
-    """Polished band: light rolls over it like over a mirror; broad ones carry one row of cut lozenges."""
+    """Polished moulding: light rolls over it like over a mirror; broad ones carry a row of cut lozenges between two
+    fine lines."""
     d = _depth(a)
-    ph, pw = a.shape
-    h = np.minimum(d, 2.0) * 0.9
+    yy, xx, ph, pw = _grid(a)
+    h = np.minimum(d, 1.5) * 1.1
     tone = np.zeros(a.shape)
-    yy, xx = np.mgrid[0:ph, 0:pw]
     long, across, m, n = (xx, yy, ph, pw) if pw >= ph else (yy, xx, pw, ph)
-    if m <= 2:                                          # an inlaid line: flush with its plate, only bright
-        return np.full(a.shape, -1.2), tone + 0.6
-    s = (long + 0.5) / n
-    tone += np.where(np.abs(s - 0.3) < 0.08, 1.0, np.where(np.abs(s - 0.3) < 0.15, 0.5, 0.0)) * (n >= 16)
-    if 6 <= m <= 9 and n >= 16 and a.all():
-        mid, x = (m - 1) / 2, (long - n / 2 + 4) % 8 - 3.5
-        y = across - mid
-        u = np.abs(x) + np.abs(y)
-        tone += np.where(u <= 2.1, np.where(x + y < 0, 1.6, 0.4), np.where((u <= 3.1) & (d > 1), -1.0, 0.0))
+    s = np.abs(long / n - 0.3)
+    if n >= 12:
+        tone += np.clip(1.3 - s / 0.09, 0, 1)
+    if m < 3:
+        return h, tone
+    if m <= 5 and a.all():                              # one unit wide: a rounded rod with a bright line along it
+        tone += np.array([0.2, 1.0, 0.6, 0.1, -0.3, -0.5, -0.8, -0.6, -0.4, -0.4])[np.minimum((across * S).astype(int), 9)]
+    elif 6 <= m <= 9 and n >= 12 and a.all():
+        x, y = (long - n / 2 + 4) % 8 - 4, across - m / 2
+        u = np.abs(x) / 2.9 + np.abs(y) / 2.0
+        tone += np.where(u <= 1, np.where(y + x * 0.7 < 0, 1.5, 0.1), np.where(u <= 1.35, -1.3, -0.2))
+        edge = m / 2 - np.abs(y)
+        tone += np.where((edge > 1) & (edge < 1.6) & (u > 1.35), -1.2, 0.0)
     elif m > 9:
-        h -= np.where(d == 4, 0.9, 0.0)
+        h -= np.where(np.abs(d - 3) < 0.4, 1.0, 0.0)
     return h, tone
 
 
 def _wood(a, rng):
-    """Bark: long fibres that run down the piece and part around a knot."""
-    ph, pw = a.shape
-    yy, xx = np.mgrid[0:ph, 0:pw].astype(float)
-    x = xx + 0.9 * np.sin(yy / 5.0 + rng.uniform(0, 6)) + 0.5 * np.sin(yy / 2.3 + rng.uniform(0, 6))
+    """Oiled heartwood: long fibres that run down the piece, a few deep cracks, the grain parts around a knot."""
+    yy, xx, ph, pw = _grid(a)
+    x = xx + 0.9 * np.sin(yy / 5.0 + rng.uniform(0, 6)) + 0.4 * np.sin(yy / 2.3 + rng.uniform(0, 6))
     knot = np.zeros(a.shape)
     if ph >= 24 and pw >= 28:
         cy, cx = rng.uniform(0.3, 0.7) * ph, rng.uniform(0.3, 0.7) * pw
         q = np.sqrt(((yy - cy) / 1.7) ** 2 + (xx - cx) ** 2)
         x += np.sign(xx - cx) * 2.2 * np.exp(-(q / 3.2) ** 2)
         knot = np.where(q < 1.2, -1.6, np.where(q < 2.2, 0.9, np.where(q < 3.0, -0.7, 0.0)))
-    fibre = np.array([0.0, 0.4, 0.6, 0.4, -0.6, 0.1, 0.5, 0.3, 0.0, -0.8, 0.2])
-    off = int(rng.integers(0, 11))
-    idx = (np.floor(x).astype(int) + off) % 11
-    h = fibre[idx] * 0.6
-    split = (np.floor((yy + 7 * ((np.floor(x).astype(int) + off) // 11)) / 13).astype(int) % 4 == 0)
-    h = np.where(np.isin(idx, (4, 9)) & split, h - 0.6, h)   # deep cracks, broken in length
-    return h + np.minimum(_depth(a), 2.0) * 0.6 + knot, np.zeros(a.shape)
+    x += rng.uniform(0, 11)
+    fibre = np.interp(x % 11, np.arange(12), [0.0, 0.5, 0.7, 0.3, -0.3, 0.1, 0.6, 0.4, 0.0, -0.4, 0.2, 0.0])
+    fine = 0.28 * np.sin(x * 4.1 + 0.6 * np.sin(yy / 3))
+    crack = (np.abs(x % 11 - 4.2) < 0.32) & (((yy + 7 * (x // 11)) // 13) % 3 == 0)
+    return np.minimum(_depth(a), 1.5) * 0.8 + knot, 0.9 * fibre + fine + np.where(crack, -2.0, 0.0)
 
 
 def _leaves(a, rng, size=6):
-    """Overlapping leaves with a midrib, every second row shifted, the lower tip lies on the next leaf."""
-    ph, pw = a.shape
+    """Overlapping leaves with a midrib and side veins; the lower tip lies on the next leaf."""
+    yy, xx, ph, pw = _grid(a)
     h, tone = np.zeros(a.shape), np.zeros(a.shape)
-    yy, xx = np.mgrid[0:ph, 0:pw]
     step = size - 2
-    for row in range(-1, ph // step + 1):
+    for row in range(-1, int(ph // step) + 1):
         shift = (row % 2) * size // 2
-        for col in range(-1, pw // size + 2):
-            cx, top = col * size - shift + size / 2 - 0.5, row * step
+        for col in range(-1, int(pw // size) + 2):
+            cx, top = col * size - shift + size / 2, row * step
             t = (yy - top) / (size + 1.0)
             half = size / 2 * np.where(t < 0.45, 0.75 + 0.55 * t, 1.0 - 1.55 * np.maximum(t - 0.45, 0))
             m = (t >= 0) & (t < 1.05) & (np.abs(xx - cx) <= half)
             h[m] = (1.6 * t - 0.25 * np.abs(xx - cx))[m]
             tone[m] = rng.choice([-0.5, 0.0, 0.0, 0.6])
-            rib = m & (np.abs(xx - cx) < 0.6) & (t < 0.8)
-            tone[rib] += 0.9
+            vein = m & ((yy - top - 0.8 * np.abs(xx - cx)) % 1.8 < 0.45) & (t < 0.85)
+            tone[vein] += 0.45
+            tone[m & (half - np.abs(xx - cx) < 0.5)] -= 0.7
+            tone[m & (np.abs(xx - cx) < 0.3) & (t < 0.85)] += 1.1
     return h, tone
 
 
 def _feather(a, rng):
-    """Vane with a pale shaft and barbs that run down and outwards."""
-    ph, pw = a.shape
-    yy, xx = np.mgrid[0:ph, 0:pw]
-    mid = pw // 2 if pw > 5 else pw / 2
-    side = xx - mid
-    barb = (yy - np.abs(side).astype(int)) % 4
-    tone = np.array([0.35, 0.1, 0.0, -0.75])[barb] - 0.12 * np.abs(side) + np.where(side > 0, -0.35, 0.15)
-    tone = np.where(np.abs(side + 0.5) < 0.6, 1.3, tone)
-    if pw > 8:                                          # two notches where the barbs have parted
-        for k in (0.42, 0.7):
-            y = int(ph * k)
-            s = 1 if k < 0.5 else -1
-            for i in range(pw // 2 - 2):
-                x = pw - 1 - i if s > 0 else i
-                if 0 <= y - i // 1 < ph:
-                    tone[y - i, x] -= 1.2
-    return np.minimum(_depth(a), 1.5) * 0.7, tone
+    """Vane with a pale shaft and fine barbs that run down and outwards; two notches where they have parted."""
+    yy, xx, ph, pw = _grid(a)
+    side = xx - pw / 2
+    barb = (yy - 0.9 * np.abs(side)) % 2.0
+    tone = np.where(barb < 0.5, -0.55, 0.25) - 0.10 * np.abs(side) + np.where(side > 0, -0.35, 0.15)
+    tone = np.where(np.abs(side) < 0.5, np.where(side < 0, 1.4, 0.5), tone)
+    if pw > 8:
+        for at, sign in ((0.42, 1), (0.7, -1)):
+            cut = np.abs(yy - at * ph - 0.9 * np.abs(side)) < 0.3
+            tone[cut & (side * sign > 1.5)] -= 1.3
+    return np.minimum(_depth(a), 1.0) * 0.9, tone
 
 
 def _horn(a, rng):
     """Horn: growth rings across, polished along the lit side."""
-    ph, pw = a.shape
-    yy, xx = np.mgrid[0:ph, 0:pw]
-    ring = (yy + (np.abs(xx - pw / 2) > pw / 4)) % 5
-    h = np.array([0.0, 0.8, 1.1, 0.9, 0.3])[ring]
-    return h + np.minimum(_depth(a), 1.0), np.where((xx >= 1) & (xx < 1 + max(1, pw // 4)), 0.6, 0.0)
+    yy, xx, ph, pw = _grid(a)
+    ring = (yy + 1.2 * np.abs(xx / pw - 0.5)) % 4
+    h = np.interp(ring, [0, 0.4, 1.2, 3, 4], [0.0, 0.9, 1.1, 0.7, 0.0])
+    return h + np.minimum(_depth(a), 1.0), np.clip(1.0 - np.abs(xx / pw - 0.28) / 0.16, 0, 1) - 0.8 * np.clip(xx / pw - 0.6, 0, 1)
 
 
 def _skin(a, rng):
     """Wing skin: soft folds that hang along the fingers, crossed by a few thin veins."""
-    ph, pw = a.shape
-    yy, xx = np.mgrid[0:ph, 0:pw].astype(float)
-    tone = 0.9 * np.sin(xx / 3.4 + yy / 22.0) + 0.5 * (0.5 - (xx + 0.5) / pw)
-    vein = np.abs((yy + 0.55 * xx) % 15 - 7) < 0.6
+    yy, xx, ph, pw = _grid(a)
+    tone = 0.9 * np.sin(xx / 3.4 + yy / 22.0) + 0.5 * (0.5 - xx / pw)
+    vein = np.abs((yy + 0.55 * xx + 0.8 * np.sin(xx / 2)) % 15 - 7) < 0.35
     return np.zeros(a.shape), tone + np.where(vein, 0.9, 0.0)
 
 
-def _gem(a, t):
-    """Glowing stone: the authored light in the middle runs out in facets towards a darker rim."""
+def _gem(a, t, cut=False):
+    """Glowing stone. cut: a square stone standing on its corner, four facets round a clear table."""
     d = _depth(a)
     top = max(1.0, d.max())
-    yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]]
-    soft = ndimage.uniform_filter(np.where(a, t, 0.0), 3) / np.maximum(ndimage.uniform_filter(a.astype(float), 3), 1e-6)
-    cut = np.where(np.abs((xx - a.shape[1] / 2 + 0.5)) < np.abs(yy - a.shape[0] / 2 + 0.5), 0.35, -0.25)
-    return np.minimum(d, 2.0) * 0.7, soft - 4.6 + 1.4 * d / top - 0.4 + (cut if top > 2 else 0.0)
-
-
-def _cut(a, high):
-    """Kite-cut stone in a setting: a flat table, four sloping facets, lit from the top left."""
-    yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]]
-    cy, cx = (np.argwhere(a).min(0) + np.argwhere(a).max(0)) / 2
-    dy, dx = (yy - cy) / high, (xx - cx) / (high * 0.72)
-    q = np.abs(dy) + np.abs(dx)
-    facet = np.where(dy < 0, np.where(dx < 0, 1.1, 0.2), np.where(dx < 0, -0.4, -1.5))
-    return np.zeros(a.shape), np.where(q < 0.42, 0.9 + np.where(dx + dy < -0.1, 0.9, 0.0), facet)
-
-
-def set_stone(mat, gem, metal, high=8.5):
-    """Turns a stone that the map can only draw as a cross into a kite in a metal setting."""
-    yy, xx = np.mgrid[0:mat.shape[0], 0:mat.shape[1]]
-    at = np.argwhere(mat == gem)
-    cy, cx = (at.min(0) + at.max(0)) / 2
-    q = np.abs(yy - cy) / high + np.abs(xx - cx) / (high * 0.72)
-    out = mat.copy()
-    out[mat == gem] = np.bincount(mat[mat >= 0][mat[mat >= 0] != gem]).argmax()
-    out[q <= 1.42] = metal
-    out[q <= 1.0] = gem
-    return out
+    yy, xx, ph, pw = _grid(a)
+    if cut:
+        y, x = yy / ph * 2 - 1, xx / pw * 2 - 1
+        q = np.maximum(np.abs(x), np.abs(y))
+        facet = np.where(np.abs(y) > np.abs(x), np.where(y < 0, 1.3, -1.5), np.where(x > 0, 0.1, -0.5))
+        table = 0.6 + np.where(x + y < -0.35, 1.2, np.where(x + y > 0.45, 0.5, 0.0))
+        edge = np.where(np.abs(q - 0.5) < 0.05, 0.9, 0.0) + np.where((np.abs(np.abs(x) - np.abs(y)) < 0.07) & (q > 0.5), 0.6, 0.0)
+        return np.zeros(a.shape), np.where(q < 0.5, table, facet) + edge
+    soft = ndimage.uniform_filter(np.where(a, t, 0.0), 5) / np.maximum(ndimage.uniform_filter(a.astype(float), 5), 1e-6)
+    lit = np.where(np.abs(xx - pw / 2) < np.abs(yy - ph / 2), 0.35, -0.25)
+    return np.minimum(d, 1.5) * 0.8, soft - 5.0 + 1.4 * d / top + (lit if top > 1.5 else 0.0)
 
 
 def taiji(size, light, dark):
     """Yin and yang as a mask pair at full density: 1 = light, 0 = dark, -1 = outside the disc."""
     yy, xx = np.mgrid[0:size, 0:size] - (size - 1) / 2
-    r = size / 2 - 1.2
+    r = size / 2 - 1.2 * S
     up, low = np.hypot(yy + r / 2, xx), np.hypot(yy - r / 2, xx)
     m = np.where(xx < 0, 1, 0)
     m = np.where(up < r / 2, 1, m)
@@ -249,7 +251,11 @@ def taiji(size, light, dark):
 
 
 def form_of(part):
-    return "lame" if "sleeve" in part else "keel" if any(k in part for k in ("greave", "sabaton")) else "frame"
+    for form, words in (("breast", ("chest_plate",)), ("lame", ("pauldron", "tasset", "sleeve_low", "breastplate_low")),
+                        ("keel", ("greave", "sabaton", "vambrace", "shin"))):
+        if any(w in part for w in words):
+            return form
+    return "frame"
 
 
 def surface_of(material, part):
@@ -261,9 +267,10 @@ def surface_of(material, part):
             "plate" if material in PLATES else "trim")
 
 
-def work(img, materials, faces, factor=4, emissive=()):
+def work(img, materials, faces, factor=8, emissive=()):
     """img: authored atlas; materials: [(ramp of hex colours, material name)]; faces: [(part, face, x, y, w, h)].
     Returns the enlarged atlas and its glow layer (areas painted in an emissive colour)."""
+    assert factor == 4 * S
     src = np.array(img.convert("RGBA"))
     names, table = [], {}
     for cols, name in materials:
@@ -297,16 +304,10 @@ def work(img, materials, faces, factor=4, emissive=()):
             assert mat.shape == m.shape
         if not (mat >= 0).any():
             continue
-        cut = None                                      # the stone on the breast, the centrepiece of its set
-        if "breastplate" in part and face == "north":
-            cut = next((names.index(g) for g in GEMS if g in names and (mat == names.index(g)).any()), None)
-        if cut is not None:
-            mat = set_stone(mat, cut, names.index("amethyst" if names[cut] == "magenta" else "gold"))
-            shine = mat == cut
         if "moss" in names and "wood" in names:
             moss, wood = names.index("moss"), names.index("wood")
             for i in range(mat.shape[1]):               # moss grows a little over the bark above and below it
-                hang = (0, 1, 2, 1, 0, 2, 3, 1)[i % 8]
+                hang = int(S * (0, 1, 2, 1, 0, 2, 3, 1)[int(i / S) % 8]) + i % int(S)
                 for j in np.flatnonzero((mat[1:, i] == wood) & (mat[:-1, i] == moss)):
                     mat[j + 1:j + 1 + hang, i][mat[j + 1:j + 1 + hang, i] == wood] = moss
                 for j in np.flatnonzero((mat[1:, i] == moss) & (mat[:-1, i] == wood)):
@@ -325,10 +326,10 @@ def work(img, materials, faces, factor=4, emissive=()):
                 t = tone[sy, sx]
                 base = float(np.median(t[a]))
                 if kind == "gem":
-                    hh, tt = _cut(a, 8.5) if m == cut else _gem(a, t)
+                    hh, tt = _gem(a, t, "stone" in part and face == "north")
                     base = 4.0
                 elif kind == "plate":
-                    hh, tt = _plate(a, rng, name == "obsidian", form_of(part))
+                    hh, tt = _plate(a, rng, name == "obsidian", form_of(part), part.endswith("_left"))
                     base = {"ivory": 4.0, "holy": 3.9, "onyx": 2.9, "obsidian": 3.6}[name]
                 else:
                     hh, tt = {"wood": _wood, "leaf": _leaves, "feather": _feather, "horn": _horn, "skin": _skin,
@@ -341,13 +342,14 @@ def work(img, materials, faces, factor=4, emissive=()):
                 light[sy, sx][a] = (base + tt + fall)[a]
         p = np.pad(height, 1, constant_values=-1.5)
         c = p[1:-1, 1:-1]
+        c, p = c * S, p * S
         slope = 0.62 * (c - p[:-2, 1:-1]) + 0.38 * (c - p[1:-1, :-2]) \
             - 0.62 * np.maximum(c - p[2:, 1:-1], 0) - 0.38 * np.maximum(c - p[1:-1, 2:], 0)
-        hollow = np.minimum(c - ndimage.uniform_filter(p, 5)[1:-1, 1:-1], 0)
+        hollow = np.minimum(c - ndimage.uniform_filter(p, 9)[1:-1, 1:-1], 0) / S
         k = light + (0.6 if face == "up" else -1.4 if face == "down" else 0.0)
         gain = np.vectorize(lambda m: CONTRAST.get(names[m], 0.9) if m >= 0 else 0)(mat)
         k = k + gain * (np.clip(slope, -2.2, 2.0) + 0.7 * hollow)
-        k = np.clip(np.rint(k * 2) / 2, 0, 7)
+        k = np.clip(np.rint(k * 4) / 4, 0, 7)
         cell_out = out[y * factor:(y + h) * factor, x * factor:(x + w) * factor]
         for m in np.unique(mat[mat >= 0]):
             r = tones[names[m]]
