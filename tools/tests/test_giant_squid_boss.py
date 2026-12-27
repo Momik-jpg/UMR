@@ -15,7 +15,7 @@ def test_giant_squid_is_a_distinct_boss_entity_with_correct_dimensions():
     entity = read(JAVA / "entity/GiantSquidEntity.java")
     events = read(JAVA / "event/CommonModEvents.java")
     assert 'ENTITY_TYPES.register("giant_squid"' in registry
-    assert ".sized(5.80F, 3.20F)" in registry
+    assert ".sized(4.60F, 1.80F)" in registry
     assert "ServerBossEvent" in entity
     assert "GiantSquidEntity.createAttributes()" in events
 def test_combat_has_three_phases_with_transitions_and_a_desperation_move():

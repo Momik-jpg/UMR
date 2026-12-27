@@ -1360,169 +1360,28 @@ def palette_size(img: Image.Image) -> int:
 MAX_COLOURS = 200  # material surfaces (boss level, 67-97 colours) add in-between tones of every ramp
 
 
-def material_grain(img: Image.Image, keep: set) -> Image.Image:
-    """Vanilla-style material grain like the bosses' textures: sparse one-step darker and lighter texels on every
-    opaque texel, except the emissive colours (the glow layer must keep matching them)."""
-    keep_rgb = {tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) for h in keep}
-    out = img.copy()
-    px = out.load()
-    for y in range(img.height):
-        for x in range(img.width):
-            r, g, b, a = px[x, y]
-            if not a or (r, g, b) in keep_rgb:
-                continue
-            h = ((x * 73856093) ^ (y * 19349663)) % 100
-            if h < 16:
-                px[x, y] = (int(r * 0.86), int(g * 0.86), int(b * 0.86), a)
-            elif h > 89:
-                px[x, y] = (min(255, int(r * 1.1) + 6), min(255, int(g * 1.1) + 6), min(255, int(b * 1.1) + 6), a)
-    return out
-
-
 def material_ramps() -> list:
-    """Ramp -> surface pattern of tools/item_art/material_kit.py. Glowing ramps stay as painted."""
-    return [(GOLD, "gold"), (WHITE, "ivory", 0.8), (ONYX, "polished"), (OBSIDIAN, "polished"), (AMETHYST, "crystal"), (AMETHYST_DIM, "polished"),
-            (HOLY, "polished", 0.8), (OLDBARK, "polished"), (GREEN, "moss"), (GREEN_DIM, "polished"), (FUNGUS, "ivory"), (HORN, "polished"),
-            (TEETH, "ivory"), (FIRE, None), (LIFE, None), (MAGENTA, None), (AGARIC, None)]
+    """Painted ramp -> material of tools/item_art/armor_finish.py. Glowing ramps stay as painted."""
+    return [(GOLD, "gold"), (WHITE, "ivory"), (ONYX, "onyx"), (OBSIDIAN, "obsidian"), (AMETHYST_DIM, "amethyst"),
+            (AMETHYST, "amethyst"), (HOLY, "holy"), (OLDBARK, "wood"), (GREEN_DIM, "moss"), (GREEN, "moss"),
+            (FUNGUS, "fungus"), (HORN, "horn"), (TEETH, "bone"), (FIRE, None), (LIFE, None), (MAGENTA, None), (AGARIC, None)]
 
 
 DENSITY = 2   # texels per model pixel, like the boss textures; the Java model keeps its 256 x 128 UV size
 
 
-def material_surface(img: Image.Image, keep: set) -> Image.Image:
-    """Per-material surface patterns (hammered gold, ivory pores, onyx veins, obsidian shards, crystal facets,
-    polished silver, bark with moss, leaves) on every ramp texel except the emissive colours, which the glow layer
-    must keep matching. Replaces the earlier uniform random grain."""
+def material_surface(img: Image.Image, cubes: list) -> Image.Image:
+    """Worked plates instead of flat tones (armor_finish.py), cube face by cube face. Emissive colours belong to no
+    material, so they are only enlarged and the glow layer keeps matching."""
     sys.path.insert(0, str(REPO_ROOT / "tools/item_art"))
-    import material_kit as MK
-    # glowing ramps map to no material, so emissive texels are only enlarged and the glow layer keeps matching
-    return MK.hd(img, material_ramps(), factor=DENSITY)
-
-
-# ----------------------------------------------------------------------------------------- HD motifs
-# Drawn on the density-2 atlas (coordinates in HD texels of the cube's front face; mirrored on left twins):
-# engraved and inlaid motifs like the bosses' painted details. Only ramp texels are touched, never glow colours.
-def _rays(E, cx, cy, r0, r1, n, inlay, ramp, skip=()):
-    for i in range(n):
-        if i in skip:
-            continue
-        a = 2 * math.pi * i / n - math.pi / 2
-        pts = E.line(cx + r0 * math.cos(a), cy + r0 * math.sin(a), cx + r1 * math.cos(a), cy + r1 * math.sin(a))
-        E.inlay(pts, ramp, 3.2) if (i % 2 == 0) == inlay else E.engrave(pts, 0.8)
-
-
-def _chevron(E, x0, x1, y, depth=2, inlay=None, depth_cut=0.9):
-    mid = (x0 + x1) // 2
-    pts = E.line(x0, y, mid, y + depth) + E.line(mid + (1 if (x1 - x0) % 2 else 0), y + depth, x1, y)
-    E.inlay(pts, inlay, 3.0) if inlay else E.engrave(pts, depth_cut)
-
-
-def _crack(E, x, y, steps, seed, w, h, glow_ramp=None):
-    pts = []
-    for i in range(steps):
-        pts.append((x, y))
-        k = ((x * 73856093) ^ (y * 19349663) ^ (seed * 83492791) ^ (i * 2654435761)) & 0xFFFF
-        y += 1
-        x += (-1, 0, 1, 1, -1, 0)[k % 6]
-        if not (0 <= x < w and 0 <= y < h):
-            break
-    E.engrave(pts, 1.2)
-    if glow_ramp is not None:
-        for j, p in enumerate(pts):
-            if j % 3 != 2:
-                E.paint(p[0], p[1], glow_ramp, 2.6)
-
-
-def _cel_motif(kind, E, w, h):
-    if kind == "breastplate":   # radiant sun behind the coal: long gold rays, short engraved rays between
-        for i in range(8):
-            ang = 2 * math.pi * i / 8 - math.pi / 2
-            if i in (3, 4, 5):
-                continue
-            r1 = 8 if i % 2 == 0 else 6
-            pts = E.line(w // 2 + 3 * math.cos(ang), 8 + 3 * math.sin(ang), w // 2 + r1 * math.cos(ang),
-                         8 + r1 * math.sin(ang))
-            E.inlay(pts, GOLD, 3.3) if i % 2 == 0 else E.engrave(pts, 1.8)
-        for y in (16, 20):
-            _chevron(E, 2, w - 3, y, 2, depth_cut=1.8)
-    elif kind == "helm":
-        E.inlay(E.line(3, 2, 12, 2) + [(2, 3), (13, 3)], GOLD, 3.4)
-        _rays(E, w // 2, 1, 2, 4, 8, False, GOLD, skip=(0, 1, 2, 3, 7))
-    elif kind in ("sleeve", "greave"):   # feather chevrons
-        for y in range(2, h - 3, 5):
-            _chevron(E, 1, w - 2, y, 2, depth_cut=1.8)
-    elif kind == "sabaton":
-        _chevron(E, 1, w - 2, 5, 2, GOLD)
-
-
-def _bal_motif(kind, E, w, h):
-    if kind == "breastplate":
-        E.inlay(E.line(7, 15, 7, 21) + E.line(8, 15, 8, 21), GOLD, 3.0)
-        E.inlay(E.line(2, 17, 13, 17), GOLD, 3.4)
-        for cx in (3, 12):
-            E.inlay(E.line(cx - 2, 21, cx + 2, 21) + [(cx - 2, 20), (cx + 2, 20)], GOLD, 2.8)
-            E.engrave(E.line(cx, 18, cx, 19), 0.7)
-        E.inlay(E.line(5, 22, 10, 22), GOLD, 2.6)
-    elif kind in ("sleeve", "greave"):
-        E.engrave(E.line(w // 2 - 1, 2, w // 2 - 1, h - 3), 0.8)
-        for y in (5, h // 2 + 3):
-            E.stud(w // 2 - 1, y, GOLD, 3.0)
-    elif kind == "helm":
-        E.engrave(E.line(2, 3, 13, 3), 0.8)
-        E.stud(7, 0, GOLD, 3.0)
-    elif kind == "sabaton":
-        E.stud(w // 2 - 1, 5, GOLD, 3.0)
-
-
-def _void_motif(kind, E, w, h):
-    seeds = {"breastplate": ((3, 1, 14), (11, 2, 20), (7, 12, 11)), "helm": ((4, 0, 6), (12, 1, 7)),
-             "sleeve": ((2, 1, 10), (5, 13, 9)), "greave": ((5, 0, 11), (2, 12, 10)), "sabaton": ((3, 0, 6),),
-             "belt": ((4, 0, 7), (12, 0, 7))}.get(kind, ())
-    for i, (x, y, n) in enumerate(seeds):
-        _crack(E, x, y, n, i + len(kind), w, h, AMETHYST)
-
-
-def _living_motif(kind, E, w, h):
-    if kind == "breastplate":
-        cx, cy = w // 2, 11
-        ring = [(cx + round(4 * math.cos(a / 10)), cy + round(4 * math.sin(a / 10))) for a in range(0, 50)]
-        E.engrave(dict.fromkeys(ring), 1.0)
-        E.engrave(E.line(cx, cy - 2, cx, cy + 6), 0.9)
-        for x in (2, w - 3):
-            E.engrave([(x + (y // 3) % 2, y) for y in range(1, h - 1)], 0.8)
-        for x, y in ((3, 20), (12, 21), (6, 22)):
-            E.inlay([(x, y), (x + 1, y)], GREEN, 3.0, shadow=False)
-    elif kind in ("sleeve", "greave", "sabaton", "helm"):
-        for x in range(1, w - 1, 3):
-            E.engrave([(x + (y // 4) % 2, y) for y in range(1, h - 1) if (x * 7 + y) % 9 != 0], 0.7)
-        E.inlay([(1, h - 2), (2, h - 2), (w - 3, h - 3)], GREEN, 3.0, shadow=False)
-
-
-MOTIFS = {"celestial": _cel_motif, "balance": _bal_motif, "void": _void_motif, "living": _living_motif}
-
-
-def _motif_kind(name: str) -> str | None:
-    for k in ("breastplate", "helm", "sleeve", "greave", "sabaton", "belt"):
-        if name.split("_", 1)[1].startswith(k) or f"_{k}" in name and not name.endswith(("_rim", "_tail")):
-            return k
-    return None
-
-
-def paint_motifs(img: Image.Image, cubes: list, set_name: str) -> Image.Image:
-    sys.path.insert(0, str(REPO_ROOT / "tools/item_art"))
-    import material_kit as MK
-    arr = np.array(img)
-    E = MK.Engraver(arr, material_ramps())
-    done = set()
+    import armor_finish
+    labels = np.zeros((TEX_H, TEX_W), int)
+    n = 0
     for c in cubes:
-        kind = _motif_kind(c.name)
-        if kind is None or c.key in done or "blindfold" in c.name or c.name.endswith("_maw"):
-            continue
-        done.add(c.key)
-        x, y, fw, fh = face_rects(*c.tex, *c.dims)["north"]
-        E.face((x * DENSITY, y * DENSITY, fw * DENSITY, fh * DENSITY), mirror=c.mirror)
-        MOTIFS[set_name](kind, E, fw * DENSITY, fh * DENSITY)
-    return Image.fromarray(arr, "RGBA")
+        for x, y, w, h in face_rects(*c.tex, *c.dims).values():
+            n += 1
+            labels[y:y + h, x:x + w] = n
+    return armor_finish.finish(img, material_ramps(), labels, factor=DENSITY)
 
 
 # ----------------------------------------------------------------------------------------- build
@@ -1543,16 +1402,7 @@ def build() -> Build:
             for c in cubes:
                 c.tex = origin[c.key]
             img, glow = paint_atlas(cubes, EMISSIVE[set_name])
-            raw = img
-            img = material_surface(img, EMISSIVE[set_name])
-            img = paint_motifs(img, cubes, set_name)
-            # the approved balanced crown is frozen: its atlas regions are only enlarged, never repainted
-            big = raw.resize((TEX_W * DENSITY, TEX_H * DENSITY), Image.NEAREST)
-            for c in per_slot.get("CROWN", []) if layer == 1 else []:
-                u, v = c.tex
-                rw, rh = region_size(*c.dims)
-                box = (u * DENSITY, v * DENSITY, (u + rw) * DENSITY, (v + rh) * DENSITY)
-                img.paste(big.crop(box), box[:2])
+            img = material_surface(img, cubes)
             glow = glow.resize((TEX_W * DENSITY, TEX_H * DENSITY), Image.NEAREST)
             if palette_size(img) > MAX_COLOURS:
                 raise ValueError(f"true_{set_name}_layer_{layer}: {palette_size(img)} colours > {MAX_COLOURS}")

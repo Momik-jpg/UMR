@@ -2,7 +2,7 @@
 
 Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Das Projekt verwendet Semantic Versioning, solange dies mit den Minecraft-/Forge-Kompatibilitätsgrenzen vereinbar ist.
 
-## [1.0.0] – Nachtrag 2026-12-27
+## [1.0.0] – Nachtrag 2026-12-27 (Bosse)
 
 ### UMR Complete: aus fünf Bossen werden richtige Bosskämpfe
 - **Auftritt:** Lebenswächter, Leerensensenmann, Silberfisch-Königin, Hexe des Lebens und King Slime erwachen, wenn der erste Spieler sie sieht: eigene Animation, Name und Titel, Kampftrommeln. Solange kann niemand getroffen werden.
@@ -19,6 +19,20 @@ Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Da
 - **Schwierigkeit:** Alle Bosse werden mit der Minecraft-Schwierigkeit deutlich schwerer. Auf Normal haben sie 30 % und auf Schwer 80 % mehr Leben als auf Leicht, treffen härter und greifen auf Schwer etwa doppelt so oft an wie auf Leicht. Der King Slime hat eigene Werte in der Konfiguration; bestehende Konfigurationsdateien behalten ihre alten Zahlen.
 - **Leerensensenmann:** 420 statt 240 Leben (Schwer 756). Seine Sense trifft die Seele: Rüstung, Schutzverzauberungen, Resistenz und Schild helfen nicht gegen ihn, nur Ausweichen.
 - **Überprüfung:** dreizehn neue GameTests in `BossFightGameTests`, `test_boss_stage.py`; `-PumrQaBbActions=sweep~48` nimmt einen ganzen Angriff in zwölf Bildern auf.
+
+## [1.0.0] – Nachtrag 2026-12-27 (Modelle)
+
+- **Wurzelgeist und Hexenhund** haben eigene Modelle und Animationen statt der Formen von Plagegeist und Wolf.
+- **Frost-Stray** trägt eine tiefe Stoffkapuze, **Lava-Strider** hat gerade eckige Beine und neue Stacheln.
+- **Kronen** bestehen aus Gold, Rubin und Samt. Die Netherit-Krone ist aus Netherit und hat kein Gold mehr.
+- **Edelsteine und Kristalle** der Kronen sind geschliffen, mit Facetten und Spitze.
+- **Blaue und goldene Schleime** zeigen, was sie verschluckt haben. In kleinen steckt eine Waffe, der Griff schaut oben heraus. In grossen (ab Grösse 4) schwebt entweder ein ganzer Abenteurer, das Skelett in voller Rüstung mit der Waffe in der Hand, oder Rüstung und Waffe stecken zufällig verteilt schräg im Gelee. Grosse Schleime tragen immer ein ganzes Set oder nichts, kleine nur eine Waffe.
+- Blaue und goldene Schleime sind in jeder Grösse grösser, die kleinsten um 45 %, die grössten um 20 %. Trefferbox und Reichweite wachsen mit, und grosse erscheinen nicht mehr in Wänden.
+- Verschluckte Ausrüstung ist doppelt so häufig, und jedes Teil fällt mit 15 % Chance. Bisher fiel sie nie, weil die eigene Beute der Schleime sie ersetzt hat.
+- In blauen Schleimen steckt Ketten- oder Eisenausrüstung, in goldenen Gold, Diamant oder verzauberter Diamant.
+- **Fluch der Glitschigkeit** (neu): Eine Waffe aus dem Schleim ist mit 35 % Chance voller Gelee. Dann rutscht sie bei jedem ausgeteilten oder eingesteckten Treffer mit 8 % Chance aus der Hand. Wer sie zwei Sekunden in eine Blasensäule wirft, wäscht den Fluch ab, alle anderen Verzauberungen bleiben.
+- Der **Wurzelgeist** führt ein Dornenschwert mit Griff, Parierstange und leuchtender Ader.
+- **Trefferboxen** aller Mobs sind an den Modellen nachgemessen: Tintenfische, Oktopus, Allay und Humanoide sind schmaler oder flacher, Fledermaus, Waldboss und Hexe höher.
 
 ## [1.0.0] – Nachtrag 2026-12-24
 

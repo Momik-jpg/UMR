@@ -5,6 +5,7 @@ import json
 import math
 import os
 import stat
+import sys
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path
@@ -13,6 +14,9 @@ from types import MappingProxyType
 from typing import Mapping
 
 from PIL import Image, ImageDraw
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "item_art"))
+import crown_art  # noqa: E402
 
 
 MODEL_DIRECTORY = "src/main/resources/assets/usless_mobs/models/item"
@@ -353,8 +357,9 @@ def build_model(item_id: str, family: str, form: str) -> dict:
         },
         "elements": elements,
         "display": {
-            # front view, peaks toward the viewer, slight top tilt: reads as a crown at 16 px
-            "gui": {"rotation": [15, 180, 0], "translation": [0, -3, 0], "scale": [1.0, 1.0, 1.0]},
+            # straight front view, stretched upwards: the peaks stand clear above the ring and fill the slot
+            "gui": ({"rotation": [6, 180, 0], "translation": [0, -6.2, 0], "scale": [1.02, 1.35, 1.02]} if form == "royal"
+                    else {"rotation": [6, 180, 0], "translation": [0, -5.2, 0], "scale": [1.02, 1.6, 1.02]}),
             "ground": {"translation": [0, 2, 0], "scale": [0.38, 0.38, 0.38]},
             "fixed": {"rotation": [0, 180, 0], "scale": [0.72, 0.72, 0.72]},
             "head": {"translation": [0, 13, 0], "scale": [0.78, 0.78, 0.78]},
@@ -366,42 +371,54 @@ def build_model(item_id: str, family: str, form: str) -> dict:
     }
 
 
+def _mix(a, b, f):
+    return tuple(round(a[i] + (b[i] - a[i]) * f) for i in range(3))
+
+
 def build_texture(family: str, form: str) -> Image.Image:
-    """64x64 material swatches. Every element face maps one whole 24x24 (or 16x16) swatch onto a small face, so the
-    swatches are built from bands that survive any squash: horizontal bevel bands for the ring (lit top edge,
-    body, seam), vertical bevel bands for the peaks (lit left, body, shadow right), a faceted gem filling its
-    whole swatch, and a bevelled accent plate. No thin stripes (they turned into noise on 1-2 px faces)."""
+    """64x64 material swatches, worked like the worn crowns (tools/item_art/crown_art.py). Every element face maps one
+    whole 24x24 (or 16x16) swatch onto a small face, so each swatch is one finished piece that survives any squash:
+    a polished band with cut stones, a polished spire lit from the left, a cut stone and a stone in its setting."""
     palette = FAMILY_SPECS[family]["palette"]
+    p = {name: colour[:3] for name, colour in palette.items()}
+    plate = [p["seam"], p["shadow"], p["base"], _mix(p["base"], p["mid"], 0.5), p["mid"], _mix(p["mid"], p["edge"], 0.5),
+             p["edge"], _mix(p["edge"], (255, 255, 240), 0.55)]
+    stone = [p["seam"], _mix(p["seam"], p["gem"], 0.5), p["gem"], _mix(p["gem"], p["core"], 0.45), p["core"], (255, 255, 255)]
+    trim = [p["seam"], p["shadow"], _mix(p["shadow"], p["accent"], 0.6), p["accent"], _mix(p["accent"], p["edge"], 0.5),
+            p["edge"], _mix(p["edge"], (255, 255, 240), 0.35), _mix(p["edge"], (255, 255, 240), 0.7)]
     image = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(image)
-    # ring band, uv (1, 1, 7, 7) -> px 4..27
-    draw.rectangle((4, 4, 27, 27), fill=palette["base"])
-    draw.rectangle((4, 4, 27, 8), fill=palette["edge"])
-    draw.rectangle((4, 9, 27, 11), fill=palette["mid"])
-    draw.rectangle((4, 22, 27, 24), fill=palette["shadow"])
-    draw.rectangle((4, 25, 27, 27), fill=palette["seam"])
-    stud = 3 if form == "royal" else 2
-    for centre in ((9, 16), (22, 16)) if form == "combat" else ((8, 16), (16, 16), (24, 16)):
-        cx, cy = centre
-        draw.rectangle((cx - stud // 2 - 1, cy - stud // 2 - 1, cx + stud // 2 + 1, cy + stud // 2 + 1),
-                       fill=palette["seam"])
-        draw.rectangle((cx - stud // 2, cy - stud // 2, cx + stud // 2, cy + stud // 2), fill=palette["gem"])
-        draw.point((cx - stud // 2, cy - stud // 2), fill=palette["core"])
-    # peaks, uv (1, 9, 7, 15) -> px 4..27 x 36..59: vertical bevel, bright tip band
-    draw.rectangle((4, 36, 27, 59), fill=palette["mid"])
-    draw.rectangle((4, 36, 11, 59), fill=palette["edge"])
-    draw.rectangle((20, 36, 27, 59), fill=palette["base"])
-    draw.rectangle((24, 36, 27, 59), fill=palette["shadow"])
-    draw.rectangle((4, 36, 27, 39), fill=palette["edge"])
-    draw.rectangle((4, 56, 27, 59), fill=palette["seam"])
-    # gem / finial / jewel, uv (9, 1, 13, 5) -> px 36..51: facets fill the whole swatch
-    draw.rectangle((36, 4, 51, 19), fill=palette["gem"])
-    draw.polygon(((36, 4), (51, 4), (36, 19)), fill=palette["accent"] if family == "balance" else palette["gem"])
-    draw.polygon(((36, 4), (46, 4), (36, 14)), fill=palette["core"])
-    draw.polygon(((51, 9), (51, 19), (41, 19)), fill=palette["seam"])
-    draw.rectangle((42, 9, 45, 12), fill=palette["core"])
+
+    def put(x, y, texels):
+        for (i, j), colour in texels.items():
+            image.putpixel((x + i, y + j), (*colour, 255))
+
+    # The icon is about 18 px wide in the inventory, so a swatch is sampled only every few texels: broad clean steps
+    # instead of hairlines and glints, which would flicker as single stray pixels.
+    def rows(steps):                                    # [(height, colour)...] -> 24 rows
+        return [colour for height, colour in steps for _ in range(height)]
+
+    if family == "balance":                             # gold over onyx; the green stays a thin inlay
+        plate = [p["seam"], p["shadow"], p["base"], _mix(p["base"], p["edge"], 0.45), _mix(p["base"], p["edge"], 0.75),
+                 p["edge"], _mix(p["edge"], (255, 255, 240), 0.35), _mix(p["edge"], (255, 255, 240), 0.65)]
+        band = rows([(5, plate[6]), (2, p["edge"]), (10, p["base"]), (2, p["mid"]), (3, plate[4]), (1, p["shadow"]), (1, p["seam"])])
+    else:
+        band = rows([(5, plate[7]), (2, p["edge"]), (10, p["base"]), (2, p["mid"]), (3, plate[5]), (1, p["shadow"]), (1, p["seam"])])
+    put(4, 4, {(i, j): band[j] for i in range(24) for j in range(24)})
+    for x in (1, 9, 17) if form == "royal" else (3, 15):   # flat stones: light top, full colour, dark foot
+        for i in range(6):
+            for j in range(8):
+                put(4 + x, 4 + 8, {(i, j): stone[4] if j < 2 else stone[2] if j < 6 else stone[1]})
+    # peaks, uv (1, 9, 7, 15) -> px 4..27 x 36..59: lit left flank, body, shaded right flank, bright tip
+    for j in range(24):
+        for i in range(24):
+            k = 7 if i < 8 else 5 if i < 16 else 3
+            k += 1 if j < 6 else -1 if j > 17 else 0
+            image.putpixel((4 + i, 36 + j), (*plate[max(0, min(7, k))], 255))
+    # gem / finial / jewel, uv (9, 1, 13, 5) -> px 36..51: one cut stone fills the whole swatch
+    put(36, 4, crown_art.gem("front", 16, 16, stone))
     if family == "balance":
-        # balance gem: a clean ivory/onyx yin-yang in a gold bezel instead of a multicolour facet swatch
+        # balance gem: a clean ivory/onyx yin-yang in a gold bezel instead of a cut stone
+        draw = ImageDraw.Draw(image)
         ivory, onyx = (251, 250, 243, 255), (24, 22, 29, 255)
         draw.rectangle((36, 4, 51, 19), fill=palette["edge"])
         draw.rectangle((37, 5, 50, 18), fill=ivory)
@@ -412,14 +429,11 @@ def build_texture(family: str, form: str) -> Image.Image:
         draw.rectangle((43, 14, 45, 16), fill=onyx)
         draw.rectangle((36, 19, 51, 19), fill=palette["shadow"])
         draw.rectangle((51, 4, 51, 19), fill=palette["shadow"])
-    # ornaments / trims / mounts, uv (9, 9, 15, 15) -> px 36..59: accent plate with a lit rim
-    draw.rectangle((36, 36, 59, 59), fill=palette["accent"])
-    draw.rectangle((36, 36, 59, 40), fill=palette["edge"])
-    draw.rectangle((36, 36, 40, 59), fill=palette["edge"])
-    draw.rectangle((36, 55, 59, 59), fill=palette["shadow"])
-    draw.rectangle((55, 41, 59, 59), fill=palette["shadow"])
-    draw.rectangle((44, 44, 51, 51), fill=palette["gem"])
-    draw.rectangle((44, 44, 46, 46), fill=palette["core"])
+    # ornaments / trims / mounts, uv (9, 9, 15, 15) -> px 36..59: a bevelled accent plate
+    for j in range(24):
+        for i in range(24):
+            k = 6 if j < 5 or i < 4 else 1 if j > 19 or i > 20 else 4 if i + j < 24 else 3
+            image.putpixel((36 + i, 36 + j), (*trim[k], 255))
     return image
 
 

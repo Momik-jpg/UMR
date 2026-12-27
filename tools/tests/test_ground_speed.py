@@ -19,6 +19,7 @@ SPEEDS = {
     "living_llama": {"walk": 1.157, "run": 4.51},
     "living_ocelot": {"walk": 3.04, "sneak": 1.61, "run": 8.48},
     "living_panda": {"walk": 0.86, "run": 5.0},
+    "witch_hound": {"walk": 1.278, "run": 5.081},
 }
 
 

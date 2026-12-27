@@ -34,9 +34,9 @@ def test_ordinary_and_golden_material_pools_are_distinct():
     ordinary = _method(rules, "ordinaryArmor")
     golden = _method(rules, "goldenArmor")
 
-    for material in ("LEATHER_", "CHAINMAIL_", "IRON_"):
+    for material in ("CHAINMAIL_", "IRON_"):
         assert material in ordinary
-    for material in ("GOLDEN_", "DIAMOND_"):
+    for material in ("LEATHER_", "GOLDEN_", "DIAMOND_"):
         assert material not in ordinary
 
     for material in ("GOLDEN_", "DIAMOND_"):
@@ -64,8 +64,8 @@ def test_enchantment_roll_uses_item_enchantability_and_local_difficulty():
 
 def test_equipment_is_rare_and_does_not_flood_drops():
     rules = _source(RULES)
-    assert "BASE_WEAPON_CHANCE = 0.08F" in rules
-    assert "BASE_ARMOR_CHANCE = 0.12F" in rules
-    assert "EQUIPMENT_DROP_CHANCE = 0.085F" in rules
+    assert "BASE_WEAPON_CHANCE = 0.16F" in rules
+    assert "BASE_SET_CHANCE = 0.16F" in rules
+    assert "EQUIPMENT_DROP_CHANCE = 0.15F" in rules
     assert "0.40F" not in rules
     assert "0.50F" not in rules

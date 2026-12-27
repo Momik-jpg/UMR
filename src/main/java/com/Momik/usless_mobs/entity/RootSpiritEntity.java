@@ -8,15 +8,50 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.level.Level;
 import net.mysith.registry.ModParticles;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
- * Wurzelgeist: the spirit the Living Warden and the Witch of Life call up. Vanilla vex behaviour and
- * model (it flies through walls and charges), dressed as a root spirit with its own creaking voice and
- * a trail of moss spores.
+ * Wurzelgeist: the spirit the Living Warden and the Witch of Life call up. Vanilla vex behaviour
+ * (it flies through walls and charges) with its own model (tools/blockbench/mobs/root_spirit.py), its own creaking
+ * voice and a trail of moss spores. Its thorn arm is the blade, so the vex's iron sword is never drawn.
  */
-public final class RootSpiritEntity extends Vex {
+public final class RootSpiritEntity extends Vex implements UmrBlockbenchMob {
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
+
     public RootSpiritEntity(EntityType<? extends Vex> type, Level level) {
         super(type, level);
+    }
+
+    @Override
+    public String umrAssetId() {
+        return "root_spirit";
+    }
+
+    /** While it dives at its victim it stretches out, blade first, and its sap boils. */
+    @Override
+    public String umrLocomotionClip(boolean moving) {
+        return this.isCharging() ? "charge" : moving ? "walk" : "idle";
+    }
+
+    @Override
+    public double umrLocomotionSpeed(String clip, float limbSwingAmount) {
+        return 1.0D;
+    }
+
+    @Override
+    public String umrTextureVariant() {
+        return this.isCharging() ? "_charging" : "";
+    }
+
+    @Override
+    public float umrHeadLook() {
+        return 0.8F;
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
     }
 
     @Override

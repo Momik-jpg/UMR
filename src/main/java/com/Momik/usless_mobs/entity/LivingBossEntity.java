@@ -659,7 +659,7 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
             }
             if (this.getHealth() < this.getMaxHealth() && minion.distanceTo(this) <= SPIRIT_THREAD_RANGE) {
                 this.heal(1.0F);
-                Vec3 heart = this.position().add(0.0D, this.getBbHeight() * 0.6D, 0.0D);
+                Vec3 heart = this.position().add(0.0D, this.getBbHeight() * 0.5D, 0.0D);
                 Vec3 spirit = minion.position().add(0.0D, 0.4D, 0.0D);
                 int links = Math.max(4, (int) (heart.distanceTo(spirit) * 2.0D));
                 for (int i = 0; i <= links; i++) {

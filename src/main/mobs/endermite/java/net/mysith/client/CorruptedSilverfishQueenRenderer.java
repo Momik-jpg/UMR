@@ -1,5 +1,6 @@
 package net.mysith.client;
 
+import com.Momik.usless_mobs.client.UmrEyesGlowLayer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.mysith.silverfish.CorruptedSilverfishEntity;
@@ -7,12 +8,13 @@ import net.mysith.silverfish.CorruptedSilverfishQueenEntity;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
-/** The queen: the corrupted silverfish geometry, scaled up, with the royal recolour of its atlas and her own attack clips
- * (tools/silverfish/build_queen_animation.py). */
+/** The queen: her own body with crown, collar and brood sac (tools/silverfish/build_queen_model.py) on the skeleton of the
+ * corrupted silverfish, with her own attack clips (tools/silverfish/build_queen_animation.py). */
 public final class CorruptedSilverfishQueenRenderer extends GeoEntityRenderer<CorruptedSilverfishQueenEntity> {
     public CorruptedSilverfishQueenRenderer(EntityRendererProvider.Context context) {
         super(context, new Model());
         this.withScale(CorruptedSilverfishEntity.MODEL_SCALE * CorruptedSilverfishQueenEntity.SCALE);
+        this.addRenderLayer(new UmrEyesGlowLayer<>(this)); // eyes, jewels and the eggs under the skin glow
         this.shadowRadius = 0.43F * CorruptedSilverfishQueenEntity.SCALE;
     }
 
@@ -22,7 +24,7 @@ public final class CorruptedSilverfishQueenRenderer extends GeoEntityRenderer<Co
     }
 
     private static final class Model extends GeoModel<CorruptedSilverfishQueenEntity> {
-        private static final ResourceLocation GEO = ResourceLocation.tryBuild("usless_mobs", "geo/silverfish_v07.geo.json");
+        private static final ResourceLocation GEO = ResourceLocation.tryBuild("usless_mobs", "geo/silverfish_queen.geo.json");
         private static final ResourceLocation TEXTURE = ResourceLocation.tryBuild("usless_mobs", "textures/entity/silverfish_queen.png");
         private static final ResourceLocation ANIMATION = ResourceLocation.tryBuild("usless_mobs", "animations/silverfish_queen.animation.json");
 

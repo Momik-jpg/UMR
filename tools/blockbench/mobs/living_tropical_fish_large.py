@@ -14,7 +14,7 @@ Rendered at 0.45.
 from __future__ import annotations
 
 from umr_mob import Bone, box, mirror, to_geo_hd
-from mobs import _fish, _tropical
+from mobs import _fish, _soft, _tropical
 
 EYE = (6.25, -4.75, 1.5)  # top, front, size of the outer eye face
 TAIL_MID = 4.0
@@ -94,6 +94,7 @@ def _post_geo(geo: dict) -> None:
     geo.clear()
     geo.update(to_geo_hd(bones(), desc["identifier"], density=2, bounds=(desc["visible_bounds_width"], desc["visible_bounds_height"]),
                          sizes=(64, 128, 256), face_density=_tropical.eye_density()))
+    _soft.pad_rects(geo, planes=False)
 
 
 SPEC = {
@@ -102,7 +103,8 @@ SPEC = {
     "abilities": ["Riff-Lotse: führt mit Seegras zum nächsten vergrabenen Schatz", "Putzerfisch: Schwarm lindert Gift und Abbaulähmung", "Bunte Schuppen: lässt Farbstoff seiner Grundfarbe fallen"],
     "sounds": [],
     "bones": bones, "clips": lambda: _tropical.clips(1.4, 0.5, 20), "scale": 0.45, "bounds": (1, 1),
-    "density": 1, "post_geo": _post_geo,
+    "fix_zfight": False,  # overlapping faces carry the same colour; shrinking them would open slits
+    "density": 1, "post_geo": _post_geo, "details": _soft.fill_borders,
     "animation_prefix": "living_tropical_fish",  # same clip names as shape A: the entity keeps one animation set
     "min_contrast": (60, "greyscale body tinted with the vanilla base colour; light on purpose so dark dyes stay readable"),
     "materials": [("*", _tropical.base_material(SHAPE))],

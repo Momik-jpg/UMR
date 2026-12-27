@@ -310,7 +310,7 @@ public final class RootedHuskEntity extends Husk implements UmrBlockbenchMob {
 
     private boolean canAxeContact(Entity target) {
         return target instanceof LivingEntity && target.isAlive()
-                && this.getBoundingBox().inflate(0.55D).intersects(target.getBoundingBox())
+                && this.getBoundingBox().inflate(0.65D).intersects(target.getBoundingBox())
                 && this.hasLineOfSight(target);
     }
 

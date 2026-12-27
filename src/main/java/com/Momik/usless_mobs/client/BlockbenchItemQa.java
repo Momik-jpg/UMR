@@ -89,6 +89,10 @@ public final class BlockbenchItemQa {
             new View("tp_back", 180, 2.6, 1.3, 1.0),
             new View("tp_item_close", -60, 1.4, 1.25, 0.9));
 
+    /** Player mode with {@code -Dumr.qa.bbslimes=true}: every slime size beside the player, one shot from the front. */
+    private static final boolean SLIMES = Boolean.getBoolean("umr.qa.bbslimes");
+    private static final List<View> ROW_VIEWS = List.of(new View("row", 0, 9.4, 2.4, 1.6));
+
     private record Case(String name, List<String> items, boolean block, boolean walk, boolean charge, boolean hit) {
     }
 
@@ -256,6 +260,7 @@ public final class BlockbenchItemQa {
                 player.onUpdateAbilities();
                 player.connection.teleport(stage.x, stage.y, stage.z, 180F, 0F);
                 serverSubject = player;
+                if (SLIMES) lineUpSlimes(level);
             } else {
                 player.setGameMode(GameType.SPECTATOR);
                 player.connection.teleport(stage.x, stage.y + 6, stage.z + 4, 180F, 40F);
@@ -272,6 +277,33 @@ public final class BlockbenchItemQa {
         } catch (RuntimeException exception) {
             LOGGER.error("BBQA_FAILED mob={} stage=setup", MODE, exception);
             if (EXIT) Minecraft.getInstance().stop();
+        }
+    }
+
+    private static void lineUpSlimes(ServerLevel level) {
+        level.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL, true); // peaceful would remove them
+        double[] places = {1.2, 2.8, 5.0, -2.2, 8.2, -6.0}; // size 1 to 6
+        for (int size = 1; size <= places.length; size++) {
+            var slime = com.Momik.usless_mobs.registry.ModEntities.BLAUER_SCHLEIM.get().create(level);
+            if (size == 2 || size == 4) {
+                var tag = slime.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+                tag.putBoolean("Golden", true);
+                slime.load(tag);
+            }
+            slime.setSize(size, true);
+            slime.setNoAi(true);
+            slime.moveTo(stage.x + places[size - 1], stage.y, stage.z, 180F, 0F);
+            slime.setYBodyRot(180F);
+            slime.setYHeadRot(180F);
+            slime.setUUID(new java.util.UUID(0L, size == 5 ? 7L : size)); // even: the bones, odd: scattered gear
+            slime.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(size == 2 ? net.minecraft.world.item.Items.IRON_AXE : net.minecraft.world.item.Items.IRON_SWORD));
+            if (size >= 4) {
+                slime.setItemSlot(EquipmentSlot.HEAD, new ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
+                slime.setItemSlot(EquipmentSlot.CHEST, new ItemStack(net.minecraft.world.item.Items.IRON_CHESTPLATE));
+                slime.setItemSlot(EquipmentSlot.LEGS, new ItemStack(net.minecraft.world.item.Items.IRON_LEGGINGS));
+                slime.setItemSlot(EquipmentSlot.FEET, new ItemStack(net.minecraft.world.item.Items.IRON_BOOTS));
+            }
+            level.addFreshEntity(slime);
         }
     }
 
@@ -364,7 +396,7 @@ public final class BlockbenchItemQa {
     private static int scheduleBodyCase(Minecraft minecraft, Case c, int t) {
         at(t, () -> useThirdPerson(minecraft));
         t += 6;
-        for (View view : BODY_VIEWS) {
+        for (View view : SLIMES ? ROW_VIEWS : BODY_VIEWS) {
             at(t, () -> look(view));
             t += 5;
             at(t, () -> capture(c.name() + "--" + view.name()));

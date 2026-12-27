@@ -72,6 +72,8 @@ public final class CuriosCompat {
             registerRenderer(ModItems.ROYAL_VOID_CROWN, PathCrownCurioRenderer::new);
             registerRenderer(ModItems.ROYAL_CELESTIAL_CROWN, PathCrownCurioRenderer::new);
             registerRenderer(ModItems.ROYAL_LIVING_CROWN, PathCrownCurioRenderer::new);
+            registerRenderer(ModItems.ROYAL_BALANCE_CROWN, PathCrownCurioRenderer::new);
+            registerRenderer(ModItems.TRUE_CROWN, PathCrownCurioRenderer::new);
             registerRenderer(ModItems.BEARCLAW_NECKLACE, BearclawNecklaceCurioRenderer::new);
             registerRenderer(ModItems.AWAKENED_BEARCLAW_NECKLACE, BearclawNecklaceCurioRenderer::new);
         });

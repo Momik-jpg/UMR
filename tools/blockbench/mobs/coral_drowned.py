@@ -1,33 +1,21 @@
-"""Coral Drowned: a sunken sailor of the deep reef, claimed by the ocean (MINECRAFTY pass).
+"""Coral Drowned: a sunken sailor of the deep reef, claimed by the ocean.
 
 A slow, relentless guardian of the reef and its treasures - half man, half reef.
 Hitbox 1.40 x 1.95. Melee (trident or fist), a forward coral surge wave and a water-bending bend.
 
-Model (faces -Z, model left = +X): vanilla drowned proportions (8x8x8 head, 8x12x4 body, 4-wide
-limbs, vanilla pivots), visibly reworked:
-* the plain vanilla 8x8x8 head with the vanilla drowned face painted on at 1 texel per pixel
-  (glowing cyan 2x2 eyes, a 2 px nose, a short dark mouth row); no sculpted face cubes;
-* arms split at the elbow (upper arm 7 px + forearm 5 px, the forearm reaches 1 px into the upper
-  arm so the bent elbow has no gap), legs split at the knee (thigh 6 + shin 6, bare feet with toes);
-* the sailor: a red bandana with a knot and two torn tails, a striped Breton shirt with a V neck,
-  torn short sleeves as their own layer and a sailor's collar flap on the back, a frayed rope belt,
-  canvas trousers torn below the knee (a ragged cuff layer on each shin), and torn cloth as separate
-  hanging rag panels (a shirt tail over the right hip, one at the back, a trouser rag per shin);
-* the reef growing ON him: a branching pink coral crown (stem, an outer branch with a bent tip, an
-  inner branch) and a cluster of blue tube corals through the bandana, a yellow horn-coral lattice
-  fan on the right shoulder, a pink brain coral on the lower back, an orange starfish on the chest,
-  a kelp strand with gas bladders dripping from the left forearm.
+Vanilla drowned proportions and pivots, drawn with plain box forms on a half-pixel grid (mobs/_form.py,
+mobs/_folk.py) at two texels per pixel. Faces -Z, model left = +X:
+* a round teal head with softly glowing eyes and a small nose, wet skin with lighter patches;
+* the sailor: a red dotted bandana with a knot and two torn tails, a striped Breton shirt with a V neck,
+  torn sleeves and a sailor's collar on the back, a twisted rope belt, canvas trousers torn below the knee;
+* the reef growing ON him: a branching pink coral crown and a cluster of blue tube corals through the
+  bandana, a yellow fan coral on the right shoulder, a brain coral on the lower back, an orange starfish on
+  the chest, a kelp strand from the left forearm.
 The right arm keeps the hand bone ``hand_right`` (no cube, never rotated or animated: GeckoLib
 applies a hand bone's own rotation twice to the held item). It is a child of ``forearm_right`` at
 the vanilla grip, 12 px below the shoulder pivot. The trident's shaft is perpendicular to the
 forearm, so the arm chain (body + upper arm + forearm) about -84 at rest = trident upright, and
 about +4 in the thrust = trident level.
-
-Texture: density 1 (vanilla texel size), flat vanilla-style shading with 2-4 tones per material
-and a few deliberate detail pixels: wet teal skin (light from above, darker backs and undersides,
-one wet glint, a few barnacles and moss), Breton stripes (one navy row, two cream rows) with a
-fold and a torn hole, canvas trousers with a knee crease and a navy patch, a polka-dot bandana,
-twisted rope, corals with polyps, rims and rings. The eye pixels glow (glowmask).
 
 Clips: idle (waterlogged sway: body rocks, head looks round, arms and forearms drift, cloth
 floats with lag), walk (heavy shamble: knee folds in the swing, a soft knee on landing, forward lean,
@@ -38,14 +26,15 @@ slams it forward at 22 ticks), bend (arms sweep down, then push the water forwar
 from __future__ import annotations
 
 import math
+from functools import cache
 
-from surface import hexc as _c, texels as _texels
-from umr_mob import Bone, box, clip, cycle, kf, to_geo_hd, wave
+from surface import cell_spots, hexc as _c
+from umr_mob import Bone, clip, cycle, kf, wave
 
 from mobs._ease import ease_clip_bones, lag_bones
 from mobs._fk_gait import Rig, plant_walk
-
-D = 1                                   # texels per model pixel (vanilla)
+from mobs._folk import Kinds, around, folds, limb, pixels, plate, rag, rod, tag
+from mobs._form import blob, egg, finish, light, loft
 
 # ------------------------------------------------------------------------------------------ model
 REST = {
@@ -73,110 +62,109 @@ REST = {
     "rag_leg_left": (-4, 0, 0),
     "rag_leg_right": (-4, 0, 0),
 }
-TAGS: dict = {}
-SKIN_IN = -0.05                          # forearm/shin inset: overlaps the upper part without z-fighting
-
-
-def _key(name, cube):
-    return name, tuple(round(v, 3) for v in cube[0]), tuple(cube[1])
+KINDS = Kinds()
+CREST = egg(30.2, 0, 4.7, 1.2, 4.7, 3.8, up=3)       # the bandana
 
 
 def _bone(name, parent, pivot, cubes=()):
-    out = []
-    for tag, cube in cubes:
-        TAGS[_key(name, cube)] = tag
-        out.append(cube)
-    return Bone(name, parent, pivot, REST.get(name, (0, 0, 0)), out)
+    return Bone(name, parent, pivot, REST.get(name, (0, 0, 0)), list(cubes))
 
 
 def _arm(side: int) -> list[Bone]:
-    s, n = side, "left" if side > 0 else "right"
-    x0 = 4 if s > 0 else -8
-    out = [
-        _bone(f"arm_{n}", "body", (5 * s, 22, 0), [
-            ("upper_arm", box(x0, 17, -2, 4, 7, 4)),
-            ("sleeve", box(x0, 19, -2, 4, 5, 4, inflate=0.3))]),
-        _bone(f"forearm_{n}", f"arm_{n}", (6 * s, 17, 0), [
-            ("forearm", box(x0, 12, -2, 4, 6, 4, inflate=SKIN_IN))]),
+    n, x = "left" if side > 0 else "right", 6 * side
+    return [
+        _bone(f"arm_{n}", "body", (5 * side, 22, 0), [
+            *tag("sleeve", loft(limb(0, [(18.5, 2.5), (20.5, 2.2), (22.5, 2.2), (24.3, 1.2)], 1.05), 18.5, 24, -3, 3, x)),
+            *tag("skin", loft(limb(0, [(15.5, 1.3), (17, 1.8), (20, 1.7)], 1.05), 15.5, 19.5, -2, 2, x))]),
+        _bone(f"forearm_{n}", f"arm_{n}", (6 * side, 17, 0), [
+            *tag("skin", loft(limb(0, [(11.6, 1.5), (12.6, 2.0), (14, 1.95), (14.8, 1.55), (17, 1.9), (18.4, 1.3)], 1.05), 11.5, 18, -2.5, 2.5, x)),
+            *tag("skin", blob(x - 1.4 * side, 13.6, -1.6, 0.8, 1.3, 0.9, 2.2))]),                  # thumb
     ]
-    return out
 
 
 def _leg(side: int) -> list[Bone]:
-    s, n = side, "left" if side > 0 else "right"
-    x0 = 0 if s > 0 else -4
+    n, x = "left" if side > 0 else "right", 2 * side
     return [
-        _bone(f"leg_{n}", "root", (2 * s, 12, 0), [("thigh", box(x0, 6, -2, 4, 6, 4))]),
-        _bone(f"shin_{n}", f"leg_{n}", (2 * s, 6, 0), [
-            ("shin", box(x0, 0, -2, 4, 7, 4, inflate=SKIN_IN)),
-            ("cuff", box(x0, 3.5, -2, 4, 2.5, 4, inflate=0.25)),
-            ("toes", box(x0, 0, -3, 4, 1, 1))]),
+        _bone(f"leg_{n}", "root", (2 * side, 12, 0), tag("trousers", loft(limb(0, [(5, 1.9), (9, 2.0), (13, 2.0)], 1.1), 5, 13, -2.5, 2.5, x))),
+        _bone(f"shin_{n}", f"leg_{n}", (2 * side, 6, 0), [
+            *tag("cuff", loft(limb(0, [(2.5, 2.3), (7, 1.9)], 1.1), 2.5, 7, -3, 3, x)),
+            *tag("skin", loft(limb([(0, -0.6), (1.6, -0.2), (3, 0.1)], [(0, 1.7), (1, 1.65), (2, 1.3), (4, 1.4)], 1.5), 0, 4, -3.5, 2.5, x))]),
         # a torn trouser rag hanging from the cuff on the outer front
-        _bone(f"rag_leg_{n}", f"shin_{n}", (2 * s + 0.5 * s, 3.5, -2.3), [
-            ("rag_leg", box(x0 + (1.5 if s > 0 else 0.5), 0.5, -2.3, 2, 3, 0))]),
+        _bone(f"rag_leg_{n}", f"shin_{n}", (2.5 * side, 3.5, -2.3), tag("cuff_rag", plate(
+            lambda u, v: v > 0.6 + 0.9 * abs(u - 2.5), 1, 4, 0.5, 3.5, -2.75, -1.75)
+            if side > 0 else plate(lambda u, v: v > 0.6 + 0.9 * abs(u + 2.5), -4, -1, 0.5, 3.5, -2.75, -1.75))),
     ]
 
 
+def _star(u: float, v: float) -> bool:
+    """A five-armed starfish round (2, 17.5), a little askew."""
+    u, v = u - 2, v - 17.6
+    a = math.atan2(u, v) + 0.25
+    k = abs((a / (2 * math.pi / 5)) % 1 - 0.5) * 2         # 1 on an arm, 0 between
+    return math.hypot(u, v) < 0.95 + 1.9 * k ** 1.4
+
+
+def _fan(u: float, v: float) -> bool:
+    """The fan coral: three round lobes on a stalk."""
+    if v < 26:
+        return abs(u + 4.5 + (v - 24) * 0.5) < 0.75
+    return any(math.hypot((u - a) / ra, (v - b) / rb) < 1 for a, b, ra, rb in ((-6.6, 28.6, 2.3, 3.0), (-9, 27.4, 1.9, 2.2), (-4.6, 28.2, 1.4, 1.8)))
+
+
+@cache
 def bones() -> list[Bone]:
-    TAGS.clear()
-    return [
+    out = [
         Bone("root", None, (0, 0, 0)),
-        _bone("body", "root", (0, 12, 0), [("torso", box(-4, 12, -2, 8, 12, 4))]),
-        # the plain vanilla 8x8x8 head: the face is painted on, like the vanilla drowned
-        _bone("head", "body", (0, 24, 0), [("skull", box(-4, 24, -4, 8, 8, 8))]),
+        _bone("body", "root", (0, 12, 0), tag("torso", loft(
+            limb(0, [(11, 4.0), (14, 3.9), (18, 4.0), (21.5, 4.3), (24.3, 3.0)], 0.6, 3.2), 11, 24, -3, 3))),
+        _bone("head", "body", (0, 24, 0), [
+            *tag("head", loft(egg(28, 0, 4.1, 4.3, 4.1, 4.2), 24, 32, -4, 4)),
+            *tag("head", blob(0, 27, -4, 0.8, 0.9, 1, 2.4))]),                                    # nose
         *_arm(1), *_arm(-1),
         # held-item anchor: vanilla grip, 12 px below the shoulder pivot; never rotated or animated
         Bone("hand_right", "forearm_right", (-5, 10, 0)),
         *_leg(1), *_leg(-1),
         # sailor's bandana: a wrap over the crown and brow, a knot at the back, two torn tails
         _bone("bandana", "head", (0, 30, 0), [
-            ("wrap", box(-4, 30, -4, 8, 2, 8, inflate=0.5)),
-            ("knot", box(-1.5, 28.5, 4.5, 3, 2, 1))]),
+            *tag("wrap", loft(lambda y, z: CREST(y + 0.08 * z, z), 28.5, 34, -5, 5)),
+            *tag("knot", blob(0, 29.6, 5, 1.5, 1.1, 1, 2.4))]),
         _bone("bandana_tail", "bandana", (0, 29.5, 5.2), [
-            ("tail_long", box(-2.5, 24, 5.1, 2, 5.5, 0)),
-            ("tail_short", box(0.5, 25.5, 5.5, 2, 4, 0))]),
+            *tag("wrap_tail", plate(lambda u, v: abs(u + 1.6 + (30 - v) * 0.12) < 0.7 + (30 - v) * 0.09 and v > 23.6 + 0.8 * (u + 2.8), -4, 0, 23.5, 30, 4.75, 5.75)),
+            *tag("wrap_tail", plate(lambda u, v: abs(u - 1.4 - (30 - v) * 0.12) < 0.7 + (30 - v) * 0.09 and v > 25.4 - 0.6 * (u - 2.4), 0, 4, 25, 30, 5, 6))]),
         # sailor's collar: a square flap hanging down the back
-        _bone("collar", "body", (0, 24, 2.3), [("collar", box(-4, 19.5, 2.3, 8, 4.5, 0))]),
-        # torn shirt tails as their own rag panels, hanging from under the belt
-        _bone("shirt_rag_front", "body", (-2.5, 12.5, -2.4), [("shirt_rag", box(-4, 8, -2.4, 3, 4.5, 0))]),
-        _bone("shirt_rag_back", "body", (1.5, 12.5, 2.4), [("shirt_rag", box(0, 8.5, 2.4, 3.5, 4, 0))]),
-        # frayed rope belt round the hips, knot on the left hip and a hanging end
+        _bone("collar", "body", (0, 24, 2.3), tag("collar", plate(
+            lambda u, v: abs(u) < 3.9 and v > 19.4 + (0.5 if abs(u) > 3.2 else 0), -4, 4, 19, 24.5, 2, 3))),
+        # torn shirt tails, hanging from under the belt
+        _bone("shirt_rag_front", "body", (-2.5, 12.5, -2.4), tag("shirt_rag", plate(
+            lambda u, v: v > 8 + 1.1 * abs(u + 2.8), -4.5, -1, 8, 13, -3.25, -2.25))),
+        _bone("shirt_rag_back", "body", (1.5, 12.5, 2.4), tag("shirt_rag", plate(
+            lambda u, v: v > 8.4 + 0.9 * abs(u - 1.5), -0.5, 3.5, 8, 13, 2.25, 3.25))),
+        # twisted rope belt round the hips, knot on the left hip and a hanging end
         _bone("belt", "body", (0, 13, 0), [
-            ("rope", box(-4, 12, -2, 8, 2, 4, inflate=0.6)),
-            ("rope_knot", box(4.5, 11.5, -1, 1, 2, 2))]),
-        _bone("rope_end", "belt", (5, 11.5, 0), [("rope_end", box(4.6, 7.5, -0.5, 1, 4, 1))]),
-        # an orange starfish stuck to the chest (model left), a little askew
-        _bone("starfish", "body", (2, 17.5, -2.3), [("starfish", box(-0.5, 15, -2.3, 5, 5, 0))]),
-        # pink brain coral on the lower back (model left)
-        _bone("brain_coral", "body", (1.5, 16.5, 2), [
-            ("brain", box(-0.5, 15, 2, 4, 3, 1)),
-            ("brain_top", box(0, 15.5, 3, 3, 2, 1))]),
+            *tag("rope", loft(limb(0, [(11.8, 4.2), (13, 4.6), (14.2, 4.2)], 0.68, 3.2), 12, 14, -3.5, 3.5)),
+            *tag("rope", blob(4.6, 12.7, -0.2, 1.1, 1.3, 1.3, 2.3))]),
+        _bone("rope_end", "belt", (5, 11.5, 0), tag("rope", rod([(5, 12, -0.2), (5.2, 9.5, -0.2), (5, 7.4, -0.2)], (0.5, 0.75)))),
+        _bone("starfish", "body", (2, 17.5, -2.3), tag("star", plate(_star, -1, 5, 14.5, 21, -3.25, -2.25))),
+        _bone("brain_coral", "body", (1.5, 16.5, 2), tag("brain", blob(1.5, 16.6, 2.4, 2.4, 2.1, 1.9, 2.3))),
         # coral crown: the branching pink coral (model left) ...
-        _bone("coral_head", "head", (1.5, 32, 0), [("coral_stem", box(0.5, 32, -1, 2, 4, 2))]),
-        _bone("coral_branch_out", "coral_head", (2, 35.5, 0), [("coral_branch", box(1.25, 35.5, -0.75, 1.5, 3.5, 1.5))]),
-        _bone("coral_head_tip", "coral_branch_out", (2, 38.8, 0), [("coral_tip", box(1.25, 38.8, -0.75, 1.5, 2, 1.5))]),
+        _bone("coral_head", "head", (1.5, 32, 0), tag("coral", rod([(1.5, 31.5, 0), (1.5, 36, 0)], (1.15, 0.9)))),
+        _bone("coral_branch_out", "coral_head", (2, 35.5, 0), [
+            *tag("coral", rod([(2, 35, 0), (2, 39, 0)], (0.9, 0.7))), *tag("coral", rod([(2, 37, 0), (2.6, 38, -1.6)], (0.6, 0.5)))]),
+        _bone("coral_head_tip", "coral_branch_out", (2, 38.8, 0), tag("coral", [*rod([(2, 38.3, 0), (2, 41, 0)], (0.7, 0.55)), *blob(2, 41, 0, 0.8, 0.8, 0.8, 2.2)])),
         _bone("coral_branch_in", "coral_head", (1, 34.5, 0), [
-            ("coral_branch", box(0.25, 34.5, -0.75, 1.5, 3, 1.5)),
-            ("coral_tip", box(0.25, 37.5, -0.75, 1.5, 1.5, 1.5))]),
+            *tag("coral", [*rod([(1, 34, 0), (1, 38.6, 0)], (0.85, 0.55)), *blob(1, 38.6, 0, 0.8, 0.8, 0.8, 2.2)]),
+            *tag("coral", rod([(1, 36, 0), (0.6, 37, 1.6)], (0.6, 0.5)))]),
         # ... and a cluster of blue tube corals (model right)
         _bone("coral_tube", "head", (-2, 32, 0), [
-            ("tube", box(-3.5, 32, -2.5, 2, 4, 2)),
-            ("tube", box(-2.5, 32, 0.5, 2, 3, 2)),
-            ("tube", box(-4, 32, 1.5, 1.5, 2, 1.5))]),
-        # yellow horn-coral lattice fan on the right shoulder: crusted foot and one flat fan
-        _bone("coral_fan", "body", (-4, 24, 2), [
-            ("fan_foot", box(-5, 24, 1, 3, 1, 2)),
-            ("fan", box(-10.5, 25, 2, 7, 6, 0))]),
+            *tag("tube", loft(limb(-1.5, [(32, 0.9), (35, 1.1), (36.5, 1.4)]), 32, 36.5, -3, 0, -2.5)),
+            *tag("tube", loft(limb(1.3, [(32, 0.8), (34, 0.95), (35, 1.2)]), 32, 35, -0.5, 3, -1.5)),
+            *tag("tube", loft(limb(1.6, [(31.5, 0.7), (33.5, 1.0)]), 31.5, 33.5, 0, 3, -3.5))]),
+        _bone("coral_fan", "body", (-4, 24, 2), tag("fan", plate(_fan, -11.5, -2, 23.5, 32, 1.5, 2.5))),
         # a kelp strand dripping from the left forearm (hangs straight down at rest)
-        _bone("kelp", "forearm_left", (6, 13, 2.3), [("kelp", box(4.5, 5, 2.3, 3, 8, 0))]),
+        _bone("kelp", "forearm_left", (6, 13, 2.3), tag("kelp", plate(
+            lambda u, v: abs(u - 6 - 0.5 * math.sin(v * 1.3)) < (0.55 if v > 12 else 0.8 + 0.65 * math.sin(v * 2.6) ** 2) * min(1, (v - 4.4) * 0.7), 4, 8, 4.5, 13.5, 1.75, 2.75))),
     ]
-
-
-def post_geo(geo: dict) -> None:
-    """Vanilla texel size everywhere (one texel per model pixel), per-face UVs."""
-    hd = to_geo_hd(bones(), "geometry.coral_drowned", D, bounds=(2, 3), sizes=(64, 128, 256))
-    geo.clear()
-    geo.update(hd)
+    return KINDS.strip(out)
 
 
 # ------------------------------------------------------------------------------------------ clips
@@ -261,8 +249,8 @@ def clips() -> dict:
     # Timing (Java): the clip is triggered by the landed melee hit (UmrMobAnimationEvents) and the
     # action controller blends 2 ticks in, so the anticipation is short: draw back 0.1, thrust 0.2
     # (game tick 6), hold the extension, then the slow heavy recovery.
-    A = 0.65
-    t1, t2, t3 = 0.1, 0.2, 0.3
+    A = 0.75
+    t1, t2, t3 = 0.1, 0.2, 0.34
 
     def k(a, b, c):
         return {"rotation": kf({0: [0, 0, 0], t1: a, t2: b, t3: c, A: [0, 0, 0]})}
@@ -271,11 +259,11 @@ def clips() -> dict:
         "forearm_right": k([10, 0, 0], [28, 0, 0], [28, 0, 0]),
         "arm_left": k([16, 0, -10], [-8, 0, 4], [-6, 0, 2]),
         "forearm_left": k([12, 0, 0], [-8, 0, 0], [-6, 0, 0]),
-        "body": k([-6, -18, 0], [14, 14, 0], [12, 10, 0]),
-        "head": k([6, 15, 0], [-12, -12, 0], [-10, -8, 0]),
-        "leg_left": k([8, 0, 0], [-30, 0, 0], [-26, 0, 0]),
-        "shin_left": k([6, 0, 0], [20, 0, 0], [16, 0, 0]),
-        "leg_right": k([-6, 0, 0], [18, 0, 0], [16, 0, 0]),
+        "body": k([-10, -26, 0], [18, 18, 0], [16, 14, 0]),
+        "head": k([10, 22, 0], [-16, -16, 0], [-14, -12, 0]),
+        "leg_left": k([12, 0, 0], [-40, 0, 0], [-36, 0, 0]),
+        "shin_left": k([8, 0, 0], [28, 0, 0], [24, 0, 0]),
+        "leg_right": k([-10, 0, 0], [26, 0, 0], [24, 0, 0]),
         "shin_right": k([8, 0, 0], [6, 0, 0], [6, 0, 0]),
         "bandana_tail": k([-8, 0, 4], [26, 0, -6], [18, 0, 0]),
         "collar": k([-6, 0, 0], [20, 0, 0], [14, 0, 0]),
@@ -290,11 +278,11 @@ def clips() -> dict:
         "coral_branch_out": k([0, 0, -4], [0, 0, 6], [0, 0, 3]),
         "coral_tube": k([-3, 0, 0], [6, 0, 0], [4, 0, 0]),
     }
-    swipe["root"] = {"position": kf({0: [0, 0, 0], t1: [0, 0, 1.2], t2: [0, -1.0, -3.5], t3: [0, -0.9, -3.2], A: [0, 0, 0]})}
+    swipe["root"] = {"position": kf({0: [0, 0, 0], t1: [0, -0.3, 2.2], t2: [0, -1.2, -5.0], t3: [0, -1.1, -4.6], A: [0, 0, 0]})}
     # the arm comes back first, the trailing cloth a beat later (follow-through), feet re-plant last
     for name in ("bandana_tail", "collar", "shirt_rag_front", "shirt_rag_back", "kelp", "rope_end", "rag_leg_left", "rag_leg_right"):
         keys = {float(t): v for t, v in swipe[name]["rotation"].items()}
-        keys[0.42] = [-0.35 * x for x in keys[t3]]
+        keys[0.48] = [-0.35 * x for x in keys[t3]]
         swipe[name]["rotation"] = kf(keys)
 
     # ---- surge: raises the trident to the sky and roars to call the sea. Rise (0-0.32), the call
@@ -427,478 +415,138 @@ def clips() -> dict:
 
 
 # ---------------------------------------------------------------------------------------- texture
-SKIN = ["#163733", "#224f48", "#2f685e", "#3f8475", "#55a08c", "#82c8b0"]   # wet teal, dark -> wet glint
-MOSS = ["#2f4f22", "#46692c"]
-BARN = ["#3a3a33", "#76705f", "#a9a28c", "#d6d0b8"]                       # opening, shadow, flank, lit
-NAVY = ["#141c33", "#1f2b4d", "#2d3f6b"]                                   # Breton stripes (dark)
-CREAM = ["#7c8275", "#a3a793", "#c4c6b0"]                                  # Breton stripes (faded white)
-TROUS = ["#3a3226", "#574b37", "#776849", "#978662"]                       # sun-faded canvas
-RED = ["#4e1619", "#7a2427", "#9e3532", "#c2584a"]
-DOT = "#e3d7bd"
-ROPE = ["#4f3c22", "#7c6239", "#a88a55", "#cdb37a"]
-STAR = ["#7a3212", "#b4501b", "#e07a2c", "#ffaa52", "#ffdc9c"]
-KELP = ["#24440f", "#3d6c1b", "#5a9628", "#7fbd38", "#c9d65a"]
-PINK = ["#5e1a3e", "#a8387e", "#e472ae", "#f8a2cc", "#ffd4ea"]
-BRAIN = ["#6e2448", "#b84f84", "#e98cb6", "#f9b6d4"]
-HORN = ["#6b5c12", "#a89322", "#d8c43a", "#f2e463", "#fff7a6"]
-TUBE = ["#101a4e", "#22379a", "#3a58d0", "#6f8ef0", "#a9c0ff"]
-EYE = {"E": "#8ff1d7", "e": "#31adb7"}                                     # the vanilla drowned eye pixels
+SKIN = ["#235750", "#33776b", "#469583", "#5fb09a", "#8fd3bb"]              # wet teal, dark -> glint
+SHIRT = ["#8f9a93", "#c3cbbd", "#e2e5d6", "#f1f1e6"]                        # faded white
+NAVY = ["#1c2a50", "#2a3f72", "#3b5590"]                                    # Breton stripes
+TROUS = ["#5d4c34", "#7d6946", "#98835a", "#b09a6e"]                       # sun-faded canvas
+RED = ["#7e2028", "#ad3437", "#cc4a46", "#e06a5c"]
+DOT = "#f6e9cd"
+ROPE = ["#6f5532", "#a1814f", "#c8a86e", "#e3c88e"]
+STAR = ["#b4501b", "#e07a2c", "#ffa24a", "#ffd892"]
+KELP = ["#33601a", "#4d8526", "#6fae35", "#b9d45a"]
+PINK = ["#b03f86", "#dc65a8", "#f48fc4", "#ffc9e4"]
+BRAIN = ["#a9447a", "#e07fac", "#f7b0d0"]
+FAN = ["#a8872a", "#dcbf3e", "#f6df62", "#fff4a8"]
+TUBE = ["#141f5c", "#2c48b4", "#4568de", "#7f9cf6", "#b9ccff"]
+SHELL = "#d9d3c0"
+EYE = {"E": "#8ff1d7", "e": "#31adb7"}                                       # full-bright (glowmask)
+SOCKET = "#143a38"
+
+# the face, one letter per vanilla pixel, from the outer edge to the middle (mirrored); rows 0-4 lie under the bandana
+FACE = (
+    "mmmm", "mmmm", "mmmm",
+    "mmmd",
+    "mEEm",
+    "meel",
+    "dmHH",
+    "dmmm",
+)
+FACE_TONE = {"d": SKIN[1], "m": SKIN[2], "l": SKIN[3], "H": SOCKET}
+BARNACLES = [("forearm_left", 7.6, 15.5, -0.5), ("shin_right", -2.6, 1.4, -2.2), ("arm_right", -7.4, 17, 0.6)]
 
 
-def _tl(cube, p, n):
-    """Face-local texel (i, j, W, H): i left -> right seen from outside, j top -> bottom."""
-    (x0, y0, z0), (sx, sy, sz) = cube["origin"], cube["size"]
-    if n[2] == -1:
-        u, v, w, h = p[0] - x0, y0 + sy - p[1], sx, sy
-    elif n[2] == 1:
-        u, v, w, h = x0 + sx - p[0], y0 + sy - p[1], sx, sy
-    elif n[0] == 1:
-        u, v, w, h = p[2] - z0, y0 + sy - p[1], sz, sy
-    elif n[0] == -1:
-        u, v, w, h = z0 + sz - p[2], y0 + sy - p[1], sz, sy
-    else:
-        u, v, w, h = x0 + sx - p[0], p[2] - z0, sx, sz
-    W, H = max(1, round(w * D)), max(1, round(h * D))
-    return min(max(int(u * D), 0), W - 1), min(max(int(v * D), 0), H - 1), W, H
+def _skin(p, bone):
+    d, _ = cell_spots(p, 2.6, salt=4)
+    for b, *c in BARNACLES:
+        r = math.dist(p, c)
+        if b == bone and r < 0.8:
+            return _c(SKIN[0] if r < 0.4 else SHELL)
+    return _c(SKIN[3] if d < 0.27 else SKIN[2] if d < 0.72 else SKIN[1])
 
 
-def _face_base(n):
-    """Light from above, a little from the front: tone index per face orientation."""
-    if n[1] == 1:
-        return 4
-    if n[1] == -1:
-        return 1
-    if n[2] == 1:
-        return 2
-    return 3
+def _stripes(y: float, a: float, tone: int):
+    """Breton stripes that sag a little round the body."""
+    v = (y + 0.25 * math.sin(a * 0.9)) % 2.5
+    return _c(NAVY[max(0, min(2, 1 + tone))] if v < 1 else SHIRT[max(0, min(3, 2 + tone))])
 
 
-def _sk(t):
-    return _c(SKIN[min(max(t, 0), len(SKIN) - 1)])
-
-
-# barnacles: (bone, normal, texel (i, j)) - a pale crown pixel over its dark opening
-BARNACLES = [("arm_left", (1, 0, 0), (1, 4)), ("shin_right", (0, 0, -1), (2, 3)),
-             ("body", (0, 0, 1), (5, 8)), ("forearm_left", (1, 0, 0), (2, 2))]
-# moss patches (bone, normal) -> texels
-MOSS_PATCH = {("forearm_right", (-1, 0, 0)): [(1, 2), (2, 2), (2, 3)],
-              ("shin_left", (0, 0, 1)): [(1, 3), (2, 3), (2, 4)]}
-
-
-def _barnacle(bone, n, i, j):
-    for b, nn, (ci, cj) in BARNACLES:
-        if b == bone and tuple(nn) == tuple(n) and i == ci:
-            if j == cj:
-                return _c(BARN[3])
-            if j == cj + 1:
-                return _c(BARN[0])
-    return None
-
-
-def _skin(bone, n, i, j, W, H):
-    b = _barnacle(bone, n, i, j)
-    if b:
-        return b
-    if (i, j) in MOSS_PATCH.get((bone, tuple(n)), ()):
-        return _c(MOSS[(i + j) % 2])
-    t = _face_base(n)
-    if n[1] == 0 and j == H - 1:
-        t -= 1
-    return _sk(t)
-
-
-# ---- face: the vanilla drowned face, 1 texel per pixel (8 x 8, row 0 = top). Hair over the
-# brow with the widow's peak, the 2x2 glowing eyes (light top row, deeper bottom row), a 2 px nose
-# between them, a short dark mouth row, dark sideburns at the jaw corners. Rows 0-1 sit under the
-# bandana.
-FACE = ["hhhhhhhh",
-        "hhhhhhhh",
-        "hhhhhhhh",
-        "SSShhSSS",
-        "SEESSEES",
-        "SeeNNeeS",
-        "hSMMMMSh",
-        "hSSSSSSh"]
-FACE_TONE = {"h": 1, "S": 3, "N": 4, "M": 0}
-
-
-def _head(cube, p, n):
-    i, j, W, H = _tl(cube, p, n)
-    if n[2] == -1:
-        ch = FACE[j][i]
-        if ch in EYE:
-            return _c(EYE[ch]), True
-        return _sk(FACE_TONE[ch])
-    if n[1] == 1:
-        return _sk(1)                                          # under the bandana
-    if n[1] == -1:
-        return _sk(1)
-    if n[2] == 1:                                              # back: hair, then the nape
-        return _sk(1 if j <= 4 else 2)
-    # sides: hair on top, the sideburn at the front edge, skin with a darker jaw row
-    front = (i == 0) if n[0] == 1 else (i == W - 1)
-    if j <= 2 or (front and j >= 6):
-        return _sk(1)
-    return _sk(2 if j == H - 1 else 3)
-
-
-# ---- Breton shirt: one navy row, two cream rows
-def _stripe_navy(y):
-    return int(math.floor(y + 1e-6)) % 3 == 0
-
-
-def _shirt(n, y, t=None):
-    if n[1] == 1:
-        return _c(CREAM[2])                                    # shoulders: stripes run round, not over
-    if n[1] == -1:
-        return _c(NAVY[0])
-    if t is None:
-        t = 2 if n[1] == 1 else 0 if n[1] == -1 or n[2] == 1 else 1
-    return _c((NAVY if _stripe_navy(y) else CREAM)[max(0, min(2, t))])
-
-
-V_NECK = {(3, 0): "s", (4, 0): "s", (2, 0): "t", (5, 0): "t", (3, 1): "t", (4, 1): "t"}
-HOLE = {(1, 8): 2, (2, 8): 1, (2, 9): 2}                       # a torn hole low on the belly
-
-
-def _torso(cube, p, n):
-    i, j, W, H = _tl(cube, p, n)
-    y = p[1]
-    b = _barnacle("body", n, i, j)
-    if b:
-        return b
-    if y < 14 and n[1] != 1:                                   # trouser waist under the belt
-        return _c(TROUS[1])
-    if n[1] != 0:
-        return _shirt(n, y)
-    if n[2] == -1:
-        v = V_NECK.get((i, j))
-        if v == "s":
-            return _sk(2)
-        if v == "t":
-            return _c(NAVY[0])
-        if (i, j) in HOLE:
-            return _sk(HOLE[(i, j)])
-        if i == 2 and 5 <= j <= 9:
-            return _shirt(n, y, 0)                             # a long fold down to the belt
-        return _shirt(n, y)
-    if n[2] == 1:
-        return _shirt(n, y)
-    return _shirt(n, y, 0 if i == W - 1 else 1)                # sides: darker back edge
-
-
-SLEEVE_TEAR = {(1, 0), (2, 0), (2, 1)}                         # torn notch from the hem (i, rows up)
-
-
-def _limb(bone, tag, cube, p, n):
-    i, j, W, H = _tl(cube, p, n)
-    if tag == "upper_arm":
-        return _skin(bone, n, i, j, W, H)
-    if tag == "sleeve":
-        if n[1] == 0 and (i, H - 1 - j) in SLEEVE_TEAR:
-            return None                                        # torn hem
-        if n[1] == -1:
-            return _c(NAVY[0])
-        return _shirt(n, p[1], 0 if n[0] and i == W - 1 else None)
-    if tag == "forearm":
-        if n[1] == -1:                                         # the fist: knuckle lines
-            return _sk(1 if i in (1, 3) and j >= 1 else 2)
-        if n[1] == 1:
-            return _sk(3)
-        b = _barnacle(bone, n, i, j)
-        if b:
-            return b
-        if (i, j) in MOSS_PATCH.get((bone, tuple(n)), ()):
-            return _c(MOSS[(i + j) % 2])
-        t = _face_base(n)
-        if j == 0 or j == H - 1:
-            t -= 1                                             # under the sleeve / the fist
-        if n[2] == -1 and i == 1 and j == 2:
-            t = 5                                              # one wet glint
-        return _sk(t)
-    if tag == "thigh":
-        return _trousers(bone, n, i, j, W, H)
-    if tag == "shin":
-        if n[1] == -1:
-            return _sk(0)
-        if n[1] == 1:
-            return _c(TROUS[1])
-        return _skin(bone, n, i, j, W, H)
-    if tag == "cuff":
-        if n[1] == 0 and j == H - 1 and i % 4 in (1, 3) and (i // 4 + i) % 3 != 2:
-            return None                                        # ragged torn edge
-        if n[1] == -1:
-            return _c(TROUS[0])
-        if n[1] == 1:
+def _paint(kind, bone, p, n):
+    x, y, z = p
+    side = 1 if x > 0 else -1
+    if kind == "head":
+        if n[2] < -0.5 and -4.6 < z < -3.4:
+            ch = pixels(FACE, p, 32, 4, 1)
+            if ch in "Ee":
+                return _c(EYE[ch]), True
+            return _c(FACE_TONE[ch])
+        return _c(SKIN[3]) if z < -4.6 else _skin(p, bone)
+    if kind == "skin":
+        if bone.startswith("shin") and y < 1 and z < -2.4 and abs((x * 2) % 2 - 1) < 0.51 and n[2] < -0.5:
+            return _c(SKIN[0] if math.floor(x * 2) % 2 else SKIN[3])
+        return _skin(p, bone)
+    if kind == "torso":
+        a = around(p, 0, 0, 4)
+        if z < 0 and y > 19 and abs(x) < (y - 19) * 0.55:                    # V neck
+            return _c(SKIN[3] if abs(x) < 0.5 and y < 22 else SKIN[2])
+        if z < 0 and y > 18.2 and abs(x) < (y - 18.2) * 0.55 + 0.4:
+            return _c(NAVY[1])
+        if y < 12.3:
             return _c(TROUS[2])
-        t = 2 if n[2] != 1 else 1
-        if j == 0:
-            t += 1                                             # fold catching light
-        return _c(TROUS[t])
-    if tag == "toes":
-        if n[1] == 1:
-            return _sk(4)
-        if n[1] == -1:
-            return _sk(0)
-        if n[2] == -1:
-            return _sk(1 if i == 2 else 3)
-        return _sk(2)
-    return None
-
-
-def _trousers(bone, n, i, j, W, H):
-    if n[1] == 1:
-        return _c(TROUS[2])
-    if n[1] == -1:
-        return _c(TROUS[0])
-    t = 1 if n[2] == 1 or j == 0 else 2
-    if n[2] == -1 and j == H - 2 and 1 <= i <= 2:
-        t = 1                                                  # knee crease
-    if n[0] != 0 and i == W - 1:
-        t = 1                                                  # side seam at the back edge
-    # a navy patch on the left thigh front
-    if bone == "leg_left" and n[2] == -1 and 1 <= i <= 2 and 1 <= j <= 2:
-        return _c(NAVY[2] if j == 1 else NAVY[1])
-    return _c(TROUS[t])
-
-
-# ---- cloth panels and the bandana
-def _bandana(tag, cube, p, n):
-    i, j, W, H = _tl(cube, p, n)
-    if tag == "knot":
-        if n[1] == 1:
-            return _c(RED[3])
-        if n[1] == -1:
-            return _c(RED[0])
-        return _c(RED[3] if i == 1 and j == 0 else RED[2] if j == 0 else RED[1])
-    if n[1] == 1:                                              # crown of the wrap: polka dots
-        if j % 4 == 1 and (i + 2 * (j // 4)) % 4 == 1:
+        if math.hypot(x + 2.2, y - 15.6) < 0.9 and z < 0:                    # a torn hole
+            return _c(SKIN[1])
+        return _stripes(y, a, folds(a, y, 2, 3.0))
+    if kind == "sleeve":
+        a = around(p, 6 * side, 0, 2.2)
+        end = 18.5 + rag(a, 3 + side, 1.0, 1.2)
+        return None if y < end else _stripes(y, a, folds(a, y, 3, 2.6))
+    if kind == "collar":
+        edge = min(4 - abs(x), y - 19)
+        return _c(SHIRT[3] if 0.5 < edge < 1.0 else NAVY[1 + (folds(x, y, 2, 3) > 0)])
+    if kind == "shirt_rag":
+        return _stripes(y, x, folds(x, y, 5, 2))
+    if kind in ("trousers", "cuff", "cuff_rag"):
+        a = around(p, 2 * side, 0, 2.1)
+        if kind == "cuff" and y < 2.5 + rag(a, 5 + side, 1.5, 1.2):
+            return None
+        if side < 0 and kind == "trousers" and z < 0 and -3.4 < x < -1.4 and 7.4 < y < 9.4:      # patch with stitches
+            edge = min(x + 3.4, -1.4 - x, y - 7.4, 9.4 - y)
+            return _c(SHIRT[2] if edge < 0.5 and math.floor(x * 2 + y * 2) % 2 else NAVY[2])
+        return _c(TROUS[2 + folds(a, y, 6, 2.4)])
+    if kind in ("wrap", "knot", "wrap_tail"):
+        if kind == "wrap" and y < 32:
+            u, v = around(p, 0, 0, 4.5) + 20, y + 0.08 * z
+        else:
+            u, v = x + 20, (z if kind == "wrap" else y) + 20
+        u += 1.25 * (math.floor(v / 1.6) % 2)
+        if abs(u % 2.5 - 1.25) < 0.5 and abs(v % 1.6 - 0.8) < 0.5:
             return _c(DOT)
-        return _c(RED[3])
-    if n[1] == -1:
-        return _c(RED[0])
-    if j == H - 1 and n[2] == 1 and i in (2, 5):
-        return None                                            # frayed hem at the back
-    if j == 0:
-        if n[2] != 1 and i % 4 == 1:
-            return _c(DOT)
-        return _c(RED[3] if n[2] != 1 else RED[2])
-    return _c(RED[2] if n[2] != 1 else RED[1])
-
-
-def _tail(tag, cube, p, n):
-    if n[2] == 0:
-        return None
-    i, j, W, H = _tl(cube, p, n)
-    if j == H - 1 and i == (0 if tag == "tail_long" else 1):
-        return None                                            # torn end
-    if j == 0 or n[2] == -1:
-        return _c(RED[1])
-    if (i, j) == ((1, 2) if tag == "tail_long" else (0, 1)):
-        return _c(DOT)
-    return _c(RED[2])
-
-
-def _collar(cube, p, n):
-    i, j, W, H = _tl(cube, p, n)
-    if n[2] == -1:
-        return _c(NAVY[0])
-    if j == H - 1 and i in (3, 4):
-        return None                                            # frayed hem
-    if (i in (1, W - 2) and j < H - 1) or (j == H - 2 and 1 <= i <= W - 2):
-        return _c(CREAM[2])                                    # the white trim
-    return _c(NAVY[2] if j == 0 else NAVY[1])
-
-
-def _shirt_rag(cube, p, n):
-    i, j, W, H = _tl(cube, p, n)
-    if n[2] == 0:
-        return None
-    if j > H - 1 - (i * 2) % 3:
-        return None                                            # torn, jagged hem
-    inner = n[2] == 1 and cube["origin"][2] < 0 or n[2] == -1 and cube["origin"][2] > 0
-    return _shirt(n, p[1], 0 if inner or j == 0 else 1)
-
-
-def _rag_leg(cube, p, n):
-    i, j, W, H = _tl(cube, p, n)
-    if n[2] == 0:
-        return None
-    if j == H - 1 and i == 1:
-        return None                                            # frayed end
-    if n[2] == 1:
-        return _c(TROUS[0])
-    return _c(TROUS[3] if j == 0 else TROUS[2])
-
-
-# ---- rope
-def _rope(tag, cube, p, n):
-    i, j, W, H = _tl(cube, p, n)
-    if n[1] == -1:
-        return _c(ROPE[0])
-    if tag == "rope_end" and j == H - 1:
-        return _c(ROPE[3])                                     # frayed pale end
-    if n[1] == 1:
-        return _c(ROPE[2])
-    lit = (i + j) % 2 == 0                                     # the twist: lit strand, shaded strand
-    if j == 0:
-        return _c(ROPE[3] if lit else ROPE[2])
-    return _c(ROPE[2] if lit else ROPE[1])
-
-
-# ---- corals
-def _branch(tag, cube, p, n):
-    """Branching coral: lit tops, darker backs, a polyp pixel here and there, pale tips."""
-    i, j, W, H = _tl(cube, p, n)
-    if n[1] == 1:
-        return _c(PINK[4] if tag == "coral_tip" else PINK[3])
-    if n[1] == -1:
-        return _c(PINK[1])
-    if tag == "coral_tip":
-        return _c(PINK[4] if j == 0 else PINK[3])
-    if j % 2 == 1 and (i + j // 2) % 2 == 0:
-        return _c(PINK[3])                                     # polyp
-    return _c(PINK[2] if n[2] != 1 else PINK[1])
-
-
-def _tube(cube, p, n):
-    """Tube coral: a dark open mouth on top inside a pale rim, ringed sides."""
-    i, j, W, H = _tl(cube, p, n)
-    if n[1] == 1:
-        return _c(TUBE[0] if (i, j) == (1, 1) else TUBE[4])
-    if n[1] == -1:
-        return _c(TUBE[0])
-    if j == 0:
-        return _c(TUBE[4])
-    if j % 2 == 0:
-        return _c(TUBE[1])                                     # growth ring
-    return _c(TUBE[2] if n[2] != 1 else TUBE[1])
-
-
-# horn-coral fan (7 x 6): pale growing rim, two ribs, lace holes, the foot at the bottom
-FAN = [".ooooo.",
-       "oararao",
-       "oa.r.ao",
-       ".arara.",
-       "..aba..",
-       "...b..."]
-FAN_TONE = {"o": 4, "a": 3, "r": 2, "b": 1}
-
-
-def _fan(tag, cube, p, n):
-    i, j, W, H = _tl(cube, p, n)
-    if tag == "fan_foot":
-        if n[1] == 1:
-            return _c(HORN[2])
-        return _c(HORN[0] if n[1] == -1 else HORN[1])
-    if n[2] == 0:
-        return None
-    ch = FAN[j][i if n[2] == -1 else W - 1 - i]               # same picture on both sides
-    return None if ch == "." else _c(HORN[FAN_TONE[ch]])
-
-
-def _brain(tag, cube, p, n):
-    """Brain coral: a meandering groove pixel row, lit top."""
-    i, j, W, H = _tl(cube, p, n)
-    if n[1] == -1:
-        return _c(BRAIN[0])
-    groove = (i + 2 * (j % 2)) % 4 == 0
-    if n[1] == 1:
-        return _c(BRAIN[1] if groove else BRAIN[3])
-    return _c(BRAIN[1] if groove else BRAIN[3] if j == 0 else BRAIN[2])
-
-
-STARFISH = ["..X..",
-            "XXXXX",
-            ".XXX.",
-            "XX.XX",
-            "X...X"]
-
-
-def _star(cube, p, n):
-    if n[2] == 0:
-        return None
-    i, j, W, H = _tl(cube, p, n)
-    col = i if n[2] == -1 else W - 1 - i
-    if STARFISH[j][col] != "X":
-        return None
-    if n[2] == 1:
-        return _c(STAR[0])
-    if (col, j) == (2, 1):
-        return _c(STAR[4])                                     # the pale centre
-    if (col, j) in ((2, 0), (0, 1), (4, 1), (0, 4), (4, 4)):
-        return _c(STAR[3])                                     # arm tips
-    return _c(STAR[1] if j >= 3 else STAR[2])
-
-
-KELP_SHAPE = [".X.",
-              ".XX",
-              "XX.",
-              "oX.",
-              ".XX",
-              ".Xo",
-              "XX.",
-              "X.."]
-
-
-def _kelp(cube, p, n):
-    if n[2] == 0:
-        return None
-    i, j, W, H = _tl(cube, p, n)
-    ch = KELP_SHAPE[j][i if n[2] == -1 else W - 1 - i]
-    if ch == ".":
-        return None
-    if ch == "o":
-        return _c(KELP[4])                                     # gas bladder
-    return _c(KELP[3] if j % 3 == 0 else KELP[2] if n[2] == -1 else KELP[1])
-
-
-def _paint(bone, cube, p, n):
-    tag = TAGS.get(_key(bone, (cube["origin"], cube["size"])))
-    if tag == "skull":
-        return _head(cube, p, n)
-    if tag == "torso":
-        return _torso(cube, p, n)
-    if tag in ("upper_arm", "sleeve", "forearm", "thigh", "shin", "cuff", "toes"):
-        return _limb(bone, tag, cube, p, n)
-    if tag in ("wrap", "knot"):
-        return _bandana(tag, cube, p, n)
-    if tag in ("tail_long", "tail_short"):
-        return _tail(tag, cube, p, n)
-    if tag == "collar":
-        return _collar(cube, p, n)
-    if tag == "shirt_rag":
-        return _shirt_rag(cube, p, n)
-    if tag == "rag_leg":
-        return _rag_leg(cube, p, n)
-    if tag in ("rope", "rope_knot", "rope_end"):
-        return _rope(tag, cube, p, n)
-    if tag in ("coral_stem", "coral_branch", "coral_tip"):
-        return _branch(tag, cube, p, n)
-    if tag == "tube":
-        return _tube(cube, p, n)
-    if tag in ("fan", "fan_foot"):
-        return _fan(tag, cube, p, n)
-    if tag in ("brain", "brain_top"):
-        return _brain(tag, cube, p, n)
-    if tag == "starfish":
-        return _star(cube, p, n)
-    if tag == "kelp":
-        return _kelp(cube, p, n)
-    raise KeyError(f"untagged cube on {bone}: {cube['origin']} {cube['size']}")
-
-
-def _material(painter, cube, name):
-    if not TAGS:
-        bones()
-    for tx, ty, point, normal in _texels(cube):
-        out = _paint(name, cube, point, normal)
-        colour, glow = out if isinstance(out, tuple) and len(out) == 2 and not isinstance(out[0], int) else (out, False)
-        if colour is None:
-            continue
-        painter.img.putpixel((tx, ty), colour)
-        if glow:
-            painter.glow.putpixel((tx, ty), colour)
+        rim = kind == "wrap" and y + 0.08 * z < 29.9
+        return _c(RED[1] if rim else RED[2 + folds(x if kind != "wrap" else around(p, 0, 0, 4.5), y, 2, 3)])
+    if kind == "rope":
+        a = around(p, 0, 0, 4.4) if bone == "belt" else (x + z)
+        v = (a + y * 0.9) % 1.6
+        return _c(ROPE[0] if v < 0.4 else ROPE[3] if 0.8 < v < 1.2 else ROPE[2])
+    if kind == "star":
+        d = math.hypot(x - 2, y - 17.6)
+        a = (math.atan2(x - 2, y - 17.6) + 0.25) / (2 * math.pi / 5)
+        k = abs(a % 1 - 0.5) * 2
+        if n[2] > -0.5:
+            return _c(STAR[1])
+        return _c(STAR[3] if k > 0.8 and math.floor(d * 2) % 2 == 0 else STAR[2] if d < 0.95 + 1.9 * k ** 1.4 - 0.6 else STAR[1])
+    if kind == "brain":
+        v = math.sin(1.9 * x + 1.4 * math.sin(1.7 * y)) + math.sin(1.9 * y + 1.4 * math.sin(1.5 * x + z))
+        return _c(BRAIN[0] if abs(v) < 0.28 else BRAIN[2] if abs(v) > 1 else BRAIN[1])
+    if kind == "coral":
+        d, _ = cell_spots(p, 1.4, salt=8)
+        top = {"coral_head": 45, "coral_branch_out": 43, "coral_head_tip": 41.6, "coral_branch_in": 39.2}[bone]
+        if y > top - 1.4 or abs(z) > 1.4:
+            return _c(PINK[3])
+        return _c(PINK[3] if d < 0.2 else PINK[2] if y > top - 5 else PINK[1])
+    if kind == "tube":
+        cx, cz, top = (-2.5, -1.5, 36.5) if z < 0.1 and x > -3.9 and y > 0 and abs(z + 1.5) < 1.5 else (-1.5, 1.3, 35) if x > -2.6 else (-3.5, 1.6, 33.5)
+        if n[1] > 0.5:
+            r = math.hypot(x - cx, z - cz)
+            return _c(TUBE[0] if r < 0.75 else TUBE[4])
+        return _c(TUBE[4] if y > top - 0.5 else TUBE[3] if math.floor(around(p, cx, cz, 1.1)) % 2 and y > top - 2.5 else TUBE[2] if y > top - 2 else TUBE[1])
+    if kind == "fan":
+        # ribs fan out from the foot, crossed by fine rings
+        a, r = math.atan2(x + 5, y - 24), math.hypot(x + 5, y - 24)
+        if n[2] and not _fan(x - 0.5, y + 0.5) or n[2] and not _fan(x + 0.5, y + 0.5):
+            return _c(FAN[3])
+        return _c(FAN[0] if abs((a * r * 0.9 + 0.4) % 1.8 - 0.4) < 0.28 else FAN[1] if r % 1.6 < 0.5 else FAN[2])
+    # kelp: a pale midrib and darker edges
+    u = abs(x - 6 - 0.5 * math.sin(y * 1.3))
+    return _c(KELP[3] if u < 0.3 else KELP[2] if u < 0.9 else KELP[1])
 
 
 SPEC = {
@@ -907,7 +555,6 @@ SPEC = {
     "abilities": ["Wasserbändigen: drei Wassergeschosse im Fächer", "Korallenwelle (Surge): hebt den Dreizack und ruft das Meer", "Dreizackstoss mit kräftigem Ausfallschritt", "Leuchtende Augen unter Wasser"],
     "sounds": ["coral_drowned/ambient", "coral_drowned/hurt", "coral_drowned/death", "coral_drowned/surge"],
     "triggers": ["surge", "bend"],
-    "density": D, "post_geo": post_geo, "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 3),
-    "materials": [("*", _material)],
-    "contact_shadow": {"radius": 4.0},  # contact shadow of the cubes baked into the texture
+    "density": 2, "post_geo": finish, "details": light(folds=True), "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 3),
+    "materials": [("*", KINDS.material(_paint))],
 }

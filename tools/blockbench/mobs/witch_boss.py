@@ -1,21 +1,21 @@
-"""Witch Boss / Hexenmeisterin (humanoid rework 28.11.2026): an articulated vanilla-style old witch.
+"""Witch Boss / Hexenmeisterin: an articulated old witch, drawn with plain box forms at two texels per pixel.
 
-Owner direction: still Minecraft, not horror. So the head stays the vanilla witch's villager head
-(8 x 10 x 8) with the big nose and its wart, a grey unibrow and simple eyes; limbs are chunky.
+Owner direction: still Minecraft, not horror. So the head keeps the proportions of the vanilla witch (8 x 10 x 8)
+with the big nose and its wart, bushy grey brows and simple eyes; limbs are chunky.
 Faces -Z, model left = +X, hitbox 1.15 x 1.95. Every part is a real bone:
 * posture: pelvis -> waist -> chest in a gentle stoop with a rounded upper back, head kept level;
-* head: skull with a brow ridge, the villager nose (+ wart) and a hinged lower jaw (mutters, cackles,
-  drinks); the open mouth shows a dark roof with two old teeth;
-* long pale hair: three back strands and two side locks, each with a swinging lower segment;
-* the tall bent hat: brim, banded crown with a gold buckle and four ever smaller drooping segments
-  (hat_mid, hat_upper, hat_tip, hat_point), charms on strings under the brim;
+* head: rounded skull with pointed ears, the hooked nose (+ wart) and a hinged lower jaw with a small chin
+  (mutters, cackles, drinks); the open mouth shows a dark roof;
+* long pale hair: a cap, three back strands and two side locks, each with a swinging lower segment;
+* the tall bent hat: a round brim, a smooth cone with a banded crown and a gold buckle, then four ever
+  smaller drooping segments (hat_mid, hat_upper, hat_tip, hat_point), charms on strings under the brim;
 * arms: puffed shoulder, upper sleeve, elbow, forearm, a flared bell sleeve with a hanging drape as
-  its own cloth bone, wrist with a chunky palm, a finger block, an index finger and a thumb. The left
+  its own cloth bone, wrist with palm, fingers, an index finger and a thumb. The left
   hand points and splays; the right fingers are curled into a fist round the potion;
-* robe: laced bodice, a shoulder shawl with V points and a brooch, a separately swinging skirt (two
-  front panels with a slit that shows the plum underskirt, two side panels, a back panel), each
-  flaring out in three tiers to a stepped, gold-trimmed hem;
-* a leather belt with a buckle, three swinging potion vials and a pouch;
+* robe: laced bodice, a shoulder shawl with V points and a brooch, a round skirt cut into separately
+  swinging panels (two in front with a slit that shows the plum underskirt, two sides, one back) with a
+  gold-trimmed, worn hem and embroidered moons;
+* a leather belt with a buckle, three swinging potion flasks and a pouch;
 * legs: thigh, shin (striped stockings), foot with a pointed, curled shoe.
 
 The held potion (Java: HeldItemAnchor.fist("hand_right")) is drawn at bone ``hand_right``, an empty
@@ -24,26 +24,20 @@ rotation a second time, so the wrist (``wrist_right``) does the turning and the 
 the fist. The grip pivot puts the bottle's body in the fist; it stands upright when the X offsets of
 arm_right + arm_right_lower + wrist_right sum to -90 (HOLD). Brew poses are FK-solved against the
 item layer (neck of the bottle at the right mouth corner beside the nose).
-
-Texture: vanilla density (1 texel per model pixel) everywhere, painted by rules, no per-texel noise.
 """
 from __future__ import annotations
 
 import math as _m
-from types import SimpleNamespace
+from functools import cache
 
-from surface import hexc as _c, texels as _texels
-from umr_mob import Bone, clip, cycle, kf, mirror, to_geo_hd, wave
+from surface import hash01, hexc as _c
+from umr_mob import Bone, box, clip, cycle, kf, wave
 
 from mobs._ease import ease_clip_bones, lag_bones, warp_clip_bones
+from mobs._folk import Kinds, around, folds, limb, pixels, plate, rag, rod, tag
+from mobs._form import blob, egg, finish, light, loft
 
-
-def K(kind: str, x: float, y: float, z: float, sx: int, sy: int, sz: int) -> tuple:
-    """A cube tagged with the material kind it is painted with."""
-    return ((x, y, z), (sx, sy, sz), 0, kind)
-
-
-KINDS: dict = {}
+KINDS = Kinds()
 
 # rest posture (offsets in clips are added to these): a gentle old-woman stoop, head level
 R_WAIST, R_CHEST, R_HEAD = 5, 11, -16
@@ -51,106 +45,158 @@ R_ARM = (-14, 0, -3)
 
 
 # ============================================================================== geometry
-def bones() -> list[Bone]:
-    core = [
-        Bone("root", None, (0, 0, 0)),
-        Bone("hips", "root", (0, 12, 0), cubes=[K("under", -3.5, 10, -2.5, 7, 3, 5)]),
-        # skirt: plum underskirt behind the front slit, then the panels of the over-robe
-        Bone("skirt_under", "hips", (0, 13, -2.5), cubes=[K("under", -2, 2, -3, 4, 11, 1)]),
-        Bone("skirt_back", "hips", (0, 13, 3), cubes=[
-            K("robe", -4.5, 8, 2.5, 9, 5, 1), K("robe", -5, 4, 3, 10, 4, 1), K("hem", -5.5, 2, 3.5, 11, 2, 1),
-            K("tatter", -4.5, 1, 3.5, 2, 1, 1), K("tatter", -1, 1, 3.5, 2, 1, 1), K("tatter", 2.5, 1, 3.5, 2, 1, 1)]),
-        Bone("belt", "hips", (0, 13, 0), cubes=[K("belt", -5, 12, -4, 10, 2, 8), K("buckle", -1.5, 11.5, -4.5, 3, 3, 1)]),
-        Bone("vial_green", "belt", (2.5, 12, -4.5), rotation=(0, 0, 4), cubes=[
-            K("vial_green", 1.5, 8, -5.5, 2, 3, 2), K("cork", 2, 11, -5, 1, 1, 1)]),
-        Bone("vial_red", "belt", (-3, 12, -4.5), rotation=(0, 0, -5), cubes=[
-            K("vial_red", -4, 8.5, -5.5, 2, 3, 2), K("cork", -3.5, 11.5, -5, 1, 1, 1)]),
-        Bone("vial_violet", "belt", (5.5, 12, 0.5), cubes=[
-            K("vial_violet", 5, 7.5, -1, 2, 4, 3), K("cork", 5.5, 11.5, 0, 1, 1, 1)]),
-        Bone("pouch", "belt", (-5.5, 12, 1.5), cubes=[
-            K("pouch", -7.5, 8, -0.5, 3, 3, 4), K("flap", -8, 10, -1, 1, 2, 5), K("cord", -6, 11, 1, 1, 1, 1)]),
-        # torso: waist, a broader chest, a rounded upper back
-        Bone("waist", "hips", (0, 13, 0), rotation=(R_WAIST, 0, 0), cubes=[K("bodice", -3.5, 13, -2.5, 7, 4, 5)]),
-        Bone("chest", "waist", (0, 17, 0), rotation=(R_CHEST, 0, 0), cubes=[
-            K("bodice", -4, 17, -3, 8, 4, 6), K("hump", -3.5, 18, 3, 7, 3, 1)]),
-        Bone("shawl", "chest", (0, 23, 0), cubes=[
-            K("shawl", -5, 21, -3.5, 10, 2, 7), K("shawl_v", -2, 19, -4, 4, 2, 1), K("shawl_v", -1, 18, -4, 2, 1, 1),
-            K("shawl_v", -2.5, 19, 4, 5, 2, 1), K("shawl_v", -1, 18, 4, 2, 1, 1), K("brooch", -1, 21, -4.2, 2, 2, 1)]),
-        # head: the vanilla witch's villager head (8 x 10 x 8) split into skull and a hinged jaw,
-        # a brow ridge, the big villager nose with its wart
-        Bone("head", "chest", (0, 23, 0), rotation=(R_HEAD, 0, 0), cubes=[
-            K("cranium", -4, 25, -4, 8, 8, 8), K("brow", -3, 29, -5, 6, 1, 1)]),
-        Bone("jaw", "head", (0, 25, 3), cubes=[K("jaw", -4, 23, -4, 8, 2, 8)]),
-        Bone("nose", "head", (0, 27, -4), cubes=[K("nose", -1, 23, -6, 2, 4, 2), K("wart", 1, 24, -6, 1, 1, 1)]),
-        Bone("hair_back_mid", "head", (0, 32, 4.5), cubes=[K("hair", -2, 21, 4, 4, 11, 2)]),
-        Bone("hair_back_mid_tip", "hair_back_mid", (0, 21, 4.5), cubes=[K("hair_tip", -1.5, 17, 4.5, 3, 4, 1)]),
-        # hat: brim, banded crown, four ever smaller drooping segments
-        Bone("hat", "head", (0, 33, 0), cubes=[
-            K("brim", -7, 33, -7, 14, 1, 14), K("crown", -4.5, 34, -4.5, 9, 2, 9), K("crown", -4, 36, -4, 8, 2, 8),
-            K("band", -5, 34, -5, 10, 1, 10),
-            K("buckle", -1, 34, -5.5, 2, 2, 1)]),
-        Bone("hat_mid", "hat", (0, 38, 0), rotation=(-12, 0, 6), cubes=[K("crown", -3.5, 37.5, -3.5, 7, 2, 7), K("crown", -3, 39.5, -3, 6, 2, 6)]),
-        Bone("hat_upper", "hat_mid", (0, 41.5, 0), rotation=(-14, 0, 7), cubes=[K("crown", -2.5, 41, -2.5, 5, 2, 5), K("crown", -2, 43, -2, 4, 1, 4)]),
-        Bone("hat_tip", "hat_upper", (0, 44, 0), rotation=(-22, 0, 9), cubes=[K("crown", -1.5, 43.5, -1.5, 3, 3, 3)]),
-        Bone("hat_point", "hat_tip", (0, 46.5, 0), rotation=(-34, 0, 12), cubes=[
-            K("crown", -1, 46, -1, 2, 1, 2), K("point", -0.5, 47, -0.5, 1, 2, 1)]),
-        Bone("charm_back", "hat", (0, 33, 6.5), cubes=[K("charm", -1, 28, 6.5, 2, 5, 0)]),
-    ]
-    left = [
-        Bone("skirt_front_left", "hips", (2.5, 13, -3), cubes=[
-            K("robe", 0.5, 8, -3.5, 4, 5, 1), K("robe", 1, 4, -4, 4, 4, 1), K("hem", 1.5, 2, -4.5, 4, 2, 1),
-            K("tatter", 4, 1, -4.5, 2, 1, 1)]),
-        Bone("skirt_side_left", "hips", (4, 13, 0), cubes=[
-            K("robe", 3.5, 8, -2.5, 1, 5, 5), K("robe", 4, 4, -3, 1, 4, 6), K("hem", 4.5, 2, -3.5, 1, 2, 7),
-            K("tatter", 4.5, 1, -1.5, 1, 1, 2), K("tatter", 4.5, 1, 1.5, 1, 1, 2)]),
-        Bone("hair_back_left", "head", (3, 32, 4.5), cubes=[K("hair", 2, 22, 4, 2, 10, 1)]),
-        Bone("hair_back_left_tip", "hair_back_left", (3, 22, 4.5), cubes=[K("hair_tip", 2, 19, 4, 2, 3, 1)]),
-        Bone("hair_left", "head", (4.5, 31, 0), cubes=[K("hair", 4, 23, -1, 1, 8, 4)]),
-        Bone("hair_left_tip", "hair_left", (4.5, 23, 0), cubes=[K("hair_tip", 4, 20, -0.5, 1, 3, 3)]),
-        Bone("charm_left", "hat", (5.5, 33, -5), rotation=(0, 45, 0), cubes=[K("charm", 4.5, 29, -5, 2, 4, 0)]),
-        # arm: puffed shoulder, upper sleeve, elbow, forearm in a bell sleeve (own cloth bone), hand
-        Bone("arm_left", "chest", (5.5, 21, 0), rotation=R_ARM, cubes=[
-            K("shoulder", 3.5, 20, -2, 4, 2, 4), K("sleeve", 4, 15, -1.5, 3, 6, 3)]),
-        Bone("arm_left_lower", "arm_left", (5.5, 15, 0), rotation=(-6, 0, 0), cubes=[K("forearm", 4.5, 11, -1, 2, 4, 2)]),
-        Bone("sleeve_left", "arm_left_lower", (5.5, 15, 0), cubes=[
-            K("bell", 3.5, 12, -2, 4, 3, 4), K("cuff", 3, 10, -2.5, 5, 2, 5), K("drape", 3.5, 7, 1.5, 4, 3, 1)]),
-        Bone("wrist_left", "arm_left_lower", (5.5, 11, 0), cubes=[K("palm", 4, 8, -1.5, 3, 3, 3)]),
-        Bone("index_left", "wrist_left", (5.5, 8, -1), cubes=[K("finger", 5, 5.5, -1.5, 1, 3, 1)]),
-        Bone("fingers_left", "wrist_left", (5.5, 8, 0.5), cubes=[K("finger", 4.5, 6, -0.5, 2, 2, 2)]),
-        Bone("thumb_left", "wrist_left", (4, 9, -1), cubes=[K("thumb", 3.75, 7, -1.75, 1, 2, 1)]),
-        # empty grip bone (see module doc); mirrored it carries the held potion
-        Bone("hand_left", "wrist_left", (4.5, 6, 3.9)),
-        # leg: slightly bent knees under the robe
-        Bone("leg_left", "hips", (2, 12, 0), rotation=(-6, 0, -2), cubes=[K("thigh", 0.5, 7, -1.5, 3, 5, 3)]),
-        Bone("leg_left_lower", "leg_left", (2, 7, 0), rotation=(10, 0, 0), cubes=[K("stocking", 0.5, 2, -1.5, 3, 5, 3)]),
-        Bone("foot_left", "leg_left_lower", (2, 2, 0), rotation=(-4, 0, 2), cubes=[
-            K("shoe", 0.5, 0, -2.5, 3, 2, 5), K("shoe", 1, 0, -4.5, 2, 1, 2), K("shoe", 1.5, 0, -5.5, 1, 1, 1),
-            K("shoe_curl", 1.5, 1, -6, 1, 1, 1)]),
-    ]
-    right = mirror(left)
-    # the right hand is a fist round the potion: fingers and index curled in (rest pose)
-    for b in right:
-        if b.name in ("index_right", "fingers_right"):
-            b.rotation = (0, 0, -80)
-        if b.name == "thumb_right":
-            b.rotation = (-30, 0, -20)
-    out = core + left + right
-    KINDS.clear()
-    for b in out:
-        for c in b.cubes:
-            KINDS[(b.name, tuple(round(v, 3) for v in c[0]), tuple(c[1]))] = c[3]
+def _cut(cubes, x0=-99.0, x1=99.0, z0=-99.0, z1=99.0) -> list:
+    """The part of ``cubes`` inside a box; slivers under one pixel are left to the neighbouring panel."""
+    out = []
+    for o, s, *_ in cubes:
+        a, b = max(o[0], x0), min(o[0] + s[0], x1)
+        c, d = max(o[2], z0), min(o[2] + s[2], z1)
+        if b - a >= 1 and d - c >= 1:
+            out.append(box(a, o[1], c, b - a, s[1], d - c))
     return out
 
 
-FACE_DENSITY: dict = {}   # vanilla texel density everywhere, the face too (clean villager-style pixel art)
+SKIRT = limb([(1, 0.1), (13, 0)], [(1, 6.3), (3, 5.9), (7, 5.1), (11, 4.5), (13.5, 4.2)], 0.8, 2.5)
+UNDER_SKIRT = limb(0, [(1.5, 5.2), (7, 4.3), (13, 3.7)], 0.8, 2.5)
+SKULL = egg(28.6, 0, 4.15, 6, 4.15, 4.5, up=5.5)
+JAW = egg(25.4, -0.5, 3.8, 3.1, 3.75, 3.2)
 
 
-def post_geo(geo: dict) -> None:
-    """Per-face UVs at 1 texel per model pixel (head, jaw and nose at 2)."""
-    hd = to_geo_hd(bones(), "geometry.witch_boss", density=1, bounds=(2, 3.5), sizes=(64, 128, 256),
-                   face_density=FACE_DENSITY)
-    geo.clear()
-    geo.update(hd)
+def _panels() -> dict[str, list]:
+    """The round skirt as panels that overlap a little, so they can swing without opening a gap."""
+    skirt = loft(SKIRT, 1, 13.5, -5.5, 5.5)
+    return {
+        "skirt_front_left": _cut(skirt, x0=1, z1=-1), "skirt_front_right": _cut(skirt, x1=-1, z1=-1),
+        "skirt_side_left": _cut(skirt, x0=2.5, z0=-3, z1=3), "skirt_side_right": _cut(skirt, x1=-2.5, z0=-3, z1=3),
+        "skirt_back": _cut(skirt, z0=1),
+    }
+
+
+def _flask(x: float, y: float, z: float, r: float, kind: str) -> list:
+    """A round flask that hangs by its neck: ``y`` is the top of the cork."""
+    return [*tag(kind, blob(x, y - 2.2 - r, z, r, r, r, 2.6)),
+            *tag("glass", rod([(x, y - 2.8, z), (x, y - 1, z)], (0.75, 0.6))),
+            *tag("cork", box(x - 0.5, y - 1, z - 0.5, 1, 1, 1))]
+
+
+def _cone(y0: float, y1: float, r0: float, r1: float) -> list:
+    """A piece of the hat; it starts a little deeper and narrower inside the piece below."""
+    return tag("hat", loft(limb(0, [(y0 - 1.5, r0 - 0.7), (y0, r0), (y1, r1)], 1, 2.2), y0 - 1.5, y1, -r0 - 0.5, r0 + 0.5))
+
+
+def _string(x: float, y: float, z: float, h: float) -> list:
+    return tag("string", box(x - 0.5, y, z, 1, h, 0))
+
+
+def _arm(side: int) -> list[Bone]:
+    """Puffed shoulder, upper sleeve, elbow, forearm in a bell sleeve (own cloth bone), hand."""
+    s, x = ("left", 5.5) if side > 0 else ("right", -5.5)
+    curl = 0 if side > 0 else -80                  # the right hand is a fist round the potion
+    return [
+        Bone(f"arm_{s}", "chest", (x, 21, 0), rotation=(R_ARM[0], 0, R_ARM[2] * side), cubes=[
+            *tag("sleeve", blob(x, 21, 0, 2.6, 2.4, 2.5, 2.6)),
+            *tag("sleeve", loft(limb(0, [(14, 1.7), (17, 1.8), (21, 2.2)], 1), 14, 21, -2.5, 2.5, x))]),
+        Bone(f"arm_{s}_lower", f"arm_{s}", (x, 15, 0), rotation=(-6, 0, 0), cubes=tag("skin", loft(limb(0, [(10, 0.9), (12, 1.0), (15.5, 1.2)], 1), 10, 15.5, -1.5, 1.5, x))),
+        Bone(f"sleeve_{s}", f"arm_{s}_lower", (x, 15, 0), cubes=[
+            *tag("bell", loft(limb([(9.5, 0.3), (15, 0)], [(9.5, 3.0), (11, 2.6), (13.5, 2.0), (16, 1.6)], 1), 9.5, 16, -3, 3.5, x)),
+            *tag("drape", loft(limb([(6, 2.6), (10, 1.8)], [(5.8, 0.6), (7.5, 1.4), (10, 2.3)], 0.55), 6, 10.5, 0.5, 3.5, x))]),
+        Bone(f"wrist_{s}", f"arm_{s}_lower", (x, 11, 0), cubes=tag("skin", blob(x, 9.4, 0, 1.4, 1.7, 1.6, 2.8))),
+        Bone(f"index_{s}", f"wrist_{s}", (x, 8, -1), rotation=(0, 0, curl), cubes=tag("finger", rod([(x, 8.5, -1), (x, 5.4, -1)], (0.6, 0.5)))),
+        Bone(f"fingers_{s}", f"wrist_{s}", (x, 8, 0.5), rotation=(0, 0, curl), cubes=[
+            *tag("finger", rod([(x, 8.5, 0.2), (x, 5.8, 0.2)], (0.6, 0.5))), *tag("finger", rod([(x, 8.5, 1.3), (x, 6.3, 1.4)], (0.6, 0.5)))]),
+        Bone(f"thumb_{s}", f"wrist_{s}", (4 * side, 9, -1), rotation=(0, 0, 0) if side > 0 else (-30, 0, -20),
+             cubes=tag("finger", rod([(4.4 * side, 9.4, -1), (4.1 * side, 7, -1.4)], (0.6, 0.5)))),
+        # empty grip bone (see module doc); the right one carries the held potion
+        Bone(f"hand_{s}", f"wrist_{s}", (4.5 * side, 6, 3.9)),
+    ]
+
+
+def _leg(side: int) -> list[Bone]:
+    """Slightly bent knees under the robe, a striped stocking and a curled shoe."""
+    s, x = ("left", 2) if side > 0 else ("right", -2)
+    return [
+        Bone(f"leg_{s}", "hips", (x, 12, 0), rotation=(-6, 0, -2 * side), cubes=tag("thigh", loft(limb(0, [(6.5, 1.5), (12, 1.8)], 1), 6.5, 12, -2, 2, x))),
+        Bone(f"leg_{s}_lower", f"leg_{s}", (x, 7, 0), rotation=(10, 0, 0), cubes=tag("stocking", loft(limb(0, [(1, 1.0), (4, 1.3), (7.5, 1.5)], 1), 1, 7.5, -2, 2, x))),
+        Bone(f"foot_{s}", f"leg_{s}_lower", (x, 2, 0), rotation=(-4, 0, 2 * side), cubes=[
+            *tag("shoe", loft(limb([(0, -0.6), (2.5, 0)], [(0, 1.75), (1.2, 1.7), (3, 1.35)], 1.35, 2.8), 0, 3, -3.5, 2.5, x)),
+            *tag("shoe", rod([(x, 0.9, -2.4), (x, 0.8, -4.4), (x, 1.6, -5.4), (x, 2.6, -5.6)], (0.95, 0.7, 0.5, 0.5))),
+            *tag("gold", box(x - 1, 1.5, -3, 2, 1, 1))]),
+    ]
+
+
+def _hair(side: int) -> list[Bone]:
+    """Two strands of one side, each with a swinging tip."""
+    s, x, b = ("left", 4.4, 3) if side > 0 else ("right", -4.4, -3)
+    return [
+        Bone(f"hair_back_{s}", "head", (b, 32, 4.5), cubes=tag("hair", loft(limb([(21, 4.7), (31, 4)], [(21, 1.5), (26, 1.75), (32, 1.2)], 0.8), 21, 32, 2.5, 6.5, b))),
+        Bone(f"hair_back_{s}_tip", f"hair_back_{s}", (b, 22, 4.5), cubes=tag("hair", loft(limb(4.8, [(18, 0.5), (19.5, 1.0), (22.5, 1.45)], 0.8), 18, 22.5, 3, 6.5, b))),
+        Bone(f"hair_{s}", "head", (4.5 * side, 31, 0), cubes=tag("hair", loft(limb([(22, 0.6), (31, 0.8)], [(22, 0.9), (26, 1.15), (32, 0.9)], 2.0), 22, 32, -2, 3.5, x))),
+        Bone(f"hair_{s}_tip", f"hair_{s}", (4.5 * side, 23, 0), cubes=tag("hair", loft(limb([(18.5, -0.2), (23, 0.6)], [(18.5, 0.5), (20.5, 0.8), (23.5, 0.85)], 1.7), 18.5, 23.5, -2, 3, x))),
+    ]
+
+
+@cache
+def bones() -> list[Bone]:
+    panel = _panels()
+    out = [
+        Bone("root", None, (0, 0, 0)),
+        Bone("hips", "root", (0, 12, 0), cubes=tag("under", loft(limb(0, [(10, 3.6), (13.5, 3.5)], 0.75), 10, 13.5, -3, 3))),
+        Bone("skirt_under", "hips", (0, 13, -2.5), cubes=tag("under", _cut(loft(UNDER_SKIRT, 1.5, 13, -4.5, 4.5), -3, 3, z1=-1))),
+        Bone("skirt_back", "hips", (0, 13, 3), cubes=tag("robe", panel["skirt_back"])),
+        Bone("belt", "hips", (0, 13, 0), cubes=[
+            *tag("belt", loft(limb(0, [(12, 4.75), (14, 4.55)], 0.82, 2.5), 12, 14, -4, 4)),
+            *tag("buckle", box(-1.5, 11.5, -4.75, 3, 3, 1)),
+            # a short strap holds the big flask at her side
+            *tag("belt", box(4, 12, 0, 2.5, 1, 1))]),
+        Bone("vial_green", "belt", (2.5, 12, -4.5), rotation=(0, 0, 4), cubes=_flask(2.9, 12.5, -5, 1.5, "vial_green")),
+        Bone("vial_red", "belt", (-3, 12, -4.5), rotation=(0, 0, -5), cubes=_flask(-3.2, 12.5, -4.9, 1.3, "vial_red")),
+        Bone("vial_violet", "belt", (5.5, 12, 0.5), cubes=_flask(6.2, 12.5, 0.5, 1.6, "vial_violet")),
+        Bone("pouch", "belt", (-5.5, 12, 1.5), cubes=[
+            *tag("pouch", blob(-5.7, 9.7, 1.5, 1.6, 2.2, 2.1, 2.8)), *tag("flap", blob(-5.8, 11, 1.5, 1.8, 1, 2.3, 3)),
+            *tag("gold", box(-8.5, 9.75, 1, 1, 1, 1))]),
+        # torso: waist, a broader chest, a rounded upper back
+        Bone("waist", "hips", (0, 13, 0), rotation=(R_WAIST, 0, 0), cubes=tag("bodice", loft(limb(0, [(13, 4.1), (15.5, 3.7), (18, 4.0)], 0.76, 2.7), 13, 18, -3.5, 3.5))),
+        Bone("chest", "waist", (0, 17, 0), rotation=(R_CHEST, 0, 0), cubes=[
+            *tag("bodice", loft(limb([(17, 0), (21, 0.4)], [(16.5, 3.8), (20, 4.4), (23, 4.2)], 0.78, 2.7), 16.5, 23, -4, 4.5)),
+            *tag("bodice", blob(0, 20.5, 2.6, 3.6, 2.6, 1.9))]),
+        Bone("shawl", "chest", (0, 23, 0), cubes=[
+            *tag("shawl", loft(egg(21.4, 0.2, 6.3, 2.2, 4.4, 2.5, up=2.6), 19.5, 24, -4.5, 5)),
+            *tag("shawl", plate(lambda x, y: y > 17.4 + 0.75 * abs(x), -4, 4, 17, 22, -4.75, -3.5)),
+            *tag("shawl", plate(lambda x, y: y > 16.9 + 0.75 * abs(x), -4.5, 4.5, 16.5, 22, 3.75, 5)),
+            *tag("brooch", blob(0, 21.2, -4.7, 1.1, 1.1, 0.75, 2.2))]),
+        # head: the proportions of the vanilla witch, rounded; the hinged jaw, brows, nose and wart
+        Bone("head", "chest", (0, 23, 0), rotation=(R_HEAD, 0, 0), cubes=[
+            *tag("skull", loft(SKULL, 25, 33, -4.5, 4.5)),
+            *tag("hair", loft(egg(29, 0.6, 4.6, 5, 4.5, 3.4, up=5.5), 24.5, 33, -1.5, 5.5)),
+            *tag("brow", box(-3, 29.25, -4.75, 6, 1, 1)),
+            *[c for s in (1, -1) for c in tag("skin", rod([(3.8 * s, 27.6, -1.6), (5.4 * s, 28.4, -1.3), (6.6 * s, 29.4, -0.9)], (1.1, 0.8, 0.5)))]]),
+        Bone("jaw", "head", (0, 25, 3), cubes=[
+            *tag("jaw", loft(JAW, 22.5, 25, -4.5, 3.5)), *tag("jaw", blob(0, 23, -4, 1.5, 0.9, 1.0, 2.2))]),
+        Bone("nose", "head", (0, 27, -4), cubes=[
+            *tag("nose", box(-1, 23, -6, 2, 4, 2.5)),
+            *tag("wart", box(0.75, 24, -6.25, 1, 1, 1))]),
+        Bone("hair_back_mid", "head", (0, 32, 4.5), cubes=tag("hair", loft(limb([(20, 5.2), (31, 4.4)], [(20, 1.9), (26, 2.4), (32, 2)], 0.7), 20, 32, 2.5, 7))),
+        Bone("hair_back_mid_tip", "hair_back_mid", (0, 21, 4.5), cubes=tag("hair", loft(limb(5.3, [(15.5, 0.5), (18, 1.2), (21.5, 1.85)], 0.7), 15.5, 21.5, 3.5, 7))),
+        # hat: brim, banded crown, four ever smaller drooping segments
+        Bone("hat", "head", (0, 33, 0), cubes=[
+            *tag("brim", loft(egg(33.5, 0, 7.6, 1.2, 7.6, 2.2), 33, 34, -8, 8)),
+            *tag("brim", loft(lambda y, z: max(0.0, 5.9 ** 2 - z * z) ** 0.5, 33.5, 34.5, -6, 6)),
+            *_cone(34, 38, 4.7, 3.7), *tag("band", loft(limb(0, [(34, 5.1), (36, 4.7)], 1, 2.2), 34, 36, -5.5, 5.5)),
+            *tag("buckle", box(-1.5, 33.75, -5.75, 3, 3, 1))]),
+        Bone("hat_mid", "hat", (0, 38, 0), rotation=(-12, 0, 6), cubes=_cone(37.5, 41.5, 3.8, 2.8)),
+        Bone("hat_upper", "hat_mid", (0, 41.5, 0), rotation=(-14, 0, 7), cubes=_cone(41, 44, 2.9, 2.0)),
+        Bone("hat_tip", "hat_upper", (0, 44, 0), rotation=(-22, 0, 9), cubes=_cone(43.5, 46.5, 2.1, 1.3)),
+        Bone("hat_point", "hat_tip", (0, 46.5, 0), rotation=(-34, 0, 12), cubes=tag("hat", rod([(0, 45.5, 0), (0, 46.5, 0), (0, 49.5, 0)], (1.0, 1.1, 0.5)))),
+        # charms on strings: a glowing crystal, a fang, a gold coin
+        Bone("charm_left", "hat", (5.5, 33, -5), rotation=(0, 45, 0), cubes=[*_string(5.5, 31, -5, 2), *tag("crystal", rod([(5.5, 31.5, -5), (5.5, 30.3, -5), (5.5, 28.8, -5)], (0.5, 0.7, 0.5)))]),
+        Bone("charm_right", "hat", (-5.5, 33, -5), rotation=(0, -45, 0), cubes=[*_string(-5.5, 31, -5, 2), *tag("fang", rod([(-5.5, 31.4, -5), (-5.5, 30.4, -5), (-5.5, 29, -5.3)], (0.6, 0.5, 0.5)))]),
+        Bone("charm_back", "hat", (0, 33, 6.5), cubes=[*_string(0, 30.5, 6.75, 2.5), *tag("gold", plate(lambda x, y: x * x + (y - 29.4) ** 2 < 1.7, -1.5, 1.5, 28, 31, 6.25, 7.25))]),
+    ]
+    for side, s, px in ((1, "left", 1), (-1, "right", -1)):
+        out += [Bone(f"skirt_front_{s}", "hips", (2.5 * px, 13, -3), cubes=tag("robe", panel[f"skirt_front_{s}"])),
+                Bone(f"skirt_side_{s}", "hips", (4 * px, 13, 0), cubes=tag("robe", panel[f"skirt_side_{s}"])),
+                *_hair(side), *_arm(side), *_leg(side)]
+    return KINDS.strip(out)
 
 
 # ============================================================================== clips
@@ -846,590 +892,202 @@ def boss_clips() -> dict:
 
 
 # ============================================================================== palette
-SKIN = ["#2c3d16", "#41581d", "#587626", "#6f912f", "#88aa3c", "#a6c757"]   # sickly green, dark -> light
-WRINKLE = "#3a5019"
-LIP = ["#2a1a22", "#4a2c34", "#6b4048"]
-WART = ["#3a2814", "#5a4020", "#7a5a30"]
-SOCKET = ["#170c1c", "#2a1a24", "#3a2c22"]
-IRIS = ["#9a3cff", "#c88cff", "#f4e4ff"]                                      # glowing violet, core, glint
-HAIR = ["#3e4047", "#5c5f68", "#7d808a", "#a2a5ad", "#c6c8cd", "#e4e5e8"]    # pale grey
-ROBE = ["#140a1e", "#22122f", "#311a42", "#422457", "#55316c", "#6a4285"]    # dark purple
-UNDER = ["#2a0e26", "#43183c", "#5c2352", "#77306a"]                         # plum underskirt
-GOLD = ["#4a300a", "#80561a", "#b8862a", "#e2b84a", "#fbe58c"]
-HAT = ["#0e0915", "#1b1226", "#281c36", "#372748", "#4a385e"]
-BAND = ["#3a0f22", "#5e1a36", "#84284a", "#a83a60"]
-LEATHER = ["#21140c", "#352214", "#4c321e", "#664629", "#7e5a36"]
-STOCK = ["#151019", "#2b2236", "#5a4670", "#7a6290"]
-SHOE = ["#120d0c", "#221917", "#352826", "#4a3a36"]
-NAIL = ["#1d1a12", "#3c3626"]
-CORK = ["#6b4a2a", "#a07848"]
-GLASS = ["#a8c0d8", "#e8f2ff"]
-LIQUID = {"vial_green": ["#1f6b1f", "#3cb03c", "#8af07a"], "vial_red": ["#6e1426", "#b8283f", "#f06a7e"],
-          "vial_violet": ["#3c1a6e", "#7040c0", "#b890ff"]}
-VIAL_GLOW_ALL = False   # phase textures: every vial glows in the phase colour
+
+
+# ============================================================================== texture
+# dark -> light
+SKIN = ["#3f5a1e", "#567826", "#6d9330", "#85ac3f", "#a3c65a"]
+MOUTH = "#24121c"
+HAIR = ["#6d6f7c", "#8b8d9a", "#aaacb8", "#c8cad3", "#e6e7ec"]
+ROBE = ["#231331", "#351d49", "#472862", "#5b367b", "#764b99"]
+UNDER = ["#4a1c40", "#642855", "#7e386c", "#985085"]
+GOLD = ["#7d5418", "#b78428", "#e4b94a", "#ffe693"]
+HAT = ["#1a1226", "#281c39", "#37284e", "#493767", "#604b84"]
+BAND = ["#6a1834", "#8f2747", "#b43d5e"]
+LEATHER = ["#2f1d11", "#4a2f1b", "#674427", "#855c37"]
+STOCK = ["#241b30", "#8f78ab"]
+SHOE = ["#17110f", "#2c211e", "#443531"]
+NAIL, WART, CORK, FANG, STRING = "#2c2b18", "#7a5230", "#a87c4c", ["#a1916c", "#e6dab8"], "#77728a"
+GLASS = ["#b9cfe0", "#f4faff"]
+IRIS = ["#9a3cff", "#d6a4ff"]
+LIQUID = {"vial_green": ["#1f7a24", "#43c247", "#a2f58e"], "vial_red": ["#8c1830", "#d0344e", "#ff8b98"],
+          "vial_violet": ["#4c2490", "#8450dc", "#c9a4ff"]}
 # Boss phases (WitchBossEntity.umrTextureVariant): her eyes, the brooch, the charm crystal and the
 # brews on her belt change colour with the phase - toxic green in phase 2, blood red in phase 3.
-PHASE_STYLES = {
-    "_p2": {"iris": ["#3cc81e", "#8cf05a", "#e8ffd8"],
-            "liquid": {k: ["#1e6a12", "#46c22a", "#a8ff7a"] for k in ("vial_green", "vial_red", "vial_violet")}},
-    "_p3": {"iris": ["#d0142c", "#ff5a5a", "#ffe0d8"],
-            "liquid": {k: ["#6a0814", "#c81c30", "#ff7080"] for k in ("vial_green", "vial_red", "vial_violet")}},
-}
-TOOTH = ["#8a7c50", "#d8cc98"]
-VOID = "#0b0510"
-
-_FACE = {(0, 0, -1): "north", (0, 0, 1): "south", (1, 0, 0): "west", (-1, 0, 0): "east",
-         (0, 1, 0): "up", (0, -1, 0): "down"}
-
-
-def _ctx(bone: str, cube: dict, tx: int, ty: int, p, n) -> SimpleNamespace:
-    face = _FACE[tuple(n)]
-    uv = cube["uv"][face]
-    i, j = tx - int(uv["uv"][0]), ty - int(uv["uv"][1])
-    w, h = int(uv["uv_size"][0]), int(uv["uv_size"][1])
-    kind = KINDS.get((bone, tuple(round(v, 3) for v in cube["origin"]), tuple(cube["size"])), "?")
-    (ox, oy, oz), (sx, sy, sz) = cube["origin"], cube["size"]
-    left = (ox + sx / 2) >= 0
-    outer = face in ("west", "east") and ((face == "west") == left)
-    return SimpleNamespace(bone=bone, kind=kind, face=face, i=i, j=j, w=w, h=h, px=p[0], py=p[1], pz=p[2],
-                           x=_m.floor(p[0]), y=_m.floor(p[1]), z=_m.floor(p[2]), size=(sx, sy, sz),
-                           origin=(ox, oy, oz), top=oy + sy, bottom=oy, left=left, outer=outer,
-                           side=face not in ("up", "down"))
-
-
-def _r(ramp, k):
-    return _c(ramp[max(0, min(len(ramp) - 1, k))])
-
-
-def _col(c) -> int:
-    """Integer column across a side face (x on north/south, z on east/west)."""
-    return c.x if c.face in ("north", "south") else c.z
-
-
-def _lit(c) -> int:
-    """Light from above: tops +1, front/outer 0, inner/back -1, undersides -2."""
-    return {"up": 1, "down": -2, "north": 0, "south": -1}.get(c.face, 0 if c.outer else -1)
-
-
-# ============================================================================== robe
-FOLD = {-6: 0, -5: 1, -4: 0, -3: -1, -2: 0, -1: 1, 0: 1, 1: 0, 2: -1, 3: 0, 4: 1, 5: 0}
-
-
-def _fold(c) -> int:
-    return FOLD.get(_col(c), 0)
-
-
-def _robe(c):
-    """Over-robe panels: lit flare shelves, folds that fall straight and deepen at the flare, gold
-    edging on the slit side of the front panels, embroidered dots above the hem."""
-    if c.face == "down":
-        return _c(VOID) if c.size[1] > 1 else _r(ROBE, 0)
-    if c.face == "up":
-        return _r(ROBE, 4)
-    tier = 0 if c.bottom >= 8 else 1
-    k = 3 + _fold(c) + (0 if c.face in ("north", "south") or c.outer else -1)
-    if c.face == "south" and c.bone.startswith("skirt_front"):
-        return _r(ROBE, 1)
-    if c.face == "north" and c.bone.startswith("skirt_back"):
-        return _r(ROBE, 1)
-    if tier == 0 and c.y >= 12:
-        k -= 2                                                      # shadow under the belt
-    elif tier == 0 and c.y == 11:
-        k -= 1
-    if tier == 1:
-        if c.y == c.top - 1:
-            k += 1                                                  # lit shoulder of the flare
-        if _fold(c) < 0:
-            k -= 1
-    if c.bone.startswith("skirt_front") and c.face == "north":
-        edge = c.origin[0] if c.left else c.origin[0] + c.size[0] - 1
-        if c.x == _m.floor(edge):
-            return _r(GOLD, 3 if c.y % 2 else 2)                    # gold edge along the slit
-    if c.bone.startswith("skirt_side") and c.face in ("north", "south"):
-        k -= 1
-    return _r(ROBE, k)
-
-
-def _hem(c):
-    if c.face == "down":
-        return _r(GOLD, 0)
-    if c.face == "up":
-        return _r(GOLD, 3)
-    if c.face == "south" and c.bone.startswith("skirt_front") or c.face == "north" and c.bone.startswith("skirt_back"):
-        return _r(ROBE, 0)
-    if c.y == 3:                                                   # embroidered band above the trim
-        return _r(GOLD, 2) if _col(c) % 3 == 0 else _r(ROBE, 3 + _fold(c))
-    return _r(GOLD, 3 + (1 if _fold(c) > 0 else 0) - (1 if _fold(c) < 0 else 0))
-
-
-def _tatter(c):
-    if c.face == "down":
-        return _r(GOLD, 0)
-    return _r(GOLD, 1 if c.face in ("south", "east", "west") else 2)
-
-
-def _under(c):
-    if c.face in ("up", "down"):
-        return _r(UNDER, 0)
-    k = 2 + (1 if c.y % 3 == 0 else 0) - (1 if c.y >= 11 else 0)   # horizontal pleat lines
-    return _r(UNDER, k)
-
-
-# ============================================================================== torso
-def _bodice(c):
-    if c.face == "down":
-        return _r(ROBE, 0)
-    if c.face == "up":
-        return _r(ROBE, 3)
-    k = 3 + (1 if c.y >= c.top - 1 else 0)
-    if c.face == "north":
-        if c.x in (-1, 0):                                         # laced front panel
-            if (c.y + (0 if c.x == -1 else 1)) % 2 == 0:
-                return _r(GOLD, 3)                                 # criss-cross lacing
-            return _r(UNDER, 2)
-        if c.x in (-2, 1):
-            return _r(ROBE, 1)
-        if c.x in (-4, 3):
-            k -= 1
-    elif c.face == "south":
-        k -= 1
-        if c.x in (-1, 0) and c.y in (15, 18, 19):
-            return _r(GOLD, 2)                                     # a small crescent of gold thread
-    else:
-        k += _lit(c)
-    return _r(ROBE, k)
-
-
-def _hump(c):
-    if c.face == "up":
-        return _r(ROBE, 4)
-    if c.face == "down":
-        return _r(ROBE, 0)
-    return _r(ROBE, 3 if c.y == 20 else 2)
-
-
-def _shawl(c):
-    """Shoulder shawl: lit top with radiating folds, gold trim on the lower edge and the points."""
-    if c.face == "up":
-        k = 4 if (c.x + c.z) % 3 else 3
-        return _r(ROBE, k + (1 if abs(c.px) > 3.5 else 0))
-    if c.face == "down":
-        return _r(ROBE, 0)
-    if c.kind == "shawl_v":
-        if c.y == c.bottom:
-            return _r(GOLD, 3 if c.face == "north" else 2)
-        return _r(ROBE, 3 if c.face == "north" else 2)
-    if c.y == 21:
-        return _r(GOLD, 3 if _col(c) % 2 else 2)                   # gold trim
-    k = 4 if c.face == "north" or c.outer else 3
-    return _r(ROBE, k - (1 if _col(c) % 3 == 0 else 0))
-
-
-def _brooch(c):
-    if c.face == "north":
-        if c.j == 1 and c.i == 0:
-            return _r(IRIS, 1), True
-        if c.j == 1:
-            return _r(IRIS, 0), True
-        return _r(GOLD, 4 if c.i == 0 else 3)
-    return _r(GOLD, 2)
-
-
-# ============================================================================== arms
-def _sleeve(c):
-    if c.face == "up":
-        return _r(ROBE, 4)
-    if c.face == "down":
-        return _r(ROBE, 0)
-    k = 3 + _lit(c) + (1 if c.y >= c.top - 1 else 0)
-    if _col(c) % 3 == 1:
-        k -= 1
-    return _r(ROBE, k)
-
-
-def _shoulder(c):
-    """Bony shoulder pushing up through the cloth: a lit ridge, a dark seam under it."""
-    if c.face == "up":
-        return _r(ROBE, 5 if c.i in (1,) or c.j == 1 else 4)
-    if c.face == "down":
-        return _r(ROBE, 0)
-    return _r(ROBE, 4 if c.j == 0 else 2)
-
-
-def _bell(c):
-    if c.face == "up":
-        return _r(ROBE, 4)
-    if c.face == "down":
-        inner = 0 < c.i < c.w - 1 and 0 < c.j < c.h - 1
-        return _c(VOID) if inner else _r(ROBE, 1)
-    k = 3 + _lit(c) + (1 if c.y == c.top - 1 else 0)
-    if _col(c) % 2 == 0:
-        k -= 1                                                    # folds of the bell
-    return _r(ROBE, k)
-
-
-def _cuff(c):
-    if c.face == "down":
-        inner = 0 < c.i < c.w - 1 and 0 < c.j < c.h - 1
-        return _c(VOID) if inner else _r(GOLD, 1)
-    if c.face == "up":
-        return _r(ROBE, 4)
-    if c.j == c.h - 1:
-        return _r(GOLD, 3 if _col(c) % 2 else 2)                  # gold trim on the cuff edge
-    return _r(ROBE, 3 + _lit(c) - (1 if _col(c) % 2 else 0))
-
-
-def _drape(c):
-    if c.face in ("up", "down"):
-        return _r(ROBE, 1)
-    if c.j == c.h - 1:
-        return _r(GOLD, 2)
-    return _r(ROBE, 2 + (1 if c.face == "south" else 0) - (1 if c.j == 0 else 0))
-
-
-def _skin_part(c):
-    """Forearm, palm, thumb, fingers: bony green skin with knuckle lines and long dark nails."""
-    if c.kind == "finger" and c.face != "up" and c.y == c.bottom:
-        return _r(NAIL, 1 if c.face in ("north", "west", "east") else 0)
-    if c.kind == "thumb" and c.y == c.bottom and c.face != "up":
-        return _r(NAIL, 1)
-    if c.face == "up":
-        return _r(SKIN, 4)
-    if c.face == "down":
-        return _r(SKIN, 1)
-    k = 3 + _lit(c)
-    if c.kind == "palm" and c.y == c.bottom:
-        k -= 1                                                    # knuckle crease
-    if c.kind == "finger" and c.y == c.bottom + 1 + (1 if c.size[1] >= 4 else 0):
-        k -= 1                                                    # knuckle joint
-    if c.kind == "forearm" and c.face == "north":
-        k = 2
-    return _r(SKIN, k)
-
-
-# ============================================================================== belt and vials
-def _belt(c):
-    if c.face == "up":
-        return _r(LEATHER, 3)
-    if c.face == "down":
-        return _r(LEATHER, 0)
-    if c.y == 13 and c.j == 0:
-        return _r(LEATHER, 4 if c.face == "north" else 3)          # lit upper edge
-    if _col(c) % 4 == 2:
-        return _r(LEATHER, 1)                                     # stitch marks
-    return _r(LEATHER, 2 + (0 if c.face == "north" or c.outer else -1))
-
-
-def _buckle(c):
-    if c.face == "north":
-        if c.w >= 3 and c.i == 1 and c.j == 1:
-            return _r(LEATHER, 1)                                 # the strap through the frame
-        if c.w == 2 and c.j == 1 and c.i == 0:
-            return _r(GOLD, 1)
-        return _r(GOLD, 4 if c.j == 0 else 3)
-    return _r(GOLD, 2 if c.face != "down" else 1)
-
-
-def _vial(c):
-    ramp = LIQUID[c.kind]
-    glow = VIAL_GLOW_ALL or c.kind == "vial_green"
-    if c.face == "up":
-        return _r(ramp, 2), glow
-    if c.face == "down":
-        return _r(ramp, 0)
-    if c.j == 0:
-        return _r(GLASS, 1 if c.i == 0 else 0)                    # glass shoulder, air above the liquid
-    if c.i == 0 and c.j == 1:
-        return _r(GLASS, 1), glow                                 # glint
-    return _r(ramp, 1 if c.i < c.w - 1 else 0), glow
-
-
-def _cork(c):
-    return _r(CORK, 1 if c.face in ("up", "north") else 0)
-
-
-def _pouch(c):
-    if c.kind == "cord":
-        return _r(GOLD, 1)
-    if c.face == "up":
-        return _r(LEATHER, 4)
-    if c.face == "down":
-        return _r(LEATHER, 0)
-    if c.kind == "flap":
-        if c.j == c.h - 1:
-            return _r(LEATHER, 1)
-        if c.face == "east" and c.j == 0 and c.i == c.w // 2:
-            return _r(GOLD, 3)                                    # a brass stud
-        return _r(LEATHER, 3)
-    return _r(LEATHER, 2 if c.face in ("north", "east") else 1)
-
-
-# ============================================================================== head
-# Villager-style face at vanilla density. Skull front 8 x 8 (col 0 = x -4, row 0 = y 32); the brow
-# ridge (y 29, cols 1..6) sits in front of row 3 and the nose (cols 3..4, y 23..27) in front of rows
-# 5..7. Simple vanilla eyes: white outer pixel, glowing violet iris inside.
-FACE = [
-    "hHhhhhHh",
-    "hsLLLLsh",
-    "sSSwwSSs",
-    "sSSSSSSs",
-    "sWVSSVWs",
-    "sSSSSSSs",
-    "swSSSSws",
-    "dsSSSSsd",
-]
-JAW_FACE = [
-    "dsmmmmsd",
-    "ddsSSrdd",
-]
-FACE_KEY = {"h": ("hair", 2), "H": ("hair", 3), "s": ("skin", 2), "S": ("skin", 3), "L": ("skin", 4),
-            "d": ("skin", 1), "w": ("wrinkle", 0), "W": ("white", 0), "V": ("iris", 0), "m": ("lip", 0),
-            "r": ("wart", 1)}
-
-STRAND = [3, 2, 4, 3, 2, 3, 4, 2, 3, 3, 2, 4, 3, 2, 4, 3]
-
-
-def _face_px(ch):
-    kind, k = FACE_KEY[ch]
-    if kind == "hair":
-        return _r(HAIR, k)
-    if kind == "skin":
-        return _r(SKIN, k)
-    if kind == "wrinkle":
-        return _c(WRINKLE)
-    if kind == "white":
-        return _c("#e8e4f0")
-    if kind == "iris":
-        return _r(IRIS, 0), True
-    if kind == "lip":
-        return _r(LIP, 0)
-    return _r(WART, k)
-
-
-def _hair_cap(c):
-    """Hair on the sides, back and top of the skull: strands falling from the crown."""
-    if c.face == "up":
-        return _r(HAIR, 3)
-    if c.face == "down":
-        return _r(HAIR, 1)
-    k = STRAND[(_col(c) + 4) % 16]
-    if c.face == "south":
-        k -= 1
-    if c.j == 0:
-        k -= 1                                                   # under the brim
-    return _r(HAIR, k)
-
-
-def _cranium(c):
-    if c.face == "north":
-        return _face_px(FACE[c.j][c.i])
-    if c.face == "down":                                         # roof of the mouth, seen when the jaw opens
-        if c.z <= -3:
-            return _r(LIP, 0)
-        if c.z == -2 and c.i in (2, 5):
-            return _r(TOOTH, 1)
-        return _c("#1a0a12")
-    if c.face in ("west", "east") and c.z <= -2 and c.y <= 30:
-        return _r(SKIN, 2 if c.y >= 27 else 1)                   # cheek in front of the side hair
-    return _hair_cap(c)
-
-
-def _jaw(c):
-    if c.face == "north":
-        return _face_px(JAW_FACE[c.j][c.i])
-    if c.face == "up":
-        if c.z <= -3:
-            return _r(LIP, 1)
-        if c.z == -2 and c.i in (2, 5):
-            return _r(TOOTH, 1)                                  # two old teeth
-        return _c("#1a0a12")
-    if c.face == "down":
-        return _r(SKIN, 0) if c.z <= 0 else _r(HAIR, 1)
-    if c.face in ("west", "east") and c.z <= -1:
-        return _r(SKIN, 1 if c.j else 2)
-    return _hair_cap(c)
-
-
-def _brow(c):
-    """A bushy grey unibrow over the eyes."""
-    if c.face == "up":
-        return _r(SKIN, 4)
-    if c.face == "down":
-        return _r(SKIN, 0)
-    if c.face == "north":
-        return _r(HAIR, 3 if c.i in (0, 5) else 2 if c.i in (2, 3) else 4)
-    return _r(HAIR, 2)
-
-
-def _nose(c):
-    if c.kind == "wart":
-        return _r(WART, 2 if c.face == "up" else 0 if c.face == "down" else 1)
-    if c.face == "down":
-        return _r(SKIN, 1)
-    if c.face == "up":
-        return _r(SKIN, 4)
-    if c.face == "north":
-        if c.j == 3:
-            return _r(SKIN, 2)                                   # rounded tip in shade
-        return _r(SKIN, 4 if c.j == 0 else 3)
-    if c.face == "south":
-        return _r(SKIN, 1)
-    return _r(SKIN, 3 if c.j <= 1 else 2)
-
-
-def _hair(c):
-    """Hanging strands: pale grey with darker partings, lighter tips, a dark inner side."""
-    if c.face == "up":
-        return _r(HAIR, 2)
-    if c.face == "down":
-        return _r(HAIR, 4 if c.kind == "hair_tip" else 1)
-    if c.face == "north" and c.bone.startswith("hair_back"):
-        return _r(HAIR, 1)                                       # the side facing the head
-    if c.face in ("west", "east") and c.bone.startswith("hair_back"):
-        return _r(HAIR, 2)
-    if c.face == "south" and c.bone.startswith("hair_back"):
-        # back strands: a dark parting at both edges, a lit centre and a sheen band under the
-        # hat, so the three strands read as separate locks and not as one grey plate
-        edge = c.i == 0 or c.i == c.w - 1
-        k = 1 if edge else 3
-        if not edge and c.kind == "hair" and 2 <= c.j <= 3:
-            k = 4                                                # sheen
-        if c.kind == "hair" and c.j == 0:
-            k -= 1                                               # brim shade
-        if c.kind == "hair_tip" and c.j >= c.h - 1 and not edge:
-            k = 4                                                # lighter frayed ends
-        return _r(HAIR, k)
-    col = c.i + (5 if "left" in c.bone else 9 if "right" in c.bone else 0)
-    k = STRAND[col % 16]
-    if c.face == "south" or (c.face in ("west", "east") and not c.outer):
-        k -= 1
-    if c.kind == "hair_tip" and c.j >= c.h - 1:
-        k += 1                                                   # lighter frayed ends
-    if c.kind == "hair" and c.j == 0:
-        k -= 1                                                   # brim shade
-    return _r(HAIR, k)
-
-
-# ============================================================================== hat
-PATCH = {(1, 40), (2, 40), (1, 41)}
-
-
-def _hat(c):
-    k = c.kind
-    if k == "brim":
-        edge = c.i in (0, c.w - 1) or c.j in (0, c.h - 1)
-        if c.face == "up":
-            return _r(HAT, 4 if edge else 3 if (c.i + c.j) % 5 else 2)
-        if c.face == "down":
-            return _r(HAT, 1 if edge else 0)
-        return _r(HAT, 2 if _col(c) % 3 else 1)
-    if k == "band":
-        if c.face in ("up", "down"):
-            return _r(BAND, 0)
-        return _r(BAND, 3 if _col(c) % 4 == 1 else 2 if c.face == "north" or c.outer else 1)
-    if c.face == "up":
-        return _r(HAT, 4)
-    if c.face == "down":
-        return _r(HAT, 0)
-    if c.bone == "hat_mid" and c.face == "north" and (c.x, c.y) in PATCH:
-        return _r(ROBE, 4 if c.y == 41 else 3)                   # sewn patch
-    if c.bone == "hat_upper" and c.face == "south" and c.j == 1:
-        return _r(GOLD, 1) if c.i % 2 == 0 else _r(HAT, 2)       # crude stitches
-    t = 3 if c.j == 0 else 2
-    t += 0 if c.face == "north" or c.outer else -1
-    if _col(c) % 3 == 0:
-        t -= 1                                                   # felt creases
-    if c.bone == "hat" and c.j == c.h - 1:
-        t = 1                                                    # crown sits in the brim
-    return _r(HAT, t)
-
-
-def _charm(c):
-    j = c.j
-    inner = c.px < 0 if c.bone == "charm_back" else (c.px < 5.5 if c.bone == "charm_left" else c.px > -5.5)
-    if c.bone == "charm_back":                                   # small gold coin
-        if j < 3:
-            return _r(HAIR, 1) if inner else None
-        return _r(GOLD, (4 if inner else 3) if j == 3 else (2 if inner else 1))
-    if j < 2:
-        return _r(HAIR, 1) if inner else None
-    if c.bone == "charm_left":                                   # violet crystal shard, glowing
-        if j == 2:
-            return _r(IRIS, 1 if inner else 0), True
-        return (_r(IRIS, 0), True) if inner else None
-    if j == 2:                                                   # bone fang
-        return _c("#d8ccae") if inner else _c("#a89c7c")
-    return _c("#8a7e64") if inner else None
-
-
-# ============================================================================== legs
-def _leg(c):
-    k = c.kind
-    if k == "thigh":
-        return _r(STOCK, 1 if c.y % 2 else 0)
-    if k == "stocking":
-        if c.face in ("up", "down"):
-            return _r(STOCK, 0)
-        stripe = c.y % 2 == 0
-        return _r(STOCK, (3 if c.face == "north" or c.outer else 2) if stripe else 0)
-    # shoes
-    if c.face == "up":
-        if k == "shoe" and c.size == (3, 2, 4) and c.j == 0 and c.i == 1:
-            return _r(GOLD, 3)                                   # buckle on the instep
-        return _r(SHOE, 3)
-    if c.face == "down":
-        return _r(SHOE, 0)
-    if c.size == (3, 2, 4) and c.j == 1:
-        return _r(SHOE, 1)                                       # sole edge
-    return _r(SHOE, 2 if c.face == "north" or c.outer else 1)
-
-
-# ============================================================================== dispatch
-PAINT = {
-    "robe": _robe, "hem": _hem, "tatter": _tatter, "under": _under,
-    "bodice": _bodice, "hump": _hump, "shawl": _shawl, "shawl_v": _shawl, "brooch": _brooch,
-    "sleeve": _sleeve, "shoulder": _shoulder, "bell": _bell, "cuff": _cuff, "drape": _drape,
-    "forearm": _skin_part, "palm": _skin_part, "thumb": _skin_part, "finger": _skin_part,
-    "belt": _belt, "buckle": _buckle, "vial_green": _vial, "vial_red": _vial, "vial_violet": _vial, "cork": _cork,
-    "pouch": _pouch, "flap": _pouch, "cord": _pouch,
-    "cranium": _cranium, "brow": _brow, "jaw": _jaw, "nose": _nose, "wart": _nose,
-    "hair": _hair, "hair_tip": _hair,
-    "brim": _hat, "crown": _hat, "band": _hat, "point": _hat, "charm": _charm,
-    "thigh": _leg, "stocking": _leg, "shoe": _leg, "shoe_curl": _leg,
-}
-
-
-def _paint(c):
-    if c.kind == "buckle" and c.bone == "hat":
-        return _buckle(c)
-    return PAINT.get(c.kind, lambda c: _r(ROBE, 2))(c)
-
-
-def _material(p, cube, name):
-    if not KINDS:
-        bones()
-    for tx, ty, point, normal in _texels(cube):
-        out = _paint(_ctx(name, cube, tx, ty, point, normal))
-        colour, glow = out if isinstance(out, tuple) and len(out) == 2 and not isinstance(out[0], int) else (out, False)
-        if colour is None:
-            continue
-        p.img.putpixel((tx, ty), colour)
-        if glow:
-            p.glow.putpixel((tx, ty), colour)
-
-
-def _phase_material(suffix: str):
-    style = PHASE_STYLES[suffix]
-
-    def material(p, cube, name):
-        global IRIS, LIQUID, VIAL_GLOW_ALL
-        saved = IRIS, LIQUID, VIAL_GLOW_ALL
-        IRIS, LIQUID, VIAL_GLOW_ALL = style["iris"], style["liquid"], True
-        try:
-            _material(p, cube, name)
-        finally:
-            IRIS, LIQUID, VIAL_GLOW_ALL = saved
-    return material
+PHASES = {"_p2": (["#3cc81e", "#b4ff8a"], ["#1e6a12", "#46c22a", "#a8ff7a"]),
+          "_p3": (["#d0142c", "#ff8a80"], ["#7a0a18", "#d42438", "#ff8690"])}
+
+# The face, one letter per vanilla pixel, from the outer edge to the middle (mirrored), y 33 down to 23: the plain
+# vanilla witch with white and violet eyes under the heavy brow
+FACE = (
+    "hHhh",
+    "hbLL",
+    "bllb",
+    "blll",
+    "bWVl",
+    "blll",
+    "bdll",
+    "dbll",
+    "dbMM",
+    "ddbl",
+)
+FACE_TONE = {"d": SKIN[0], "b": SKIN[1], "l": SKIN[2], "L": SKIN[3], "h": HAIR[2], "H": HAIR[1], "W": "#efeaf6", "M": MOUTH}
+
+MOON = ("..##", ".##.", "##..", "##..", ".##.", "..##")
+STARS = ((-0.6, 39.6), (3.2, 37.6), (-4.0, 38.0), (7.4, 38.4), (-8.4, 37.4), (1.6, 42.6))
+
+
+def _cloth(pal, a: float, y: float, salt: int, top: float | None = None, width: float = 3.0, base: int = 2):
+    return _c(pal[base + folds(a, y, salt, width, top)])
+
+
+def _moon(u: float, v: float) -> bool:
+    """A crescent, 2 x 3 px, with its lower corner at (0, 0)."""
+    i, j = _m.floor(u * 2), 5 - _m.floor(v * 2)
+    return 0 <= i < 4 and 0 <= j < 6 and MOON[j][i] == "#"
+
+
+def _robe(p):
+    """The skirt: folds that run round the body, a worn hem with a gold band, moons above it."""
+    x, y, z = p
+    a = around(p, 0, 0, 5.6)
+    end = 1 + rag(a, 3, 0.8, 1.4)
+    if y < end:
+        return None
+    if 2.5 < y < 3 or 3.5 < y < 4:
+        return _c(GOLD[2] if y > 3 else GOLD[1])
+    if y < 2.5:
+        return _c(ROBE[1])
+    if abs(x) < 1.6 and z < -2:
+        return _c(GOLD[1])                                       # the slit is trimmed as well
+    u = (a + 1.25) % 5.02
+    if 4.5 < y < 7.5 and _moon(u - 1.5, y - 4.5):
+        return _c(GOLD[2])
+    return _cloth(ROBE, a, y, 1, 12, 3.2)
+
+
+def _paint(phase: str | None = None):
+    iris, brew = PHASES.get(phase, (IRIS, None))
+
+    def paint(kind, bone, p, n):
+        x, y, z = p
+        side = 1 if x > 0 else -1
+        if kind in ("skull", "jaw"):
+            if n[2] < -0.5 and (z < -3.6 or kind == "jaw"):
+                ch = pixels(FACE, p, 33, 4, 1)
+                return (_c(iris[ch == "v"]), True) if ch in "Vv" else _c(FACE_TONE[ch])
+            if n[1] > 0.5 and y > 24.8 and kind == "jaw" or n[1] < -0.5 and y < 25.2 and kind == "skull":
+                return _c(MOUTH)
+            return _c(SKIN[1] if y < 23.5 or n[0] and z > -1 else SKIN[2])
+        if kind == "nose":
+            return _c(SKIN[4] if n[1] > 0.5 and z < -5 or abs(x) < 0.5 and 25 < y < 26.5 and n[2] < -0.5 else SKIN[1] if y < 24.5 else SKIN[3])
+        if kind == "wart":
+            return _c(WART)
+        if kind == "skin":
+            if bone == "head":
+                return _c(SKIN[1] if n[2] < -0.5 and 4.5 < abs(x) < 5.8 else SKIN[2])
+            return _c(SKIN[3] if hash01(_m.floor(x * 2), _m.floor(y), 5) > 0.86 else SKIN[2])
+        if kind == "finger":
+            tip = 6 if bone.startswith("index") else 6.5 if not bone.startswith("thumb") else 7.5
+            return _c(NAIL if y < tip else SKIN[2] if y < 7.6 else SKIN[3])
+        if kind == "brow":
+            return _c(HAIR[4 if n[1] > 0.5 else 3])
+        if kind == "hair":
+            a = around(p, 0, 0, 5) if bone == "head" else (x + z)
+            return _cloth(HAIR, a, y + (3 if bone.endswith("tip") else 0), 7 + len(bone), None, 1.6)
+        if kind == "robe":
+            return _robe(p)
+        if kind == "under":
+            if y < 2.6:
+                return _c(UNDER[0] if _m.floor(x) % 2 else UNDER[3])
+            return _cloth(UNDER, x, y, 4, None, 2.0, 1)
+        if kind == "bodice":
+            if z < -1.5 and abs(x) < 1.5:                        # laced front
+                k = (y * 2) % 4
+                if abs(abs(x) - k * 0.375) < 0.3:
+                    return _c(GOLD[2])
+                return _c(UNDER[1])
+            if z < -1.5 and abs(x) < 2:
+                return _c(ROBE[4])
+            return _cloth(ROBE, around(p, 0, 0, 4), y, 2, None, 2.6)
+        if kind == "shawl":
+            low = 17.4 + 0.75 * abs(x) if z < -3.4 else 16.9 + 0.75 * abs(x) if z > 3.7 else 19.5
+            d = y - (low if abs(z) > 3.4 else 19.5)
+            if d < 1.1:
+                return _c(GOLD[2] if d > 0.5 else GOLD[1])
+            return _c(ROBE[4] if d < 1.7 else ROBE[3 + min(0, folds(around(p, 0, 0, 5), y, 9, 2.6))])
+        if kind == "brooch":
+            d = _m.hypot(x, y - 21.2)
+            return (_c(iris[d < 0.45]), True) if d < 0.8 and n[2] < -0.5 else _c(GOLD[2 if y > 21 else 1])
+        if kind == "sleeve":
+            return _cloth(ROBE, around(p, 5.5 * side, 0, 2.2), y, 5, 22.5, 2.3, 3 if y > 21.5 else 2)
+        if kind == "bell":
+            if n[1] < -0.5 and y < 10:
+                return _c(ROBE[0])
+            if y < 11:
+                return _c(GOLD[2] if y > 10.5 else GOLD[1] if y > 10 else ROBE[1])
+            return _cloth(ROBE, around(p, 5.5 * side, 0, 2.6), y, 6, 15, 2.3)
+        if kind == "drape":
+            return _c(GOLD[1]) if y < 6.8 else _cloth(ROBE, x, y, 8, None, 2, 1)
+        if kind == "belt":
+            stud = 12.8 < y < 13.5 and _m.floor(around(p, 0, 0, 4.6) * 2) % 5 == 0
+            return _c(GOLD[1] if stud else LEATHER[3 if y > 13.5 else 1 if y < 12.5 else 2])
+        if kind == "buckle":
+            cy = 35.25 if bone == "hat" else 13
+            if n[2] < -0.5 and abs(x) < 1 and abs(y - cy) < 1:
+                return _c(BAND[0] if bone == "hat" else LEATHER[0]) if abs(x) > 0.5 or abs(y - cy) > 0.1 else _c(GOLD[1])
+            return _c(GOLD[3 if y - cy > 0.5 and x > -0.5 else 2 if y - cy > -0.5 else 1])
+        if kind == "gold":
+            return _c(GOLD[3 if n[1] > 0.5 else 1 if bone == "charm_back" and _m.hypot(x, y - 29.4) < 0.6 else 2])
+        if kind in LIQUID:
+            tones = brew or LIQUID[kind]
+            top = {"vial_green": 10.3, "vial_red": 10.3, "vial_violet": 10.3}[kind]
+            left = x - {"vial_green": 2.9, "vial_red": -3.2, "vial_violet": 6.2}[kind]
+            if y > top - 0.4:
+                return _c(GLASS[0])
+            if left < -0.4 and y > top - 1.4 and n[2] < -0.5:
+                return _c(GLASS[1])
+            return _c(tones[2 if y > top - 0.9 else 1 if y > top - 2.2 else 0]), True
+        if kind == "glass":
+            return _c(GLASS[1 if n[2] < -0.5 and y > 10.6 else 0])
+        if kind == "cork":
+            return _c(CORK)
+        if kind == "pouch":
+            return _c(LEATHER[1 if folds(z + x, y, 3, 1.8) < 0 else 2])
+        if kind == "flap":
+            return _c(LEATHER[1 if y < 10.5 else 3])
+        if kind == "brim":
+            r = _m.hypot(x, z)
+            if r > 6.9 and abs(n[1]) > 0.5 or abs(n[1]) < 0.5 and r > 6:
+                return _c(HAT[4])
+            return _c(HAT[0] if n[1] < -0.5 else HAT[3 if r > 5.6 and hash01(_m.floor(around(p, 0, 0, 6) / 2), 4) > 0.4 else 2])
+        if kind == "band":
+            return _c(BAND[2 if y > 35.5 else 0 if y < 34.5 else 1])
+        if kind == "hat":
+            a = around(p, 0, 0, 3.6 if y < 41 else 2.4)
+            if n[1] < 0.5:
+                for sa, sy in STARS:
+                    d = abs(a - sa) + abs(y - sy)
+                    if d < 0.8:
+                        return _c(GOLD[3 if d < 0.45 else 1])
+            if bone == "hat_mid" and z > 0 and 0.4 < x < 2.4 and 38 < y < 40.2:       # a sewn patch
+                rim = x < 0.9 or x > 1.9 or y < 38.5 or y > 39.7
+                return _c(GOLD[1] if rim and (_m.floor(x * 2) + _m.floor(y * 2)) % 2 else BAND[1])
+            return _cloth(HAT, a, y, 11, None, 2.4)
+        if kind == "string":
+            return _c(STRING) if x > {"charm_left": 5.5, "charm_right": -5.5}.get(bone, 0) else None
+        if kind == "crystal":
+            return _c(iris[1] if y > 30.2 or n[1] > 0.5 else iris[0]), True
+        if kind == "fang":
+            return _c(FANG[y > 29.5])
+        if kind == "thigh":
+            return _c(STOCK[0])
+        if kind == "stocking":
+            return _c(STOCK[_m.floor(y) % 2])
+        if kind == "shoe":
+            return _c(SHOE[0 if y < 0.5 else 2 if n[1] > 0.5 or y > 2.5 else 1])
+        return _c(ROBE[2])
+    return paint
 
 
 SPEC = {
@@ -1457,8 +1115,7 @@ SPEC = {
                "witch_boss/nova", "witch_boss/shriek"],
     "triggers": ["pulse", "summon", "brew", "curse", "phase", "blink", "mirror", "barrage_end", "rain_end", "hex_end",
                  "polymorph_end", "drain_end", "roots_end", "ritual_end", "ritual_break_end"],
-    "density": 1, "post_geo": post_geo, "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 3.5),
-    "materials": [("*", _material)],
-    "texture_variants": {suffix: [("*", _phase_material(suffix))] for suffix in PHASE_STYLES},
-    "contact_shadow": {"radius": 4.0},  # contact shadow of the cubes baked into the texture
+    "density": 2, "post_geo": finish, "details": light(folds=True), "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 3.5),
+    "materials": [("*", KINDS.material(_paint()))],
+    "texture_variants": {suffix: [("*", KINDS.material(_paint(suffix)))] for suffix in PHASES},
 }

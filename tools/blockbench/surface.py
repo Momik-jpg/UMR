@@ -30,7 +30,7 @@ def texels(cube: dict) -> Iterator[tuple[int, int, Point, Point]]:
     x1, y1, z1 = x0 + sx, y0 + sy, z0 + sz
     for face, uv in cube["uv"].items():
         (u0, v0), (w, h) = uv["uv"], uv["uv_size"]
-        w, h = int(abs(w)), int(abs(h))
+        u0, v0, w, h = min(u0, u0 + w), min(v0, v0 + h), int(abs(w)), int(abs(h))
         for j in range(h):
             v = (j + 0.5) / h
             for i in range(w):

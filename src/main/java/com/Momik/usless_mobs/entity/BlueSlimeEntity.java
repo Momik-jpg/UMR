@@ -29,7 +29,9 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
@@ -57,6 +59,8 @@ public class BlueSlimeEntity extends Slime {
     private static final double SPIKE_RANGE_SQR = 256.0D;
     private int spikeCooldown = SPIKE_COOLDOWN_MIN;
     private boolean wasAirborne = false;
+    /** From this size on a slime has room for a whole adventurer in full armour; smaller ones only fit a weapon. */
+    public static final int FULL_SET_SIZE = 4;
     private static final int MIN_SIZE = 1;
     private static final int MAX_SIZE = 6;
     private static final double BASE_HEALTH = 6.0D;
@@ -145,12 +149,40 @@ public class BlueSlimeEntity extends Slime {
         boolean canRollGolden = spawnType == MobSpawnType.NATURAL || spawnType == MobSpawnType.CHUNK_GENERATION || spawnType == MobSpawnType.REINFORCEMENT;
         this.setGolden(canRollGolden && level.getRandom().nextFloat() < GOLDEN_VARIANT_CHANCE);
         this.setSize(MIN_SIZE + level.getRandom().nextInt(MAX_SIZE), true);
+        if (canRollGolden) {
+            this.makeRoom(level);
+        }
         SlimeEquipmentRules.equip(this, level.getRandom(), difficulty);
         return data;
     }
 
+    /** The size is only known after the spawn place was checked: move a slime that sticks in blocks up, or shrink it. */
+    private void makeRoom(ServerLevelAccessor level) {
+        while (this.getSize() > MIN_SIZE) {
+            for (int up = 0; up <= 3; up++) {
+                if (level.noCollision(this, this.getBoundingBox().move(0.0D, up, 0.0D))) {
+                    this.setPos(this.getX(), this.getY() + up, this.getZ());
+                    return;
+                }
+            }
+            this.setSize(this.getSize() - 1, true);
+        }
+    }
+
+    /** How much larger than a vanilla slime of the same size it is: 1.45 times for the smallest, 1.2 for the largest. */
+    public static float growth(int size) {
+        return 1.5F - 0.05F * size;
+    }
+
+    @Override
+    public EntityDimensions getDimensions(Pose pose) {
+        return super.getDimensions(pose).scale(growth(this.getSize()));
+    }
+
     @Override
     protected void dropCustomDeathLoot(DamageSource damageSource, int looting, boolean recentlyHit) {
+        SlimeEquipmentRules.smearWeapon(this, this.random);
+        super.dropCustomDeathLoot(damageSource, looting, recentlyHit); // the swallowed gear, by its drop chance
         if (this.getSize() == MIN_SIZE) {
             int safeLooting = Math.min(5, Math.max(0, looting));
             ItemStack dropStack = new ItemStack(this.isGolden() ? ModItems.GOLDENER_SCHLEIMBALL.get() : ModItems.BLAUER_SCHLEIMBALL.get(),
@@ -248,13 +280,13 @@ public class BlueSlimeEntity extends Slime {
         }
 
         int size = this.getSize();
-        float attackReach = 0.6F * size;
+        float attackReach = 0.6F * size * growth(size);
 
         if (this.distanceToSqr(target) > (double) (attackReach * attackReach) || !this.hasLineOfSight(target)) {
             return;
         }
 
-        if (!target.hurt(this.createSlimeDamageSource(), (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE))) {
+        if (!target.hurt(this.createSlimeDamageSource(), (float) this.contactDamage(size))) {
             return;
         }
 
@@ -266,6 +298,13 @@ public class BlueSlimeEntity extends Slime {
             target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80 + size * 15, 0));
             target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 80 + size * 10, 0));
         }
+    }
+
+    /** A small slime cannot swing the weapon stuck in it: it only adds up to one point of damage per size. */
+    private double contactDamage(int size) {
+        double damage = this.getAttributeValue(Attributes.ATTACK_DAMAGE);
+        return size < FULL_SET_SIZE && !this.getMainHandItem().isEmpty()
+                ? Math.min(damage, this.getAttributeBaseValue(Attributes.ATTACK_DAMAGE) + size) : damage;
     }
 
     public static final String FINAL_SHIELD_MINION_TAG = "UslessMobs_FinalShieldMinion";

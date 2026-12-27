@@ -15,6 +15,7 @@ import math
 from dataclasses import dataclass, field
 from typing import Callable
 
+import numpy as np
 from PIL import Image
 
 V3 = tuple[float, float, float]
@@ -294,16 +295,47 @@ FACE_DIMS = {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "
 def faces_any(cube: dict) -> dict[str, tuple[int, int, int, int]]:
     """Face rectangles for box-UV cubes and for per-face UV dicts alike."""
     if isinstance(cube.get("uv"), dict):
-        return {k: (int(v["uv"][0]), int(v["uv"][1]), int(abs(v["uv_size"][0])), int(abs(v["uv_size"][1])))
+        return {k: (int(min(v["uv"][0], v["uv"][0] + v["uv_size"][0])), int(min(v["uv"][1], v["uv"][1] + v["uv_size"][1])),
+                    int(abs(v["uv_size"][0])), int(abs(v["uv_size"][1])))
                 for k, v in cube["uv"].items()}
     return faces(cube)
 
 
+def balance_glow(p: "Painter", share: float = 0.55) -> None:
+    """The glowmask is drawn on top of the texture with additive blending. A texel with the same colour
+    in both burns out to white by day, so its light is shared between the two: together they give the
+    painted colour, and in the dark the glowmask alone still carries it."""
+    base, glow = np.asarray(p.img).astype(float), np.asarray(p.glow).astype(float)
+    light = glow[..., :3] * (glow[..., 3:] > 0)
+    base[..., :3] = np.maximum(0, base[..., :3] - light * (1 - share))
+    glow[..., :3] *= share
+    p.img.paste(Image.fromarray(base.round().astype("uint8")))
+    p.glow.paste(Image.fromarray(glow.round().astype("uint8")))
+
+
+def game_uv(geo: dict) -> None:
+    """Turn the rects of the top and bottom faces the way the game reads them.
+
+    The painter maps u to -x and v to +z on both faces. GeckoLib (like Blockbench) starts a per-face
+    top rect at the opposite corner and mirrors the bottom one, so a plain rect shows every top turned by
+    180 degrees. Negative sizes undo that. Call it on the geometry that gets written, after painting."""
+    for bone in geo["minecraft:geometry"][0]["bones"]:
+        for cube in bone.get("cubes", []):
+            uv = cube.get("uv")
+            for face in ("up", "down") if isinstance(uv, dict) else ():
+                if face not in uv or uv[face]["uv_size"][0] < 0:
+                    continue
+                (u, v), (w, h) = uv[face]["uv"], uv[face]["uv_size"]
+                uv[face] = ({"uv": [u + w, v + h], "uv_size": [-w, -h]} if face == "up"
+                            else {"uv": [u + w, v], "uv_size": [-w, h]})
+
+
 def to_geo_hd(bones: list[Bone], identifier: str, density: int = 4, bounds: tuple[float, float] = (3, 2),
-              sizes: tuple[int, ...] = (128, 256, 512, 1024), face_density: dict | None = None) -> dict:
+              sizes: tuple[int, ...] = (128, 256, 512, 1024, 2048), face_density: dict | None = None) -> dict:
     """Like to_geo, but every face gets its own UV rect at ``density`` texels per model pixel.
     ``face_density`` gives single faces their own resolution, e.g. {"head:north": 6}: a face can
-    carry a sharp, complete picture without changing the model (GeckoLib maps any UV rect size)."""
+    carry a sharp, complete picture without changing the model (GeckoLib maps any UV rect size).
+    2048 is only a working size for ``post_geo`` steps that drop faces and pack again; the gate allows 1024."""
     face_density = face_density or {}
     items = []
     for bi, b in enumerate(bones):

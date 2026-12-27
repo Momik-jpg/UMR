@@ -17,9 +17,9 @@ def paint(part, p, n, u, v):
     if z >= 4.5:
         return YELLOW  # the yellow wedge starts on the tail root
     # palette: an upper band from the eye to the tail root and a loop that dips over the flank
-    if -4.5 <= z < 4.5 and v > 0.72:
+    if -4.5 <= z < 4.5 and v > 0.7:
         return BLACK
-    if -1.0 <= z < 3.0 and 0.45 < v <= 0.72 and not (0.0 <= z < 2.0 and 0.5 < v < 0.68):
+    if -2.0 <= z < 4.5 and 0.34 < v <= 0.7 and not (-1.0 <= z < 2.5 and 0.46 < v < 0.7):
         return BLACK
     return LIGHT if v < 0.28 else BLUE
 
