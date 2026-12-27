@@ -119,6 +119,8 @@ def pad_rects(geo: dict) -> None:
             x, row = x + w + 2, max(row, h + 2)
         if y + row <= size:
             break
+    else:
+        raise ValueError("faces do not fit 1024 px")
     for f, uv in zip(faces, pos):
         f["uv"] = uv
     desc["texture_width"] = desc["texture_height"] = size

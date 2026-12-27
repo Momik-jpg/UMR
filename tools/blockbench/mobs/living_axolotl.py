@@ -1,4 +1,4 @@
-"""Living Axolotl (V2 rules, docs/UMR_V2_PLAN.md; rework 28.11.2026).
+"""Living Axolotl (rebuilt body, head and skin, 27.12.2026).
 
 Natural reference (Ambystoma mexicanum, leucistic like the vanilla "lucy" variant): a broad, flat
 head that is wider than the body, a wide smiling mouth whose corners run back under the small dark
@@ -8,12 +8,11 @@ the head and grows into a tall, laterally flat tail fin (with a smaller ventral 
 with four splayed toes in front and five behind.
 
 Build (faces -Z, left = +X, vanilla 1.20.1 AxolotlModel proportions: 8 px head, 10 px body, 12 px
-tail): cranium + rounded snout step, hinged jaw, torso and narrower hips (so the body undulates in
-two segments), gill rami as a stalk cube with a feathered frond plane, legs in upper/lower parts
-with flat splayed feet, tail muscle in two tapering segments with the fin as a cut-out plane.
-Texture at vanilla density (1 texel per model pixel), painted by rules: light from above, darker
-undersides and seams, deliberate costal grooves and fin rays, exact eye/mouth pixels. Only the
-face (eyes with highlight, smile) and the fine gill filaments and toes use 2 texels per pixel.
+tail): one smooth trunk from the shoulders to the tail tip (mobs/_form.py), cut into body, hips and two tail
+segments, a broad round head with the eyes flat in it, hinged jaw, gill rami as a stalk with a feathered
+frond plane, legs in upper/lower parts with flat splayed feet, fins as cut-out planes.
+Texture at 2 texels per model pixel: calm pink skin that is paler below, a soft dorsal band, a few faint
+freckles, costal folds along the flank and fin rays; the light of the round body is baked in.
 Gaits: walk (salamander S-bend with diagonal legs), swim (legs folded back, a travelling wave runs
 from the shoulders through the hips into the tail, gills stream back).
 """
@@ -21,8 +20,9 @@ from __future__ import annotations
 
 import math
 
+from mobs._form import curve, egg, finish, light, loft, tube
 from surface import hash01, hexc, surface_material
-from umr_mob import Bone, box, clip, cycle, death_topple, hurt_flinch, kf, mirror, strike, wave
+from umr_mob import Bone, box, clip, cycle, death_topple, kf, mirror, wave
 
 # skin ramp (leucistic pink), light -> dark
 HI, SKIN, MID, SHADE, DEEP = "#fcd8ec", "#fbc6e4", "#f2acd4", "#e08cbf", "#c8629e"
@@ -33,8 +33,11 @@ STALK_TOP, STALK, STALK_LOW = "#b93473", "#9a2765", "#741c4e"
 FIL_DARK, FIL_MID, FIL, FIL_LIGHT = "#a82b6a", "#c43a77", "#d94884", "#f06f9c"
 # fins: paler, translucent-looking skin with rays
 FIN_HI, FIN, FIN_RAY, FIN_LOW = "#fdeaf5", "#f8cde6", "#eab0d3", "#e7a4cb"
-EYE, EYE_HI, LIP, LIP_DEEP = "#170b12", "#f3e6ee", "#a8407c", "#7c2357"
+CREAM = "#fff0f6"
+EYE, EYE_HI, LIP = "#170b12", "#ffffff", "#d583b0"
 
+_TOP = curve([(-6, 5.6), (-3, 6.2), (1, 6.3), (5, 5.8), (9, 5.2), (17, 4.6)])
+_BOTTOM = curve([(-6, 2.6), (-3, 2.1), (1, 2.0), (5, 2.4), (9, 2.9), (17, 3.4)])
 GILLS = ((5.5, 44, 34), (4.6, 22, 46), (3.7, 2, 56))  # (base y, lift X, outward Y) per ramus
 FRONT_Z, BACK_Z = -2.5, 5.5
 LEG_SPLAY = 25
@@ -42,34 +45,39 @@ DROP = 1.0
 
 
 # ---------------------------------------------------------------- model
+_trunk = tube(top=[(-6, 5.6), (-3, 6.2), (1, 6.3), (5, 5.8), (9, 5.2), (17, 4.6)],
+              bottom=[(-6, 2.6), (-3, 2.1), (1, 2.0), (5, 2.4), (9, 2.9), (17, 3.4)],
+              width=[(-6, 2.9), (-3, 3.4), (1, 3.7), (5, 2.9), (9, 1.8), (13, 1.2), (17, 0.9)], p=2.5)
+_skull = egg(4.5, -6.2, 5.1, 2.5, 3.4, 2.5, up=2.2, back=2.9)
+EYE_AT = (4.75, -7.75)                         # (y, z) of the round eye, flat on the side of the head
+
+
 def bones() -> list[Bone]:
     core = [
         Bone("root", None, (0, 4, 0)),  # pivot at mid-body height: the death roll keeps it on the ground
-        Bone("body", "root", (0, 4, 0), cubes=[box(-3.5, 2, -4, 7, 4, 8)]),
+        Bone("body", "root", (0, 4, 0), cubes=loft(_trunk, 1.5, 6.5, -5, 4.5)),
         Bone("dorsal_fin", "body", (0, 6, 0), cubes=[box(0, 5, -3, 0, 3, 7)]),
-        Bone("hips", "body", (0, 4, 4), cubes=[box(-2.5, 2.5, 4, 5, 3, 3), box(0, 5, 4, 0, 3, 3)]),
-        # broad flat head: cranium wider than the body, a one-pixel rounded snout step in front
-        Bone("head", "body", (0, 4.5, -4), cubes=[box(-4.5, 3, -8, 9, 3, 4), box(-3.5, 3, -9, 7, 3, 1)]),
-        Bone("jaw", "head", (0, 3, -4.5), cubes=[box(-3.5, 2, -9, 7, 1, 5)]),
-        Bone("tail", "hips", (0, 4, 7), cubes=[box(-1.5, 3, 7, 3, 2, 5), box(0, 1, 7, 0, 7, 5)]),
-        # tail tip: the muscle stays on the pixel grid (y 3..5, the same axis as the fin) and ends at
-        # z 16; the fin plane runs on past it and closes symmetrically around the axis at z 19
-        Bone("tail_2", "tail", (0, 4, 12), cubes=[box(-1, 3, 12, 2, 2, 4), box(0, 1, 12, 0, 7, 7)]),
+        Bone("hips", "body", (0, 4, 4), cubes=[*loft(_trunk, 1.5, 6.5, 3, 8), box(0, 5, 4, 0, 3, 3)]),
+        Bone("head", "body", (0, 4.5, -4), cubes=loft(_skull, 3, 7, -10, -3)),
+        Bone("jaw", "head", (0, 3, -4.5), cubes=loft(_skull, 2, 3, -10, -3)),
+        Bone("tail", "hips", (0, 4, 7), cubes=[*loft(_trunk, 2, 6, 6.5, 12.5), box(0, 1, 7, 0, 7, 5)]),
+        # tail tip: the fin plane runs on past the muscle and closes symmetrically around the axis at z 19
+        Bone("tail_2", "tail", (0, 4, 12), cubes=[*loft(_trunk, 2.5, 5.5, 11.5, 16.5), box(0, 1, 12, 0, 7, 7)]),
     ]
     left: list[Bone] = []
     for k, (y, rx, ry) in enumerate(GILLS):  # three gill rami per side: stalk + feathered frond plane
         stalk = f"gill_left_{k}"
         left += [Bone(stalk, "head", (4, y, -5.5), rotation=(rx, ry, 0), cubes=[box(3.5, y - 0.5, -5.5, 1, 1, 4)]),
-                 Bone(f"{stalk}_fronds", stalk, (4, y, -5.5), cubes=[box(4, y - 1.5, -4.5, 0, 3, 5)])]
+                 Bone(f"{stalk}_fronds", stalk, (4, y, -5.5), cubes=[box(4, y - 2, -4.5, 0, 4, 5.5)])]
     # front leg on the torso, hind leg on the hips; upper sideways, lower down, flat splayed foot
     for label, parent, z, x in (("front", "body", FRONT_Z, 3.5), ("back", "hips", BACK_Z, 2.5)):
         upper = f"leg_{label}_left"
         foot = box(x + 0.5, 0.8, z - 2, 3, 0, 3) if label == "front" else box(x + 0.5, 0.8, z - 1.5, 3, 0, 3)
         # the forearm/shank splays outward (elbows out like a crawling salamander); the foot is
         # rotated back so it lies flat on the ground
-        left += [Bone(upper, parent, (x, 3, z), cubes=[box(x, 2.5, z - 0.5, 2, 1, 1)]),
+        left += [Bone(upper, parent, (x, 3, z), cubes=[box(x - 1, 2, z - 1, 3, 1.5, 2), box(x - 1, 2.5, z - 0.5, 3.5, 1, 1)]),
                  Bone(f"{upper}_lower", upper, (x + 1.5, 3, z), rotation=(0, 0, -LEG_SPLAY),
-                      cubes=[box(x + 1, 0.75, z - 0.5, 1, 2, 1)]),
+                      cubes=[box(x + 0.75, 0.75, z - 0.75, 1.5, 2.25, 1.5)]),
                  Bone(f"paw_{label}_left", f"{upper}_lower", (x + 1.5, 0.75, z), rotation=(0, 0, LEG_SPLAY),
                       cubes=[foot])]
     # authored with the ground at y = DROP; the whole rig sits DROP lower so the belly hangs just
@@ -123,88 +131,48 @@ def _fin(p, n, axis_y: float):
     return hexc(FIN_RAY if ray else FIN)
 
 
-def _freckle(p, n) -> bool:
-    """Leucistic axolotls carry a few faint pigment freckles: sparse, never touching (2 texels per pixel)."""
+def _freckle(p) -> bool:
+    """A few faint round pigment freckles on the back and the upper flanks."""
     x, y, z = p
-    k = (int(math.floor(x * 2)), int(math.floor(y * 2)), int(math.floor(z * 2)))
-    face = (n[0] > 0) - (n[0] < 0), (n[1] > 0) - (n[1] < 0), (n[2] > 0) - (n[2] < 0)
-    if hash01(*k, *face, 71) > 0.055:
+    a, b = math.atan2(y - 4, x) * 3.4, z            # measured round the body
+    i, j = math.floor(a / 1.6), math.floor(b / 1.6)
+    if y < 3.8 or hash01(i + 60, j + 60, 71) > 0.3:
         return False
-    # keep them apart: no freckle if the texel to the left/below already has one
-    return hash01(k[0] - 1, k[1], k[2], *face, 71) > 0.055 and hash01(k[0], k[1] - 1, k[2] - 1, *face, 71) > 0.055
+    return math.hypot(a - (i + 0.3 + 0.4 * hash01(i + 60, j + 9, 5)) * 1.6, b - (j + 0.3 + 0.4 * hash01(i + 9, j + 60, 6)) * 1.6) < 0.42
 
 
-def _skin(p, n, lo, hi, grooves: bool = False, x_half: float = 3.5):
-    """Body skin: light from above, darker flanks downward, belly in shadow, a darker dorsal band."""
+def _skin(p, grooves: bool = False):
+    """Calm skin: pale belly, pink flanks, a soft darker band along the spine; tones follow the height."""
     x, y, z = p
-    if n[1] >= 0 and _freckle(p, n):
-        return hexc(SHADE if n[1] > 0 else DEEP if (y - lo) / max(1e-6, hi - lo) < 0.5 else SHADE)
-    if n[1] < 0:
-        return hexc(BELLY)
-    if n[1] > 0:
-        ax = abs(x)
-        if ax < 1.0:
-            return hexc(DORSAL)  # subtle dorsal pigmentation along the spine
-        return hexc(SKIN if ax > x_half - 0.5 else TOP)
-    if n[2] != 0:
-        return hexc(SHADE)  # front/back caps sit in the seams
-    t = (y - lo) / max(1e-6, hi - lo)
-    if t < 0.25:
-        return hexc(SHADE)
-    if grooves and t < 0.75 and int(math.floor(z)) % 2 == 0:
-        return hexc(MID)  # costal grooves: vertical folds along the flank
-    if t > 0.85:
-        return hexc(HI)  # the upper edge of the flank catches the light
-    return hexc(SKIN)
+    t = min(max(z, -6), 17)
+    v = (y - _BOTTOM(t)) / max(0.5, _TOP(t) - _BOTTOM(t))
+    if v > 0.86 and abs(x) < 1.1 + 0.3 * math.sin(z * 1.4):
+        return hexc(DORSAL)
+    if _freckle(p):
+        return hexc(MID if v > 0.86 else DORSAL)
+    if grooves and 0.3 < v < 0.75 and math.floor(z * 2 + 0.01) % 4 == 0:
+        return hexc(TOP)                              # costal grooves: soft folds along the flank
+    return hexc(TOP if v > 0.8 else SKIN if v > 0.45 else HI if v > 0.2 else CREAM)
 
 
-def _head(p, n):
+def _head(p):
     x, y, z = p
     ax = abs(x)
-    eye_z = -8.0 <= z <= -7.0
-    if n[1] > 0:  # top
-        if ax > 3.5 and eye_z:
-            return hexc(EYE)  # the eye bead seen from above
-        if ax > 3.5 and -7.0 < z <= -6.0:
-            return hexc(SHADE)  # lid fold behind the eye
-        if ax < 1.0 and z > -7:
-            return hexc(DORSAL)
-        return hexc(SKIN if 2.5 < ax < 3.5 or z < -8 else TOP)
-    if n[1] < 0:
-        return hexc(BELLY)
-    if n[2] < 0:  # front: snout face (x within 3.5) and the cranium corners
-        if ax > 3.5:  # cranium corner: eye on top, mouth corner below
-            if y > 5.0:
-                return hexc(EYE)  # one glint on the side face only; a second one in front read as a googly eye
-            if 3.5 < y < 4.0:
-                return hexc(LIP)
-            return hexc(SKIN if y > 4.0 else MID)
-        if y < 3.5 and ax < 2.5:
-            return hexc(LIP_DEEP if ax < 1.5 else LIP)  # the wide smile, deepest in the middle
-        if 3.5 < y < 4.0 and 2.5 <= ax <= 3.5:
-            return hexc(LIP)  # mouth corners curl up
-        if y < 3.5:
-            return hexc(MID)
-        if y > 5.5 and 1.0 < ax < 1.5:
-            return hexc(MID)  # nostrils (tiny, barely visible like the real ones)
-        return hexc(HI if y > 5.0 else SKIN)
-    if n[2] > 0:
-        return hexc(SHADE)
-    # sides (2 texels per pixel): eye with highlight, smile running back under it, gill base
-    if eye_z and y > 5.0:
-        if z < -7.5 and y > 5.5:
-            return hexc(EYE_HI)
-        return hexc(EYE)
-    if -7.0 < z <= -6.5 and y > 5.0:
-        return hexc(MID)  # lid fold behind the eye
-    mouth_y = 3.5 + max(0.0, (z + 8.0)) * 0.25
-    if z < -6.0 and mouth_y <= y < mouth_y + 0.5:
+    dy, dz = y - EYE_AT[0], z - EYE_AT[1]
+    if ax > 2.5 and max(abs(dy), abs(dz)) < 1 and math.hypot(dy, dz) < 1.0:
+        return hexc(EYE_HI if 0.25 < dy < 0.75 and -0.75 < dz < -0.25 else EYE)
+    # a fine smile where the jaw meets the snout; its corners run up towards the eyes
+    if z < -7.5 and 3 < y < 3.5 and ax < 3.5:
         return hexc(LIP)
-    if z > -5.0 and 3.5 < y < 5.5:
-        return hexc(DEEP if z > -4.5 else SHADE)  # where the gill stalks root
-    if y < 4.0:
-        return hexc(MID)
-    return hexc(SKIN)
+    if y > 6 and ax < 1.2 and z > -7.5:
+        return hexc(DORSAL)
+    if z < -8.8 and 5 < y < 5.5 and 0.5 < ax < 1:
+        return hexc(MID)                              # nostrils
+    if ax > 3.5 and 3.5 < y < 4 and -6.5 < z < -5.5:
+        return hexc(TOP)                              # a hint of a warm cheek under the eye
+    if _freckle(p) and z > -7:
+        return hexc(DORSAL)
+    return hexc(TOP if y > 6 else SKIN if y > 4.4 else HI)
 
 
 def _fronds(bone: str, p, n):
@@ -215,7 +183,7 @@ def _fronds(bone: str, p, n):
     s = z + 4.5  # distance along the ramus from its root (0..5)
     d = y - base_y
     ad = abs(d)
-    reach = min(1.5, 0.6 + s * 0.6) if s < 4.0 else 1.5 - (s - 4.0) * 1.0
+    reach = 0.5 + 1.5 * math.sin(math.pi * min(1.0, (s / 5.5) ** 0.8)) ** 0.7 if s < 5.5 else 0.5     # a leaf-shaped plume
     if ad > reach:
         return None
     if ad < 0.5:
@@ -271,56 +239,24 @@ def _paint(bone: str, p, n):
     y += DROP  # back into the authoring frame of bones()
     p = (x, y, z)
     ax = abs(x)
-    if bone == "body":
-        if n[2] < 0 or n[2] > 0:
-            return hexc(SHADE)
-        if n[1] == 0 and z < -3.0:
-            return hexc(MID if y > 3 else SHADE)  # neck seam behind the head
-        return _skin(p, n, 2, 6, grooves=True)
-    if bone in ("dorsal_fin", "hips") and ax < 0.01 and n[0] != 0:
+    if bone in ("dorsal_fin", "hips", "tail", "tail_2") and ax < 0.01 and n[0] != 0:
         return _fin(p, n, 4.0)
-    if bone == "hips":
-        return _skin(p, n, 2.5, 5.5, grooves=True, x_half=2.5)
+    if bone in ("body", "hips", "tail", "tail_2"):
+        return _skin(p, grooves=bone in ("body", "hips"))
     if bone == "head":
-        return _head(p, n)
+        return _head(p)
     if bone == "jaw":
         if n[1] > 0:
-            return hexc(LIP_DEEP)  # mouth floor, only seen when it opens
-        if n[1] < 0:
-            return hexc(BELLY)
-        if n[2] < 0:
-            return hexc(SKIN if y > 2.5 else MID)  # pale chin below the lip line
-        return hexc(MID if y > 2.5 else SHADE)
-    if bone in ("tail", "tail_2"):
-        if ax < 0.01 and n[0] != 0:
-            return _fin(p, n, 4.0)
-        if n[1] > 0:
-            return hexc(MID)
-        if n[1] < 0:
-            return hexc(BELLY)
-        if n[2] != 0:
-            return hexc(SHADE)
-        # tail muscle with faint myomere folds
-        lo, hi = 3, 5
-        if _freckle(p, n):
-            return hexc(SHADE)
-        return hexc(MID if (y - lo) / (hi - lo) < 0.5 else SKIN)
+            return hexc(LIP)  # mouth floor, only seen when it opens
+        return hexc(HI if y > 2.5 else CREAM)
     if bone.endswith("_fronds"):
         return _fronds(bone, p, n)
     if bone.startswith("gill_"):
-        if n[1] > 0:
-            return hexc(STALK_TOP)
-        if n[1] < 0:
-            return hexc(STALK_LOW)
-        return hexc(STALK)
+        return hexc(STALK_TOP if y > GILLS[int(bone.split("_")[2])][0] else STALK)
     if bone.startswith("paw_"):
         return _foot(bone, p, n)
     if bone.startswith("leg_"):
-        if n[1] > 0:
-            return hexc(SKIN)
-        if n[1] < 0:
-            return hexc(SHADE)
-        return hexc(MID if y > 1.5 else SHADE)
+        return hexc(SKIN if y > 1.5 else TOP)
     return hexc(SKIN)
 
 
@@ -506,27 +442,13 @@ def _play_dead_transitions(play_dead: dict) -> tuple[dict, dict]:
     return intro, get_up
 
 
-# vanilla texel density everywhere; the face (eyes with a highlight, smile), the gill filaments and
-# the splayed toes get 2 texels per pixel ("density" 2 only selects the per-face UV path)
-_FACES = ("north", "south", "east", "west", "up", "down")
-_FINE = {"head:north", "head:east", "head:west", "jaw:north"}
-_FINE |= {f"gill_{s}_{k}_fronds:{f}" for s in ("left", "right") for k in range(3) for f in ("east", "west")}
-_FINE |= {f"paw_{l}_{s}:{f}" for l in ("front", "back") for s in ("left", "right") for f in ("up", "down")}
-
-
-def _face_density() -> dict:
-    # since the 12.12.2026 pass the whole skin is painted at 2 texels per pixel (freckles, highlights)
-    return {f"{b.name}:{f}": (4 if b.name.startswith("paw_") and f"{b.name}:{f}" in _FINE else 2)
-            for b in bones() for f in _FACES}
-
-
 SPEC = {
     "name": "Living Axolotl", "name_de": "Lebendiger Axolotl", "faction": "Living",
     "summary": "Ein leuzistischer Axolotl mit breitem Lächelkopf, drei gefiederten Kiemenästen pro Seite, Rücken- und Schwanzflosse und gespreizten Zehen: läuft mit S-Schwung, schwimmt mit angelegten Beinen in einer Welle und spuckt einen Blasenstoss.",
     "abilities": ["Blasenstoss (kleines Wassergeschoss)", "Biss", "Passiv-aggressiv: verteidigt sich und Unterwasserfreunde"],
     "sounds": [], "triggers": ["bubble"],
     "bones": bones, "clips": clips, "scale": 1.0, "bounds": (2, 1),
-    "density": 2, "face_density": _face_density(),
+    "density": 2, "min_contrast": (100, "a pale pink animal; the dark tones are only in the eyes and gills"),
     "materials": [("*", surface_material(_paint))],
-    "contact_shadow": {"radius": 2.0},  # contact shadow of the cubes baked into the texture
+    "post_geo": finish, "details": light(1.1, 0.85, warm=0.1),
 }

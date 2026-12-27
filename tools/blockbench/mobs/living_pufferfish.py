@@ -1,10 +1,10 @@
-"""Living Pufferfish (Stachel-Kugelfisch; rebuilt body, face and skin, 26.12.2026).
+"""Living Pufferfish (Stachel-Kugelfisch; rebuilt body, face and skin, 27.12.2026).
 
 Natural reference (a yellow pufferfish in the vanilla colours): a round ball of a fish with big eyes,
 a small pouting mouth, the dorsal and anal fin set far back over a short tail stalk, fluttering
 pectoral fins and spines all over the skin that stand up when it blows itself up.
 
-Build (faces -Z, left = +X): the body is one rounded ball (mobs/_soft.py), the eyes lie flat on the
+Build (faces -Z, left = +X): the body is one round ball (mobs/_form.py), the eyes lie flat on the
 flanks and never stick out, a small mouth, tail stalk and a fan tail plane; 18
 pointed spikes (two crossed planes each) stick out of the skin and grow in "half" and "puff", where the
 body blows up 1.5x and 2.3x. One texel size (density 2): warm yellow back, white belly, a few olive
@@ -17,7 +17,8 @@ import math
 
 from mobs import _fish
 from mobs._marine_motion import loop_track
-from mobs._soft import pad_rects, soft, soft_shadow, tuft, tx
+from mobs._form import dilate, egg, finish, loft, round_light
+from mobs._soft import tx
 from surface import hexc, surface_material
 from umr_mob import Bone, box, clip, kf, mirror
 
@@ -26,7 +27,7 @@ PATCH, PATCH_LT = "#86601f", "#b98a2c"
 FIN = ["#7cc9cd", "#4fabb4", "#235f6a"]
 RING, PUPIL, GLINT = "#fff6d6", "#1b1512", "#ffffff"
 LIP, GAP = "#ee9a5c", "#8a4630"
-SPINE, SPINE_SHADE, SPINE_ROOT = "#fff6da", "#e6cf93", "#d99a2c"
+SPINE, SPINE_SHADE, SPINE_ROOT = "#f6eac6", "#dcc38a", "#d99a2c"
 
 SPINE_REST = 1.0  # Momik: the spikes stay out at rest, puffing blows the whole body up
 SPINE_BONES = ("spines_top", "spines_left", "spines_right", "spines_back", "spines_front")
@@ -63,17 +64,26 @@ def _spike_planes():
 SPIKE_PLANES = _spike_planes()
 
 
+# a ball, a little longer than high, that runs out into the tail stalk; flat where the eyes lie
+_ball = egg(3.5, -0.25, 4.0, 3.6, 3.9, 2.3, back=4.0)
+EYE_Y, EYE_Z = 4.25, -1.75
+
+
+def _body_half(y, z):
+    return 3.5 if abs(y - EYE_Y) < 1.25 and abs(z - EYE_Z) < 1.25 else _ball(y, z)
+
+
 def bones() -> list[Bone]:
     left = [Bone("fin_pectoral_left", "body", (3, 3, 0.5), rotation=(0, -30, 0), cubes=[box(3, 1.5, 0.5, 2.5, 3, 0)])]
     spines = [Bone(name, "body", (0, 3.5, 0), cubes=[box(*o, *sz) for o, sz, *_ in planes])
               for name, planes in SPIKE_PLANES.items()]
     return [
         Bone("root", None, (0, 3.5, 0)),
-        Bone("body", "root", (0, 3.5, 0), cubes=soft(-3.5, 0, -3.5, 7, 7, 7, r=2)),
-        Bone("mouth", "body", (0, 2.5, -4), cubes=[box(-1, 2, -4.5, 2, 1.5, 1.5)]),
+        Bone("body", "root", (0, 3.5, 0), cubes=loft(_body_half, -0.5, 7.5, -4.5, 4)),
+        Bone("mouth", "body", (0, 2.5, -4), cubes=loft(egg(2.75, -4, 1.2, 0.85, 1.2, 2.4), 2, 3.5, -5, -3)),
         Bone("fin_dorsal", "body", (0, 6, 2.5), cubes=[box(0, 6, 1, 0, 2.5, 2.5)]),
         Bone("fin_anal", "body", (0, 1, 2.5), cubes=[box(0, -1.5, 1, 0, 2.5, 2.5)]),
-        Bone("tail_stalk", "body", (0, 3.5, 3), cubes=soft(-1, 2, 2.5, 2, 3, 3, keep="z")),
+        Bone("tail_stalk", "body", (0, 3.5, 3), cubes=loft(egg(3.5, 3, 1.4, 1.6, 2.8, 2.6), 2, 5, 2.5, 5.5)),
         Bone("tail", "tail_stalk", (0, 3.5, 5), cubes=[box(0, 1, 5, 0, 5, 3)]),
     ] + spines + left + mirror(left)
 
@@ -82,14 +92,14 @@ def bones() -> list[Bone]:
 PATCHES = [(0, 7, -0.8, 1.6), (2.6, 6.2, 1.8, 1.4), (-2.6, 6.4, 1.4, 1.5), (3.5, 5.6, 1.6, 1.2), (-3.5, 5.6, 1.8, 1.2),
            (0.8, 6, 3.2, 1.4)]
 
-EYE = [".ooo.", "oWEEo", "oEEEo", "oEEEo", ".ooo."]         # rows top -> bottom, columns front -> back
+EYE = [".ooo.", "oWEEo", "oWEEo", "oEEEo", ".ooo."]         # rows top -> bottom, columns front -> back
 
 
 def _body(p, n):
     x, y, z = p
     q = [(tx(v) + 0.5) / 2 for v in p]                      # texel centre
     if n[0] * x > 0.5 and abs(x) > 3.4:                     # big round eye, flat on the flank
-        r, c = tx(5.5 - y), tx(z + 2.5)
+        r, c = tx(EYE_Y + 1.25 - y), tx(z - EYE_Z + 1.25)
         if 0 <= r < 5 and 0 <= c < 5 and EYE[r][c] != ".":
             return hexc({"o": RING, "E": PUPIL, "W": GLINT}[EYE[r][c]])
     if n[1] < -0.5 and y < 3:
@@ -98,7 +108,7 @@ def _body(p, n):
         d = math.dist(q, (px, py, pz))
         if d < r and y > 3.6:
             return hexc(PATCH if d < r - 0.45 else PATCH_LT)
-    v = y + 0.5 * tuft(z if abs(n[0]) > 0.5 else x, 7)
+    v = y + 0.3 * math.sin(math.atan2(x, z) * 5)          # a soft waving border round the ball
     return hexc(BELLY if v < 2 else CREAM if v < 2.8 else LOW if v < 3.8 else SIDE if v < 6 else BACK)
 
 
@@ -126,7 +136,7 @@ def _paint(bone, p, n):
     if bone == "mouth":
         if n[2] < -0.5:
             r, c = tx(3.5 - y), tx(abs(x))
-            return hexc(GAP if (r, c) == (1, 0) else LIP if r == 1 or c == 0 else SIDE if r == 0 else LOW)
+            return hexc(GAP if r == 1 and c < 1 else LIP)
         return hexc(SIDE if y > 2.5 else LOW)
     if bone == "tail_stalk":
         return hexc(SIDE if y > 3.5 else LOW if y > 2.5 else CREAM)
@@ -147,6 +157,11 @@ def _paint(bone, p, n):
             return None
         return _fin(t, z)
     return _body(p, n)
+
+
+def _light(painter, geo):
+    round_light(painter, geo, 1.1, skip=("spines",), warm=0.5)
+    dilate(painter, geo)
 
 
 def _spines(scale: float, period: float, jitter: float = 0.0) -> dict:
@@ -186,7 +201,7 @@ SPEC = {
     "abilities": ["Bläht sich gegen Monster auf (Stachelstoss)", "Verschont Spieler, die ihn nicht angreifen", "Giftstacheln (Schere oder Jagd) als Wurfwaffe"],
     "sounds": [],
     "bones": bones, "clips": clips, "scale": 0.6, "bounds": (1.5, 1.5),
-    "density": 2,
+    "density": 2, "min_contrast": (60, "a bright yellow fish; the dark tones are only in the eyes and patches"),
     "materials": [("*", surface_material(_paint))],
-    "post_geo": pad_rects, "details": soft_shadow,
+    "post_geo": finish, "details": _light,
 }

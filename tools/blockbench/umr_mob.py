@@ -318,10 +318,11 @@ def game_uv(geo: dict) -> None:
 
 
 def to_geo_hd(bones: list[Bone], identifier: str, density: int = 4, bounds: tuple[float, float] = (3, 2),
-              sizes: tuple[int, ...] = (128, 256, 512, 1024), face_density: dict | None = None) -> dict:
+              sizes: tuple[int, ...] = (128, 256, 512, 1024, 2048), face_density: dict | None = None) -> dict:
     """Like to_geo, but every face gets its own UV rect at ``density`` texels per model pixel.
     ``face_density`` gives single faces their own resolution, e.g. {"head:north": 6}: a face can
-    carry a sharp, complete picture without changing the model (GeckoLib maps any UV rect size)."""
+    carry a sharp, complete picture without changing the model (GeckoLib maps any UV rect size).
+    2048 is only a working size for ``post_geo`` steps that drop faces and pack again; the gate allows 1024."""
     face_density = face_density or {}
     items = []
     for bi, b in enumerate(bones):

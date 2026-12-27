@@ -387,7 +387,7 @@ class Species:
             "name": self.name, "name_de": self.name_de, "faction": "Living", "summary": self.summary, "sounds": [],
             "bones": self.bones, "clips": lambda: _own_bones(_tropical.clips(*self.swim), self.bones()), "scale": self.scale,
             "bounds": (1.2, 1.2), "density": 1, "post_geo": self.post_geo, "animation_prefix": "living_tropical_fish",
-            "details": _form.light(1.1, 0.8, shadow=False, skip=("eye",)), "fix_zfight": False,
+            "details": _form.light(1.1, 1.0, shadow=False, skip=("eye",), warm=0.4), "fix_zfight": False,
             "triggers": ["guide", "nibble"],
         }
 
