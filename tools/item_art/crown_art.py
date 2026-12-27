@@ -252,7 +252,12 @@ THEMES = {
     "living": dict(metal=BARK, enamel=ENAMEL["moss"], velvet=VELVET["forest"], front="emerald", side="emerald",
                    back="emerald", flank=("ruby", "ruby"), heart="emerald", tip="slime", studs=("ruby", "slime"),
                    cord=LEAF, wood=True, glow=("jewel", "tip", "heart")),
+    "balance": dict(metal=SILVER, enamel=ENAMEL["night"], velvet=VELVET["violet"], front="diamond", side="topaz",
+                    back="diamond", flank=("amethyst", "emerald"), heart="diamond", tip="topaz",
+                    studs=("amethyst", "topaz", "emerald"), cord=GOLD, glow=("jewel", "tip", "orb")),
 }
+THEMES["balance_dark"] = dict(THEMES["balance"], metal=OBSIDIAN, tip="void")
+
 
 
 def king_boxes(tall=True):

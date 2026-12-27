@@ -4,6 +4,7 @@
   royal_void_crown       obsidian shards of uneven height with glowing tips
   royal_celestial_crown  white gold rays, a small sun in front
   royal_living_crown     grown wood with moss, twigs with leaves, an emerald in front
+  royal_balance_crown    half ivory, half onyx, golden scales in front (true_crown wears the same crown)
 
 A crown stays a closed ring of even points; what tells the paths apart is material, tips and the front piece.
 
@@ -115,8 +116,25 @@ def design_living():
     return out
 
 
+def design_balance():
+    """Ivory on one side, onyx on the other, a pair of golden scales in front."""
+    t = "balance"
+    out = royal_base(t) + ring_points(t, 3, (2, 1.75), (2, 1.75)) + [
+        Box("scale_post", "gold", (-0.5, 4, -5.5), (1, 4, 0.5), theme=t),
+        Box("scale_beam", "gold", (-3.5, 7, -5.75), (7, 0.75, 0.75), theme=t),
+        Box("scale_gem", "heart", (-0.75, 6.75, -6), (1.5, 1.5, 0.75), theme=t)]
+    for s, x in (("l", 2), ("r", -4)):
+        out += [Box(f"scale_cord_{s}", "gold", (x + 0.75, 5.75, -5.5), (0.5, 1.25, 0.5), theme=t),
+                Box(f"scale_pan_{s}", "gold", (x, 5.25, -6), (2, 0.5, 1.25), theme=t),
+                Box(f"scale_load_{s}", "point", (x + 0.5, 5.75, -5.75), (1, 0.75, 0.75), theme=t)]
+    for b in out:                                       # the wearer's right half is onyx
+        if b.kind in ("point", "tip") and b.pos[0] + b.size[0] / 2 < 0:
+            b.theme = "balance_dark"
+    return out
+
+
 DESIGNS = {"royal_void_crown": design_void, "royal_celestial_crown": design_celestial,
-           "royal_living_crown": design_living}
+           "royal_living_crown": design_living, "royal_balance_crown": design_balance}
 KINGS = {"king_slime_krone": "gold", "netherite_kings_krone": "netherite"}
 
 
