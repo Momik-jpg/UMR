@@ -12,6 +12,7 @@
   "id": "soul_endermite",
   "scale": 1.0,
   "glow": true,
+  "baked_light": true,
   "clips": [
     "attack",
     "death",

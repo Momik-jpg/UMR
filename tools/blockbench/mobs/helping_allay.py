@@ -1,17 +1,14 @@
 """Helping Allay: a guardian version of the vanilla allay.
 
 Hitbox 0.95 x 0.90. Support companion: reveal, shield, heal, bond, teleport actions.
-Build (faces -Z, model left = +X): the vanilla allay silhouette - a big 5x5x5 head on a slim
-3x4x2 tunic body, thin 1 px arms hanging from the shoulders - with a golden circlet (an inflated
-band round the head) carrying a small violet gem over the brow, a violet gem pendant on a gold
-chain at the chest, a wispy tail that tapers in three steps (3x2 -> 2x2 -> 1x2) and two pairs of
-long lacewing wings (zero-thickness planes).
-Texture: vanilla texel density (1 texel per model pixel); the face, both gems and the wings use
-2 texels per pixel so the eyes, the gem facets and the wing net can be drawn. Painted deliberately
-(no per-texel noise): soft light from above (lit tops, darker undersides), a brighter core down the
-middle of every body part, two tall pale glowing eyes with a top highlight and no dark sockets,
-lilac cheek dots, translucent wisps that fade towards the tail tip, lacewing membranes with a bright
-leading vein, fanning long veins and a staggered ladder of cross veins plus a lilac pterostigma.
+Build (faces -Z, model left = +X): the vanilla allay silhouette in round forms (mobs/_form.py): a big
+round head on a slim body that runs out into a wispy tail, thin arms with little hands, a golden
+circlet with a violet gem over the brow, a violet gem pendant on a gold chain at the chest and two
+pairs of long lacewing wings (zero-thickness planes).
+Texture: 2 texels per model pixel, coloured by the place on the body: pale crown and face, deeper blue
+towards the tail, two tall pale glowing eyes with a top highlight and no dark sockets, lilac cheeks,
+a tail that fades towards its tip, lacewing membranes with a bright leading vein, long veins and a lilac
+pterostigma. The light of the round body is baked in.
 Glowmask: eyes, gems and hands at full strength, the bright core of the body and the wing veins
 dimmed for a subtle inner glow. The entity renders translucent (umrTranslucent). The ``body`` bone
 keeps its name: HelpingAllayEntity carries the held item in front of the chest
@@ -22,8 +19,9 @@ from __future__ import annotations
 import copy
 import math
 
+from mobs._form import column, egg, finish, light, loft
 from surface import hexc, texels
-from umr_mob import Bone, box, clip, cycle, kf, mirror, to_geo_hd, wave
+from umr_mob import Bone, box, clip, cycle, kf, mirror, wave
 from mobs._slime import track as _track
 
 # blue-cyan spirit, dark -> light
@@ -43,20 +41,23 @@ FORE_REST = (0, -25, 0)
 HIND_REST = (0, -38, -6)
 
 
+HEAD = egg(12.6, 0, 3.0, 2.9, 3.0, 3.4)
+
+
 def bones() -> list[Bone]:
     core = [
         Bone("root", None, (0, 0, 0)),
-        Bone("body", "root", (0, 8, 0), cubes=[box(-1.5, 6, -1, 3, 4, 2)]),
-        Bone("pendant", "body", (0, 7.5, -1), cubes=[box(-0.5, 7, -1.6, 1, 1, 1)]),
-        Bone("head", "body", (0, 10, 0), cubes=[box(-2.5, 10, -2.5, 5, 5, 5)]),
-        Bone("circlet", "head", (0, 14, 0), cubes=[box(-2.5, 13.75, -2.5, 5, 1, 5, inflate=0.12)]),
-        Bone("circlet_gem", "circlet", (0, 14.25, -2.6), cubes=[box(-0.5, 13.75, -3.05, 1, 1, 1)]),
-        Bone("tail", "body", (0, 6, 0), (TAIL_REST["tail"], 0, 0), cubes=[box(-1.5, 4, -1, 3, 2, 2)]),
-        Bone("tail_mid", "tail", (0, 4, 0), (TAIL_REST["tail_mid"], 0, 0), cubes=[box(-1, 2, -0.5, 2, 2, 1)]),
+        Bone("body", "root", (0, 8, 0), cubes=loft(column(0, [(6, 1.75), (8, 1.5), (9.5, 1.6), (10.5, 1.2)], 0.8), 6, 10.5, -1.5, 1.5)),
+        Bone("pendant", "body", (0, 7.5, -1), cubes=[box(-0.5, 7.5, -1.75, 1, 1, 1)]),
+        Bone("head", "body", (0, 10, 0), cubes=loft(HEAD, 9.5, 15.5, -3, 3)),
+        Bone("circlet", "head", (0, 14, 0), cubes=loft(egg(13.75, 0, 3.4, 9, 3.4, 3.4), 13.25, 14.25, -3.5, 3.5)),
+        Bone("circlet_gem", "circlet", (0, 13.75, -3), cubes=[box(-0.5, 13.25, -4, 1, 1, 1)]),
+        Bone("tail", "body", (0, 6, 0), (TAIL_REST["tail"], 0, 0), cubes=loft(column(0, [(4, 1.3), (6, 1.75)], 0.8), 4, 6, -1.5, 1.5)),
+        Bone("tail_mid", "tail", (0, 4, 0), (TAIL_REST["tail_mid"], 0, 0), cubes=loft(column(0, [(2, 0.8), (4, 1.3)], 0.85), 2, 4, -1, 1)),
         Bone("tail_tip", "tail_mid", (0, 2, 0), (TAIL_REST["tail_tip"], 0, 0), cubes=[box(-0.5, 0, -0.5, 1, 2, 1)]),
     ]
     left = [
-        Bone("arm_left", "body", (2, 9.5, 0), (0, 0, ARM_REST_Z), cubes=[box(1.5, 7.5, -0.5, 1, 2, 1)]),
+        Bone("arm_left", "body", (2, 9.5, 0), (0, 0, ARM_REST_Z), cubes=[box(1.25, 7.5, -0.75, 1.5, 2, 1.5)]),
         Bone("arm_left_lower", "arm_left", (2, 7.5, 0), cubes=[box(1.5, 5.5, -0.5, 1, 2, 1)]),
         # lacewing: a long forewing and a slightly shorter hindwing below it, both see-through
         Bone("wing_left", "body", (0.5, 9.5, 1), FORE_REST, cubes=[box(0.5, 7, 1, 0, 7, 12)]),
@@ -65,140 +66,53 @@ def bones() -> list[Bone]:
     return core + left + mirror(left)
 
 
-FACE_DENSITY = {"head:north": 2, "pendant:north": 2, "circlet_gem:north": 2,
-                **{f"wing_{s}{part}:{f}": 2 for s in ("left", "right") for part in ("", "_low") for f in ("east", "west")}}
-
-
-def post_geo(geo: dict) -> None:
-    """Vanilla texel density with per-face UVs (the build only uses per-face UVs above density 1,
-    the surface painter needs them); the face, gems and wings get 2 texels per pixel."""
-    hd = to_geo_hd(bones(), "geometry.helping_allay", 1, bounds=(1.5, 1.5), sizes=(64, 128, 256),
-                   face_density=FACE_DENSITY)
-    geo.clear()
-    geo.update(hd)
-
-
 # ---------------------------------------------------------------------------------------- paint
-_FACE = {(0, 0, -1): "north", (0, 0, 1): "south", (1, 0, 0): "west", (-1, 0, 0): "east",
-         (0, 1, 0): "up", (0, -1, 0): "down"}
-FACE_BASE = {"up": 4, "north": 3, "east": 2.6, "west": 2.6, "south": 2.2, "down": 1}
-
-
 def _dim(c, f=0.5):
     return int(c[0] * f), int(c[1] * f), int(c[2] * f), 255
 
 
-def _spirit(bone, face, i, j, w, h, alpha=255, top_lit=True, bottom_ao=False):
-    """Soft spirit flesh: lit from above, a brighter core down the middle of the part."""
-    lvl = FACE_BASE[face]
-    if face in ("north", "south", "east", "west"):
-        if j == 0 and top_lit:
-            lvl += 1
-        elif j == h - 1 and bottom_ao:
-            lvl -= 1
-        if w >= 3 and face in ("north", "south") and abs(i - (w - 1) / 2) < w / 4:
-            lvl += 1  # bright inner core
-    elif face == "up" and w >= 3 and abs(i - (w - 1) / 2) < w / 4 and abs(j - (h - 1) / 2) < h / 4:
-        lvl += 1
-    k = max(0, min(len(BODY) - 1, round(lvl)))
-    col = hexc(BODY[k], alpha)
-    return (col, _dim(col, 0.4)) if k >= 4 else col
-
-
-def _head(face, i, j, w, h):
-    if face == "north":  # 10 x 10 texels
-        ax = i if i >= 5 else 9 - i  # mirrored: 5 = centre, 9 = outer edge
-        if 4 <= j <= 6 and ax in (6, 7):  # two tall eyes, 2 x 3 each, highlight on the outer top
-            if j == 4:
-                return (hexc(EYE[2]), hexc(EYE[2]))
-            if j == 5:
-                return (hexc(EYE[1]), hexc(EYE[1]))
-            return (hexc(EYE[0]), hexc(EYE[0]))
-        if j == 7 and ax == 8:
+def _head(p, n):
+    x, y, z = p
+    ax = abs(x)
+    if n[2] < 0 and z < -1.5:
+        if 11 < y < 12.5 and 0.5 < ax < 1.5:  # two tall eyes with a highlight on top
+            col = hexc(EYE[2] if y > 12 else EYE[1] if y > 11.5 else EYE[0])
+            return col, col
+        if 10.5 < y < 11 and 1.5 < ax < 2.5:
             return hexc(CHEEK)
-        if j <= 1:
-            return hexc(BODY[4])
-        if j == 9:
-            return hexc(BODY[3])
-        if ax == 9:
-            return hexc(BODY[3])
-        if 3 <= j <= 8 and ax <= 7:  # the soft, lighter face
-            return hexc(BODY[4])
-        return hexc(BODY[3])
-    if face == "up":
-        return hexc(BODY[5] if j == 0 else BODY[4])  # lit front rim
-    if face == "down":
-        return hexc(BODY[2] if 1 <= i <= 3 and 1 <= j <= 3 else BODY[1])
-    # sides and back of the head: lit top row, soft middle, a darker chin row
-    if j == 0:
-        return hexc(BODY[4])
-    if j == h - 1:
+        if math.hypot(ax / 2.3, (y - 11.6) / 1.9) < 1:
+            return hexc(BODY[4])                 # the soft, lighter face
+    if n[2] > 0 and y < 11.5:
         return hexc(BODY[2])
-    return hexc(BODY[3] if face != "south" or j <= 2 else BODY[2])
+    return hexc(BODY[5] if y > 15 else BODY[4] if y > 14 else BODY[3])
 
 
-def _gold(face, i, j, w, h):
-    if face == "up":
-        return hexc(GOLD[2])
-    if face == "down":
-        return hexc(GOLD[0])
-    # a smooth polished band, one glint per side
-    glint = {"north": (1, 3), "south": (2,), "east": (1,), "west": (3,)}[face]
-    return hexc(GOLD[3] if i in glint else GOLD[2])
-
-
-def _gem(face, i, j, w, h):
-    if face == "north" and w == 2:  # 2 x 2 facets: light from the upper left
-        col = [[GEM[3], GEM[2]], [GEM[2], GEM[1]]][j][i]
-        return (hexc(col), hexc(col))
-    if face == "up":
-        return (hexc(GEM[2]), _dim(hexc(GEM[2]), 0.6))
-    if face == "down":
-        return hexc(GEM[0])
-    return (hexc(GEM[1]), _dim(hexc(GEM[1]), 0.6))
-
-
-def _body(face, i, j, w, h):
-    if face == "north":  # 3 x 4: gold chain from both shoulders down to the pendant
-        if (j == 0 and i in (0, 2)) or (j == 1 and i == 1):
-            return hexc(GOLD[2] if j == 0 else GOLD[3])
-    if face in ("east", "west", "south") and j == 0:
-        return hexc(BODY[4])
-    return _spirit("body", face, i, j, w, h)
-
-
-def _arm(bone, face, i, j, w, h):
-    lower = bone.endswith("_lower")
-    if lower and (face == "down" or j == h - 1):  # glowing little hands
-        col = hexc(BODY[4])
-        return (col, _dim(col, 0.6))
-    if face == "up":
-        return hexc(BODY[4])
-    if face == "down":
-        return hexc(BODY[2])
-    lvl = 3 if face in ("north", "west", "east") else 2
-    if j == 0 and not lower:
-        lvl += 1
-    return hexc(BODY[lvl])
-
-
-TAIL_ALPHA = {"tail": (235, 205), "tail_mid": (190, 150), "tail_tip": (130, 80)}
-
-
-def _tail(bone, face, i, j, w, h):
-    top, bottom = TAIL_ALPHA[bone]
-    a = top if j < h / 2 or face == "up" else bottom
-    if face == "down":
-        a = bottom
-    if bone == "tail_tip":  # the wisp's end glows palest
-        col = hexc(BODY[5] if j == h - 1 or face == "down" else BODY[4], a)
-        return (col, _dim(col, 0.45))
-    lvl = FACE_BASE[face] + (0.6 if bone == "tail_mid" else 0)
-    if face in ("north", "south") and w >= 3 and i == 1:
-        lvl += 1
-    k = max(0, min(5, round(lvl)))
-    col = hexc(BODY[k], a)
-    return (col, _dim(col, 0.4)) if k >= 4 else col
+def _paint(bone, p, n):
+    x, y, z = p
+    ax = abs(x)
+    if bone.startswith("wing_"):
+        return _wing(bone, p)
+    if bone == "head":
+        return _head(p, n)
+    if bone == "circlet":
+        return hexc(GOLD[2] if y > 13.75 else GOLD[1]) if n[1] <= 0 else hexc(GOLD[3])
+    if bone in ("circlet_gem", "pendant"):
+        col = hexc(GEM[3] if x < 0 and n[1] >= 0 and n[2] < 0 and (13.75 < y < 14.25 or 8 < y < 9) else GEM[2] if n[2] < 0 or n[1] > 0 else GEM[1])
+        return col, _dim(col, 0.8)
+    if bone == "body":
+        if n[2] < 0 and abs(y - (8 + 1.4 * ax)) < 0.4 and y < 10.2:
+            return hexc(GOLD[2])                 # the chain from both shoulders to the pendant
+        core = ax < 0.9 and n[2] < 0 and y < 8
+        col = hexc(BODY[4 if core or y > 9 else 3])
+        return (col, _dim(col, 0.4)) if core else col
+    if bone.startswith("arm_"):
+        if y < 6.5:                              # glowing little hands
+            return hexc(BODY[5]), _dim(hexc(BODY[5]), 0.6)
+        return hexc(BODY[4] if y > 8.5 else BODY[3])
+    # the tail fades out and gets paler towards its tip
+    tone, a = (3, 225) if y > 4 else (4, 175) if y > 2 else (5, 130 if y > 1 else 85)
+    col = hexc(BODY[tone], a)
+    return (col, _dim(col, 0.45)) if y < 3 or ax < 0.6 else col
 
 
 # Wing outline in the wing plane: u runs from the root backwards (px), v is the height. The leading
@@ -241,31 +155,9 @@ def _wing(bone, p):
     return hexc(WING_MEMBRANE[0] if t < 0.4 else WING_MEMBRANE[1], 100 if t < 0.4 else 75)
 
 
-def _paint(bone, face, i, j, w, h, p):
-    if bone.startswith("wing_"):
-        return _wing(bone, p)
-    if bone == "head":
-        return _head(face, i, j, w, h)
-    if bone == "circlet":
-        return _gold(face, i, j, w, h)
-    if bone in ("circlet_gem", "pendant"):
-        return _gem(face, i, j, w, h)
-    if bone == "body":
-        return _body(face, i, j, w, h)
-    if bone.startswith("arm_"):
-        return _arm(bone, face, i, j, w, h)
-    if bone.startswith("tail"):
-        return _tail(bone, face, i, j, w, h)
-    return hexc(BODY[3])
-
-
 def _material(painter, cube, name):
     for tx, ty, point, normal in texels(cube):
-        face = _FACE[tuple(normal)]
-        uv = cube["uv"][face]
-        i, j = tx - int(uv["uv"][0]), ty - int(uv["uv"][1])
-        w, h = int(uv["uv_size"][0]), int(uv["uv_size"][1])
-        out = _paint(name, face, i, j, w, h, point)
+        out = _paint(name, point, normal)
         if out is None:
             continue
         colour, glow = (out if isinstance(out[0], tuple) else (out, None))
@@ -476,8 +368,9 @@ SPEC = {
     "abilities": ["Gefahren aufdecken (Leuchten)", "Schutzschild", "Heilung", "Bindung an Besitzer", "Rück-Teleport"],
     "sounds": ["helping_allay/reveal", "helping_allay/shield", "helping_allay/heal", "helping_allay/return"],
     "triggers": ["reveal", "shield", "heal", "bond", "teleport"],
-    "density": 1, "post_geo": post_geo, "bones": bones, "clips": clips, "clips_absolute": True,
+    "density": 2, "post_geo": finish, "bones": bones, "clips": clips, "clips_absolute": True,
     "scale": 1.0, "bounds": (1.5, 1.5),
     "materials": [("*", _material)],
-    "contact_shadow": {"radius": 2.0},  # contact shadow of the cubes baked into the texture
+    "details": light(1.1, 0.75, shadow=False, skip=("wing_", "circlet_gem", "pendant")),
+    "min_contrast": (60, "a pale spirit in soft light; its eyes, gems and wings glow"),
 }

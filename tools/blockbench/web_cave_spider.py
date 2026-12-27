@@ -14,9 +14,8 @@ positive one drops it; positive geo Y swings it forward; positive geo X raises t
 The leg lengths are solved with forward kinematics (same maths as GeckoLib / the bestiary
 viewer) so every foot stands on the ground at y ~ 0.
 
-The runtime build is tools/blockbench/build_mob.py web_cave_spider (mobs/web_cave_spider.py takes
-the bones from here, the texture from web_cave_spider_texture.py and the clips from
-web_cave_spider_anim.py). This script alone writes the plain box-UV geo for Blockbench review.
+The runtime model is tools/blockbench/mobs/web_cave_spider.py: same bones and pivots, new round forms and
+texture, clips from web_cave_spider_anim.py. This script alone writes the plain box-UV geo for Blockbench review.
 
 Usage: python tools/blockbench/web_cave_spider.py [--out DIR]
 """

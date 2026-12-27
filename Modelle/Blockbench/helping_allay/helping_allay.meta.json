@@ -19,6 +19,7 @@
   "id": "helping_allay",
   "scale": 1.0,
   "glow": true,
+  "baked_light": true,
   "clips": [
     "attack",
     "bond",

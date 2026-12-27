@@ -98,7 +98,7 @@ Ein Mob komplett durch alle sechs UMR-Studio-Stufen. Zeit pro Stufe messen und d
 
 1. Referenz: drei Silhouetten (A Netzsack, B Lauerjäger, C Spinner) in `Modelle/Blockbench/web_cave_spider/varianten/`; gewählt A + Spinnwarzen/Netzfäden aus C.
 2. Modell: `tools/blockbench/web_cave_spider.py`, Gate PASS. Rotationsvorzeichen in Blockbench gemessen (im Docstring festgehalten).
-3. Textur: `tools/blockbench/web_cave_spider_texture.py`, 64 px, Kontrast 218, Radnetz auf dem Hinterleib, Augen als Glowmask. Zwei Iterationen, weil das erste Netz als Rauschen las.
+3. Textur: `tools/blockbench/mobs/web_cave_spider.py`, 64 px, Kontrast 218, Radnetz auf dem Hinterleib, Augen als Glowmask. Zwei Iterationen, weil das erste Netz als Rauschen las.
 4. Animation: idle, walk (Tetrapoden-Gang), attack, web_cast, hurt, death (hold); jeder Clip < 1 px unter Boden.
 5. Gameplay: bestehende Netz-/Fallenlogik unverändert, löst jetzt `web_cast` aus; Angriff, Treffer, Tod triggern ihre Clips. Massstab 0,7 wie Vanilla-Höhlenspinne passt zur Hitbox 1,30 × 0,56.
 6. QA: echter Client, alle Clips aufgenommen (`qa/client_qa_v1.png`, `qa/client_qa_walk.png`).
