@@ -1,9 +1,11 @@
 package net.mysith.silverfish;
 
 import com.Momik.usless_mobs.entity.boss.BossDifficultyProfile;
+import com.Momik.usless_mobs.entity.boss.BossMark;
 import com.Momik.usless_mobs.entity.boss.BossMinions;
 import com.Momik.usless_mobs.entity.boss.BossMoves;
 import com.Momik.usless_mobs.entity.boss.BossRest;
+import com.Momik.usless_mobs.entity.boss.BossStage;
 import com.Momik.usless_mobs.entity.boss.BossZones;
 import com.Momik.usless_mobs.registry.EditionRegister;
 import com.Momik.usless_mobs.registry.ModEntities;
@@ -40,8 +42,10 @@ import net.mysith.registry.ModSounds;
 import software.bernie.geckolib.core.animation.AnimationController;
 import software.bernie.geckolib.core.animation.RawAnimation;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -52,6 +56,7 @@ import java.util.UUID;
  * <ul>
  * <li>Burrow: she digs in, follows her target below ground and breaks out under it. If the target steps out of the
  * ring she comes up under nothing and lies dazed for a moment.</li>
+ * <li>Crystal rain: she spits crystals into the air that come down on marked spots, one after the other.</li>
  * <li>Crystal volley: three rows of crystals run away from her.</li>
  * <li>Brood: two corrupted silverfish hatch, up to {@link #BROOD_CAP} around her.</li>
  * <li>At half health her shell bursts: no more armour, but she and her brood become faster.</li>
@@ -65,6 +70,8 @@ public class CorruptedSilverfishQueenEntity extends CorruptedSilverfishEntity {
         BURROW(66, 220, "burrow"),
         VOLLEY(34, 130, "volley"),
         BROOD(24, 160, "brood"),
+        RAIN(82, 200, "rain"),
+        ENTRANCE(48, 0, "burrow"),
         FRENZY(38, 0, "frenzy"),
         STAGGER(36, 0, "stagger");
 
@@ -97,9 +104,20 @@ public class CorruptedSilverfishQueenEntity extends CorruptedSilverfishEntity {
     public static final int BURROW_LOCK_TICK = 34;
     public static final int BURROW_HIT_TICK = 52;
     public static final int VOLLEY_HIT_TICK = 20;
+    /** The first crystal is marked on this tick, the others follow every {@link #RAIN_INTERVAL} ticks. */
+    public static final int RAIN_FIRST_TICK = 12;
+    public static final int RAIN_WARMUP_TICKS = 26;
+    private static final int RAIN_INTERVAL = 5;
+    private static final double RAIN_RADIUS = 1.8D;
+    private static final double RAIN_SPREAD = 4.5D;
+    private static final int ENTRANCE_BURST_TICK = 28;
+    /** Without her shell she breaks out up to three times in a row. */
+    private static final int ENRAGED_BURROWS = 3;
+    private static final int DANGER = 0xC03CFF;
     private static final int BROOD_HATCH_TICK = 13;
     private static final int FRENZY_BURST_TICK = 21;
     private static final double BURROW_RADIUS = 2.6D;
+    private static final double BURROW_RANGE = 40.0D;
     private static final double VOLLEY_LENGTH = 10.0D;
     private static final double VOLLEY_HALF_WIDTH = 0.9D;
     private static final double[] VOLLEY_ANGLES = {-32.0D, 0.0D, 32.0D};
@@ -114,6 +132,9 @@ public class CorruptedSilverfishQueenEntity extends CorruptedSilverfishEntity {
     private final BossMoves<Attack> moves = new BossMoves<>(Attack.class);
     private final BossMinions brood = new BossMinions();
     private final BossRest rest = new BossRest();
+    private final BossStage stage = new BossStage(this, this.bossEvent, "corrupted_silverfish_queen");
+    private final List<Vec3> crystals = new ArrayList<>();
+    private int burrows;
     private boolean enraged;
     private boolean missed;
     private Vec3 aim = new Vec3(0.0D, 0.0D, 1.0D);
@@ -126,6 +147,7 @@ public class CorruptedSilverfishQueenEntity extends CorruptedSilverfishEntity {
         this.moves.delay(Attack.BROOD, 60);
         this.moves.delay(Attack.BURROW, 100);
         this.moves.delay(Attack.VOLLEY, 40);
+        this.moves.delay(Attack.RAIN, 140);
     }
 
     public static AttributeSupplier.Builder createQueenAttributes() {
@@ -135,7 +157,7 @@ public class CorruptedSilverfishQueenEntity extends CorruptedSilverfishEntity {
                 .add(Attributes.MOVEMENT_SPEED, SPEED)
                 .add(Attributes.ARMOR, ARMOR)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.6D)
-                .add(Attributes.FOLLOW_RANGE, 32.0D);
+                .add(Attributes.FOLLOW_RANGE, 48.0D);
     }
 
     @Override
@@ -185,6 +207,10 @@ public class CorruptedSilverfishQueenEntity extends CorruptedSilverfishEntity {
         if (this.rest.tick(this)) {
             this.brood.dismiss(level);
             setEnraged(false);
+            this.stage.reset();
+        }
+        if (this.stage.tick()) {
+            startAttack(Attack.ENTRANCE);
         }
         Attack running = this.moves.current();
         if (running != null) {
@@ -211,11 +237,14 @@ public class CorruptedSilverfishQueenEntity extends CorruptedSilverfishEntity {
     private Map<Attack, Integer> offers(ServerLevel level, LivingEntity target) {
         Map<Attack, Integer> offers = new EnumMap<>(Attack.class);
         double distance = this.distanceTo(target);
-        if (this.onGround() && distance <= 20.0D) {
+        if (this.onGround() && distance <= BURROW_RANGE) { // nobody shoots her from afar for free
             offers.put(Attack.BURROW, distance > 7.0D ? 6 : 2);
         }
         if (distance <= VOLLEY_LENGTH && this.hasLineOfSight(target)) {
             offers.put(Attack.VOLLEY, 4);
+        }
+        if (distance <= 18.0D && this.hasLineOfSight(target)) {
+            offers.put(Attack.RAIN, 4);
         }
         if (this.brood.alive(level).size() <= BROOD_CAP - 2) {
             offers.put(Attack.BROOD, 3);
@@ -232,10 +261,13 @@ public class CorruptedSilverfishQueenEntity extends CorruptedSilverfishEntity {
         this.exit = this.position();
         this.struck.clear();
         this.missed = false;
+        this.crystals.clear();
+        this.burrows = attack == Attack.BURROW ? this.burrows + 1 : 0;
+        BossMark.wipe(this);
         this.triggerAnim("action", attack.clip);
         this.playSound(switch (attack) {
-            case BURROW -> ModSounds.CORRUPTED_SILVERFISH_ESCAPE.get();
-            case VOLLEY -> ModSounds.CORRUPTED_SILVERFISH_CHARGE.get();
+            case BURROW, ENTRANCE -> ModSounds.CORRUPTED_SILVERFISH_ESCAPE.get();
+            case VOLLEY, RAIN -> ModSounds.CORRUPTED_SILVERFISH_CHARGE.get();
             case BROOD -> ModSounds.CORRUPTED_SILVERFISH_AMBIENT.get();
             case FRENZY -> ModSounds.CORRUPTED_SILVERFISH_PANIC.get();
             case STAGGER -> ModSounds.CORRUPTED_SILVERFISH_HURT.get();
@@ -251,6 +283,8 @@ public class CorruptedSilverfishQueenEntity extends CorruptedSilverfishEntity {
                     hatchBrood(level);
                 }
             }
+            case RAIN -> tickRain(level, tick);
+            case ENTRANCE -> tickEntrance(level, tick);
             case FRENZY -> tickFrenzy(level, tick);
             case STAGGER -> {
                 if (tick % 6 == 0) {
@@ -278,10 +312,10 @@ public class CorruptedSilverfishQueenEntity extends CorruptedSilverfishEntity {
             if (tick == BURROW_LOCK_TICK) {
                 this.teleportTo(this.exit.x, this.exit.y, this.exit.z);
                 this.playSound(ModSounds.CORRUPTED_SILVERFISH_CHARGE.get(), 1.4F, 0.7F);
+                BossMark.disc(this.exit, BURROW_RADIUS, BURROW_HIT_TICK - BURROW_LOCK_TICK, DANGER).show(this, 0);
             }
         } else if (tick < BURROW_HIT_TICK) {
             if (tick % 3 == 0) {
-                BossZones.drawRing(level, ModParticles.SILVERFISH_RUNE.get(), this.exit, BURROW_RADIUS);
                 dust(level, this.exit, 5, 1.0D);
             }
             if (tick == BURROW_HIT_TICK - 2) {
@@ -294,8 +328,12 @@ public class CorruptedSilverfishQueenEntity extends CorruptedSilverfishEntity {
                 BossZones.push(living, this.exit, 0.5D, 0.7D);
             }
             dust(level, this.exit, 60, 1.2D);
+            this.stage.shake(2.0F, 20.0D);
             this.emitCrystalEffect(CrystalEffect.NOVA, this.position().add(0.0D, 0.4D, 0.0D));
             this.missed = !hit;
+        } else if (tick == BURROW_HIT_TICK + 12 && this.enraged && this.burrows < ENRAGED_BURROWS && target != null
+                && floorBelow(level, target.position()) != null) {
+            startAttack(Attack.BURROW);
         } else if (tick == BURROW_HIT_TICK + 12 && this.missed) {
             this.missed = false;
             startAttack(Attack.STAGGER);
@@ -306,10 +344,10 @@ public class CorruptedSilverfishQueenEntity extends CorruptedSilverfishEntity {
     private void tickVolley(ServerLevel level, int tick) {
         faceAim();
         if (tick < VOLLEY_HIT_TICK) {
-            if (tick % 4 == 1) {
-                for (double angle : VOLLEY_ANGLES) {
-                    BossZones.drawLane(level, ModParticles.SILVERFISH_RUNE.get(), this.position(), BossZones.turn(this.aim, angle),
-                            VOLLEY_LENGTH, VOLLEY_HALF_WIDTH);
+            if (tick == 1) {
+                for (int row = 0; row < VOLLEY_ANGLES.length; row++) {
+                    BossMark.lane(this.position(), BossZones.turn(this.aim, VOLLEY_ANGLES[row]), VOLLEY_LENGTH, VOLLEY_HALF_WIDTH,
+                            VOLLEY_HIT_TICK, DANGER).aged(tick).show(this, row);
                 }
             }
             return;
@@ -337,7 +375,63 @@ public class CorruptedSilverfishQueenEntity extends CorruptedSilverfishEntity {
         }
     }
 
+    /** She spits crystals into the air; every one comes down where its mark lies, some of them right on her prey. */
+    private void tickRain(ServerLevel level, int tick) {
+        LivingEntity target = this.getTarget();
+        int count = this.enraged ? 9 : 6;
+        int since = tick - RAIN_FIRST_TICK;
+        if (since >= 0 && since % RAIN_INTERVAL == 0 && since / RAIN_INTERVAL < count) {
+            int index = since / RAIN_INTERVAL;
+            Vec3 at = target == null ? this.position() : target.position();
+            if (index % 2 == 1) {
+                double angle = this.random.nextDouble() * Math.PI * 2.0D;
+                double away = 2.0D + this.random.nextDouble() * (RAIN_SPREAD - 2.0D);
+                at = at.add(Math.cos(angle) * away, 0.0D, Math.sin(angle) * away);
+            }
+            this.crystals.add(at);
+            BossMark.disc(at, RAIN_RADIUS, RAIN_WARMUP_TICKS, DANGER).show(this, index);
+            level.sendParticles(ModParticles.SILVERFISH_SHARD.get(), this.getX(), this.getY(1.1D), this.getZ(), 10, 0.2D, 0.5D, 0.2D, 0.2D);
+            this.playSound(ModSounds.CORRUPTED_SILVERFISH_CHARGE.get(), 0.9F, 1.2F + 0.05F * index);
+        }
+        int landed = since - RAIN_WARMUP_TICKS;
+        for (int index = 0; index < this.crystals.size(); index++) {
+            Vec3 at = this.crystals.get(index);
+            int left = index * RAIN_INTERVAL - landed;
+            if (left > 0 && left <= 6) { // the crystal is seen falling
+                level.sendParticles(ModParticles.SILVERFISH_SHARD.get(), at.x, at.y + left * 1.2D, at.z, 6, 0.15D, 0.3D, 0.15D, 0.0D);
+            } else if (left == 0) {
+                for (LivingEntity living : BossZones.inRing(level, at, RAIN_RADIUS, 2.5D, this::isPrey)) {
+                    living.hurt(this.damageSources().mobAttack(this), difficultyProfile().damage(6.0F));
+                    BossZones.push(living, at, 0.3D, 0.3D);
+                }
+                level.sendParticles(ModParticles.SILVERFISH_SHARD.get(), at.x, at.y + 0.2D, at.z, 26, 0.7D, 0.2D, 0.7D, 0.12D);
+                level.playSound(null, at.x, at.y, at.z, ModSounds.CORRUPTED_SILVERFISH_NOVA.get(), this.getSoundSource(), 0.9F, 1.2F);
+                this.stage.shake(0.8F, 16.0D);
+            }
+        }
+    }
+
+    /** She digs in at the sight of the player and breaks out again with a shriek. */
+    private void tickEntrance(ServerLevel level, int tick) {
+        if (tick < ENTRANCE_BURST_TICK) {
+            if (tick % 2 == 0) {
+                dust(level, this.position(), 14, 0.9D);
+            }
+            if (tick == ENTRANCE_BURST_TICK - 2) {
+                this.triggerAnim("action", "emerge");
+            }
+        } else if (tick == ENTRANCE_BURST_TICK) {
+            dust(level, this.position(), 80, 1.4D);
+            this.emitCrystalEffect(CrystalEffect.NOVA, this.position().add(0.0D, 0.4D, 0.0D));
+            this.playSound(ModSounds.CORRUPTED_SILVERFISH_PANIC.get(), 1.8F, 0.55F);
+            this.stage.shake(2.2F, 28.0D);
+        }
+    }
+
     private void tickFrenzy(ServerLevel level, int tick) {
+        if (tick == 1) {
+            this.stage.phase(2);
+        }
         if (tick < FRENZY_BURST_TICK) {
             if (tick % 4 == 0) {
                 level.sendParticles(ModParticles.SILVERFISH_SPARK.get(), this.getX(), this.getY(0.6D), this.getZ(), 10, 0.7D, 0.3D, 0.7D, 0.03D);
@@ -451,7 +545,7 @@ public class CorruptedSilverfishQueenEntity extends CorruptedSilverfishEntity {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean absolute = source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
-        if (!absolute && (isBurrowed() || this.moves.current() == Attack.FRENZY)) {
+        if (!absolute && (isBurrowed() || this.moves.current() == Attack.FRENZY || this.moves.current() == Attack.ENTRANCE)) {
             return false;
         }
         boolean hurt = super.hurt(source, !absolute && this.moves.current() == Attack.STAGGER ? amount * 1.25F : amount);
@@ -477,6 +571,7 @@ public class CorruptedSilverfishQueenEntity extends CorruptedSilverfishEntity {
         if (this.level() instanceof ServerLevel level) {
             this.bossEvent.setProgress(0.0F);
             this.brood.dismiss(level);
+            this.stage.victory();
         }
     }
 
@@ -485,6 +580,7 @@ public class CorruptedSilverfishQueenEntity extends CorruptedSilverfishEntity {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("QueenEnraged", this.enraged);
+        this.stage.save(tag);
         this.brood.save(tag);
     }
 
@@ -492,6 +588,7 @@ public class CorruptedSilverfishQueenEntity extends CorruptedSilverfishEntity {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         setEnraged(tag.getBoolean("QueenEnraged"));
+        this.stage.load(tag);
         this.brood.load(tag);
     }
 
@@ -501,7 +598,7 @@ public class CorruptedSilverfishQueenEntity extends CorruptedSilverfishEntity {
         for (Attack attack : Attack.values()) {
             RawAnimation clip = RawAnimation.begin();
             String name = "animation.corrupted_silverfish." + attack.clip;
-            action.triggerableAnim(attack.clip, attack == Attack.BURROW ? clip.thenPlayAndHold(name) : clip.thenPlay(name));
+            action.triggerableAnim(attack.clip, attack.clip.equals("burrow") ? clip.thenPlayAndHold(name) : clip.thenPlay(name));
         }
         return action.triggerableAnim("emerge", RawAnimation.begin().thenPlay("animation.corrupted_silverfish.emerge"));
     }
@@ -519,6 +616,7 @@ public class CorruptedSilverfishQueenEntity extends CorruptedSilverfishEntity {
     public void startSeenByPlayer(ServerPlayer player) {
         super.startSeenByPlayer(player);
         this.bossEvent.addPlayer(player);
+        this.stage.joined(player);
     }
 
     @Override

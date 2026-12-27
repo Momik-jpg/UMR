@@ -2,6 +2,22 @@
 
 Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Das Projekt verwendet Semantic Versioning, solange dies mit den Minecraft-/Forge-Kompatibilitätsgrenzen vereinbar ist.
 
+## [1.0.0] – Nachtrag 2026-12-27
+
+### UMR Complete: aus fünf Bossen werden richtige Bosskämpfe
+- **Auftritt:** Lebenswächter, Leerensensenmann, Silberfisch-Königin, Hexe des Lebens und King Slime erwachen, wenn der erste Spieler sie sieht: eigene Animation, Name und Titel, Kampftrommeln. Solange kann niemand getroffen werden.
+- **Bodenwarnungen:** Jeder Flächenangriff malt seine genaue Form auf den Boden (Kreis, Bogen, Bahn, Welle), füllt sich bis zum Einschlag und zeigt sichere Lücken grün. Was gemalt ist, trifft; was daneben liegt, trifft nicht.
+- **Lebenswächter:** Geweihhieb (hin und zurück), Trampeln (drei Bodenwellen zum Darüberspringen) und bei wenig Leben der Waldzorn: fünf Ausbrüche, der grüne Korridor wandert. Genug Schaden bricht ihn ab.
+- **Leerensensenmann:** Sensenwurf (trifft auf dem Hin- und auf dem Rückweg) und bei wenig Leben die Seelenfinsternis: sechs Kreuze aus Rissen. Genug Schaden bricht sie ab.
+- **Silberfisch-Königin:** Kristallregen, und nach dem Bruch ihres Panzers gräbt sie sich bis zu dreimal hintereinander ein.
+- **King Slime:** Der Einschlag schickt in der wütenden Phase eine Welle los, über die man springen muss.
+- **Mehrere Spieler:** 50 % mehr Leben je weiterem Spieler, höchstens vier.
+- **Finale und Sieg:** Phasenwechsel und letzte Angriffe werden angesagt, am Ende steht die Kampfzeit. Einschläge erschüttern das Bild.
+- **Abwechslung:** Bosse wiederholen denselben Angriff seltener. Der Sensenmann setzt Risse, Sensenwurf und Schattenschritt auch im Nahkampf ein, vorher schlug er fast nur zu.
+- **Kein Leerlauf mehr:** Die Königin gräbt sich zu Spielern bis 40 Blöcke Entfernung durch, und der King Slime bleibt nicht mehr auf einer Mauer über dem Spieler hängen.
+- **Animationen:** Der Herzschlag des Lebenswächters holt jetzt sichtbar aus, bevor er trifft, und die Königin hebt den Hinterleib, bevor die Brut schlüpft.
+- **Überprüfung:** elf neue GameTests in `BossFightGameTests`, `test_boss_stage.py`; `-PumrQaBbActions=sweep~48` nimmt einen ganzen Angriff in zwölf Bildern auf.
+
 ## [1.0.0] – Nachtrag 2026-12-24
 
 ### UMR Complete: Bosse

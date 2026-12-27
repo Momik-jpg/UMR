@@ -2,7 +2,9 @@ package com.Momik.usless_mobs.entity;
 
 import com.mojang.logging.LogUtils;
 import com.Momik.usless_mobs.entity.boss.BossDifficultyProfile;
+import com.Momik.usless_mobs.entity.boss.BossMark;
 import com.Momik.usless_mobs.entity.boss.BossRest;
+import com.Momik.usless_mobs.entity.boss.BossStage;
 import com.Momik.usless_mobs.event.RabbitTransformationHandler;
 import com.Momik.usless_mobs.registry.EditionRegister;
 import com.Momik.usless_mobs.registry.ModEffects;
@@ -115,6 +117,19 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
     private static final byte FLAG_LEVITATING = 1;
     private static final byte FLAG_ILLUSION = 2;
 
+    private static final int ENTRANCE_TICKS = 44;
+    /** The "phase" clip bursts here (0.55 s). */
+    private static final int PHASE_BURST_TICK = 11;
+    private static final double PHASE_BURST_RADIUS = 6.0D;
+    private static final double RAIN_RADIUS = 4.0D;
+    private static final double ROOTS_RADIUS = 1.6D;
+    private static final int ROOTS_COLOUR = 0xD08A3C;
+    private static final double NOVA_RADIUS = 10.0D;
+    private static final int NOVA_WARN_TICKS = 40;
+    /** Slots of the ground marks: 0 to 4 belong to the running ability. */
+    private static final int NOVA_SLOT = 5;
+    private static final int HEX_SLOT = 8;
+
     /** Phase thresholds (health fraction) and the ritual threshold. */
     static final float PHASE2_AT = 0.66F;
     static final float PHASE3_AT = 0.33F;
@@ -151,6 +166,8 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
     private int lifeBrewsThisPhase;
     static final int LIFE_BREWS_PER_PHASE = 2;
     private boolean ritualDone;
+    private final BossStage stage = new BossStage(this, this.bossEvent, "witch_boss");
+    private int entranceTicks;
     private final BossRest rest = new BossRest();
     private float channelDamage;
     private int stunTicks;
@@ -164,6 +181,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
     private int strafeSwap = 80;
     private int repathTicks;
     private final List<HexZone> hexZones = new ArrayList<>();
+    private int hexCount;
     private final List<Bolt> bolts = new ArrayList<>();
     private final Map<UUID, Rooted> rooted = new HashMap<>();
     private final List<UUID> illusions = new ArrayList<>();
@@ -272,6 +290,13 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         }
         if (!qaMode && rest.tick(this)) {
             startOver();
+        }
+        if (!qaMode && stage.tick()) {
+            startEntrance();
+        }
+        if (entranceTicks > 0) {
+            tickEntrance();
+            return;
         }
         if (transitionTicks > 0) {
             tickTransition();
@@ -444,8 +469,8 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
                 telegraph = telegraphTicks(32);
                 abilityEnd = telegraph + 12;
                 double radius = new double[] {3.5D, 3.5D, 4.0D, 4.5D}[phase()];
-                hexZones.add(new HexZone(groundAt(target.position()), radius, telegraph, 120));
-                if (hexZones.size() > 2) hexZones.remove(0);
+                hexZones.add(new HexZone(groundAt(target.position()), radius, telegraph, 120, HEX_SLOT + hexCount++ % 4));
+                if (hexZones.size() > 2) BossMark.wipe(this, hexZones.remove(0).slot);
                 this.triggerAnim(ACTION, "hex_charge");
                 sound(ModSounds.WITCH_BOSS_HEX.get(), 1.5F, 1.0F);
                 cooldowns.put(which, difficultyProfile().cooldown(160));
@@ -530,6 +555,11 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
     }
 
     private void endAbility() {
+        if (abilityTick < telegraph) { // interrupted before it landed: its warnings go too
+            for (int slot = 0; slot < marks.size(); slot++) {
+                BossMark.wipe(this, slot);
+            }
+        }
         ability = Ability.NONE;
         abilityTarget = null;
         marks.clear();
@@ -610,7 +640,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
 
     /** True while she stands still to cast (no strafing): the movement goal reads this. */
     private boolean rooted() {
-        return transitionTicks > 0 || stunTicks > 0 || switch (ability) {
+        return transitionTicks > 0 || entranceTicks > 0 || stunTicks > 0 || switch (ability) {
             case DRAIN, HEX, ROOTS, PULSE, RITUAL -> true;
             case RAIN -> abilityTick > 4;
             case LIFE_BREW -> abilityTick >= telegraph;
@@ -686,9 +716,13 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
 
     // ---------------------------------------------------------------- 2. cauldron rain
     private void tickRain(ServerLevel level, int t) {
+        if (t == 0) {
+            for (int slot = 0; slot < marks.size(); slot++) {
+                BossMark.disc(marks.get(slot), RAIN_RADIUS, telegraph, markColour()).show(this, slot);
+            }
+        }
         if (t < telegraph && t % 3 == 0) {
             for (Vec3 mark : marks) {
-                ring(level, mark.add(0, 0.15D, 0), 4.0D, 28, dust(1.4F), 1.0F);
                 // a brewing cloud gathers where the potions will fall from
                 Vec3 sky = dropPoint(mark);
                 level.sendParticles(ParticleTypes.LARGE_SMOKE, sky.x, sky.y, sky.z, 6, 2.2D, 0.25D, 2.2D, 0.0D);
@@ -751,9 +785,11 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         final double radius;
         final int telegraph;
         final int life;
+        final int slot;
         int age;
 
-        HexZone(Vec3 centre, double radius, int telegraph, int life) {
+        HexZone(Vec3 centre, double radius, int telegraph, int life, int slot) {
+            this.slot = slot;
             this.centre = centre;
             this.radius = radius;
             this.telegraph = telegraph;
@@ -769,17 +805,18 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         while (it.hasNext()) {
             HexZone zone = it.next();
             int age = zone.age++;
+            if (age == 0) {
+                BossMark.disc(zone.centre, zone.radius, zone.telegraph, markColour()).show(this, zone.slot);
+            } else if (age == zone.telegraph) {
+                BossMark.zone(zone.centre, zone.radius, zone.life, markColour()).show(this, zone.slot);
+            }
             if (age < zone.telegraph) {
                 // the rune ring is drawn around the circle while she traces it, glyphs rise from the line
                 if (age % 2 == 0) {
                     float drawn = (age + 1) / (float) zone.telegraph;
-                    int points = 36;
-                    for (int i = 0; i < points * drawn; i++) {
-                        double a = Math.PI * 2.0D * i / points;
-                        double x = zone.centre.x + Math.cos(a) * zone.radius;
-                        double z = zone.centre.z + Math.sin(a) * zone.radius;
-                        level.sendParticles(dust(1.2F), x, zone.centre.y + 0.1D, z, 1, 0, 0, 0, 0);
-                    }
+                    double a = Math.PI * 2.0D * drawn;
+                    level.sendParticles(dust(1.8F), zone.centre.x + Math.cos(a) * zone.radius, zone.centre.y + 0.2D,
+                            zone.centre.z + Math.sin(a) * zone.radius, 3, 0.05D, 0.05D, 0.05D, 0);
                     level.sendParticles(ParticleTypes.ENCHANT, zone.centre.x, zone.centre.y + 0.3D, zone.centre.z,
                             10, zone.radius * 0.6D, 0.1D, zone.radius * 0.6D, 0.4D);
                 }
@@ -791,7 +828,6 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
                         SoundSource.HOSTILE, 1.4F, 0.7F);
             } else {
                 if (age % 5 == 0) {
-                    ring(level, zone.centre.add(0, 0.1D, 0), zone.radius, 30, dust(1.2F), 1.0F);
                     level.sendParticles(ParticleTypes.WITCH, zone.centre.x, zone.centre.y + 0.3D, zone.centre.z,
                             6, zone.radius * 0.5D, 0.15D, zone.radius * 0.5D, 0.01D);
                 }
@@ -929,6 +965,11 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
     }
 
     private void tickRoots(ServerLevel level, int t) {
+        if (t == 0) {
+            for (int slot = 0; slot < marks.size(); slot++) {
+                BossMark.disc(marks.get(slot), ROOTS_RADIUS, telegraph, ROOTS_COLOUR).show(this, slot);
+            }
+        }
         if (t < telegraph && t % 2 == 0) {
             float progress = t / (float) telegraph;
             for (Vec3 mark : marks) {
@@ -953,9 +994,9 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
                                 mark.x + Math.cos(a) * 0.9D, mark.y + h, mark.z + Math.sin(a) * 0.9D, 2, 0.05D, 0.05D, 0.05D, 0.0D);
                     }
                 }
-                AABB box = new AABB(mark, mark).inflate(1.6D, 2.0D, 1.6D);
+                AABB box = new AABB(mark, mark).inflate(ROOTS_RADIUS, 2.0D, ROOTS_RADIUS);
                 for (LivingEntity victim : victims(box)) {
-                    if (horizontalDistance(victim.position(), mark) > 1.6D) continue;
+                    if (horizontalDistance(victim.position(), mark) > ROOTS_RADIUS) continue;
                     rooted.put(victim.getUUID(), new Rooted(new Vec3(victim.getX(), victim.getY(), victim.getZ()), this.tickCount + duration));
                     victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, duration, 6, false, false, true));
                     hurtVictim(victim, this.damageSources().thorns(this), difficultyProfile().damage(3.0F), "roots_snap");
@@ -1094,8 +1135,32 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
     }
 
     // ---------------------------------------------------------------- phases and the ritual
+    /** The first player comes close: she turns to them, cackles and lets her brew boil over. */
+    private void startEntrance() {
+        cancelAbility(null);
+        entranceTicks = ENTRANCE_TICKS;
+        this.triggerAnim(ACTION, "phase");
+        this.getNavigation().stop();
+        sound(ModSounds.WITCH_BOSS_CACKLE.get(), 2.4F, 0.8F);
+    }
+
+    private void tickEntrance() {
+        entranceTicks--;
+        if (this.getTarget() != null) {
+            this.lookAt(this.getTarget(), 30.0F, 30.0F);
+        }
+        if (this.level() instanceof ServerLevel level && ENTRANCE_TICKS - entranceTicks == PHASE_BURST_TICK) {
+            level.sendParticles(phaseMote(), getX(), getY(1.0D), getZ(), 60, 1.2D, 1.0D, 1.2D, 0.1D);
+            level.sendParticles(ParticleTypes.WITCH, getX(), getY(1.0D), getZ(), 60, 0.8D, 0.8D, 0.8D, 0.1D);
+            sound(ModSounds.WITCH_BOSS_PHASE.get(), 1.8F, 0.9F);
+            stage.shake(1.4F, 28.0D);
+        }
+    }
+
     private void startTransition(int newPhase) {
         cancelAbility("phase");
+        stage.phase(newPhase);
+        BossMark.disc(position(), PHASE_BURST_RADIUS, PHASE_BURST_TICK, markColour()).show(this, NOVA_SLOT);
         pendingPhase = newPhase;
         transitionTicks = 40;
         this.triggerAnim(ACTION, "phase");
@@ -1122,7 +1187,8 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
                         getX() + Math.cos(a) * r, getY(0.6D), getZ() + Math.sin(a) * r, 1, 0, 0, 0, 0);
             }
         }
-        if (t == 11) {
+        if (t == PHASE_BURST_TICK) {
+            stage.shake(2.4F, 28.0D);
             // the burst at 0.55 s of the "phase" clip: new colours, a shockwave that buys her space
             this.entityData.set(DATA_PHASE, pendingPhase);
             lifeBrewsThisPhase = 0;
@@ -1132,7 +1198,8 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
             ring(level, position().add(0, 0.2D, 0), 5.5D, 56, dust(2.0F), 1.0F);
             level.sendParticles(phaseMote(), getX(), getY(1.0D), getZ(), 60, 1.2D, 1.0D, 1.2D, 0.1D);
             level.sendParticles(ParticleTypes.EXPLOSION, getX(), getY(0.5D), getZ(), 1, 0, 0, 0, 0);
-            for (LivingEntity victim : victims(this.getBoundingBox().inflate(6.0D))) {
+            for (LivingEntity victim : victims(this.getBoundingBox().inflate(PHASE_BURST_RADIUS))) {
+                if (horizontalDistance(victim.position(), position()) > PHASE_BURST_RADIUS + 0.3D) continue;
                 Vec3 push = victim.position().subtract(position()).multiply(1, 0, 1).normalize().scale(1.1D).add(0, 0.45D, 0);
                 victim.setDeltaMovement(victim.getDeltaMovement().add(push));
                 victim.hurtMarked = true;
@@ -1150,7 +1217,9 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
     private void startOver() {
         cancelAbility(null);
         transitionTicks = 0;
+        entranceTicks = 0;
         ritualDone = false;
+        stage.reset();
         lifeBrewsThisPhase = 0;
         this.entityData.set(DATA_PHASE, 1);
         setFlag(FLAG_LEVITATING, false);
@@ -1178,6 +1247,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         abilityTarget = this.getTarget();
         setFlag(FLAG_LEVITATING, true);
         this.triggerAnim(ACTION, "ritual_charge");
+        stage.finale();
         sound(ModSounds.WITCH_BOSS_RITUAL.get(), 2.4F, 1.0F);
         bossEvent.setDarkenScreen(true);
         bossEvent.setName(Component.translatable("entity.usless_mobs.witch_boss.ritual", this.getDisplayName()));
@@ -1212,7 +1282,11 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         if (t == telegraph) {
             this.triggerAnim(ACTION, "ritual_end");
         }
+        if (t == telegraph + 9 - NOVA_WARN_TICKS) {
+            BossMark.disc(groundAt(position()), NOVA_RADIUS, NOVA_WARN_TICKS, markColour()).show(this, NOVA_SLOT);
+        }
         if (t == telegraph + 9) {
+            stage.shake(3.0F, 32.0D);
             lifeNova(level);
         }
     }
@@ -1225,7 +1299,8 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
             ring(level, position().add(0, 0.6D, 0), r, (int) (r * 10), dust(2.0F), 1.0F);
         }
         level.sendParticles(phaseMote(), getX(), getY(0.5D), getZ(), 120, 4.0D, 1.5D, 4.0D, 0.2D);
-        for (LivingEntity victim : victims(this.getBoundingBox().inflate(10.0D))) {
+        for (LivingEntity victim : victims(this.getBoundingBox().inflate(NOVA_RADIUS))) {
+            if (horizontalDistance(victim.position(), position()) > NOVA_RADIUS + 0.3D) continue;
             if (!this.hasLineOfSight(victim)) {
                 qaLog("nova_blocked", victim, "behind cover");
                 continue;
@@ -1249,6 +1324,8 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
             return;
         }
         this.triggerAnim(ACTION, "ritual_break_end");
+        BossMark.wipe(this, NOVA_SLOT);
+        stage.announce("broken");
         sound(ModSounds.WITCH_BOSS_SHRIEK.get(), 2.2F, 1.0F);
         level.sendParticles(ParticleTypes.POOF, getX(), getY(0.6D), getZ(), 40, 0.6D, 0.6D, 0.6D, 0.05D);
         level.sendParticles(ParticleTypes.CRIT, getX(), getY(1.0D), getZ(), 30, 0.5D, 0.5D, 0.5D, 0.2D);
@@ -1704,6 +1781,11 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         return ((int) (rgb[0] * 255) << 16) | ((int) (rgb[1] * 255) << 8) | (int) (rgb[2] * 255);
     }
 
+    /** Green on the ground means safe in every boss fight, so the marks of her green phase are amber. */
+    private int markColour() {
+        return phase() == 2 ? ROOTS_COLOUR : phaseColour();
+    }
+
     private DustParticleOptions dust(float size) {
         float[] rgb = phaseRgb(phase());
         return new DustParticleOptions(new Vector3f(rgb[0], rgb[1], rgb[2]), size);
@@ -1805,7 +1887,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
             return false;
         }
         boolean forced = source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
-        if (transitionTicks > 0 && !forced) {
+        if ((transitionTicks > 0 || entranceTicks > 0) && !forced) {
             if (this.level() instanceof ServerLevel level) {
                 level.sendParticles(dust(1.4F), getX(), getY(0.6D), getZ(), 12, 0.5D, 0.6D, 0.5D, 0.0D);
             }
@@ -1852,6 +1934,9 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
             bolts.clear();
             rooted.clear();
             bossEvent.setDarkenScreen(false);
+            if (!this.level().isClientSide) {
+                stage.victory();
+            }
         }
         setFlag(FLAG_LEVITATING, false);
         this.setNoGravity(false);
@@ -1887,6 +1972,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         super.addAdditionalSaveData(tag);
         tag.putInt(PHASE_KEY, phase());
         tag.putBoolean(RITUAL_DONE_KEY, ritualDone);
+        stage.save(tag);
     }
 
     @Override
@@ -1897,6 +1983,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
             setFlag(FLAG_LEVITATING, phase() >= 3);
         }
         ritualDone = tag.getBoolean(RITUAL_DONE_KEY);
+        stage.load(tag);
         updateBossBar();
     }
 
@@ -1905,6 +1992,7 @@ public class WitchBossEntity extends Witch implements UmrBlockbenchMob {
         super.startSeenByPlayer(player);
         if (!isIllusion()) {
             bossEvent.addPlayer(player);
+            stage.joined(player);
         }
     }
 

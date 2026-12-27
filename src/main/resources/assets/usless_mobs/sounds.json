@@ -2985,5 +2985,14 @@
         "name": "usless_mobs:entity/living_pufferfish/sting_2"
       }
     ]
+  },
+  "boss_drums": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "usless_mobs:music/boss_drums",
+        "stream": false
+      }
+    ]
   }
 }

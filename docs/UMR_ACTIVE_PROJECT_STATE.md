@@ -1,6 +1,6 @@
 # UMR – aktive Projekt-Wahrheit
 
-Neu geschrieben am 27. November 2026, zuletzt aktualisiert am 24. Dezember 2026. Kurz halten (unter 300 Zeilen): Hier steht nur der **aktuelle** Stand. Arbeitsschritte und Status der Mobs stehen in [UMR_BLOCKBENCH_NEUAUFBAU_PLAN.md](UMR_BLOCKBENCH_NEUAUFBAU_PLAN.md), nicht hier.
+Neu geschrieben am 27. November 2026, zuletzt aktualisiert am 27. Dezember 2026. Kurz halten (unter 300 Zeilen): Hier steht nur der **aktuelle** Stand. Arbeitsschritte und Status der Mobs stehen in [UMR_BLOCKBENCH_NEUAUFBAU_PLAN.md](UMR_BLOCKBENCH_NEUAUFBAU_PLAN.md), nicht hier.
 
 Das vollständige bisherige Journal (2529 Zeilen, Juni bis November 2026) liegt unverändert unter [archive/2026-q4/UMR_ACTIVE_PROJECT_STATE_JOURNAL_bis_2026-11-27.md](archive/2026-q4/UMR_ACTIVE_PROJECT_STATE_JOURNAL_bis_2026-11-27.md). Belege und Kandidaten von dort liegen ausserhalb des Repos in `Desktop\Projekte\UMR-Archiv\2026-11-27\` (siehe `MANIFEST.csv`).
 
@@ -71,6 +71,12 @@ Testlage am 09.12.2026: CI (`.github/workflows/build.yml`) ist auf `main` grün 
 
 - Ignorierte Ordner im Worktree: `run` 1,6 GB, `bin`, `tmp`, `.codex-tmp`, `quality-packs`.
 - Git meldet viele unerreichbare lose Objekte; `git gc` bei Gelegenheit.
+
+## Bosskämpfe (Stand 2026-12-27)
+
+- Bausteine in `entity/boss/`: `BossStage` (Auftritt, Titel, Phasenansage, Trommeln, Gruppenleben, Kampfzeit), `BossMark` (Bodenwarnung, gezeichnet von `client/BossMarkRenderer`), `BossWaves` (Wellen zum Darüberspringen). Pakete 2 und 3 in `ModNetwork`, Protokoll `3`.
+- Regel: Ein Angriff malt genau die Form, die er trifft, und trifft auf dem Tick, auf dem die Warnung voll ist. Die Treffer-Ticks der Clips stehen im Kopf von `tools/blockbench/mobs/_fight_<mob>.py`; diese Dateien hängt `build_mob.py` an die Clips des Mobs an.
+- Celestial Slime und Riesenkalmare haben den neuen Aufbau nicht.
 
 ## Spieltests und Wegfindung (Stand 2026-12-24)
 

@@ -22,6 +22,7 @@ public final class BossMoves<M extends Enum<M> & BossMoves.Move> {
 
     private final Map<M, Integer> cooldowns;
     private M current;
+    private M last;
     private int tick;
     private int pause;
 
@@ -63,6 +64,9 @@ public final class BossMoves<M extends Enum<M> & BossMoves.Move> {
 
     public void start(M move, BossDifficultyProfile profile) {
         this.current = move;
+        if (move.cooldown() > 0) {
+            this.last = move; // a follow-up, a phase change or a stagger does not hide which attack came before it
+        }
         this.tick = 0;
         this.cooldowns.put(move, profile.cooldown(move.cooldown()));
     }
@@ -79,12 +83,15 @@ public final class BossMoves<M extends Enum<M> & BossMoves.Move> {
         this.cooldowns.merge(move, ticks, Math::max);
     }
 
-    /** Picks one of the offered moves by weight; moves on cooldown and weights of 0 are left out. Null = none. */
+    /**
+     * Picks one of the offered moves by weight; moves on cooldown and weights of 0 are left out. The move that ran
+     * last counts a third, so a fight does not repeat itself while there is something else to do. Null = none.
+     */
     public M choose(Map<M, Integer> offers, RandomSource random) {
         int total = 0;
         for (Map.Entry<M, Integer> offer : offers.entrySet()) {
             if (ready(offer.getKey())) {
-                total += Math.max(0, offer.getValue());
+                total += weight(offer);
             }
         }
         if (total <= 0) {
@@ -93,12 +100,17 @@ public final class BossMoves<M extends Enum<M> & BossMoves.Move> {
         int roll = random.nextInt(total);
         for (Map.Entry<M, Integer> offer : offers.entrySet()) {
             if (ready(offer.getKey())) {
-                roll -= Math.max(0, offer.getValue());
+                roll -= weight(offer);
                 if (roll < 0) {
                     return offer.getKey();
                 }
             }
         }
         return null;
+    }
+
+    private int weight(Map.Entry<M, Integer> offer) {
+        int weight = Math.max(0, offer.getValue());
+        return offer.getKey() == this.last ? (weight + 2) / 3 : weight;
     }
 }

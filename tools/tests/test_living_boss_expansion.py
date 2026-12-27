@@ -14,19 +14,20 @@ class BossExpansionContractTests(unittest.TestCase):
         source = LIVING.read_text(encoding="utf-8")
         moves = {name: int(length) for name, length in re.findall(r"^ {8}([A-Z_]+)\((\d+), \d+, \"", source, re.M)}
         warnings = {"ROOT_WAVE": "ROOT_WAVE_WARMUP_TICKS", "RUPTURE": "GROUND_RUPTURE_WARMUP_TICKS",
-                    "ROOT_CAGE": "ROOT_CAGE_WARMUP_TICKS", "PULSE": "PULSE_WARMUP_TICKS", "CHARGE": "CHARGE_WARMUP_TICKS"}
+                    "ROOT_CAGE": "ROOT_CAGE_WARMUP_TICKS", "PULSE": "PULSE_WARMUP_TICKS", "CHARGE": "CHARGE_WARMUP_TICKS",
+                    "SWEEP": "SWEEP_WARMUP_TICKS", "TRAMPLE": "TRAMPLE_WARMUP_TICKS", "WRATH": "WRATH_WARMUP_TICKS"}
 
         for move, constant in warnings.items():
             ticks = int(re.search(rf"{constant} = (\d+);", source).group(1))
             self.assertGreaterEqual(ticks, 20, f"{move} hits before a player can react")
             self.assertLess(ticks, moves[move], f"{move} ends before it hits")
 
-    def test_root_wave_and_rupture_leave_a_visible_safe_corridor(self):
+    def test_root_wave_rupture_and_wrath_leave_a_visible_safe_corridor(self):
         source = LIVING.read_text(encoding="utf-8")
 
         self.assertIn("SAFE_CORRIDOR_HALF_ANGLE", source)
-        self.assertEqual(2, source.count("if (isInsideSafeCorridor(living, this.mark))"))
-        self.assertIn("ParticleTypes.HAPPY_VILLAGER", source)
+        self.assertEqual(3, source.count("if (isInsideSafeCorridor(living, this.mark))"))
+        self.assertEqual(3, source.count("BossMark.discWithCorridor("))
 
     def test_every_attack_clip_exists(self):
         source = LIVING.read_text(encoding="utf-8")

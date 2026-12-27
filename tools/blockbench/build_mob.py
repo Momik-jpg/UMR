@@ -9,7 +9,7 @@ Usage: python tools/blockbench/build_mob.py <id>|all [--install]
 from __future__ import annotations
 
 import argparse
-import importlib
+import importlib.util
 import copy
 import json
 import shutil
@@ -57,6 +57,9 @@ def build(mob_id: str, install: bool) -> bool:
 
     finish(painter)
     clips = spec["clips"]()
+    fight = f"mobs._fight_{mob_id}"
+    if importlib.util.find_spec(fight):  # the boss fight clips live in their own file
+        clips.update(importlib.import_module(fight).clips(clips))
     if spec.get("clips_absolute"):  # clips state full poses; GeckoLib adds them to the rest rotation
         rest = {b.name: b.rotation for b in bones if any(b.rotation)}
         for clip in clips.values():
