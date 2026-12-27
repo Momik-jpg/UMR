@@ -248,6 +248,23 @@ def dilate(painter, geo: dict) -> None:
                     px[u - 1, v + j], px[u + w, v + j] = px[u, v + j], px[u + w - 1, v + j]
 
 
+def one_colour(painter, geo: dict) -> None:
+    """Where two faces of a bone lie in one plane both show the same texel, so they cannot flicker."""
+    for b in geo["minecraft:geometry"][0]["bones"]:
+        if len(b.get("cubes", [])) < 2:
+            continue
+        pts, nrm, pix = _texels([b], {b["name"]: np.eye(4)})
+        cells = zip(np.round(pts * 8).astype(int).tolist(), np.round(nrm).astype(int).tolist(), pix)
+        groups: dict = {}
+        for cell, n, xy in cells:
+            groups.setdefault((*cell, *n), []).append(xy)
+        for spots in groups.values():
+            spots = [xy for xy in spots if painter.img.getpixel(xy)[3]]
+            for xy in spots[:-1]:
+                painter.img.putpixel(xy, painter.img.getpixel(spots[-1]))
+                painter.glow.putpixel(xy, painter.glow.getpixel(spots[-1]))
+
+
 def light(sigma: float = 1.3, strength: float = 1.0, shadow: bool = True, skip: tuple[str, ...] = (), folds: bool = False, **k):
     """``details``: round light, contact shadow in a warm tint (``folds``: from the solid, for large
     models), border texels."""
@@ -255,6 +272,7 @@ def light(sigma: float = 1.3, strength: float = 1.0, shadow: bool = True, skip: 
         round_light(painter, geo, sigma, strength, skip=skip, folds=folds, **k)
         if shadow and not folds:
             contact_shadow(painter, geo, tints=_soft.WARM_SHADE, lift=1.1)
+        one_colour(painter, geo)
         dilate(painter, geo)
     return details
 
@@ -262,5 +280,6 @@ def light(sigma: float = 1.3, strength: float = 1.0, shadow: bool = True, skip: 
 def bake_light(painter, geo: dict) -> None:
     """Default for mobs whose ``details`` bake no light themselves (build_mob.py)."""
     round_light(painter, geo, 1.0)
+    one_colour(painter, geo)
     if geo.get("padded"):
         dilate(painter, geo)

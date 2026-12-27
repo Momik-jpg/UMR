@@ -4,9 +4,11 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.mysith.entity.VoidReaperEntity;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
+import com.Momik.usless_mobs.client.BakedLightRenderer;
 import com.Momik.usless_mobs.client.UmrEyesGlowLayer;
 
-public class VoidReaperRenderer extends GeoEntityRenderer<VoidReaperEntity> {
+public class VoidReaperRenderer extends GeoEntityRenderer<VoidReaperEntity>
+        implements BakedLightRenderer<VoidReaperEntity> {
     public VoidReaperRenderer(EntityRendererProvider.Context context) {
         super(context, new VoidReaperModel());
         this.shadowRadius = 0.65F;
