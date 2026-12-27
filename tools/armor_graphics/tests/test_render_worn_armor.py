@@ -16,8 +16,8 @@ class WornArmorOfflineRenderContract(unittest.TestCase):
         expected_minimums = {
             "helmet": 6,
             "chestplate": 8,
-            "leggings": 6,
-            "boots": 4,
+            "leggings": 3,
+            "boots": 2,
         }
         for family in render_worn_armor.FAMILIES:
             for slot, minimum in expected_minimums.items():

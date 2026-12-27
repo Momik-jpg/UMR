@@ -11,9 +11,9 @@ Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Da
 - **Höhere Werte:** True-Rüstung hält dreimal, Kristall- und Balance-Rüstung doppelt so lange wie Netherit. Void schlägt härter, Himmel ist schneller und steigt ganze Blöcke, Leben hat am meisten Rüstung und Härte.
 - **Flügel:** Mit vollem Void- oder Celestial-Set gleitet man wie mit Elytren, für 1 Haltbarkeit pro Sekunde. Am Boden liegen die Flügel an, in der Luft klappen sie auf. Der Sternensprung schiebt im Flug an.
 - **King-Slime- und Netherit-Krone** sind schlicht: ein glattes Band, acht klare Zacken und vorn ein Rubin. Auch der King Slime trägt sie, und das Symbol im Inventar ist klarer.
-- **True- und Balance-Rüstung schlanker:** sie liegt näher am Körper, mit schmaler Taille, dünnen Oberarmen und schmalen Unterarmschienen, flacheren Schulterplatten und kleinerem Helm.
-- **Pfadkronen neu geformt:** verziertes Band, schlanke Spitzen und eine Steinfarbe. Void hat Dornen mit Kristallspitzen, Himmel Lilien mit Goldkugeln, Leben Triebe mit Ranken und Knospen, Balance eine kleine Waage. Alle Kronen liegen als Reif um den Helm, der Schmuck oben auf dem Helm macht ihnen Platz.
-- **Neue Helme und Schultern** für Void, Celestial, Living und Balance: Stirnplatte, Wangen- und Nackenschutz, gebogene Hörner, Flügelhelm, Geweih, kleinere Waage. Die Schultern haben eine zweite Platte, neben dem Kopf ragen keine losen Federn und Äste mehr auf.
+- **True- und Balance-Rüstung schlicht und schlank:** Sie liegt nah am Körper und hat ruhige Platten mit wenigen Zierlinien statt vieler Kleinteile. Jedes Set behält seine Merkmale: Void Hörner und Schwingen, Himmel Helmflügel und Schwingen, Leben ein Geweih, Balance die zwei Hälften.
+- **Pfadkronen neu geformt:** glattes Band, acht klare Zacken und ein Stein. Void hat Kristallspitzen, Himmel reines Gold, Leben grüne Spitzen, Balance goldene. Alle Kronen liegen als Reif um den Helm, der Schmuck oben auf dem Helm macht ihnen Platz.
+- **Neue Helme und Schultern** für Void, Celestial, Living und Balance: Stirnplatte, Wangen- und Nackenschutz, flache Schulterplatten.
 - **Pfadkronen** geben keine Effekte mehr, sondern machen Fähigkeit und Schutz ihrer Rüstung ein Viertel schneller bereit.
 - Waffen der Himmels- und Balance-Linie lassen Gegner nicht mehr leuchten und geben keine Absorption mehr.
 - Weniger Partikel um den Kopf, keine mehr vor der eigenen Kamera.
