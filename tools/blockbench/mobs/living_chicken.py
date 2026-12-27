@@ -1,4 +1,4 @@
-"""Farm Hen (Haushuhn), the UMR rework of the vanilla chicken, in plain Minecraft blocks (density 2, faces -Z).
+"""Farm Chicken (Hofhuhn), the UMR rework of the vanilla chicken, in plain Minecraft blocks (density 2, faces -Z).
 
 Hens keep the small white bird; the body now has a breast and a raised tail, the beak is a beak, wings lie against the
 flanks. ``rooster_*`` bones (tall comb, sickle tail, hackle) show only on roosters, ``chick_*`` bones only on chicks: a
@@ -145,7 +145,7 @@ def clips() -> dict:
 
 
 SPEC = {
-    "name": "Farm Hen", "name_de": "Haushuhn", "faction": "Living",
+    "name": "Farm Chicken", "name_de": "Hofhuhn", "faction": "Living",
     "summary": "Das überarbeitete Huhn: echte Küken, Hähne mit Kamm und Sichelschwanz und drei Gefieder je nach Klima. "
                "Der Hahn kräht bei Sonnenaufgang, das schwächt Untote ringsum; Hennen picken Silberfische und Endermiten weg.",
     "abilities": ["Hahnenschrei schwächt Untote am Morgen", "Jagt Silberfische und Endermiten", "Eigene Kükenform", "Drei Gefieder je nach Klima"],

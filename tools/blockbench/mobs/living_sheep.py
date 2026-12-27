@@ -14,7 +14,7 @@ from surface import hash01, hexc
 from umr_mob import Bone, box, clip, kf
 
 KINDS = Kinds()
-WOOL = Coat("#ffffff", "#f4f2ee", "#e4e0da", "#cdc8c0", "#aea89f")
+WOOL = Coat("#ffffff", "#ffffff", "#f3f1ec", "#e2ded7", "#c9c4bb")
 SKIN = Coat("#ecd9c4", "#dfc7ae", "#cdb196", "#b3957b", "#92765f")       # face, ears, legs and the clipped body
 HORN = ("#d9c49a", "#bfa677", "#97804f")
 
@@ -77,8 +77,8 @@ def _paint(kind, bone, p, n):
         e = eye(p, n, top=20.5, front=-15, half=2.5, colours=("#17110e", "#ffffff", SKIN.ramp[3]))
         return e or SKIN((0 if n[1] > 0.5 else 1) + (y < 18) * 0.7, a, y)
     if kind == "muzzle":
-        if n[2] < -0.5 and y > 18.5 and abs(x) < 1.5:
-            return hexc("#c58a80" if abs(x) < 0.5 or y > 19.5 else "#7d4c47")
+        if n[2] < -0.5 and y > 18.5 and abs(x) < (1 if y > 19.5 else 0.5):  # small nose with the split lip, no snout
+            return hexc("#c98f84" if y > 19.5 else "#8a5a52")
         return SKIN(0.4 + (n[1] < -0.5) * 2, a, y)
     if kind == "jaw":
         return hexc("#a8605c") if n[1] > 0.5 else SKIN(1, soft=False)

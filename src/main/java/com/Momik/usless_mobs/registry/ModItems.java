@@ -655,7 +655,7 @@ public final class ModItems {
     public static final RegistryObject<Item> CARAVAN_TRADER_SPAWN_EGG = ITEMS.register("caravan_trader_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.CARAVAN_TRADER, 0x2F4E7E, 0xD9A441, new Item.Properties().rarity(Rarity.RARE)));
 
-    /** Rooted up by a fed Farm Pig in a forest; a meal on its own and the Caravan Trader pays well for it. */
+    /** Rooted up by a fed Truffle Pig in a forest; a meal on its own and the Caravan Trader pays well for it. */
     public static final RegistryObject<Item> TRUFFLE = ITEMS.register("truffle",
             () -> new Item(new Item.Properties().food(new FoodProperties.Builder().nutrition(5).saturationMod(0.8F).build())));
 

@@ -221,7 +221,7 @@ public final class ModEntities {
                     .build(Usless_mobs.MODID + ":living_pig"));
     public static final RegistryObject<EntityType<LivingCowEntity>> LIVING_COW = ENTITY_TYPES.register("living_cow",
             () -> EntityType.Builder.of(LivingCowEntity::new, MobCategory.CREATURE)
-                    .sized(0.90F, 1.40F).clientTrackingRange(10)
+                    .sized(0.90F, 1.50F).clientTrackingRange(10)
                     .build(Usless_mobs.MODID + ":living_cow"));
     public static final RegistryObject<EntityType<LivingSheepEntity>> LIVING_SHEEP = ENTITY_TYPES.register("living_sheep",
             () -> EntityType.Builder.of(LivingSheepEntity::new, MobCategory.CREATURE)
@@ -229,7 +229,7 @@ public final class ModEntities {
                     .build(Usless_mobs.MODID + ":living_sheep"));
     public static final RegistryObject<EntityType<LivingChickenEntity>> LIVING_CHICKEN = ENTITY_TYPES.register("living_chicken",
             () -> EntityType.Builder.of(LivingChickenEntity::new, MobCategory.CREATURE)
-                    .sized(0.40F, 0.70F).clientTrackingRange(10)
+                    .sized(0.50F, 0.95F).clientTrackingRange(10)
                     .build(Usless_mobs.MODID + ":living_chicken"));
     public static final RegistryObject<EntityType<LivingRabbitEntity>> LIVING_RABBIT = ENTITY_TYPES.register("living_rabbit",
             () -> EntityType.Builder.of(LivingRabbitEntity::new, MobCategory.CREATURE)

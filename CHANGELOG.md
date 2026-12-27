@@ -2,6 +2,18 @@
 
 Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Das Projekt verwendet Semantic Versioning, solange dies mit den Minecraft-/Forge-Kompatibilitätsgrenzen vereinbar ist.
 
+## [1.0.0] – Nachtrag 2026-12-27 (Hoftiere und Händler)
+
+Sechs Mobs, die in 1.20.1 als veraltet gelten, haben eigene Modelle, Animationen und einen Nutzen. In UMR Core ersetzen sie die Vanilla-Tiere, in Complete kommen sie dazu.
+
+- **Wachkaninchen:** 8 statt 3 Leben und kein Schaden mehr durch eigene Sprünge. Mit Karotten oder Löwenzahn wird es ein Freund: Es folgt, frisst keine Beete leer, klopft bei Monstern Alarm (sie leuchten auf) und gräbt ab und zu etwas aus.
+- **Trüffelschwein:** Gefüttert sucht es im Wald oder neben Bäumen nach Trüffeln (neues Item). Würfe mit 2 bis 3 Ferkeln, Fellfarbe nach Klima.
+- **Karawanenhändler:** Meldet sich mit Richtung und Entfernung, kauft Trüffel und was es in der Gegend reichlich gibt, verkauft Waren aus fremden Regionen und gibt Stammkunden bis zu 30 % Rabatt. Seine Lamas sind Karawanen-Lamas.
+- **Wollschaf:** Wer es weiden lässt, schert im Winterfell 2 bis 3 Wolle mehr. Widder verteidigen die Herde.
+- **Almkuh:** Eine umgehängte Glocke macht sie zur Leitkuh, die Herde folgt ihr. Gefütterte Kühe düngen Felder.
+- **Hofhuhn:** Küken sehen aus wie Küken. Hennen picken Silberfische und Endermiten. Hähne krähen am Morgen, und nachts schwächt ihr Alarm Untote.
+- Sechs neue Fortschritte in den Vanilla-Reitern Landwirtschaft und Abenteuer.
+
 ## [1.0.0] – Nachtrag 2026-12-27 (Modelle)
 
 - **Wurzelgeist und Hexenhund** haben eigene Modelle und Animationen statt der Formen von Plagegeist und Wolf.

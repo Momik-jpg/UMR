@@ -10,7 +10,7 @@ import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.renderer.GeoRenderer;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 
-/** Mountain Sheep: the {@code *_fleece} bones are painted in greys and drawn in a second pass in the wool colour. */
+/** Woolly Sheep: the {@code *_fleece} bones are painted in greys and drawn in a second pass in the wool colour. */
 public final class LivingSheepRenderer extends BlockbenchMobRenderer<LivingSheepEntity> {
     public LivingSheepRenderer(EntityRendererProvider.Context context) {
         super(context, "living_sheep", 1.0F, 0.7F);

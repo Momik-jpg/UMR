@@ -34,7 +34,7 @@ import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
- * Farm Hen, the UMR rework of the vanilla chicken: chicks that look like chicks, plumage by climate, hens that peck
+ * Farm Chicken, the UMR rework of the vanilla chicken: chicks that look like chicks, plumage by climate, hens that peck
  * silverfish and endermites. One in four is a rooster; he lays no eggs, greets the morning, and at night his alarm
  * weakens the undead that come near the coop.
  */
@@ -210,7 +210,9 @@ public class LivingChickenEntity extends Chicken implements UmrBlockbenchMob {
 
     @Override
     public String umrLocomotionClip(boolean moving) {
-        if (!this.onGround() && !this.isInWater() && !this.isPassenger()) {
+        // the client learns onGround late for an animal that just came into view, so also look below its feet
+        if (!this.onGround() && !this.isInWater() && !this.isPassenger()
+                && this.level().noCollision(this, this.getBoundingBox().move(0.0D, -0.2D, 0.0D))) {
             return "flap";
         }
         return !moving ? "idle" : UmrGait.groundSpeed(this, 0.0F) > 1.8D ? "run" : "walk";
@@ -239,6 +241,10 @@ public class LivingChickenEntity extends Chicken implements UmrBlockbenchMob {
             case "rooster", "hen" -> {
                 while (this.isRooster() != action.equals("rooster")) {
                     this.setUUID(java.util.UUID.randomUUID());
+                }
+                if (this.level() instanceof ServerLevel level) { // the client keeps the old UUID until it sees the animal anew
+                    level.getChunkSource().removeEntity(this);
+                    level.getChunkSource().addEntity(this);
                 }
             }
             case "coat_warm" -> this.setCoat(FarmAnimals.WARM);

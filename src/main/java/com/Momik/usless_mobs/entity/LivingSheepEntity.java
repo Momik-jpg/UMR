@@ -249,7 +249,8 @@ public class LivingSheepEntity extends Sheep implements UmrBlockbenchMob {
     /** Client: wool colour, vanilla's rainbow for jeb_ included. */
     public float[] umrFleeceColour(float partialTick) {
         if (!this.hasCustomName() || !"jeb_".equals(this.getName().getString())) {
-            return Sheep.getColorArray(this.getColor());
+            // vanilla greys white wool down to 90 %; ours is painted with its own shadows and stays white
+            return this.getColor() == DyeColor.WHITE ? new float[] {1.0F, 1.0F, 1.0F} : Sheep.getColorArray(this.getColor());
         }
         int step = this.tickCount / 25 + this.getId();
         int colours = DyeColor.values().length;
@@ -281,6 +282,7 @@ public class LivingSheepEntity extends Sheep implements UmrBlockbenchMob {
         switch (action) {
             case "shear" -> this.setSheared(true);
             case "thick" -> this.setWinterWool(true);
+            case "colour_white" -> this.setColor(DyeColor.WHITE);
             case "colour_blue" -> this.setColor(DyeColor.LIGHT_BLUE);
             case "colour_black" -> this.setColor(DyeColor.BLACK);
             default -> {
