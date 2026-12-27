@@ -347,17 +347,20 @@ def clips() -> dict:
               "ear_right": {"rotation": eased({0: [0, 0, 0], 0.75: [0, 0, 28], 0.9: [0, 0, -8], sn: [0, 0, 0]})}}
     _plant(sneeze)
 
-    # ---- attack (0.6 s; at the hit): rears a little and swipes the left forepaw down across the
-    # target while the head lunges with an open jaw
-    at = 0.6
-    attack = {"body": {"rotation": eased({0: [0, 0, 0], 0.15: [-7, 6, 0], 0.3: [3, -4, 0], 0.45: [0, 0, 0], at: [0, 0, 0]}),
-                       "position": eased({0: [0, -1.0, 0], 0.15: [0, -1.8, 0], 0.3: [0, -2.2, -0.8], 0.45: [0, -1.3, 0], at: [0, -1.0, 0]})},
-              "head": {"rotation": eased({0: [0, 0, 0], 0.15: [-12, 0, 0], 0.3: [14, -8, 0], 0.45: [0, 0, 0], at: [0, 0, 0]})},
-              "jaw": {"rotation": eased({0: [0, 0, 0], 0.15: [20, 0, 0], 0.3: [26, 0, 0], 0.45: [4, 0, 0], at: [0, 0, 0]})},
-              "leg_front_left": {"rotation": eased({0: [0, 0, 0], 0.15: [-70, 0, -14], 0.3: [10, 0, 6], 0.45: [0, 0, 0]})},
-              "leg_front_left_lower": {"rotation": eased({0: [0, 0, 0], 0.15: [30, 0, 0], 0.3: [-6, 0, 0], 0.45: [0, 0, 0]})}}
-    _plant(attack, legs=("leg_back_left", "leg_back_right", "leg_front_right"))
-    _plant(attack, legs=("leg_front_left",), times=[t for t in key_times(attack) if t == 0 or t >= 0.45])
+    # ---- attack (0.8 s; at the hit): rears up and boxes twice, the left forepaw across the target,
+    # then the right one from the other side, the head follows each blow with an open jaw
+    at = 0.8
+    attack = {"body": {"rotation": eased({0: [0, 0, 0], 0.12: [-14, 9, 0], 0.22: [-3, -10, 0], 0.34: [-12, -10, 0], 0.46: [5, 9, 0], 0.62: [1, 0, 0], at: [0, 0, 0]}),
+                       "position": eased({0: [0, -1.0, 0], 0.12: [0, -0.8, 0], 0.22: [0, -1.4, -1.6], 0.34: [0, -0.8, -0.8], 0.46: [0, -2.2, -2.2], 0.62: [0, -1.3, -0.4], at: [0, -1.0, 0]})},
+              "head": {"rotation": eased({0: [0, 0, 0], 0.12: [-14, 8, 0], 0.22: [10, -12, 4], 0.34: [-10, -10, 0], 0.46: [14, 12, -4], 0.62: [0, 0, 0], at: [0, 0, 0]})},
+              "jaw": {"rotation": eased({0: [0, 0, 0], 0.12: [20, 0, 0], 0.22: [28, 0, 0], 0.34: [18, 0, 0], 0.46: [28, 0, 0], 0.62: [4, 0, 0], at: [0, 0, 0]})},
+              "leg_front_left": {"rotation": eased({0: [0, 0, 0], 0.12: [-98, 0, -26], 0.22: [-30, 0, 20], 0.34: [-20, 0, 6], 0.46: [0, 0, 0]})},
+              "leg_front_left_lower": {"rotation": eased({0: [0, 0, 0], 0.12: [34, 0, 0], 0.22: [-8, 0, 0], 0.34: [10, 0, 0], 0.46: [0, 0, 0]})},
+              "leg_front_right": {"rotation": eased({0: [0, 0, 0], 0.12: [-24, 0, 0], 0.22: [-60, 0, 14], 0.34: [-98, 0, 26], 0.46: [-26, 0, -20], 0.62: [0, 0, 0]})},
+              "leg_front_right_lower": {"rotation": eased({0: [0, 0, 0], 0.12: [20, 0, 0], 0.22: [30, 0, 0], 0.34: [34, 0, 0], 0.46: [-8, 0, 0], 0.62: [0, 0, 0]})}}
+    _plant(attack, legs=("leg_back_left", "leg_back_right"))
+    _plant(attack, legs=("leg_front_left",), times=[t for t in key_times(attack) if t == 0 or t >= 0.46])
+    _plant(attack, legs=("leg_front_right",), times=[t for t in key_times(attack) if t == 0 or t >= 0.62])
     lift_clear(_rig(), attack, ["leg_front_left", "leg_front_right"], at, step=1 / 60)
 
     # ---- hurt (0.4 s)

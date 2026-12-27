@@ -10,8 +10,8 @@ Built like the Living Polar Bear and the Living Bat: the vanilla strider's own c
   (Momik: it should read as a mob);
 * round legs with a knee, red above and ash grey below with one soft border, on a broad foot with
   three toes;
-* three rows of hair per side: thick locks that taper and droop towards the tip, red at the root,
-  tan in the middle, cream at the tip, like the vanilla strands;
+* three rows of bristles per side that open like a fan: single spikes on a dark collar, tapering and
+  curved up like horns, red at the root, tan in the middle, cream at the point;
 * the vanilla saddle as an overlay on the body (half a pixel outside the body),
   transparent without a saddle.
 
@@ -46,19 +46,23 @@ ASH = ["#3a363c", "#4f4a52", "#6f686f", "#8d878c"]
 CLAW = "#221e22"  # blackened claw tips on the toes
 EYE_WHITE, PUPIL, MOUTH = "#f2ede6", "#1a1010", "#4a1a1c"
 
-BRISTLES = (("top", 27.5, 40), ("mid", 23.5, 55), ("low", 19.5, 68))  # (row, pivot y, rise degrees, as vanilla)
+# (row, pivot y, rise degrees): the rows open like a fan, the middle row stands in the gaps of the other two
+BRISTLES = (("top", 26.5, 58), ("mid", 22.75, 40), ("low", 18.75, 22))
+ROOTS = {"top": (-5, 0, 5), "mid": (-2.5, 2.5), "low": (-5, 0, 5)}
 
-LOCK_LEN = {"top": 9, "mid": 10, "low": 8}
+SPIKE_LEN = {"top": 9, "mid": 11, "low": 8}
 BODY = egg(21.5, 0, 8.4, 7.6, 8.3, 4.0)
 SADDLE = egg(21.5, 0, 8.9, 8.1, 8.8, 4.0)
 
 
-def _lock(y: float, z: float, length: float) -> list:
-    """A thick lock of hair along +X: four pieces, thinner and lower towards the tip."""
-    out, x = [], 6.5
-    for share, thick, drop in ((0.38, 3, 0), (0.26, 2.5, 0.25), (0.2, 2, 0.75), (0.16, 1, 1.0)):
-        ln = max(1.0, round((length + 1.5) * share * 2) / 2)
-        out.append(box(x, y - thick / 2 - drop, z - thick / 2, ln, thick, thick))
+def _spike(y: float, z: float, length: float, spread: float) -> list:
+    """One bristle along +X: a thick collar at the skin, then four pieces that taper to a point, curve up
+    like a horn and lean away from the middle of the flank by ``spread`` px per piece."""
+    out, x = [box(6.5, y - 1.75, z - 1.75, 2, 3.5, 3.5)], 8.0
+    for k, (share, thick) in enumerate(((0.3, 2.5), (0.27, 2.0), (0.23, 1.5), (0.2, 1.0))):
+        ln = round(length * share * 2) / 2
+        lift, dz = (0, 0.25, 0.75, 1.5)[k], round(spread * k * 4) / 4
+        out.append(box(x - 0.5, y - thick / 2 + lift, z - thick / 2 + dz, ln + 0.5, thick, thick))
         x += ln
     return out
 
@@ -81,8 +85,8 @@ def bones() -> list[Bone]:
                 box(1, 0, -3.75, 1.5, 1, 2), box(3.25, 0, -4.5, 1.5, 1, 2.25), box(5.5, 0, -3.75, 1.5, 1, 2), box(3.5, 0, 2.25, 1, 1, 1.25)])]
     for row, y, rise in BRISTLES:
         locks = []
-        for z0 in (-4.5, 0, 4.5):  # three thick locks per row, the middle one longest
-            locks += _lock(y, z0, LOCK_LEN[row] + (1.5 if z0 == 0 else 0))
+        for z0 in ROOTS[row]:
+            locks += _spike(y, z0, SPIKE_LEN[row] + (1.5 if z0 == 0 else 0), z0 * 0.08)
         left.append(Bone(f"bristle_{row}_left", "body", (8, y, 0), rotation=(0, 0, -rise), cubes=locks))
     return b + left + mirror(left)
 
@@ -199,10 +203,14 @@ class Skin:
 
     # bristles -----------------------------------------------------------------
     def bristle(self, p, n, name: str):
-        """Warm red at the root, peach in the middle, cream at the tip."""
-        t = (abs(p[0]) - 8.0) / (LOCK_LEN[name.split("_")[1]] + 0.5)
-        t += 0.05 * math.sin(p[1] * 3 + p[2] * 2)
-        return hexc(self.strand[0 if t < 0.16 else 1 if t < 0.36 else 2 if t < 0.62 else 3 if t < 0.85 else 4])
+        """A dark collar, then warm red, peach and a cream point; the lower side lies in shade."""
+        row = name.split("_")[1]
+        x = abs(p[0])
+        if x < 8.6 and abs(p[1] - dict((r, y) for r, y, _ in BRISTLES)[row]) > 1.3 or x < 8.55 and n[0]:
+            return _shade(hexc(self.strand[0]), 0.62)
+        t = (x - 8.0) / (SPIKE_LEN[row] + 0.5)
+        c = hexc(self.strand[0 if t < 0.2 else 1 if t < 0.42 else 2 if t < 0.66 else 3 if t < 0.86 else 4])
+        return _shade(c, 1.06 if n[1] > 0 else 0.78 if n[1] < 0 else 1.0)
 
     # saddle -------------------------------------------------------------------
     def saddle(self, p, n):
@@ -275,14 +283,17 @@ def clips() -> dict:
     rescue.update(_bristles(lambda i, s: kf({0: [0, 0, 0], 0.15: [0, 0, s * (28 + 6 * i)], 0.4: [0, 0, s * (20 + 6 * i)],
                                              0.6: [0, 0, s * 4], 0.8: [0, 0, 0]})))
 
-    # Attack (not used by the AI, a defensive bump for completeness): rear back, shove with the brow.
-    attack = {"body": {"rotation": kf({0: [0, 0, 0], 0.15: [-10, 0, 0], 0.3: [12, 0, 0], 0.5: [0, 0, 0]}),
-                       "position": kf({0: [0, 0, 0], 0.15: [0, 0, 1.5], 0.3: [0, 0, -2], 0.5: [0, 0, 0]})}}
+    # Attack (0.7 s): rears back with folded bristles, shoves with the brow while every bristle flares out
+    # row by row, holds the threat and settles.
+    z = [0, 0, 0]
+    attack = {"body": {"rotation": kf({0: z, 0.14: [-16, 0, 0], 0.24: [20, 0, 0], 0.36: [15, 0, 0], 0.5: [-3, 0, 0], 0.7: z}),
+                       "position": kf({0: z, 0.14: [0, -0.8, 2.2], 0.24: [0, 0.4, -4], 0.36: [0, 0, -3], 0.5: [0, 0, 0.3], 0.7: z})}}
     for side in ("left", "right"):  # knees bend to load the shove, then push the body forward
-        attack[f"leg_{side}"] = {"rotation": kf({0: [0, 0, 0], 0.15: [-8, 0, 0], 0.3: [10, 0, 0], 0.5: [0, 0, 0]})}
-        attack[f"leg_{side}_lower"] = {"rotation": kf({0: [0, 0, 0], 0.15: [16, 0, 0], 0.3: [2, 0, 0], 0.5: [0, 0, 0]})}
-        attack[f"foot_{side}"] = {"rotation": kf({0: [0, 0, 0], 0.15: [-8, 0, 0], 0.3: [-10, 0, 0], 0.5: [0, 0, 0]})}
-    attack.update(_bristles(lambda i, s: kf({0: [0, 0, 0], 0.15: [0, 0, s * (14 + 4 * i)], 0.3: [0, 0, -s * 10], 0.5: [0, 0, 0]})))
+        attack[f"leg_{side}"] = {"rotation": kf({0: z, 0.14: [-12, 0, 0], 0.24: [14, 0, 0], 0.36: [11, 0, 0], 0.7: z})}
+        attack[f"leg_{side}_lower"] = {"rotation": kf({0: z, 0.14: [24, 0, 0], 0.24: [2, 0, 0], 0.36: [4, 0, 0], 0.7: z})}
+        attack[f"foot_{side}"] = {"rotation": kf({0: z, 0.14: [-12, 0, 0], 0.24: [-14, 0, 0], 0.36: [-12, 0, 0], 0.7: z})}
+    attack.update(_bristles(lambda i, s: kf({0: z, 0.14: [0, 0, -s * (16 + 4 * i)], 0.24 + 0.02 * i: [0, -s * 14, s * (26 - 4 * i)],
+                                             0.42: [0, -s * 10, s * (18 - 3 * i)], 0.7: z})))
 
     hurt = {"body": {"rotation": kf({0: [0, 0, 0], 0.08: [-8, 6, -5], 0.18: [3, -4, 3], 0.3: [0, 0, 0]})}}
     hurt.update(_bristles(lambda i, s: kf({0: [0, 0, 0], 0.08: [0, 0, -s * 18], 0.18: [0, 0, s * 6], 0.3: [0, 0, 0]})))
@@ -299,7 +310,7 @@ def clips() -> dict:
     death.update(_bristles(lambda i, s: kf({0: [0, 0, 0], 0.6: [0, 0, s * 8], 1.0: [0, 0, s * 14]})))
 
     return {"idle": clip(idle_p, idle, loop=True), "walk": clip(walk_p, walk, loop=True),
-            "shiver": clip(sh_p, shiver, loop=True), "rescue": clip(0.8, rescue), "attack": clip(0.5, attack),
+            "shiver": clip(sh_p, shiver, loop=True), "rescue": clip(0.8, rescue), "attack": clip(0.7, attack),
             "hurt": clip(0.3, hurt), "death": clip(1.0, death, loop="hold_on_last_frame")}
 
 

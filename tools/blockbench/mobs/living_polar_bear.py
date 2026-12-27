@@ -314,22 +314,22 @@ def clips() -> dict:
     lift_clear(_rig(), rear, [LEGS[k][1] for k in fore], at, step=1 / 60)
 
     # ---- charge (0.7 s; triggered at the impact of the gallop, POLAR_BEAR_CHARGE roars with it):
-    # the forepaws fly up (0.05 s) and slam into the target with the head at 0.13 s, the body
+    # the forepaws fly up (0.06 s) and slam into the target with the head at 0.15 s, the body
     # rebounds and settles; hind paws stay planted
     ch = 0.7
-    charge = {"body": {"rotation": eased({0: [0, 0, 0], 0.05: [-7, 0, 0], 0.13: [5, 0, 0], 0.26: [-1.5, 0, 0], 0.42: [1.5, 0, 0], ch: [0, 0, 0]}),
-                       "position": eased({0: [0, 0, 0], 0.05: [0, -0.3, -0.8], 0.13: [0, -0.45, -2.0], 0.26: [0, -0.3, 0.3], 0.42: [0, -0.2, 0], ch: [0, 0, 0]})},
-              "hips": {"rotation": eased({0: [0, 0, 0], 0.05: [5, 0, 0], 0.13: [-6, 0, 0], 0.26: [3, 0, 0], ch: [0, 0, 0]})},
-              "neck": {"rotation": eased({0: [0, 0, 0], 0.05: [-8, 0, 0], 0.13: [6, 0, 0], 0.26: [-10, 0, 0], 0.42: [-2, 0, 0], ch: [0, 0, 0]})},
-              "head": {"rotation": eased({0: [0, 0, 0], 0.13: [3, 0, 0], 0.28: [-8, 0, 0], 0.46: [0, 0, 0], ch: [0, 0, 0]})},
-              "jaw": {"rotation": eased({0: [0, 0, 0], 0.05: [20, 0, 0], 0.13: [30, 0, 0], 0.32: [26, 0, 0], 0.52: [6, 0, 0], ch: [0, 0, 0]})},
+    charge = {"body": {"rotation": eased({0: [0, 0, 0], 0.06: [-16, 0, 0], 0.15: [8, 0, 0], 0.24: [6, 0, 0], 0.38: [-3, 0, 0], 0.52: [1, 0, 0], ch: [0, 0, 0]}),
+                       "position": eased({0: [0, 0, 0], 0.06: [0, 1.0, -1.0], 0.15: [0, -0.8, -4.0], 0.24: [0, -0.8, -3.4], 0.38: [0, -0.3, 0], 0.52: [0, -0.2, 0], ch: [0, 0, 0]})},
+              "hips": {"rotation": eased({0: [0, 0, 0], 0.06: [12, 0, 0], 0.15: [-8, 0, 0], 0.24: [-6, 0, 0], 0.38: [3, 0, 0], ch: [0, 0, 0]})},
+              "neck": {"rotation": eased({0: [0, 0, 0], 0.06: [-14, 0, 0], 0.15: [14, 0, 0], 0.27: [-18, 0, 0], 0.4: [-6, 0, 0], 0.55: [-1, 0, 0], ch: [0, 0, 0]})},
+              "head": {"rotation": eased({0: [0, 0, 0], 0.15: [8, 0, 0], 0.27: [-16, 8, 0], 0.36: [-12, -8, 0], 0.5: [0, 0, 0], ch: [0, 0, 0]})},
+              "jaw": {"rotation": eased({0: [0, 0, 0], 0.06: [24, 0, 0], 0.15: [34, 0, 0], 0.36: [30, 0, 0], 0.54: [6, 0, 0], ch: [0, 0, 0]})},
               "tail": {"rotation": eased({0: [0, 0, 0], 0.05: [-8, 0, 0], 0.17: [10, 0, 0], 0.32: [-4, 0, 0], ch: [0, 0, 0]})}}
     for side, s in (("left", 1), ("right", -1)):
-        charge[f"leg_front_{side}"] = {"rotation": eased({0: [0, 0, 0], 0.05: [-52, 0, s * -6], 0.13: [8, 0, 0]})}
-        charge[f"leg_front_{side}_lower"] = {"rotation": eased({0: [0, 0, 0], 0.05: [40, 0, 0], 0.13: [25, 0, 0]})}
-        charge[f"paw_front_{side}"] = {"rotation": eased({0: [0, 0, 0], 0.05: [-14, 0, 0], 0.13: [0, 0, 0]})}
+        charge[f"leg_front_{side}"] = {"rotation": eased({0: [0, 0, 0], 0.06: [-84, 0, s * -10], 0.15: [8, 0, 0]})}
+        charge[f"leg_front_{side}_lower"] = {"rotation": eased({0: [0, 0, 0], 0.06: [52, 0, 0], 0.15: [25, 0, 0]})}
+        charge[f"paw_front_{side}"] = {"rotation": eased({0: [0, 0, 0], 0.06: [-20, 0, 0], 0.15: [0, 0, 0]})}
     _plant(charge, legs=("leg_back_left", "leg_back_right"))
-    _plant(charge, legs=fore, times=[t for t in key_times(charge) if t >= 0.13 or t == 0])
+    _plant(charge, legs=fore, times=[t for t in key_times(charge) if t >= 0.15 or t == 0])
     lift_clear(_rig(), charge, [LEGS[k][1] for k in fore], ch, step=1 / 60)
 
     # ---- hurt (0.4 s): recoils from the blow, head jerks up and away, jaw opens with the hurt growl

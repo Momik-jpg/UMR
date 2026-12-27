@@ -684,7 +684,7 @@ WOOD = ["#3b4660", "#56657f", "#75869c"]                          # frost-darken
 LEATHER = ["#2e2934", "#4a4152", "#665a6e"]
 QUIVER = ["#33394f", "#495168", "#626d88", "#8894ac"]             # frost-dulled leather
 GOLD = "#d9b45c"
-EYES = {False: ["#8fd6f6", "#dcf6ff"], True: ["#bfe9ff", "#ffffff"]}   # glow: outer | inner
+EYES = {False: ["#d2eefa", "#f2fbff"], True: ["#bfe9ff", "#ffffff"]}   # glow: outer | inner
 
 # The face, one letter per vanilla pixel, from the outer edge to the middle (mirrored): the vanilla stray, dark
 # sockets whose lower half glows, a small nose hole, the plain dark row of the mouth
@@ -698,7 +698,7 @@ FACE = (
     "dHHH",
     "mmll",
 )
-FACE_TONE = {"d": BONE[0], "s": BONE[1], "m": BONE[2], "l": BONE[3], "W": BONE[4], "H": HOLLOW, "N": SOCKET}
+FACE_TONE = {"d": "#839594", "s": "#9caeac", "m": "#acbabd", "l": "#c5d6d5", "W": "#e6f2f6", "H": "#2a3537", "N": "#4a5d60"}   # vanilla stray
 
 
 def _ice(p, cx: float, y0: float, h: float, glow: bool):

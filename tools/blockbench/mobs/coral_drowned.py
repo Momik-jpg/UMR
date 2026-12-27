@@ -249,8 +249,8 @@ def clips() -> dict:
     # Timing (Java): the clip is triggered by the landed melee hit (UmrMobAnimationEvents) and the
     # action controller blends 2 ticks in, so the anticipation is short: draw back 0.1, thrust 0.2
     # (game tick 6), hold the extension, then the slow heavy recovery.
-    A = 0.65
-    t1, t2, t3 = 0.1, 0.2, 0.3
+    A = 0.75
+    t1, t2, t3 = 0.1, 0.2, 0.34
 
     def k(a, b, c):
         return {"rotation": kf({0: [0, 0, 0], t1: a, t2: b, t3: c, A: [0, 0, 0]})}
@@ -259,11 +259,11 @@ def clips() -> dict:
         "forearm_right": k([10, 0, 0], [28, 0, 0], [28, 0, 0]),
         "arm_left": k([16, 0, -10], [-8, 0, 4], [-6, 0, 2]),
         "forearm_left": k([12, 0, 0], [-8, 0, 0], [-6, 0, 0]),
-        "body": k([-6, -18, 0], [14, 14, 0], [12, 10, 0]),
-        "head": k([6, 15, 0], [-12, -12, 0], [-10, -8, 0]),
-        "leg_left": k([8, 0, 0], [-30, 0, 0], [-26, 0, 0]),
-        "shin_left": k([6, 0, 0], [20, 0, 0], [16, 0, 0]),
-        "leg_right": k([-6, 0, 0], [18, 0, 0], [16, 0, 0]),
+        "body": k([-10, -26, 0], [18, 18, 0], [16, 14, 0]),
+        "head": k([10, 22, 0], [-16, -16, 0], [-14, -12, 0]),
+        "leg_left": k([12, 0, 0], [-40, 0, 0], [-36, 0, 0]),
+        "shin_left": k([8, 0, 0], [28, 0, 0], [24, 0, 0]),
+        "leg_right": k([-10, 0, 0], [26, 0, 0], [24, 0, 0]),
         "shin_right": k([8, 0, 0], [6, 0, 0], [6, 0, 0]),
         "bandana_tail": k([-8, 0, 4], [26, 0, -6], [18, 0, 0]),
         "collar": k([-6, 0, 0], [20, 0, 0], [14, 0, 0]),
@@ -278,11 +278,11 @@ def clips() -> dict:
         "coral_branch_out": k([0, 0, -4], [0, 0, 6], [0, 0, 3]),
         "coral_tube": k([-3, 0, 0], [6, 0, 0], [4, 0, 0]),
     }
-    swipe["root"] = {"position": kf({0: [0, 0, 0], t1: [0, 0, 1.2], t2: [0, -1.0, -3.5], t3: [0, -0.9, -3.2], A: [0, 0, 0]})}
+    swipe["root"] = {"position": kf({0: [0, 0, 0], t1: [0, -0.3, 2.2], t2: [0, -1.2, -5.0], t3: [0, -1.1, -4.6], A: [0, 0, 0]})}
     # the arm comes back first, the trailing cloth a beat later (follow-through), feet re-plant last
     for name in ("bandana_tail", "collar", "shirt_rag_front", "shirt_rag_back", "kelp", "rope_end", "rag_leg_left", "rag_leg_right"):
         keys = {float(t): v for t, v in swipe[name]["rotation"].items()}
-        keys[0.42] = [-0.35 * x for x in keys[t3]]
+        keys[0.48] = [-0.35 * x for x in keys[t3]]
         swipe[name]["rotation"] = kf(keys)
 
     # ---- surge: raises the trident to the sky and roars to call the sea. Rise (0-0.32), the call

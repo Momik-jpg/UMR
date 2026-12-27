@@ -173,8 +173,8 @@ def bones() -> list[Bone]:
         Bone("jaw", "head", (0, 25, 3), cubes=[
             *tag("jaw", loft(JAW, 22.5, 25, -4.5, 3.5)), *tag("jaw", blob(0, 23, -4, 1.5, 0.9, 1.0, 2.2))]),
         Bone("nose", "head", (0, 27, -4), cubes=[
-            *tag("nose", rod([(0, 28.6, -4), (0, 27, -5), (0, 25.4, -6), (0, 24.2, -6.2)], (0.6, 1.0, 1.15, 0.75))),
-            *tag("wart", box(0.75, 25.5, -6.75, 1, 1, 1))]),
+            *tag("nose", box(-1, 23, -6, 2, 4, 2.5)),
+            *tag("wart", box(0.75, 24, -6.25, 1, 1, 1))]),
         Bone("hair_back_mid", "head", (0, 32, 4.5), cubes=tag("hair", loft(limb([(20, 5.2), (31, 4.4)], [(20, 1.9), (26, 2.4), (32, 2)], 0.7), 20, 32, 2.5, 7))),
         Bone("hair_back_mid_tip", "hair_back_mid", (0, 21, 4.5), cubes=tag("hair", loft(limb(5.3, [(15.5, 0.5), (18, 1.2), (21.5, 1.85)], 0.7), 15.5, 21.5, 3.5, 7))),
         # hat: brim, banded crown, four ever smaller drooping segments

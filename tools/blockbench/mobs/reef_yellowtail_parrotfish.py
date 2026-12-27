@@ -1,40 +1,34 @@
 """Reef fish species: Yellowtail Parrotfish (vanilla "Yellowtail Parrotfish": dasher, cyan / yellow).
 
-Real fish: Sparisoma rubripinne. A heavy blue-green body with darker scale edges and a pale beak, a yellow
-tail root and a bright yellow crescent tail; yellow-tipped fins.
+Real fish: the redtail/yellowtail parrotfish (Sparisoma rubripinne / S. chrysopterum). Blue-green body
+with darker scale edges and a pale beak, a yellow peduncle and a bright yellow lunate tail; yellow-tipped
+fins. Built with _reef_parrot.
 """
 from __future__ import annotations
 
-from mobs import _reef, _reef_plans as plans
+from mobs import _reef_parrot as parrot
 
-TEAL, LIGHT, DEEP, EDGE, YELLOW, BEAK = "#2fa9c6", "#73d2e0", "#1f7da0", "#1f86a4", "#ffd832", "#f2f7ea"
+TEAL, EDGE, YELLOW, BEAK = "#2a9cb0", "#1a7488", "#f6d22c", "#d4eef0"
 
 
-def paint(p, n, u, v):
+def paint(part, p, n, u, v):
     x, y, z = p
-    if z < -7.8 and v < 0.85:
-        return BEAK
-    if z - 0.12 * abs(y - 3.2) >= 4.8:
+    if z < -7.5 and v < 0.7:
+        return BEAK  # the beak: the lower front of the snout
+    if z >= 5.5:
         return YELLOW
-    if n[0] != 0 and z < -4 and abs(y - 2.7 - (z + 6) * 0.12) < 0.3:
-        return YELLOW
-    if n[0] != 0 and z > -3 and 0.12 < v < 0.9:
-        a, b = _reef.tx(z), _reef.tx(y)
-        k = (a + (b // 3) * 2) % 4
-        if (b % 3 == 0 and k in (1, 2)) or (b % 3 == 1 and k == 3):
-            return EDGE if v > 0.34 else TEAL
-    return DEEP if v > 0.84 else TEAL if v > 0.34 else LIGHT
+    if n[0] != 0 and z > -3.5 and parrot.scale_edge(p):
+        return EDGE
+    return TEAL
 
 
-def fin_paint(part, p, t, u):
+def fin_paint(part, p, n, t, u):
     if part == "tail":
-        return YELLOW if t < 0.75 else "#fff07e"
-    return YELLOW if t > 0.6 else TEAL if t < 0.35 else LIGHT
+        return YELLOW
+    return YELLOW if t > 0.7 else TEAL
 
 
-S = _reef.Species(
-    "reef_yellowtail_parrotfish", plans.PARROT,
-    name="Yellowtail Parrotfish", name_de="Gelbschwanz-Papageifisch",
-    summary="Grosser blaugrüner Papageifisch mit dunkel gesäumten Schuppen, hellem Schnabel und leuchtend gelbem Sichelschwanz.",
-    paint=paint, fin_paint=fin_paint, ring="#ffd832", swim=(1.2, 0.42, 22), belly=0.0, scales=0.0)
+S = parrot.species("reef_yellowtail_parrotfish", name="Yellowtail Parrotfish", name_de="Gelbschwanz-Papageifisch",
+                   summary="Blaugrüner Papageifisch mit dunkel gesäumten Schuppen, hellem Schnabel und leuchtend gelbem Sichelschwanz.",
+                   paint=paint, fin_paint=fin_paint)
 SPEC = S.spec()

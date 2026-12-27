@@ -123,7 +123,6 @@ def bones() -> list[Bone]:
         _bone("robe_side_right", "body", (-4.75, 12.5, 0), None, tag("robe_side", plate(lambda z, y: abs(z) < 2.6 + (12.5 - y) * 0.06, -3, 3, 5.5, 13, -4.75, -3.75, axis="x"))),
         _bone("head", "body", (0, 24, 0), None, [
             *tag("head", loft(egg(28, 0, 4.1, 4.2, 4.1, 4.2), 24, 32, -4, 4)),
-            *tag("head", blob(0, 27, -4, 0.8, 1.0, 1, 2.4)),                                             # nose
             *tag("turban", loft(lambda y, z: TURBAN(y + 0.06 * z, z) + 0.35 * math.sin(2.3 * (y + 0.06 * z)) * (30 < y < 33.5), 29, 35, -5.5, 5.5)),
             *tag("brooch", blob(0, 31.4, -5.1, 1.0, 1.1, 0.8, 2.0)),
             *tag("scarf", loft(limb(0, [(22, 4.4), (23.6, 5.0), (25.6, 4.6)], 1.0, 3.0), 22, 25.5, -5, 5)),
@@ -173,20 +172,21 @@ SKIN = ["#655843", "#82735a", "#9d8d70", "#b8a886", "#cfc09d"]                  
 LEAF = ["#3a6f22", "#4f8f2d", "#68ae3a", "#8bcb52"]
 BRASS = ["#8f6a26", "#cfa549", "#f3dc8a"]
 GEM = ["#2f9a3a", "#a8f57a"]
-EYE = {"G": "#5fd22c", "W": "#c4ff74"}                                          # full-bright (glowmask)
+EYE = {"E": "#8ee63c", "e": "#e6ffc0"}                                          # full-bright (glowmask)
 SOCKET = "#33291c"
 
 # the face, one letter per vanilla pixel, from the outer edge to the middle (mirrored); the turban covers rows 0-4
-FACE = (
-    "mddm", "mddm",
-    "dmml",
-    "mdmm",
-    "dGWm",
-    "dmmH",
-    "dddd",
-    "ddHd",
-)
-FACE_TONE = {"d": SKIN[1], "m": SKIN[2], "l": SKIN[3], "H": SOCKET}
+# the face of the Minecraft husk, pixel for pixel (left to right); E and e are the eye pixels, which glow green here
+FACE = [row.split() for row in (
+    "b09864 59503b 5d5543 b09864 b09864 d3b87d d3b87d c9ad70",
+    "9e8b60 5d5543 6a5d4a 5d5543 5d5543 827455 b09864 b09864",
+    "59503b 6a5d4a 6a5d4a 797061 6c6454 6c6454 6a5d4a 524835",
+    "6a5d4a 5d5543 6c6454 6c6454 6c6454 6a5d4a 5d5543 6a5d4a",
+    "5d5543 E e 6c6454 6a5d4a e E 5d5543",
+    "59503b 6a5d4a 6a5d4a 463d2c 463d2c 6a5d4a 6a5d4a 59503b",
+    "524835 59503b 4b4231 524835 524835 463d2c 59503b 524835",
+    "4b4231 4b4231 463d2c 463d2c 4b4231 463d2c 524835 524835",
+)]
 
 
 def _bark(across: float, along: float, salt: int, base: int = 2):
@@ -219,12 +219,8 @@ def _paint(kind, bone, p, n):
     if kind == "head":
         creep = 2.4 + 0.7 * math.sin(y * 1.7) - 0.25 * (z + 4)           # bark grows over the left cheek
         if n[2] < -0.5 and -4.6 < z < -3.4:
-            ch = pixels(FACE, p, 32, 4, 1)
-            if ch in "GW":
-                return _c(EYE[ch]), True
-            if ch != "H" and x > creep:
-                return _bark(x + 3, y, 9)
-            return _c(FACE_TONE[ch])
+            c = FACE[min(7, max(0, math.floor(32 - y)))][min(7, max(0, math.floor(x + 4)))]
+            return (_c(EYE[c]), True) if c in EYE else _c("#" + c)
         if x > creep:
             return _bark(around(p, 0, 0, 4), y, 9)
         d, _ = cell_spots(p, 2.4, salt=2)

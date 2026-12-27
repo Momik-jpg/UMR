@@ -1,39 +1,42 @@
 """Reef fish species: Cichlid (vanilla "Cichlid": sunstreak, blue / gray).
 
-Real fish: a Lake Malawi mbuna cichlid (Pseudotropheus demasoni). A perch body with a long dorsal fin that
-ends in a point and a round tail. Bright blue with soft-edged dark bars that narrow to the belly, a pale blue
-face and egg spots on the anal fin.
+Real fish: a Lake Malawi mbuna cichlid (Pseudotropheus demasoni / Maylandia). A perch body with a
+long spiny dorsal fin from the neck to the tail, a rounded snout and a round tail. Bright blue with
+dark grey-blue vertical bars and a pale blue face. Built with _reef.Species.
 """
 from __future__ import annotations
 
-from mobs import _reef, _reef_plans as plans
+from mobs import _reef
 
-BLUE, LIGHT, BAR, FACE, FIN = "#3f7bf0", "#6fa4fa", "#26357e", "#8dbcff", "#2f58c4"
+BLUE, BAR, FACE, FIN = "#3a6ee0", "#283a7a", "#7aa6f0", "#2c4ea8"
 
 
-def paint(p, n, u, v):
+def paint(part, p, n, u, v):
     x, y, z = p
-    b = _reef.bow(p, 0.05, 3.5)
-    if z < -5.6 or (z < -4 and v < 0.35):
+    if z < -4.5:
         return FACE
-    if -4.0 <= b < -3.2 and v > 0.55:
+    if n[0] != 0 and _reef.tx(z) % 4 in (0, 1) and -4 < z < 5.5:
         return BAR
-    if b > -2.6 and v > 0.16 and (b + 2.4) % 2.5 < 1.0 + 0.4 * v:
-        return BAR
-    return BLUE if v > 0.35 else LIGHT
+    return BLUE
 
 
-def fin_paint(part, p, t, u):
-    if part == "fin_anal" and t > 0.45 and _reef.tx(p[2]) % 4 < 2:
-        return "#ffd866"  # egg spots
+def fin_paint(part, p, n, t, u):
     if part in ("fin_dorsal", "fin_anal"):
-        return "#c4dcff" if t > 0.75 else BAR if t < 0.3 else FIN
-    return FIN if t < 0.5 else BLUE if t < 0.8 else FACE
+        return "#9ab8f6" if t > 0.8 else FIN
+    return FIN if t > 0.6 else BLUE
 
+
+TOP, BOTTOM = _reef.oval(-8, 7, 3, 3.0, snout_drop=0.5)
 
 S = _reef.Species(
-    "reef_cichlid", plans.CICHLID,
-    name="Cichlid", name_de="Buntbarsch",
-    summary="Leuchtend blauer Barsch mit dunklen Querbinden, hellem Gesicht, langer spitzer Rückenflosse und gelben Eiflecken.",
-    paint=paint, fin_paint=fin_paint, ring="#ffd866", swim=(1.2, 0.45, 24), belly=0.15)
+    "reef_cichlid", name="Cichlid", name_de="Buntbarsch",
+    summary="Blauer Barsch mit dunklen Querbinden, hellem Gesicht, langer stacheliger Rückenflosse und rundem Schwanz.",
+    snout=-8, tail_root=7, head_end=-3.5, body_end=2.5, back_end=5,
+    top=TOP, bottom=BOTTOM, width=_reef.lerp_profile([(-8, 1.4), (-4, 2.6), (2, 2.6), (7, 1.2)]),
+    dorsal=lambda z: 1.6 + (0.6 if z > 3 else 0), dorsal_span=(-4, 6.5),
+    anal=lambda z: 1.8 * (1 - abs(z - 4.0) / 2.6), anal_span=(2, 6.5),
+    tail_kind="round", tail_len=3.5, tail_height=5.5,
+    eye=(3.8, -5.5), pectoral=(2.4, 2), pelvic=(3, 1.8),
+    paint=paint, fin_paint=fin_paint, swim=(1.2, 0.45, 24))
+
 SPEC = S.spec()

@@ -1,50 +1,59 @@
 """Reef fish species: Moorish Idol (vanilla "Moorish Idol": glitter, white / gray).
 
-Real fish: Zanclus cornutus. A tall disc with a long snout and a dorsal fin that ends in a long white streamer
-sweeping back over the tail. Broad black bands on white and yellow, an orange saddle on the snout, a black
-tail with a white edge.
+Real fish: Zanclus cornutus. A tall disc that is almost a triangle, a long protruding snout, a dorsal
+fin that ends in a long white trailing filament. Broad black and white-yellow bands: black over the eye
+and the chest, white, yellow, a second black band at the rear; black tail with a white edge.
+Built with _reef.Species.
 """
 from __future__ import annotations
 
-from mobs import _reef, _reef_plans as plans
+from mobs import _reef
 
-BLACK, WHITE, YELLOW, ORANGE = "#1c1b20", "#fdfaf0", "#ffdc48", "#f49a2c"
+BLACK, WHITE, YELLOW = "#1a1a1c", "#f6f4ec", "#f6d23a"
 
 
-def paint(p, n, u, v):
+def paint(part, p, n, u, v):
     x, y, z = p
-    b = _reef.bow(p, 0.03, 3.5)
-    if z < -6.6:
-        return ORANGE if v > 0.5 and z > -8.4 else BLACK if v < 0.35 else WHITE
-    if -5.4 <= b < -2.6 or 1.6 <= b < 3.6:
+    if -5.0 <= z < -2.5 or 1.5 <= z < 3.5:
         return BLACK
-    if b >= 3.6:
+    if z < -6.0 and v > 0.4:
+        return YELLOW  # the saddle on the snout
+    if (z >= 3.5 or -1.0 <= z < 1.5) and v > 0.55:
         return YELLOW
-    if b >= -0.4:
-        return YELLOW if v > 0.3 else WHITE
     return WHITE
 
 
-def fin_paint(part, p, t, u):
+def dorsal(z):
+    if z < 1:
+        return 2.0 + (z + 3) * 1.05  # the tall front, rising to the filament
+    # its height is measured from the sloping back, so the slope is taken out: the band stays in one piece
+    hi = 9.4 - (z - 1) * 0.42 - (S.col(min(z, 4.5))[1] - 3.2)
+    # Momik: the thin 1.2 px band broke into loose grey shards ("Felsenteil"); a solid band that tapers
+    # from 2 px to 1 px reads as one trailing filament
+    return (hi - max(1.0, 2.0 - (z - 1) * 0.15), hi)  # the long white filament sweeping back over the tail
+
+
+def fin_paint(part, p, n, t, u):
     x, y, z = p
     if part == "tail":
-        return WHITE if t > 0.78 else BLACK
+        return WHITE if t > 0.8 else BLACK
     if part == "fin_dorsal":
-        return WHITE if y > 9.0 or z > 3 else BLACK if z < -2.5 or z > 1.6 else YELLOW
+        return WHITE if z > 0.5 or t > 0.45 else BLACK if z < -2.5 else YELLOW
     if part == "fin_anal":
-        return WHITE if t > 0.8 else BLACK if z > 1.4 else WHITE
-    return BLACK if part == "fin_pelvic" else WHITE
+        return BLACK if z > 1.5 else WHITE
+    return WHITE
 
+
+TOP, BOTTOM = _reef.disc(-8.5, 5, 3, 4.0, snout=2.0)
 
 S = _reef.Species(
-    "reef_moorish_idol", plans.BUTTERFLY.but(
-        top=[(-9.5, 3.4), (-8, 3.9), (-6.5, 4.8), (-5, 6.6), (-3, 8.3), (-0.5, 8.9), (2.5, 7.7), (4.5, 5.2), (6, 4.3)],
-        bottom=[(-9.5, 2.2), (-8, 1.8), (-6.5, 1.0), (-5, -0.2), (-3, -1.2), (0, -1.7), (2.5, -0.9), (4.5, 1.5), (6, 2.3)],
-        dorsal=[[(-3.6, 6), (-3.4, 9), (-1.8, 12.2), (0.8, 14.8), (4.6, 16.0), (9.4, 15.2), (12.8, 13.2), (12.6, 12.6), (9, 13.6),
-                 (5.4, 13.4), (3.6, 11.6), (4.6, 9.4), (5.6, 8.0), (5.0, 5), (1, 5)]],
-        anal=[[(-0.8, 1), (-0.8, -2.6), (1.0, -4.2), (4.0, -4.8), (5.4, -3.8), (5.2, 1.6), (2, 2)]],
-        eye=(4.8, -4.0), tail=("lunate", 3, 6.5)),
-    name="Moorish Idol", name_de="Halfterfisch",
-    summary="Hohe Scheibe mit langer Schnauze, schwarz-weiss-gelben Bändern, orangem Schnauzensattel und langem weissem Flossenband.",
-    paint=paint, fin_paint=fin_paint, ring="#c98a3a", swim=(1.6, 0.52, 16), belly=0.0, scales=0.0)
+    "reef_moorish_idol", name="Moorish Idol", name_de="Halfterfisch",
+    summary="Hohe Dreiecksscheibe mit langer Schnauze, schwarz-weiss-gelben Bändern und langem weissem Rückenflossenfaden.",
+    snout=-8.5, tail_root=5, head_end=-3, body_end=1.5, back_end=3.5,
+    top=TOP, bottom=BOTTOM, width=_reef.lerp_profile([(-8.5, 1.0), (-4, 2.0), (2, 2.0), (5, 1.2)]),
+    dorsal=dorsal, dorsal_span=(-3, 9), anal=lambda z: 2.6 * (1 - abs(z - 1.5) / 3.5), anal_span=(-1.5, 4.5),
+    tail_kind="lunate", tail_len=3, tail_height=6,
+    eye=(4.5, -4.0), pectoral=(2.0, 2), pelvic=(2.6, 1.8),
+    paint=paint, fin_paint=fin_paint, swim=(1.6, 0.52, 16))
+
 SPEC = S.spec()

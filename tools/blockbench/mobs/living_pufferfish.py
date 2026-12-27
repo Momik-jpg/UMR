@@ -5,9 +5,9 @@ a small pouting mouth, the dorsal and anal fin set far back over a short tail st
 pectoral fins and spines all over the skin that stand up when it blows itself up.
 
 Build (faces -Z, left = +X): the body is one cube, the eyes lie flat on the
-flanks and never stick out, a small mouth, tail stalk and a fan tail plane; 18
-pointed spikes (two crossed planes each) stick out of the skin and grow in "half" and "puff", where the
-body blows up 1.5x and 2.3x. One texel size (density 2): warm yellow back, white belly, a few olive
+flanks and never stick out, a small mouth, tail stalk and a fan tail plane. Solid spikes (a sturdy
+foot and a slim point) stand on the skin and on its upper edges; they grow out of the skin in "half"
+and "puff", where the body blows up 1.5x and 2.3x. One texel size (density 2): warm yellow back, white belly, a few olive
 patches, teal fins with rays.
 Rendered at 0.6; hitbox follows vanilla (0.35 -> 0.7).
 """
@@ -27,41 +27,41 @@ PATCH, PATCH_LT = "#86601f", "#b98a2c"
 FIN = ["#7cc9cd", "#4fabb4", "#235f6a"]
 RING, IRIS, IRIS_LOW, PUPIL, GLINT = "#3e5422", "#b5b53a", "#7f8a2c", "#0c0a08", "#fbf8ee"
 LIP, GAP = "#c98438", "#e8b765"
-SPINE, SPINE_SHADE, SPINE_ROOT = "#f6eac6", "#dcc38a", "#d99a2c"
+SPINE, SPINE_SHADE, SPINE_ROOT, SPINE_TIP = "#f3e2b4", "#d9b36c", "#a86a1e", "#fffbea"
 
 SPINE_REST = 1.0  # Momik: the spikes stay out at rest, puffing blows the whole body up
-SPINE_BONES = ("spines_top", "spines_left", "spines_right", "spines_back", "spines_front")
-SPINE_LEN, SPINE_W, SUNK = 2.5, 1.5, 0.8
-# spike roots on the skin: (bone, axis, sign, skin on that axis, the two other coordinates)
-# axis 0 = x, 1 = y, 2 = z; the root sits SUNK px inside the ball so no gap shows on its curve
+SPINE_BONES = ("spines_top", "spines_left", "spines_right", "spines_back", "spines_front",
+               "spines_edge_left", "spines_edge_right", "spines_edge_front", "spines_edge_back")
+SUNK = 0.5
+# spikes on the skin: (bone, axis, sign, skin on that axis, the two other coordinates, tilt); axis 0 = x, 1 = y,
+# 2 = z. The spikes on the upper edges stand on their own tilted bones and point outwards at 45 degrees.
 SPIKES = [
-    ("spines_top", 1, 1, 7.0, [(-1.5, -1.5), (1.5, -1.5), (0, 0), (-1.5, 1.5), (1.5, 1.5)]),
-    ("spines_left", 0, 1, 3.5, [(5.4, 1.2), (1.6, -1.8), (1.6, 2.0)]),
-    ("spines_right", 0, -1, -3.5, [(5.4, 1.2), (1.6, -1.8), (1.6, 2.0)]),
-    ("spines_back", 2, 1, 3.5, [(-2.0, 5.2), (2.0, 5.2), (-2.0, 1.8), (2.0, 1.8)]),
-    ("spines_front", 2, -1, -3.5, [(0, 5.6), (-2.0, 1.4), (2.0, 1.4)]),
+    ("spines_top", 1, 1, 7.0, [(-1.5, -2.0), (1.5, -2.0), (0, -0.25), (-1.5, 1.75), (1.5, 1.75)], None),
+    ("spines_left", 0, 1, 3.5, [(1.25, -2.5), (1.25, 2.5), (4.5, 2.25)], None),
+    ("spines_right", 0, -1, -3.5, [(1.25, -2.5), (1.25, 2.5), (4.5, 2.25)], None),
+    ("spines_back", 2, 1, 3.5, [(-2.25, 4.75), (2.25, 4.75), (-2.25, 1.25), (2.25, 1.25)], None),
+    ("spines_front", 2, -1, -4.0, [(-2.25, 4.75), (2.25, 4.75), (-2.25, 1.0), (2.25, 1.0)], None),
+    ("spines_edge_left", 1, 1, 6.75, [(3.25, -1.5), (3.25, 2.5)], (0, 0, 45)),
+    ("spines_edge_right", 1, 1, 6.75, [(-3.25, -1.5), (-3.25, 2.5)], (0, 0, -45)),
+    ("spines_edge_front", 1, 1, 6.75, [(-1.5, -3.75), (1.5, -3.75)], (45, 0, 0)),
+    ("spines_edge_back", 1, 1, 6.75, [(-1.5, 3.25), (1.5, 3.25)], (-45, 0, 0)),
 ]
 
 
-def _spike_planes():
-    """Every spike as two crossed zero-thick planes: bone -> [(origin, size, axis, sign, wide axis, root)]."""
-    out = {}
-    for bone, ax, sign, skin, roots in SPIKES:
-        others = [d for d in range(3) if d != ax]
-        base = skin - sign * SUNK
-        for a, b in roots:
-            centre = {others[0]: a, others[1]: b}
-            for flat in others:  # the plane is flat along `flat`, wide along the other one
-                wide = others[0] if flat == others[1] else others[1]
-                origin, size = [0.0] * 3, [0.0] * 3
-                origin[ax], size[ax] = (base if sign > 0 else base - SPINE_LEN), SPINE_LEN
-                origin[wide], size[wide] = centre[wide] - SPINE_W / 2, SPINE_W
-                origin[flat], size[flat] = centre[flat], 0
-                out.setdefault(bone, []).append((tuple(origin), tuple(size), ax, sign, wide, base))
+def _spike(ax: int, sign: int, skin: float, a: float, b: float) -> list:
+    """A solid spike: a sturdy foot in the skin and a slim point (the same 1 px bar, drawn thicker and thinner)."""
+    others = [d for d in range(3) if d != ax]
+    out = []
+    for start, length, inflate in ((-SUNK, 2.0, -0.12), (0.5, 2.5, -0.3)):
+        origin, size = [0.0] * 3, [1.0] * 3
+        origin[others[0]], origin[others[1]] = a - 0.5, b - 0.5
+        size[ax] = length
+        origin[ax] = skin + start if sign > 0 else skin - start - length
+        out.append(box(*origin, *size, inflate=inflate))
     return out
 
 
-SPIKE_PLANES = _spike_planes()
+SPINE_AXIS = {bone: (ax, sign, skin) for bone, ax, sign, skin, _, _ in SPIKES}
 
 
 EYE_Y, EYE_Z = 4.25, -1.75                                # centre of the big eye on the flank
@@ -69,8 +69,16 @@ EYE_Y, EYE_Z = 4.25, -1.75                                # centre of the big ey
 
 def bones() -> list[Bone]:
     left = [Bone("fin_pectoral_left", "body", (3, 3, 0.5), rotation=(0, -30, 0), cubes=[box(3, 1.5, 0.5, 2.5, 3, 0)])]
-    spines = [Bone(name, "body", (0, 3.5, 0), cubes=[box(*o, *sz) for o, sz, *_ in planes])
-              for name, planes in SPIKE_PLANES.items()]
+    spines = []
+    for name, ax, sign, skin, roots, tilt in SPIKES:
+        cubes = [c for a, b in roots for c in _spike(ax, sign, skin, a, b)]
+        if tilt:                                            # stands on the edge, turned about it
+            pivot = (0, skin, roots[0][1]) if tilt[0] else (roots[0][0], skin, 0)
+            spines.append(Bone(name, "body", pivot, rotation=tilt, cubes=cubes))
+        else:
+            pivot = [0.0, 3.5, 0.0]
+            pivot[ax] = skin                                # they grow out of the skin, not away from it
+            spines.append(Bone(name, "body", tuple(pivot), cubes=cubes))
     return [
         Bone("root", None, (0, 3.5, 0)),
         Bone("body", "root", (0, 3.5, 0), cubes=[box(-3.5, 0, -4, 7, 7, 7.5)]),
@@ -106,16 +114,17 @@ def _body(p, n):
     return hexc(BELLY if v < 2 else CREAM if v < 2.8 else LOW if v < 3.8 else SIDE if v < 6 else BACK)
 
 
-def _spike(bone, p):
-    """A pointed spike: a cream blade that tapers to one texel, golden where it leaves the skin."""
-    for origin, size, ax, sign, wide, base in SPIKE_PLANES[bone]:
-        if all(origin[d] - 0.01 <= p[d] <= origin[d] + size[d] + 0.01 for d in range(3)):
-            row = tx((p[ax] - base) * sign)                 # 0 at the root .. 4 at the tip
-            side = abs(p[wide] - (origin[wide] + SPINE_W / 2)) > 0.25
-            if side and row > 1:
-                return None
-            return hexc(SPINE_ROOT if row < 1 else SPINE_SHADE if side else SPINE)
-    return None
+def _spike_colour(bone, p, n):
+    """Golden where the spike leaves the skin, then sand and cream up to a pale point; one side shaded."""
+    ax, sign, skin = SPINE_AXIS[bone]
+    t = (p[ax] - skin) * sign
+    if n[ax] * sign > 0.5:
+        return hexc(SPINE_TIP if t > 1.5 else SPINE_ROOT)
+    if t < 0.5:
+        return hexc(SPINE_ROOT)
+    if t < 1.0:
+        return hexc(SPINE_SHADE)
+    return hexc(SPINE_TIP if t > 2.2 else SPINE)
 
 
 def _fin(t: float, ray: float):
@@ -126,7 +135,7 @@ def _fin(t: float, ray: float):
 def _paint(bone, p, n):
     x, y, z = p
     if bone.startswith("spines"):
-        return _spike(bone, p)
+        return _spike_colour(bone, p, n)
     if bone == "mouth":
         if n[2] < -0.5:
             r, c = tx(3.5 - y), tx(abs(x))
@@ -176,7 +185,8 @@ def clips() -> dict:
     death = _fish.death(lift=1.0, rear="tail_stalk")
     death["bones"].update({n: {"scale": kf({0: [SPINE_REST] * 3, 1.5: [SPINE_REST] * 3})} for n in SPINE_BONES})
     attack = _fish.dart(rear="tail_stalk")
-    attack["bones"].update({n: {"scale": kf({0: [SPINE_REST] * 3, 0.1: [1.35] * 3, 0.4: [SPINE_REST] * 3})} for n in SPINE_BONES})
+    attack["bones"].update({n: {"scale": kf({0: [SPINE_REST] * 3, 0.12: [1.5] * 3, 0.3: [1.35] * 3, 0.55: [SPINE_REST] * 3})} for n in SPINE_BONES})
+    attack["bones"]["body"]["scale"] = kf({0: [1] * 3, 0.05: [0.92] * 3, 0.12: [1.25] * 3, 0.3: [1.18] * 3, 0.55: [1] * 3})  # it swells
     return {"idle": clip(1.2, idle, loop=True),
             "walk": clip(0.5, walk, loop=True),
             "half": clip(1.0, _puff(1.5, 1.5, 1.15, 1.0), loop=True),

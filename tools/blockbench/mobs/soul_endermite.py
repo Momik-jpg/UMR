@@ -34,7 +34,7 @@ VOID = "#07040a"                       # plate gaps, mouth, claw tips
 CH_DK, CH, CH_MID, CH_HI, GLOSS = "#1a0e22", "#2a1834", "#3a2448", "#523868", "#7e6296"  # chitin
 UND_DK, UND, UND_HI = "#4a3462", "#5e4478", "#78609a"                                   # underside
 RIM_DK, RIM, RIM_HI = "#5a0a16", "#a3142a", "#d4283a"                                   # crimson
-SOUL, SOUL_HI = "#f03644", "#ffc8bc"                                                    # glow
+SOUL, SOUL_HI, EYE = "#f03644", "#ffdcd6", "#ff5a78"                                                    # glow
 
 LEG_Z = (-1.9, -0.6, 0.7, 2.0)       # four leg pairs along the body segment
 LEG_YAW = (-46.0, -16.0, 16.0, 44.0)  # front pairs reach forward, rear pairs back
@@ -141,25 +141,33 @@ def _c(h, glow=False):
 
 
 def _plate(k, p, n):
+    """Dark chitin that runs from violet at the front over black into a deep crimson rear edge."""
     x, y, z = p
     if n[2] > 0:
-        return _c(CH_MID if y > 4.5 else CH if y > 3.5 else CH_DK)  # the rear edge itself stays chitin
+        return _c(CH if y > 4.5 else CH_DK if y > 3.5 else VOID)
+    if n[2] < 0:
+        return _c(VOID if y < 4 else CH_DK)         # the gap under the plate in front
     z -= (-2.75, -0.75, 1.25)[k]                    # 0 front .. 2 rear edge
+    top, stripe = y > 4, math.floor(abs(x) + 0.5) % 2 == 0
+    if k and math.hypot(abs(x) - (1.75 if k == 1 else 0.25), z - 0.75) < 0.4 and top:
+        return _c("#ff5a6c", True)                  # round glowing soul spots
     if z > 1.5:
-        return _c(RIM_HI if y > 4 else RIM, True)   # crimson rim (glows)
-    if k and math.hypot(abs(x) - (1.5 if k == 1 else 0), z - 0.9) < 0.6 and y > 4:
-        return _c(SOUL, True)                       # round glowing soul spots
-    if z < 0.5 and y > 4:
-        return _c(GLOSS if abs(x) < 1.5 else CH_HI)  # soft highlight along the front edge
-    return _c(CH_MID if y > 4 else CH)
+        return _c(RIM if top and stripe else RIM_DK)  # the crimson rim
+    if z > 1:
+        return _c("#2c1026" if stripe and top else CH_DK)  # the violet sinks into black
+    if z > 0.5:
+        return _c(CH if top else CH_DK)
+    if top:
+        return _c(GLOSS if abs(x) < 0.5 else CH_HI if stripe else CH_MID)  # short highlight on the front edge
+    return _c(CH_MID if y > 3.4 else CH)
 
 
 def _body(p):
     if p[1] < 1.5:
         return _c(UND_HI if p[1] < 1 else UND)
     if p[1] < 2.0 and abs(p[2] % 1.5 - 0.75) < 0.3 and abs(p[0]) > 2:
-        return _c(RIM_HI, True)                     # small glowing spiracles along the flank
-    return _c(CH)
+        return _c(RIM, True)                        # small glowing spiracles along the flank
+    return _c(CH if p[1] > 2.5 else CH_DK)
 
 
 def _head(p, n):
@@ -167,7 +175,7 @@ def _head(p, n):
     ax = abs(x)
     if n[2] < 0 or z < -4:
         if 2 < y < 3 and 0.5 < ax < 1.5 and n[2] < 0:  # eyes: 2 x 2 texels with a highlight upper outer
-            return _c(SOUL_HI if y > 2.5 and ax > 1 else SOUL, True)
+            return _c(SOUL_HI if y > 2.5 and ax > 1 else EYE, True)
         if y < 1.2:
             return _c(RIM_DK)
         if y > 1.9 and ax < 2:
@@ -176,14 +184,18 @@ def _head(p, n):
 
 
 def _shield(p, n):
-    return _c(RIM_HI, True) if p[2] > -2.75 and n[1] >= 0 else _c(GLOSS if p[2] < -3.75 and abs(p[0]) < 1.25 else CH_HI)
+    if n[1] > 0 and p[2] > -2.75:
+        return _c(RIM_DK)
+    if n[1] > 0:
+        return _c(GLOSS if p[2] < -4 and abs(p[0]) < 0.5 else CH_HI if p[2] < -3.5 else CH_MID)
+    return _c(CH_MID if n[2] < 0 and abs(p[0]) < 1 else CH)
 
 
 def _abdomen(p):
     x, y, z = p
     if y > 2.5:
-        return _c(CH_HI if z < 3.4 else CH_MID)
-    return _c(UND if y < 1.2 else CH_MID)
+        return _c(CH_MID if z < 3.4 else CH)
+    return _c(UND_DK if y < 1.2 else CH)
 
 
 def _leg(lower, lp, n):

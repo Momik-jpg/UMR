@@ -102,7 +102,6 @@ def _cut(cubes, x0=-99.0, x1=99.0, z0=-99.0, z1=99.0) -> list:
 
 
 HOOD = egg(28.6, 0.5, 5.4, 5.8, 5.7, 2.7, up=5.4)
-SKULL = egg(29, -0.2, 4.2, 6.2, 4.1, 5, up=4.0)
 SKIRT = limb([(5, 0.2), (12, 0)], [(5, 5.1), (9, 4.6), (12.5, 4.0)], 0.8, 2.5)
 OVER_SKIRT = limb([(1.5, 0.2), (12, 0)], [(1.5, 6.0), (6, 5.4), (12.5, 4.4)], 0.82, 2.5)
 
@@ -177,8 +176,8 @@ def bones() -> list[Bone]:
             *tag("hood", plate(lambda x, y: abs(x) < 5 and 23.5 < y < 33.5 and not _opening(x, y), -5.5, 5.5, 23, 34, -5.25, -2.5)),
             *tag("hood", plate(lambda x, y: abs(x) < 4.5 and 24 < y < 33 and not _opening(x, y), -5.5, 5.5, 23.5, 34, -6.25, -4.75))]),
         # the skull is its own bone so it can drop out of the empty hood in the death; the teeth and chin are the jaw
-        Bone("skull", "head", (0, 24, 0), cubes=tag("skull", loft(SKULL, 26, 33, -4, 3))),
-        Bone("jaw", "skull", (0, 26, 3), cubes=tag("jaw", loft(egg(26, -0.5, 3.7, 2.4, 3.6, 4), 24, 26, -4, 3))),
+        Bone("skull", "head", (0, 24, 0), cubes=tag("skull", [box(-4, 26, -4, 8, 6, 8)])),
+        Bone("jaw", "skull", (0, 26, 3), cubes=tag("jaw", [box(-4, 24, -4, 8, 2, 8)])),
         # the hood's peak rises from the back of the crown and leans back
         Bone("hood_peak", "head", (0, 32.5, -0.5), rotation=(PK, 0, 0), cubes=tag("hood", [
             box(-3.5, 29.5, -3, 7, 4.5, 6.5), box(-2, 33.5, -1.5, 4, 4, 4)])),
@@ -626,27 +625,20 @@ VOID = ["#0e0819", "#1a0f30", "#2c1a52", "#8a54e6"]
 SPECK = ["#c9a6ff", "#6fe3d6", "#f2eaff"]                      # End-sky specks: lilac, teal, white
 SOUL = ["#7c44e0", "#a676f4", "#d2b4ff", "#ffffff"]
 
-# The face, two texels per pixel, from the outer edge to the middle (mirrored): a gaunt skull that sinks into the
-# darkness of the hood, deep sockets with glowing slits, a nose hole, hollow cheeks, clenched teeth
+# The face of the Minecraft skeleton, pixel for pixel, in the shadow of the hood: one letter per pixel from the
+# outer edge to the middle (mirrored), eyes that glow from dark red to pink
 FACE = (
-    "HHHHaaaa",
-    "HHHaabbb",
-    "HHaabbcc",
-    "HHabbccd",
-    "HHabbccd",
-    "HHaHHHcc",
-    "HHHHHHHc",
-    "HHHEEeHb",
-    "HHHEEeHb",
-    "HHaHHHbH",
-    "HHabbcbH",
-    "HHHaabbb",
-    "HHHHaaaa",
-    "HHHHcHcH",
-    "HHHHbHbH",
-    "HHHHHaaa",
+    "bbab",
+    "cded",
+    "ffgf",
+    "hhhh",
+    "hEeh",
+    "ffhc",
+    "dHHH",
+    "gghh",
 )
-FACE_TONE = {"a": "#4a4756", "b": "#75727c", "c": "#9b98a0", "d": "#b3b0b4", "H": HOLLOW}
+FACE_TONE = {"a": "#45454a", "b": "#4d4d53", "c": "#66666b", "d": "#72727a", "e": "#76767a", "f": "#939196",
+             "g": "#a0a0a2", "h": "#acacae", "H": "#2c2a30"}
 
 
 def _cloth(a: float, y: float, salt: int, top: float | None = None, width: float = 3.0, base: int = 2):
@@ -676,8 +668,9 @@ def _paint(kind, bone, p, n):
     side = 1 if x > 0 else -1
     if kind in ("skull", "jaw"):
         if n[2] < -0.5 and z < -3.4:
-            ch = pixels(FACE, p, 32, 4)
-            return (_c(EYE[ch == "e"]), True) if ch in "Ee" else _c(FACE_TONE[ch])
+            ch = pixels(FACE, p, 32, 4, 1)
+            eye = 27 < y < 28 and 1 < abs(x) < 3
+            return (_c(EYE[ch == "e"]), True) if eye else _c(FACE_TONE[ch])
         if kind == "jaw" and n[1] > 0.5 or kind == "skull" and n[1] < -0.5:
             return _c(HOLLOW)
         return _c(FACE_TONE["b"])

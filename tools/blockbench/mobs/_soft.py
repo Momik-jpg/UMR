@@ -99,12 +99,14 @@ def one_sided(geo: dict) -> None:
                     c["uv"].pop(face, None)
 
 
-def pad_rects(geo: dict) -> None:
+def pad_rects(geo: dict, planes: bool = True) -> None:
     """``post_geo``: separates shared face planes (``one_sided``, ``part_planes``) and packs the
     per-face UV rects again with a border of one texel round each, so no neighbouring texel can bleed in as a thin
-    line at an edge (``soft_shadow`` fills the borders)."""
+    line at an edge (``fill_borders`` paints the borders). ``planes`` False keeps coplanar faces: fine where both
+    carry the same colour."""
     one_sided(geo)
-    part_planes(geo)
+    if planes:
+        part_planes(geo)
     desc = geo["minecraft:geometry"][0]["description"]
     faces = [f for b in geo["minecraft:geometry"][0]["bones"] for c in b.get("cubes", []) for f in c["uv"].values()]
     faces.sort(key=lambda f: (-f["uv_size"][1], -f["uv_size"][0]))
@@ -132,8 +134,13 @@ WARM_SHADE = ((0.22, (0.93, 0.91, 0.88)), (0.42, (0.85, 0.82, 0.78)))
 
 def soft_shadow(painter, geo: dict) -> None:
     """``details``: contact shadows that skip the small steps of the rounded edges, in a warm tint;
-    then every face rect grows by one texel of its own edge colour into the border of ``pad_rects``."""
+    then ``fill_borders``."""
     contact_shadow(painter, geo, tints=WARM_SHADE, lift=1.1)
+    fill_borders(painter, geo)
+
+
+def fill_borders(painter, geo: dict) -> None:
+    """Every face rect grows by one texel of its own edge colour into the border of ``pad_rects``."""
     px = painter.img.load()
     for b in geo["minecraft:geometry"][0]["bones"]:
         for c in b.get("cubes", []):
