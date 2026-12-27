@@ -67,7 +67,7 @@ def simple_crown(theme, tip="plain_point"):
         add(f"{part}_back", kind, (-r, y, r - t), (2 * r, h, t))
         add(f"{part}_left", kind, (r - t, y, -r + t), (t, h, 2 * r - 2 * t))
         add(f"{part}_right", kind, (-r, y, -r + t), (t, h, 2 * r - 2 * t))
-    add("stone", "jewel", (-1, 0.25, -5.75), (2, 2, 1))
+    add("stone", "stone", (-1, 0.25, -5.75), (2, 2, 1))
     for name, x, z in (("front", 0, -4.5), ("back", 0, 4.5), ("left", 4.5, 0), ("right", -4.5, 0)):
         y = 2.5
         for i, w in enumerate((3, 2, 1)):
@@ -99,7 +99,7 @@ def design_balance():
     for b in simple_crown("balance", "gold"):
         x, y, z = b.pos
         w, h, d = b.size
-        if b.kind in ("jewel", "gold"):
+        if b.kind in ("stone", "gold"):
             split.append(b)
             continue
         for side, x0, x1 in (("light", x, min(0, x + w)), ("dark", max(0, x), x + w)):
@@ -168,7 +168,7 @@ def paint(boxes):
                     continue
                 tp[x0 + i, y0 + j] = (*c, 255)
                 if shines:                              # drawn additively on top: half strength keeps the cut visible
-                    gp[x0 + i, y0 + j] = (*(int(k * 0.55) for k in c), 255)
+                    gp[x0 + i, y0 + j] = (*(int(k * 0.4) for k in c), 255)
     return tex, glow
 
 

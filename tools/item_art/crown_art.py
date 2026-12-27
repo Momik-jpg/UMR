@@ -43,8 +43,28 @@ VELVET = {
     "forest": ramp("061e14", "0c3620", "17542c", "2a7438", "4a984a"),
 }
 
+# Polished versions for forged(): deep warm shadows, a full body colour and few very light tones. The game darkens the
+# sides of a block, so a gold that starts as lemon ends as mustard; this one stays gold.
+FINE = {
+    "gold": ramp("401804", "743608", "ac680e", "daa01c", "f5c432", "fedb5e", "fff0a2", "fffce6"),
+    "netherite": ramp("0e0c10", "1a171c", "29252b", "3b363e", "524c56", "726b78", "a29cac", "e2deea"),
+    "ivory": ramp("5a5470", "8a8398", "b8b0b6", "dad2cc", "eee8dd", "f8f4ea", "fefcf5", "ffffff"),
+    "onyx": ramp("07050d", "100c1a", "1a1528", "282138", "3b3250", "594d74", "8e80ae", "d4c8ec"),
+    "obsidian": ramp("06030e", "0f0820", "1c1038", "2e1a58", "46297e", "693fac", "a070e0", "e2c6ff"),
+    "walnut": ramp("180a06", "2c140a", "472210", "663618", "854c24", "a46836", "c88e54", "efc88e"),
+    "leaf": ramp("04200f", "093a18", "125824", "217c2e", "3da23c", "6cc650", "aae67c", "eaffc8"),
+}
+
+
 def _at(r, k):
     return r[max(0, min(len(r) - 1, int(k)))]
+
+
+def _mix(r, k):
+    """Tone k of a ramp in half steps, so polished metal rolls from light to shadow without hard stripes."""
+    k = max(0.0, min(len(r) - 1.0, round(k * 2) / 2))
+    a, b = r[int(k)], r[min(len(r) - 1, int(k) + 1)]
+    return tuple(round(x + (y - x) * (k - int(k))) for x, y in zip(a, b))
 
 
 def metal(face, w, h, r=GOLD, deep=False, phase=0):
@@ -68,64 +88,70 @@ def metal(face, w, h, r=GOLD, deep=False, phase=0):
     return out
 
 
-def forged(name, part, face, w, h, r):
-    """Goldsmith's metal at full texel density. Light from the top left; every tone belongs to a shape, none is noise.
+def _forge(name, part, face, w, h):
+    """Goldsmith's work as tones {(i, j): 0..7} at full texel density, light from the top left.
 
-    edge   polished round moulding with a notch every fourth texel
-    band   sunk between the edges (shadow above, light caught below), a chased wreath that runs to the stone
-    point  ground to a ridge like a blade: lit flank, bright ridge, shaded flank. The dark shoulders lead
-           the eye from step to step, so the steps read as one tapering point
+    edge   mirror-polished round moulding, plain, with one long soft highlight
+    band   sunk between the edges: a calm polished ground, a row of cut lozenges let into it
+    point  ground to a ridge like a blade: lit flank, bright ridge, shaded flank; each step carries the cut on
     """
     side = name.rsplit("_", 1)[-1]
     out = {}
     if face == "down":
-        return {(i, j): _at(r, 1) for j in range(h) for i in range(w)}
+        return {(i, j): 1.0 for j in range(h) for i in range(w)}
     if face == "up":                                    # bevelled top: bright rim, calm middle
-        return {(i, j): _at(r, 6 if min(i, j) == 0 else 4 if i == w - 1 or j == h - 1 else 5) for j in range(h) for i in range(w)}
+        return {(i, j): 6.0 if min(i, j) == 0 else 4.0 if i == w - 1 or j == h - 1 else 4.5 for j in range(h) for i in range(w)}
     inner = part != "point" and face == {"front": "back", "back": "front", "left": "right", "right": "left"}.get(side)
     for j in range(h):
         for i in range(w):
-            m = min(i, w - 1 - i)                       # notches mirrored, so both ends of a side look alike
+            x = i + 0.5 - w / 2
+            shine = max(0.0, 1 - abs((i + 0.5) / w - 0.3) / 0.16) if w > 8 else 0.0    # one highlight per side
             if inner:
-                k = 2 if j else 1
+                k = 2.0 if j else 1.0
             elif part == "edge":
-                k = 6 if j == 0 else 4
-                if w > 8 and m % 4 == 3:
-                    k -= 2
+                k = 5.5 + 1.5 * shine if j == 0 else 3.5 + shine
             elif part == "band":
-                mark = CHASING[j][m % 4 if w > 8 else i % 4] if h == len(CHASING) else "."
-                k = {"#": 6, "o": 4, "x": 3, ".": 2}[mark]
-                if j == 0:
-                    k = 1
-                elif j == h - 1:
-                    k = 4
+                k = (1.0, 2.0, 2.5, 2.5, 3.0, 4.0)[j] if h == 6 else 2.5
+                if h == len(CHASING) and w >= 8:
+                    mark = CHASING[j][(i - w // 2 + 4) % 8]
+                    k = {"#": 6.5, "o": 5.0, "x": 3.5}.get(mark, k + 0.5 * shine)
             else:
-                x = i + 0.5 - w / 2
-                k = 6 if i == 0 else 2 if i == w - 1 else 5 if x < 0 else 3
+                k = 5.5 if i == 0 else 2.5 if i == w - 1 else 4.5 if x < 0 else 3.0
                 if x == -0.5:
-                    k = 6 if w <= 4 else 7              # the ridge
-                if j == 0:
-                    k = min(6, k + 1)
-                if j >= h - 1:
-                    k -= 1                              # contact shadow
+                    k = 6.0 if w <= 4 else 7.0          # the ridge
+                k += 0.5 if j == 0 else -1.0 if j >= h - 1 else 0.0
                 if w > 4 or len(side) == 2 or (face in ("front", "back")) == (side in ("front", "back")):
                     top = {12: 8, 8: 4}.get(w, 2)       # the cut runs from this step's foot to the foot of the next one
                     if abs(x) > (top + (w - top) * (j + 1) / h) / 2:
-                        k = 3 if x < 0 else 1
+                        k = 3.5 if x < 0 else 2.0
             if part != "point" and side == face == "front":
-                d = abs(i + 0.5 - w / 2)                # painted setting: bright frame round the stone, then its shadow
-                k = 7 if 4 < d < 5 and i < w / 2 else 5 if 4 < d < 5 else 1 if 5 < d < 6 else k
-            out[i, j] = _at(r, k)
+                d = abs(x)                              # painted setting: bright frame round the stone, then its shadow
+                k = 7.0 if 4 < d < 5 and x < 0 else 5.5 if 4 < d < 5 else 1.0 if 5 < d < 6 else k
+            out[i, j] = k
     return out
 
 
-# the chased wreath of the band, one leaf every four texels, both halves point to the stone: # lit, o body, x shade, . ground
-CHASING = ("....",
-           "#o..",
-           ".#ox",
-           ".oox",
-           "ox..",
-           "....")
+# the band, eight texels wide, a lozenge in the middle of every side: # lit, o body, x shade, . ground
+CHASING = ("........",
+           "...#o...",
+           "..##ox..",
+           "..#oxx..",
+           "...ox...",
+           "........")
+
+
+def forged(name, part, face, w, h, r, rim=None, inlay=None):
+    """rim = metal of the polished edges, inlay = what the lozenges of the band are made of (default: the same metal)."""
+    out = {}
+    for (i, j), k in _forge(name, part, face, w, h).items():
+        c = r
+        setting = part == "band" and name.endswith("front") and face == "front" and 4 < abs(i + 0.5 - w / 2) < 5
+        if face != "down" and rim and (part == "edge" or setting):
+            c = rim
+        elif part == "band" and h == len(CHASING) and w >= 8 and face not in ("up", "down") and inlay:
+            c = inlay if CHASING[j][(i - w // 2 + 4) % 8] != "." and k in (6.5, 5.0, 3.5) else r
+        out[i, j] = _mix(c, k)
+    return out
 
 
 def gem(face, w, h, g):
@@ -153,6 +179,30 @@ def gem(face, w, h, g):
         if e > 1:
             out[e + 1, e] = out[e, e + 1] = _at(g, 5)
             out[w - 1 - e, h - 1 - e] = _at(g, 4)
+    return out
+
+
+def stone(face, w, h, g):
+    """A single noble stone: slim bevels, a deep clear table, one spark at the top left and the light that went
+    through the stone coming back at the lower right."""
+    out = {}
+    for j in range(h):
+        for i in range(w):
+            left, top, right, foot = i, j, w - 1 - i, h - 1 - j
+            near = min(left, top, right, foot)
+            x, y = (i + 0.5) / w, (j + 0.5) / h
+            if face == "down":
+                k = 0.5
+            elif min(w, h) < 6:
+                k = 3.5 if top == 0 else 2.5 if left == 0 else 1.0 if foot == 0 or right == 0 else 2.0
+            elif near == 0:
+                k = 3.5 if near == top else 3.0 if near == left else 0.5 if near == foot else 1.0
+            else:
+                k = 2.5 if x + y < 0.8 else 1.5 if x + y < 1.2 else 2.0 if x + y < 1.45 else 3.0
+            out[i, j] = _mix(g, k)
+    if face in ("front", "back") and min(w, h) >= 6:
+        out[2, 2] = _mix(g, 5)
+        out[3, 2] = out[2, 3] = _mix(g, 4)
     return out
 
 
@@ -198,17 +248,12 @@ def bark(face, w, h, r=BARK):
 PLAIN = {"plain_band": "band", "plain_edge": "edge", "plain_point": "point"}   # metal of the path crowns -> forged()
 
 
-def grown(name, part, face, w, h, r=BARK, green=LEAF):
-    """forged() in living wood: fibres run through the bark and the wreath on the band is a real vine."""
-    out = forged(name, part, face, w, h, r)
-    vine = forged(name, part, face, w, h, green)
-    chased = part == "band" and h == len(CHASING) and face not in ("up", "down")
-    for (i, j), c in out.items():
-        k = r.index(c)
-        if chased and k in (3, 4, 6) and 0 < j < h - 1:
-            out[i, j] = vine[i, j]
-        elif part != "edge" and face != "down" and (i + (j // 5) * 2) % 5 == 3:
-            out[i, j] = _at(r, k - 1)
+def grown(name, part, face, w, h, r, rim=None, inlay=None):
+    """forged() in polished wood: the same work with a few long fibres in the bare wood."""
+    out = forged(name, part, face, w, h, r, rim, inlay)
+    for (i, j), k in _forge(name, part, face, w, h).items():
+        if face != "down" and out[i, j] == _mix(r, k) and (i + (j // 5) * 2) % 5 == 3:
+            out[i, j] = _mix(r, k - 0.5)
     return out
 
 
@@ -222,15 +267,15 @@ def bezel(face, w, h, r=GOLD):
 # ------------------------------------------------------------------------------------------------ the king's crown
 # metal = the crown itself, cord = its rim, settings and balls (default: the same metal), gem = every stone
 THEMES = {
-    "gold": dict(metal=GOLD, velvet=VELVET["crimson"], gem="ruby"),
-    "netherite": dict(metal=NETHERITE, velvet=VELVET["wine"], gem="ruby"),
-    "void": dict(metal=OBSIDIAN, velvet=VELVET["violet"], gem="void", tip="void", cord=AMETHYST, glow=("jewel", "table", "tip", "heart", "orb")),
-    "celestial": dict(metal=GOLD, velvet=VELVET["sky"], gem="diamond", tip="topaz", cord=GOLD, glow=("jewel", "table", "tip", "orb")),
-    "living": dict(metal=BARK, velvet=VELVET["forest"], gem="emerald", tip="slime", cord=LEAF, wood=True,
-                   glow=("jewel", "table", "tip", "heart")),
-    "balance": dict(metal=SILVER, velvet=VELVET["violet"], gem="diamond", tip="topaz", cord=GOLD, glow=("jewel", "table", "tip", "orb")),
+    "gold": dict(metal=GOLD, fine=FINE["gold"], velvet=VELVET["crimson"], gem="ruby"),
+    "netherite": dict(metal=NETHERITE, fine=FINE["netherite"], velvet=VELVET["wine"], gem="ruby"),
+    "void": dict(metal=OBSIDIAN, fine=FINE["obsidian"], inlay=AMETHYST, velvet=VELVET["violet"], gem="void", tip="void", cord=AMETHYST, glow=("stone", "jewel", "table", "tip", "heart", "orb")),
+    "celestial": dict(metal=GOLD, fine=FINE["gold"], inlay=FINE["ivory"], velvet=VELVET["sky"], gem="diamond", tip="topaz", cord=GOLD, glow=("stone", "jewel", "table", "tip", "orb")),
+    "living": dict(metal=BARK, fine=FINE["walnut"], rim=FINE["gold"], inlay=FINE["leaf"], velvet=VELVET["forest"], gem="emerald", tip="slime", cord=LEAF, wood=True,
+                   glow=("stone", "jewel", "table", "tip", "heart")),
+    "balance": dict(metal=SILVER, fine=FINE["ivory"], rim=FINE["gold"], inlay=FINE["gold"], velvet=VELVET["violet"], gem="diamond", tip="topaz", cord=GOLD, glow=("stone", "jewel", "table", "tip", "orb")),
 }
-THEMES["balance_dark"] = dict(THEMES["balance"], metal=OBSIDIAN, tip="void")
+THEMES["balance_dark"] = dict(THEMES["balance"], metal=OBSIDIAN, fine=FINE["onyx"], tip="void")
 
 
 def king_boxes(tall=True):
@@ -276,7 +321,7 @@ def king_boxes(tall=True):
     return b
 
 
-STONES = ("jewel", "table", "stone_a", "stone_b", "heart", "tip")
+STONES = ("stone", "jewel", "table", "stone_a", "stone_b", "heart", "tip")
 
 
 def king_face(name, kind, face, w, h, theme="gold"):
@@ -299,7 +344,9 @@ def _king_face(name, kind, face, w, h, theme):
         if face == opposite:
             return metal(face, w, h, r, deep=True)
     if kind in PLAIN:
-        return (grown if t.get("wood") else forged)(name, PLAIN[kind], face, w, h, r)
+        return (grown if t.get("wood") else forged)(name, PLAIN[kind], face, w, h, t["fine"], t.get("rim"), t.get("inlay"))
+    if kind == "stone":
+        return stone(face, w, h, GEMS[t["gem"]])
     if kind in ("jewel", "stone_a", "stone_b", "heart"):
         return gem(face, w, h, GEMS[t["gem"]])
     if kind == "table":
@@ -311,9 +358,9 @@ def _king_face(name, kind, face, w, h, theme):
     if kind == "velvet":
         return velvet(face, w, h, t["velvet"])
     if kind == "gold":
-        return forged(name, "point", face, w, h, GOLD)
+        return forged(name, "point", face, w, h, FINE["gold"])
     if kind == "leaf":
-        return forged(name, "point", face, w, h, LEAF)
+        return forged(name, "point", face, w, h, FINE["leaf"])
     if kind in ("rope", "pearl", "orb"):
         return metal(face, w, h, trim)
     return bark(face, w, h, r) if t.get("wood") else metal(face, w, h, r)
