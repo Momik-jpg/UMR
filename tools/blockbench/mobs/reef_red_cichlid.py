@@ -1,44 +1,33 @@
 """Reef fish species: Red Cichlid (vanilla "Red Cichlid": betty, red / white).
 
-Real fish: the jewel cichlid (Hemichromis bimaculatus). A perch body, a long dorsal fin and a round tail.
-Deep red with rows of small white-blue "jewel" dots along the flank, a dark spot on the gill cover and
-a pale belly. Built with _reef.Species.
+Real fish: the jewel cichlid (Hemichromis bimaculatus). A perch body, a long dorsal fin and a round tail. Deep
+red with rows of small pale-blue jewels along the flank, two dark spots and a glowing orange belly.
 """
 from __future__ import annotations
 
-from mobs import _reef
+from mobs import _reef, _reef_plans as plans
 
-RED, DEEP, JEWEL, BELLY, SPOT = "#d02c24", "#a01c1a", "#e8f2ff", "#ec7a5a", "#3a1414"
+RED, DEEP, WARM, JEWEL, SPOT = "#e03a2c", "#b3241f", "#f77a48", "#d8f2ff", "#3a1418"
 
 
-def paint(part, p, n, u, v):
+def paint(p, n, u, v):
     x, y, z = p
-    if n[0] != 0 and -3.5 <= z < -2.5 and 0.4 < v < 0.75:
+    if n[0] != 0 and ((z + 1.8) ** 2 + (y - 4) ** 2 < 0.75 or (z - 3) ** 2 + (y - 4) ** 2 < 0.6):
         return SPOT
-    if v < 0.22:
-        return BELLY
-    if n[0] != 0 and _reef.tx(y) % 2 == 0 and (_reef.tx(z) + _reef.tx(y)) % 4 == 0 and -2.5 < z < 6:
+    if n[0] != 0 and 0.15 < v < 0.88 and -5.8 < z < 6.5 and _reef.tx(y) % 3 == 0 and (_reef.tx(z) + _reef.tx(y) // 3 % 2 * 2) % 4 == 0:
         return JEWEL
-    return DEEP if v > 0.85 else RED
+    return DEEP if v > 0.8 else RED if v > 0.32 else WARM
 
 
-def fin_paint(part, p, n, t, u):
-    if t > 0.8:
-        return JEWEL if part in ("fin_dorsal", "tail", "fin_anal") else RED
-    return DEEP if part != "fin_pectoral" else RED
+def fin_paint(part, p, t, u):
+    if part in ("fin_dorsal", "tail", "fin_anal"):
+        return JEWEL if t > 0.8 else "#f4684a" if t > 0.6 else DEEP if t < 0.35 else RED
+    return WARM if t < 0.6 else RED
 
-
-TOP, BOTTOM = _reef.oval(-8, 7, 3, 2.7, snout_drop=0.4)
 
 S = _reef.Species(
-    "reef_red_cichlid", name="Red Cichlid", name_de="Roter Buntbarsch",
-    summary="Tiefroter Juwelenbarsch mit Reihen kleiner weisser Perlpunkte, dunklem Kiemenfleck und hell gesäumten Flossen.",
-    snout=-8, tail_root=7, head_end=-3.5, body_end=2.5, back_end=5,
-    top=TOP, bottom=BOTTOM, width=_reef.lerp_profile([(-8, 1.4), (-4, 2.6), (2, 2.6), (7, 1.2)]),
-    dorsal=lambda z: 1.6 + (0.7 if z > 3 else 0), dorsal_span=(-4, 6.5),
-    anal=lambda z: 1.9 * (1 - abs(z - 4.0) / 2.6), anal_span=(2, 6.5),
-    tail_kind="round", tail_len=3.5, tail_height=5.5,
-    eye=(3.8, -5.5), pectoral=(2.4, 2), pelvic=(3, 1.8),
-    paint=paint, fin_paint=fin_paint, swim=(1.2, 0.45, 24))
-
+    "reef_red_cichlid", plans.CICHLID,
+    name="Red Cichlid", name_de="Roter Buntbarsch",
+    summary="Tiefroter Juwelenbarsch mit Reihen kleiner hellblauer Perlpunkte, zwei dunklen Flecken und leuchtendem Bauch.",
+    paint=paint, fin_paint=fin_paint, ring="#ffc05a", swim=(1.2, 0.45, 24), belly=0.0)
 SPEC = S.spec()

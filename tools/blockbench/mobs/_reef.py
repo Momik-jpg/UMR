@@ -1,19 +1,22 @@
-"""Builder for the UMR reef fish species (reef_<species>.py): one model per named vanilla tropical fish.
+"""Builder for every UMR tropical fish: the 22 named reef species (reef_<species>.py) and the two tinted
+shapes (living_tropical_fish{,_large}).
 
 Vanilla names 22 of its tropical fish looks (Clownfish, Blue Tang, Moorish Idol, ...). They make up most
-natural spawns, so UMR gives each of them its own body and its true colours instead of the two generic
-shapes. Every other look keeps the tinted pattern models (living_tropical_fish{,_large}).
+natural spawns, so UMR gives each of them its own body and its true colours. Every other look keeps the
+tinted pattern models.
 
-A species is described by profile functions instead of hand-placed cubes:
+A fish is a ``Plan`` (its shape) plus paint functions:
 
-* ``top(z)`` / ``bottom(z)``: the outline seen from the side, ``width(z)``: the thickness (reef fish are
-  flat). The body is built from one-pixel columns, merged where they match, each a core plus a narrower
-  cap so the cross-section is rounded and the back has a ridge.
-* the dorsal and anal fin are cut-out planes whose height follows ``dorsal(z)`` / ``anal(z)`` above /
-  below the outline; the tail fin has a kind (round, square, fork, lunate, fan, lyre).
-* ``paint(part, p, n, u, v)`` returns the colour of a texel (u: 0 snout .. 1 tail root, v: 0 belly ..
-  1 back); the builder adds light from above, darker seams, fin rays and rims, and the shared UMR fish
-  eye (_fish.eye_pixel). No mouth is painted (Momik 2026-12-11): the snout's shape shows it.
+* ``top`` / ``bottom`` / ``width`` are smooth curves over z. The body is a *closed rounded* volume cut on a
+  half-pixel grid (_form.loft): blunt round snout, round cross-section, no stacked slabs. The rear segments
+  reach into the segment in front of them, so no gap opens while the body bends.
+* the fins are cut-out planes given as polygons. They always start inside the body and are kept in one
+  piece (no loose texels, nothing under one pixel); a fin that runs over a joint of the body is cut there
+  and each part follows its own body segment, so it never swings free of the back.
+* ``paint(p, n, u, v)`` colours the body (u: 0 snout .. 1 tail root, v: 0 belly .. 1 back), ``fin_paint(part,
+  p, t, u)`` the fins (t: 0 at the body .. 1 at the edge). The builder adds scales, the gill cover, fin
+  rays, a pale belly, the round light (_form.round_light) and the round fish eye.
+  No mouth is painted (Momik 2026-12-11): the snout's shape shows it.
 
 All species share the bone names and clips of living_tropical_fish (animation_prefix), so the entity keeps
 one animation set whatever it looks like.
@@ -21,392 +24,408 @@ one animation set whatever it looks like.
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass, field, replace
 from typing import Callable
+
+import numpy as np
+from scipy.ndimage import distance_transform_edt, label
 
 from surface import hash01, hexc, surface_material
 from umr_mob import Bone, box, mirror, to_geo_hd
-from mobs import _fish, _tropical
+from mobs import _form, _tropical
+
+PX = 0.5
 
 
-def half_px(v: float) -> float:
-    return math.floor(v * 2 + 0.5) / 2
+@dataclass
+class Plan:
+    """The shape of a fish. Points are (z, value); fins are lists of (z, y) polygon points."""
+    top: list
+    bottom: list
+    width: list
+    seams: tuple[float, float, float]                 # head | body | body_back | peduncle
+    eye: tuple[float, float]                          # centre (y, z)
+    tail: tuple[str, float, float]                    # kind, length, height
+    dorsal: list = field(default_factory=list)        # polygons
+    anal: list = field(default_factory=list)
+    pectoral: tuple[float, float] = (3.0, 3.0)        # length, height
+    pelvic: tuple[float, float] = (3.0, 2.5)
+    eye_size: float = 2.0
+    round_: float = 2.3                               # cross-section exponent (2 = ellipse)
+
+    def but(self, **k) -> "Plan":
+        return replace(self, **k)
 
 
-def lerp_profile(points: list[tuple[float, float]]) -> Callable[[float], float]:
-    """Piecewise linear function through (z, value) points (clamped at the ends)."""
-    pts = sorted(points)
-
-    def f(z: float) -> float:
-        if z <= pts[0][0]:
-            return pts[0][1]
-        for (z0, a), (z1, b) in zip(pts, pts[1:]):
-            if z <= z1:
-                return a + (b - a) * (z - z0) / (z1 - z0)
-        return pts[-1][1]
-    return f
+def chaikin(poly, n: int = 2):
+    for _ in range(n):
+        out = []
+        for (a, b), (c, d) in zip(poly, poly[1:] + poly[:1]):
+            out += [(0.75 * a + 0.25 * c, 0.75 * b + 0.25 * d), (0.25 * a + 0.75 * c, 0.25 * b + 0.75 * d)]
+        poly = out
+    return poly
 
 
-def _shade(h: str, k: float) -> tuple[int, int, int, int]:
-    r, g, b, a = hexc(h)
+def inside(poly, z: float, y: float) -> bool:
+    hit = False
+    for (z0, y0), (z1, y1) in zip(poly, poly[1:] + poly[:1]):
+        if (y0 > y) != (y1 > y) and z < (z1 - z0) * (y - y0) / (y1 - y0) + z0:
+            hit = not hit
+    return hit
+
+
+def tail_polygon(kind: str, root: float, mid: float, half: float, length: float, height: float):
+    h = height / 2
+    e = root + length
+    if kind == "round":
+        pts = [(root - 1, mid - half), (root + 0.4, mid - half), (root + length * 0.5, mid - h), (e, mid - h * 0.75),
+               (e + 0.3, mid), (e, mid + h * 0.75), (root + length * 0.5, mid + h), (root + 0.4, mid + half), (root - 1, mid + half)]
+    elif kind == "square":
+        pts = [(root - 1, mid - half), (root + 0.3, mid - half), (e, mid - h), (e + 0.3, mid - h), (e - 0.4, mid),
+               (e + 0.3, mid + h), (e, mid + h), (root + 0.3, mid + half), (root - 1, mid + half)]
+    elif kind == "fork":
+        pts = [(root - 1, mid - half), (root + 0.3, mid - half), (e, mid - h), (e + 0.4, mid - h), (root + length * 0.55, mid),
+               (e + 0.4, mid + h), (e, mid + h), (root + 0.3, mid + half), (root - 1, mid + half)]
+    elif kind == "lunate":
+        pts = [(root - 1, mid - half), (root, mid - half - 0.2), (root + length * 0.6, mid - h), (e + 0.6, mid - h - 0.4),
+               (root + length * 0.62, mid - h * 0.35), (root + length * 0.5, mid), (root + length * 0.62, mid + h * 0.35),
+               (e + 0.6, mid + h + 0.4), (root + length * 0.6, mid + h), (root, mid + half + 0.2), (root - 1, mid + half)]
+    else:  # veil: the flowing fan of a betta
+        pts = [(root - 1, mid - half), (root, mid - half), (root + 1, mid - h * 0.85), (root + length * 0.6, mid - h), (e, mid - h * 0.8),
+               (e - 0.4, mid - h * 0.35), (e + 0.4, mid), (e - 0.4, mid + h * 0.35), (e, mid + h * 0.8),
+               (root + length * 0.6, mid + h), (root + 1, mid + h * 0.85), (root, mid + half), (root - 1, mid + half)]
+    return chaikin(pts, 2)
+
+
+class Fin:
+    """A cut-out plane on the half-pixel grid: ``mask`` cells, ``t`` 0 at the body .. 1 at the edge."""
+
+    def __init__(self, polygons, body, z_from: float = -99, z_to: float = 99):
+        zs = [p[0] for poly in polygons for p in poly]
+        ys = [p[1] for poly in polygons for p in poly]
+        self.z0, self.y0 = math.floor(min(zs) * 2) / 2 - 1, math.floor(min(ys) * 2) / 2 - 1
+        nz, ny = math.ceil((max(zs) + 1 - self.z0) * 2), math.ceil((max(ys) + 1 - self.y0) * 2)
+        m = np.zeros((ny, nz), bool)
+        b = np.zeros((ny, nz), bool)
+        for i in range(ny):
+            for k in range(nz):
+                y, z = self.y0 + (i + 0.5) * PX, self.z0 + (k + 0.5) * PX
+                b[i, k] = body(y, z)
+                m[i, k] = any(inside(poly, z, y) for poly in polygons)
+        m = _form._opened(m)
+        # the fin reaches one pixel into the body all along its base; anything not joined to it is dropped
+        core = b & (distance_transform_edt(np.pad(b, 1))[1:-1, 1:-1] <= 2.5)
+        lab, n = label(m | (core & np.any(m, axis=0)[None, :]), structure=np.ones((3, 3)))
+        keep = np.zeros_like(m)
+        for i in range(1, n + 1):
+            part = lab == i
+            if (part & ~b).sum() >= 6 and ((part & b).any() or not b.any()):
+                keep |= part
+        free = keep & ~b
+        d_edge = distance_transform_edt(np.pad(keep | b, 1))[1:-1, 1:-1]
+        d_body = distance_transform_edt(~b) if b.any() else np.ones_like(d_edge)
+        self.t = np.where(free, d_body / np.maximum(d_body + d_edge - 1, 1), 0.0)
+        if not b.any():                             # a paired fin: from its hinge to its rear edge
+            z = self.z0 + (np.arange(nz) + 0.5) * PX
+            self.t = np.broadcast_to(np.clip((z - min(zs)) / (max(zs) - min(zs)), 0, 1), keep.shape)
+        self.rim = free & (d_edge < 1.5)
+        self.mask = keep
+        cols = np.where(keep.any(0))[0]
+        k0, k1 = cols.min(), cols.max() + 1
+        k0 = max(k0, round((z_from - self.z0) * 2)) if z_from > -99 else k0
+        k1 = min(k1, round((z_to - self.z0) * 2)) if z_to < 99 else k1
+        self.empty = k1 - k0 < 2 or not free[:, k0:k1].any()
+        if not self.empty:
+            rows = np.where(keep[:, k0:k1].any(1))[0]
+            self.box = (self.y0 + rows.min() * PX, self.z0 + k0 * PX, (rows.max() + 1 - rows.min()) * PX, (k1 - k0) * PX)
+
+    def at(self, y: float, z: float):
+        i, k = math.floor((y - self.y0) * 2 + 1e-6), math.floor((z - self.z0) * 2 + 1e-6)
+        if 0 <= i < self.mask.shape[0] and 0 <= k < self.mask.shape[1] and self.mask[i, k]:
+            return float(self.t[i, k]), bool(self.rim[i, k])
+        return None
+
+
+def _shade(h, k: float):
+    r, g, b, a = hexc(h) if isinstance(h, str) else h
     return (max(0, min(255, round(r * k))), max(0, min(255, round(g * k))), max(0, min(255, round(b * k))), a)
 
 
-def _countershade(rgba, v: float):
-    """Real reef fish are countershaded: a darker back and a pale belly. Two half-pixel steps at the
-    flank edges (back x0.78, belly mixed 35 % toward a pale cream) give dark one-colour species
-    (black/yellow tang) the light-dark range that reads at game distance."""
-    r, g, b, a = rgba
-    if v >= 0.84:
-        return (round(r * 0.84), round(g * 0.84), round(b * 0.86), a)
-    if v < 0.2:
-        m = 0.35 if v < 0.1 else 0.2
-        return (round(r + (236 - r) * m), round(g + (230 - g) * m), round(b + (214 - b) * m), a)
-    return rgba
+def mix(a, b, m: float):
+    a, b = (hexc(c) if isinstance(c, str) else c for c in (a, b))
+    return tuple(round(x + (y - x) * m) for x, y in zip(a[:3], b[:3])) + (255,)
+
+
+# 8 x 8 texels: a round fish eye with a coloured iris, a big pupil and one glint, looking a little forward
+EYE = ("..rrrr..",
+       ".rRppRr.",
+       "rRppppRr",
+       "rpwwppps",
+       "rpwwppps",
+       "sRppppRs",
+       ".sRppRs.",
+       "..ssss..")
+
+
+def eye_texel(u: float, v: float, ring: str):
+    c = EYE[min(7, int(v * 8))][min(7, int(u * 8))]
+    return {".": None, "p": hexc("#0f0d10"), "w": hexc("#f6f4ee"), "r": _shade(ring, 0.86), "R": hexc(ring), "s": _shade(ring, 0.66)}[c]
 
 
 class Species:
-    def __init__(self, sid: str, *, name: str, name_de: str, summary: str,
-                 snout: float, tail_root: float, head_end: float, body_end: float, back_end: float,
-                 top, bottom, width, dorsal=None, dorsal_span=(0, 0), anal=None, anal_span=(0, 0),
-                 tail_kind: str = "round", tail_len: float = 4, tail_height: float = 7, tail_root_half: float = 1.0,
-                 eye: tuple[float, float] = (5, -5), ring: str = "#d8b24a",
-                 pectoral: tuple[float, float] = (3, 2), pelvic: tuple[float, float] = (2, 3),
-                 paint: Callable = None, fin_paint: Callable = None, swim: tuple[float, float, float] = (1.3, 0.48, 22),
-                 scale: float = 0.45, min_contrast: int = 40, eye_size: float = 1.5, extras: Callable = None):
-        self.sid, self.name, self.name_de, self.summary = sid, name, name_de, summary
-        self.snout, self.tail_root = snout, tail_root
-        self.head_end, self.body_end, self.back_end = head_end, body_end, back_end
-        self._top, self._bottom, self._width = top, bottom, width
-        self.dorsal, self.dorsal_span, self.anal, self.anal_span = dorsal, dorsal_span, anal, anal_span
-        self.tail_kind, self.tail_len, self.tail_height, self.tail_root_half = tail_kind, tail_len, tail_height, tail_root_half
-        self.eye, self.ring = eye, ring
-        self.pectoral, self.pelvic = pectoral, pelvic
-        self.paint_fn, self.fin_paint_fn = paint, fin_paint
-        self.swim, self.scale, self.min_contrast = swim, scale, min_contrast
-        self.eye_size = eye_size  # 1.5 px: a real reef fish eye, about a quarter of the head height
-        # extras(species) -> [(Bone, colour, paired)]: the species' own features (goatfish barbels,
-        # blenny cirri); a paired bone is named *_left and gets its mirror
-        self.extras = extras
-        self._extra_col = {}
+    def __init__(self, sid: str, plan: Plan, *, name: str, name_de: str, summary: str, paint: Callable = None,
+                 fin_paint: Callable = None, ring: str = "#d8b24a", swim: tuple = (1.3, 0.48, 22), scale: float = 0.45,
+                 min_contrast: int = 40, extras: Callable = None, belly: float = 0.3, scales: float = 1.0):
+        self.sid, self.plan, self.name, self.name_de, self.summary = sid, plan, name, name_de, summary
+        self.paint_fn, self.fin_paint_fn, self.ring = paint, fin_paint, ring
+        self.swim, self.scale, self.min_contrast, self.extras = swim, scale, min_contrast, extras
+        self.belly, self.scales = belly, scales
+        self._extra_col: dict = {}
+        self.top, self.bottom, self.width = (_form.curve(c) for c in (plan.top, plan.bottom, plan.width))
+        self.snout, self.root = plan.top[0][0], plan.top[-1][0]
+        self.head_end, self.body_end, self.back_end = plan.seams
+        self.mid = (self.top(self.root) + self.bottom(self.root)) / 2
+        ey, ez = plan.eye
+        s = plan.eye_size / 2
+        self.eye = tuple(math.floor((c - s) * 2 + 0.5) / 2 + s for c in (ey, ez))
+        # the eye never stands out: it lies on the narrowest flank of its field, half a pixel of play at most
+        o = plan.eye_size / 2 - 0.25
+        low = min(self._half(self.eye[0] + a, self.eye[1] + b) for a in (-o, o) for b in (-o, o))
+        self.flank = max(1.0, math.floor((low + self._half(*self.eye)) / 2 * 2 + 0.25) / 2)
+        self._build_fins()
 
-    # ---------------------------------------------------------------- outline (rounded to whole pixels)
-    def _raw_col(self, z: float) -> tuple[float, float, float]:
-        """Outline rounded to half pixels: smoother silhouettes than whole-pixel steps."""
-        zc = math.floor(z) + 0.5
-        b, t = half_px(self._bottom(zc)), half_px(self._top(zc))
-        if t - b < 1:
-            t = b + 1
-        return b, t, max(1.0, half_px(self._width(zc)))
+    # ---------------------------------------------------------------- form
+    def _half(self, y: float, z: float) -> float:
+        if not self.snout <= z <= self.root:
+            return 0.0
+        nose = 1.5
+        c = 1.0 if z > self.snout + nose else math.sqrt(1 - (1 - (z - self.snout) / nose) ** 2 * 0.75)
+        t, b = self.top(z), self.bottom(z)
+        m = (t + b) / 2
+        a = abs(y - m) / max(0.5, (t - b) / 2 * c)
+        if a >= 1:
+            return 0.0
+        return max(0.5, self.width(z) / 2 * c * (1 - a ** self.plan.round_) ** (1 / self.plan.round_))
 
-    def _eye_columns(self) -> list[float]:
-        ez, h = self.eye[1], self.eye_size / 2
-        return [z + 0.5 for z in range(math.floor(ez - h), math.ceil(ez + h))]
-
-    def col(self, z: float) -> tuple[int, int, int]:
-        """(bottom, top, width) of the one-pixel column that contains z. The columns under the eye share
-        one width, so the eye lies flat on the head (Momik 2026-12-11: nothing may float)."""
-        b, t, w = self._raw_col(z)
-        if any(math.floor(z) + 0.5 == c for c in self._eye_columns()):
-            w = max(self._raw_col(c)[2] for c in self._eye_columns())
-        return b, t, w
-
-    def eye_box(self) -> tuple[float, float, float]:
-        """(centre y, centre z, head half width) of the eye, inside the full-width core of the head."""
+    def half(self, y: float, z: float) -> float:
+        """Half width; the head is flat under the eye, so the eye lies on it and never floats."""
         ey, ez = self.eye
-        cols = [self._raw_col(c) for c in self._eye_columns()]
-        # the columns under the eye have no narrower cap (see _columns), so the full flank carries it
-        top = min(c[1] for c in cols) - 0.5
-        bottom = max(c[0] for c in cols) + 0.5
-        h = self.eye_size / 2
-        ey = max(bottom + h, min(ey, top - h))
-        return ey, ez, self.col(ez)[2] / 2
+        s = self.plan.eye_size / 2
+        if abs(y - ey) < s and abs(z - ez) < s:
+            return self.flank
+        return self._half(y, z)
 
-    @property
-    def mid(self) -> float:
-        b, t, _ = self.col(self.body_end - 0.5)
-        return (b + t) / 2
-
-    def uv(self, p) -> tuple[float, float]:
-        x, y, z = p
-        b, t, _ = self.col(min(max(z, self.snout), self.tail_root - 0.01))
-        return (z - self.snout) / (self.tail_root - self.snout), (y - b) / max(1, t - b)
-
-    # ---------------------------------------------------------------- bones
-    def _columns(self, z0: float, z1: float) -> list:
-        cubes, run = [], None
-        z = z0
-        eye_cols = self._eye_columns()
-        while z < z1 - 1e-6:
-            # columns under the eye are full-width boxes (no rounded cap): the flat eye needs flank behind it
-            key = self.col(z) + ((math.floor(z) + 0.5) in eye_cols,)
-            if run and run[2] == key:
-                run[1] = z + 1
-            else:
-                if run:
-                    cubes += self._column_cubes(*run)
-                run = [z, z + 1, key]
-            z += 1
-        if run:
-            cubes += self._column_cubes(*run)
+    def _part(self, z0: float, z1: float, reach: float = 0.0) -> list:
+        ys = [self.top(z) for z in np.arange(z0, z1 + 0.1, 0.5)] + [self.bottom(z) for z in np.arange(z0, z1 + 0.1, 0.5)]
+        y0, y1 = math.floor(min(ys)) - 1, math.ceil(max(ys)) + 1
+        cubes = _form.loft(self.half, y0, y1, z0, z1)
+        if reach:  # a slimmer plug that fills the joint while the tail beats
+            # thinner on every side by half a pixel, so it stays invisible at rest
+            f = lambda y, z: min(self.half(y, z), self.half(y - 0.5, z), self.half(y + 0.5, z)) - 0.5  # noqa: E731
+            cubes += _form.loft(f, y0, y1, z0 - reach, z0 + 1)
         return cubes
 
-    @staticmethod
-    def _column_cubes(z0, z1, key):
-        b, t, w, flat = key
-        length = round(z1 - z0)
-        if t - b >= 3 and w >= 2 and not flat:
-            return [box(-w / 2, b + 1, z0, w, t - b - 2, length), box(-(w - 1) / 2, b, z0, w - 1, t - b, length)]
-        return [box(-w / 2, b, z0, w, t - b, length)]
+    def body_at(self, y: float, z: float) -> bool:
+        return self.half(y, z) > 0
+
+    def _build_fins(self):
+        p = self.plan
+        self.fins = {}
+        def add(name, polys, parent, a=-99, b=99):
+            f = Fin([chaikin(list(q)) for q in polys], self.body_at, a, b)
+            if not f.empty:
+                self.fins[name] = (f, parent)
+        if p.dorsal:
+            add("fin_dorsal", p.dorsal, "body", -99, self.body_end)
+            add("fin_dorsal_back", p.dorsal, "body_back", self.body_end)
+        if p.anal:
+            add("fin_anal_front", p.anal, "body", -99, self.body_end)
+            add("fin_anal", p.anal, "body_back", self.body_end)
+        kind, length, height = p.tail
+        half = (self.top(self.root) - self.bottom(self.root)) / 2 - 0.2
+        self.fins["tail"] = (Fin([tail_polygon(kind, self.root, self.mid, half, length, height)], self.body_at), "peduncle")
+        # paired fins are drawn in the plane of the flank: a fan that starts behind the gill cover
+        none = lambda y, z: False  # noqa: E731
+        l, h = p.pectoral
+        z, y = self.head_end + 0.5, (self.top(self.head_end) * 0.42 + self.bottom(self.head_end) * 0.58)
+        y = math.floor(y * 2) / 2
+        self.pec = (y, z)
+        self.fins["fin_pectoral"] = (Fin([chaikin([(z, y + 0.6), (z + l * 0.6, y + h * 0.5), (z + l, y + h * 0.25), (z + l, y - h * 0.35),
+                                                   (z + l * 0.55, y - h * 0.55), (z, y - 0.6)], 1)], none), "body")
+        l, h = p.pelvic
+        if h > 0:
+            z = self.head_end + 1.0
+            y = self.bottom(z) + 1
+            self.pel = (math.floor(y * 2) / 2, z)
+            y = self.pel[0]
+            self.fins["fin_pelvic"] = (Fin([chaikin([(z, y), (z + 0.8, y - h * 0.7), (z + l, y - h - 0.6), (z + l * 0.95, y - h * 0.6),
+                                                     (z + l * 0.6, y)], 1)], none), "body")
 
     def bones(self) -> list[Bone]:
-        mid = self.mid
-        ez_y, ez_z, ex = self.eye_box()
-        pw = self.col(self.head_end + 0.5)[2] / 2  # the pectoral fin sits on the flank where it starts
-        tb = self.tail_height
+        m = math.floor(self.mid * 2 + 0.5) / 2
+        s = self.plan.eye_size
+        ey, ez = self.eye
+        ex = self.flank + 0.02
+        y, z = self.pec
+        px = max(0.5, math.floor(self.half(y, z + 0.5) * 2 + 0.5) / 2)
+        f = self.fins["fin_pectoral"][0].box
         left = [
-            # the eye is a flat plane on the flank, never a block that stands off the head
-            Bone("eye_left", "head", (ex, ez_y, ez_z), cubes=[box(ex + 0.02, ez_y - self.eye_size / 2, ez_z - self.eye_size / 2, 0, self.eye_size, self.eye_size)]),
-            Bone("fin_pectoral_left", "body", (pw, mid - 0.5, self.head_end + 0.5), rotation=(0, -30, 30),
-                 cubes=[box(pw, mid - 0.5, self.head_end + 0.5, round(self.pectoral[0]), 0, round(self.pectoral[1]))]),
+            Bone("eye_left", "head", (self.flank, ey, ez), cubes=[box(ex, ey - s / 2, ez - s / 2, 0, s, s)]),
+            Bone("fin_pectoral_left", "body", (px, y, z), rotation=(0, 32, 0), cubes=[box(px, f[0], f[1], 0, f[2], f[3])]),
         ]
-        bb, _, _ = self.col(self.head_end + 1)
-        pel_len, pel_depth = self.pelvic
-        pel_depth = min(pel_depth, 1.2)  # short and swept back: deeper ones dangle like legs
-        pel_len = max(pel_len, 2.5)
-        if pel_depth > 0:
-            left.append(Bone("fin_pelvic_left", "body", (0.6, bb + 0.5, self.head_end + 0.5), rotation=(0, 0, 10),
-                             cubes=[box(0.6, bb + 0.5 - round(pel_depth), self.head_end, 0, round(pel_depth), round(pel_len))]))
-        bones = [
-            Bone("root", None, (0, mid, 0)),
-            Bone("body", "root", (0, mid, self.head_end), cubes=self._columns(self.head_end, self.body_end)),
-            Bone("head", "body", (0, mid, self.head_end), cubes=self._columns(self.snout, self.head_end)),
-            Bone("body_back", "body", (0, mid, self.body_end), cubes=self._columns(self.body_end, self.back_end)),
-            Bone("peduncle", "body_back", (0, mid, self.back_end), cubes=self._columns(self.back_end, self.tail_root)),
-            Bone("tail", "peduncle", (0, mid, self.tail_root),
-                 cubes=[box(0, mid - tb / 2, self.tail_root, 0, round(tb), round(self.tail_len))]),
+        if "fin_pelvic" in self.fins:
+            f = self.fins["fin_pelvic"][0].box
+            left.append(Bone("fin_pelvic_left", "body", (0.5, self.pel[0], self.pel[1]), rotation=(0, 0, 16),
+                             cubes=[box(0.5, f[0], f[1], 0, f[2], f[3])]))
+        out = [
+            Bone("root", None, (0, m, 0)),
+            Bone("body", "root", (0, m, self.head_end), cubes=self._part(self.head_end, self.body_end)),
+            Bone("head", "body", (0, m, self.head_end), cubes=self._part(self.snout, self.head_end)),
+            Bone("body_back", "body", (0, m, self.body_end), cubes=self._part(self.body_end, self.back_end, 1)),
+            Bone("peduncle", "body_back", (0, m, self.back_end), cubes=self._part(self.back_end, self.root, 1)),
         ]
-        if self.dorsal:
-            z0, z1 = self.dorsal_span
-            lo = min(self.col(z)[1] for z in range(math.floor(z0), math.ceil(z1)))
-            hi = max(self.col(z)[1] + self._dh(z + 0.5) for z in range(math.floor(z0), math.ceil(z1)))
-            bones.append(Bone("fin_dorsal", "body", (0, lo, z0),
-                              cubes=[box(0, lo - 0.5, z0, 0, math.ceil(hi - lo + 0.5), round(z1 - z0))]))
-        if self.anal:
-            z0, z1 = self.anal_span
-            hi = max(self.col(z)[0] for z in range(math.floor(z0), math.ceil(z1)))
-            lo = min(self.col(z)[0] - self.anal(z + 0.5) for z in range(math.floor(z0), math.ceil(z1)))
-            bones.append(Bone("fin_anal", "body_back", (0, hi, z0),
-                              cubes=[box(0, math.floor(lo), z0, 0, math.ceil(hi + 0.5 - math.floor(lo)), round(z1 - z0))]))
-        own, own_paired = [], []
-        for bone, colour, paired in (self.extras(self) if self.extras else []):
-            (own_paired if paired else own).append(bone)
+        for name, (fin, parent) in self.fins.items():
+            if name.startswith(("fin_pectoral", "fin_pelvic")):
+                continue
+            b = fin.box
+            if name == "tail":
+                pivot = (0, m, self.root)
+            else:
+                # both parts of a divided fin sway about one line, so no slit opens between them
+                parts = [f.box for n, (f, _) in self.fins.items() if self.fin_part(n) == self.fin_part(name)]
+                zs = np.arange(max(min(q[1] for q in parts), self.snout + 1), min(max(q[1] + q[3] for q in parts), self.root), 0.5)
+                pivot = (0, (max if "anal" in name else min)((self.bottom if "anal" in name else self.top)(q) for q in zs), b[1])
+            out.append(Bone(name, parent, pivot, cubes=[box(0, b[0], b[1], 0, b[2], b[3])]))
+        own, paired = [], []
+        for bone, colour, pair in (self.extras(self) if self.extras else []):
+            (paired if pair else own).append(bone)
             self._extra_col[bone.name] = colour
-            if paired:
+            if pair:
                 self._extra_col[bone.name.replace("_left", "_right")] = colour
-        return bones + own + left + mirror(left) + own_paired + mirror(own_paired)
-
-    def _dh(self, z: float) -> float:
-        h = self.dorsal(z)
-        return h[1] if isinstance(h, tuple) else h
-
-    # ---------------------------------------------------------------- fin outlines: 0 base .. 1 edge, None = cut out
-    def fin_t(self, bone: str, p) -> float | None:
-        x, y, z = p
-        mid = self.mid
-        if bone == "tail":
-            d = (z - self.tail_root) / self.tail_len
-            dy = abs(y - mid) / (self.tail_height / 2)
-            half = self.tail_root_half / (self.tail_height / 2)
-            k = self.tail_kind
-            spread = half + (1 - half) * min(1.0, d * (1.6 if k in ("fork", "lunate", "lyre") else 1.25))
-            if dy > spread:
-                return None
-            if k == "round":
-                rear = 1 - 0.35 * dy * dy
-            elif k == "square":
-                rear = 1.0
-            elif k == "fork":
-                rear = 0.55 + 0.45 * dy
-            elif k == "lunate":
-                rear = 0.35 + 0.65 * dy ** 0.7
-            elif k == "lyre":
-                rear = 0.3 + 0.7 * dy ** 1.6
-            else:  # fan: a big flowing veil
-                rear = 1 - 0.15 * dy
-            if d > rear:
-                return None
-            return max(d / max(0.2, rear), dy / max(0.2, spread))
-        if bone == "fin_dorsal" and self.dorsal:
-            base = self.col(z)[1]
-            h = self.dorsal(z)
-            lo, h = (h if isinstance(h, tuple) else (0.0, h))
-            if h <= 0.2 or y > base + h or y < base + lo:
-                return None
-            return max(0.0, (y - base) / h)
-        if bone == "fin_anal" and self.anal:
-            base = self.col(z)[0]
-            h = self.anal(z)
-            if h <= 0.2 or y < base - h:
-                return None
-            return max(0.0, (base - y) / h)
-        if bone.startswith("fin_pectoral"):
-            far = abs(x) - self.col(self.head_end + 0.5)[2] / 2
-            zz = z - (self.head_end + 0.5)
-            limit = self.pectoral[0] * (1 - 0.45 * zz / max(1, self.pectoral[1]))
-            return None if far > limit else far / max(0.3, limit)
-        if bone.startswith("fin_pelvic"):
-            bb, _, _ = self.col(self.head_end + 1)
-            return _tropical.swept_fin(y, z, top=bb + 0.5, z0=self.head_end, depth=min(self.pelvic[1], 1.2),
-                                       length=max(self.pelvic[0], 2.5), width=1.2)
-        return None
+        return out + own + left + mirror(left) + paired + mirror(paired)
 
     # ---------------------------------------------------------------- painting
-    def material(self):
-        ey, ez, _ = self.eye_box()
+    def uv(self, p) -> tuple[float, float]:
+        z = min(max(p[2], self.snout), self.root)
+        t, b = self.top(z), self.bottom(z)
+        return (z - self.snout) / (self.root - self.snout), (p[1] - b) / max(1.0, t - b)
+
+    def fin_part(self, bone: str) -> str:
+        part = bone.replace("_left", "").replace("_right", "")
+        return part.replace("_back", "").replace("_front", "")
+
+    def fin_at(self, bone: str, p):
+        fin = self.fins[bone.replace("_left", "").replace("_right", "")][0]
+        return fin.at(p[1], p[2])
+
+    def ray(self, part: str, p) -> bool:
+        """Fin rays: they fan out from the base."""
+        x, y, z = p
+        if part == "tail":
+            return math.floor((y - self.mid) / (0.35 + max(0.0, z - self.root) * 0.16) * 0.9 + 100) % 2 == 0
+        if part == "fin_pectoral":
+            return math.floor((y - self.pec[0]) / (0.3 + (z - self.pec[1]) * 0.3) + 100) % 2 == 0
+        return tx(z - abs(y - self.mid) * 0.45) % 3 == 0
+
+    def body_tone(self, p, n, u: float, v: float) -> float:
+        """Calm surface detail: rows of round scales and the edge of the gill cover."""
+        x, y, z = p
+        k = 1.0
+        if n[0] != 0:
+            gill = self.head_end + 0.2 - ((y - self.eye[0] + 1.2) ** 2) * 0.16
+            if 0.2 < v < 0.8 and gill - 0.5 <= z < gill:
+                return 0.8
+            if 0.2 < v < 0.8 and gill <= z < gill + 0.5:
+                return 1.07
+            if z > gill and self.scales and 0.12 < v < 0.93 and u < 0.92:
+                a, b = tx(z), tx(y)
+                c = (a + (b // 2 % 2) * 2) % 4
+                if (b % 2 == 0 and c in (1, 2)) or (b % 2 == 1 and c == 3):
+                    k = 1 - 0.09 * self.scales
+        return k
+
+    def material_fn(self):
+        ey, ez = self.eye
+        s = self.plan.eye_size
 
         def fn(bone, p, n):
             x, y, z = p
             if bone in self._extra_col:
-                c = self._extra_col[bone]
-                return _shade(c, 1.06 if n[1] > 0 else 0.8 if n[1] < 0 or n[2] != 0 else 1.0)
+                return _shade(self._extra_col[bone], 1.0)
             if bone.startswith("eye"):
-                if n[0] != 0:
-                    es = self.eye_size
-                    c = _fish.eye_pixel((z - (ez - es / 2)) / es, ((ey + es / 2) - y) / es, skin="", ring=self.ring)
-                    if c:
-                        return hexc(c)
-                u, v = self.uv(p)
-                return _shade(self.paint_fn("body", p, n, u, v), 0.95)
+                return eye_texel((z - (ez - s / 2)) / s, ((ey + s / 2) - y) / s, self.ring)
             if bone.startswith(("fin_", "tail")):
-                t = self.fin_t(bone, p)
-                if t is None:
+                hit = self.fin_at(bone, p)
+                if hit is None:
                     return None
-                part = "fin_pectoral" if bone.startswith("fin_pectoral") else "fin_pelvic" if bone.startswith("fin_pelvic") else bone
-                paired = part in ("fin_pectoral", "fin_pelvic")
-                if paired:
-                    t = min(t, 0.5)  # small paired fins: no dark rim, which would read as loose specks
-                c = (self.fin_paint_fn or self.paint_fn)(part, p, n, t, (z - self.snout) / (self.tail_root - self.snout))
-                ray = math.floor((y if bone == "tail" else z) * 2 + 1e-4) % 2 == 0
-                k = 0.93 if ray else 1.0
-                if t > 0.85:
-                    k *= 0.82
-                return _shade(c, k)
+                t, rim = hit
+                part = self.fin_part(bone)
+                c = self.fin_paint_fn(part, p, t, (z - self.snout) / (self.root - self.snout))
+                return _shade(c, (0.86 if self.ray(part, p) else 1.0) * (0.9 if rim and part not in ("fin_pectoral", "fin_pelvic") else 1.0))
             u, v = self.uv(p)
-            c = self.paint_fn("body", p, n, u, v)
-            if n[1] > 0:
-                k = 1.06
-            elif n[1] < 0:
-                k = 0.78
-            elif n[2] > 0:
-                k = 0.8
-            elif n[2] < 0:
-                k = 0.95
-            else:
-                k = 0.9 if v < 0.18 else 1.04 if v > 0.82 else 1.0
-            # a faint, staggered scale grain (like vanilla mob textures) so big flanks never look flat
-            grain = hash01(tx(z), tx(y), 1 if x > 0 else 0)
-            k *= 0.96 if grain < 0.22 else 1.03 if grain > 0.85 else 1.0
-            return _countershade(_shade(c, k), v if n[1] == 0 else (1.0 if n[1] > 0 else 0.0))
-        return surface_material(fn)
+            c = _shade(self.paint_fn(p, n, u, v), self.body_tone(p, n, u, v))
+            if self.belly and v < 0.3:
+                c = mix(c, "#f4ead6", self.belly * (1.0 if v < 0.14 else 0.55))
+            return c
+        return fn
+
+    def material(self):
+        return surface_material(self.material_fn())
 
     def eye_density(self) -> dict:
-        """The eye keeps its 6 x 6 texels whatever its size."""
-        d = round(6 / self.eye_size)
-        return {f"eye_{side}:{f}": d for side in ("left", "right") for f in ("west", "east", "north", "south", "up", "down")}
+        return {f"eye_{side}:{f}": round(8 / self.plan.eye_size) for side in ("left", "right") for f in ("west", "east")}
+
+    def post_geo(self, geo: dict) -> None:
+        desc = geo["minecraft:geometry"][0]["description"]
+        geo.clear()
+        geo.update(to_geo_hd(self.bones(), desc["identifier"], density=2, bounds=(1.2, 1.2),
+                             sizes=(128, 256, 512), face_density=self.eye_density()))
+        _form.finish(geo)
+
+    def base_spec(self) -> dict:
+        return {
+            "name": self.name, "name_de": self.name_de, "faction": "Living", "summary": self.summary, "sounds": [],
+            "bones": self.bones, "clips": lambda: _own_bones(_tropical.clips(*self.swim), self.bones()), "scale": self.scale,
+            "bounds": (1.2, 1.2), "density": 1, "post_geo": self.post_geo, "animation_prefix": "living_tropical_fish",
+            "details": _form.light(1.1, 0.8, shadow=False, skip=("eye",)), "fix_zfight": False,
+            "triggers": ["guide", "nibble"],
+        }
 
     def spec(self) -> dict:
-        bones = self.bones
-
-        def post_geo(geo: dict) -> None:
-            desc = geo["minecraft:geometry"][0]["description"]
-            geo.clear()
-            geo.update(to_geo_hd(bones(), desc["identifier"], density=2, bounds=(1.2, 1.2),
-                                 sizes=(64, 128, 256), face_density=self.eye_density()))
-
-        return {
-            "name": self.name, "name_de": self.name_de, "faction": "Living", "summary": self.summary,
-            "abilities": ["Riff-Lotse", "Putzerfisch", "Bunte Schuppen"], "sounds": [],
-            "bones": bones, "clips": lambda: _own_bones(_tropical.clips(*self.swim), bones()), "scale": self.scale,
-            "bounds": (1.2, 1.2), "contact_shadow": {"radius": 2.0},
-            "density": 1, "post_geo": post_geo, "animation_prefix": "living_tropical_fish",
+        return self.base_spec() | {
+            "abilities": ["Riff-Lotse", "Putzerfisch", "Bunte Schuppen"],
             "min_contrast": (self.min_contrast, "natural one-colour reef fish (e.g. yellow or black tang); the look is its true colour"),
             "materials": [("*", self.material())],
-            "triggers": ["guide", "nibble"],
         }
 
 
 # ---------------------------------------------------------------- species features (extras)
-def barbels(colour: str = "#f2e4a4", length: float = 2.5):
-    """Goatfish: two sensory barbels hang from the chin and point forward."""
+def barbels(colour: str = "#f2e4a4"):
+    """Goatfish: two sensory barbels lie along the chin and point backwards."""
     def f(sp):
-        b, _, _ = sp.col(sp.snout + 1.5)
-        z = sp.snout + 1
-        return [(Bone("barbel_left", "head", (0.5, b, z), rotation=(-25, 0, 0),
-                      cubes=[box(0.5, b - length, z - 0.5, 0, length, 1)]), colour, True)]
+        z = sp.snout + 1.5
+        b = math.floor(sp.bottom(z) * 2) / 2
+        return [(Bone("barbel_left", "head", (0.5, b + 0.5, z), rotation=(0, 0, 14),
+                      cubes=[box(0.5, b - 0.5, z, 0, 1, 2.5)]), colour, True)]
     return f
 
 
 def cirri(colour: str):
     """Blennies: a small fringed tentacle (cirrus) stands above each eye."""
     def f(sp):
-        ez = sp.eye[1]
-        _, t, w = sp.col(ez)
-        x = min(w / 2 - 0.5, 1.0)
-        return [(Bone("cirrus_left", "head", (x, t, ez), rotation=(15, 0, 0),
-                      cubes=[box(x, t - 0.5, ez - 0.5, 0, 2, 1)]), colour, True)]
+        ey, ez = sp.eye
+        t = math.floor(sp.top(ez) * 2) / 2
+        return [(Bone("cirrus_left", "head", (1, t, ez), rotation=(0, 0, -18),
+                      cubes=[box(1, t - 0.5, ez - 0.5, 0, 2, 1)]), colour, True)]
     return f
 
 
-# ---------------------------------------------------------------- shared body plans (outline helpers)
 def _own_bones(clips: dict, bones) -> dict:
-    """The shared tropical-fish clips also move bones the reef species do not have (gill_cover)."""
+    """The shared clips also move bones a species may not have."""
     names = {b.name for b in bones}
     for c in clips.values():
         c["bones"] = {k: v for k, v in c.get("bones", {}).items() if k in names}
     return clips
-
-
-def oval(z0: float, z1: float, y_mid: float, half: float, *, snout_drop: float = 0.0, peduncle: float = 1.0):
-    """Top and bottom of a classic oval fish from snout z0 to tail root z1."""
-    def floor_(u):  # the peduncle keeps its height, the snout tip narrows to about 1 px
-        return peduncle if u > 0.5 else 0.45
-
-    def top(z):
-        u = (z - z0) / (z1 - z0)
-        s = math.sin(math.pi * min(1.0, max(0.0, u)) ** 0.85)
-        return y_mid + max(floor_(u), half * s) - snout_drop * max(0.0, 0.25 - u) * 4
-
-    def bottom(z):
-        u = (z - z0) / (z1 - z0)
-        s = math.sin(math.pi * min(1.0, max(0.0, u)) ** 0.8)
-        return y_mid - max(floor_(u), half * 0.9 * s)
-    return top, bottom
-
-
-def disc(z0: float, z1: float, y_mid: float, half: float, *, snout: float = 2.0, peduncle: float = 1.0):
-    """Tall round body (tangs, angelfish, butterflyfish) whose forehead slopes smoothly into a narrow,
-    slightly low snout of about ``snout`` px (no tube stuck on a round body)."""
-    zs = z0 + snout
-
-    def body(z):
-        u = (z - zs) / (z1 - zs)
-        return max(peduncle, half * math.sqrt(max(0.0, 1 - (2 * u - 0.85) ** 2 / 1.25)))
-
-    blend = snout + 2.5  # the forehead and the throat slope over this many px
-
-    def ease(z):
-        k = min(1.0, max(0.0, (z - z0) / blend))
-        return k * k * (3 - 2 * k)
-
-    def top(z):
-        tip = y_mid + 0.3
-        return tip + (y_mid + body(max(z, zs)) - tip) * ease(z)
-
-    def bottom(z):
-        tip = y_mid - 0.7
-        return tip + (y_mid - body(max(z, zs)) * 0.95 - tip) * ease(z)
-
-    return top, bottom
 
 
 # ---------------------------------------------------------------- paint helpers
@@ -426,3 +445,19 @@ def bands(z: float, spans, edge: str | None = None, edge_w: float = 0.5) -> str 
             if lo - edge_w <= z < hi + edge_w:
                 return edge
     return None
+
+
+def bow(p, k: float = 0.09, mid: float = 3.0) -> float:
+    """z of a texel for bands that curve round the body like a real fish's (bulging to the head)."""
+    return p[2] + k * (p[1] - mid) ** 2
+
+
+def dots(p, cell: float, r: float, salt: int = 0, keep: float = 1.0) -> bool:
+    """Round spots in staggered rows."""
+    x, y, z = p
+    row = math.floor(y / cell)
+    zz = z + (row % 2) * cell / 2
+    col = math.floor(zz / cell)
+    if hash01(row + 50, col + 50, salt) > keep:
+        return False
+    return (y - (row + 0.5) * cell) ** 2 + (zz - (col + 0.5) * cell) ** 2 < r * r

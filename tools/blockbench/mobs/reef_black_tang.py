@@ -1,40 +1,33 @@
 """Reef fish species: Black Tang (vanilla "Black Tang": flopper, gray / gray).
 
-Real fish: Zebrasoma rostratum. The same tall disc as the yellow tang, with a long pointed snout, but
-velvet black-brown all over; only the scalpel spine at the tail root is white, and fine bluish lines run
-along the flank. Built with _reef.Species.
+Real fish: Zebrasoma rostratum. The tall disc of the yellow tang with a longer snout, velvet blue-black all
+over with fine bluish lines that follow the round body; only the scalpel spine at the tail root is white.
 """
 from __future__ import annotations
 
-from mobs import _reef
+from mobs import _reef, _reef_plans as plans
 
-BLACK, LINE, SPINE = "#24262c", "#4e6684", "#ecebe4"
+BLACK, BACK, LINE, FACE, SPINE = "#2b2f3b", "#20232d", "#4a5f82", "#39425a", "#f4f2ea"
 
 
-def paint(part, p, n, u, v):
+def paint(p, n, u, v):
     x, y, z = p
-    if 3.5 <= z < 4.5 and 2.5 <= y < 3.5:
+    if 4.0 <= z < 5.5 and 3.0 <= y < 4.0:
         return SPINE
-    if n[0] != 0 and _reef.tx(y) % 3 == 0 and -3 < z < 3.5:
-        return LINE
-    return BLACK
+    if z < -5.5:
+        return FACE
+    if n[0] != 0 and z > -2.5 and z < 4 and _reef.tx(y - 0.035 * (z - 0.5) ** 2 * (1 if y > 3.5 else -1)) % 4 == 0:
+        return LINE  # fine lines that bend with the outline
+    return BACK if v > 0.8 else BLACK
 
 
-def fin_paint(part, p, n, t, u):
-    return "#30343c" if t < 0.75 else "#454b58"
+def fin_paint(part, p, t, u):
+    return "#343b4d" if t < 0.55 else "#4b5a78" if t < 0.8 else "#6d86ad"
 
-
-TOP, BOTTOM = _reef.disc(-7, 5, 3, 4.3, snout=1.5)
 
 S = _reef.Species(
-    "reef_black_tang", name="Black Tang", name_de="Schwarzer Segelflossendoktor",
-    summary="Samtschwarze, hohe Scheibe mit langer Schnauze, feinen bläulichen Linien und weissem Skalpelldorn.",
-    snout=-7, tail_root=5, head_end=-3, body_end=1.5, back_end=3.5,
-    top=TOP, bottom=BOTTOM, width=_reef.lerp_profile([(-7, 1.2), (-4, 2.2), (2, 2.2), (5, 1.2)]),
-    dorsal=lambda z: 2.6 * (1 - abs(z - 0.0) / 5.0), dorsal_span=(-3.5, 4.5),
-    anal=lambda z: 2.2 * (1 - abs(z - 1.5) / 4.0), anal_span=(-1.5, 4.5),
-    tail_kind="lunate", tail_len=3, tail_height=6.5,
-    eye=(5.0, -4.5), ring="#c9a24a", pectoral=(2.2, 2), pelvic=(2.5, 1.5),
-    paint=paint, fin_paint=fin_paint, swim=(1.4, 0.5, 18), min_contrast=30)
-
+    "reef_black_tang", plans.TANG.but(tail=("lunate", 3, 7)),
+    name="Black Tang", name_de="Schwarzer Segelflossendoktor",
+    summary="Samtschwarze, hohe Scheibe mit spitzer Schnauze, feinen blauen Linien, blau auslaufenden Segelflossen und weissem Skalpelldorn.",
+    paint=paint, fin_paint=fin_paint, ring="#e0b04a", swim=(1.4, 0.5, 18), min_contrast=30, belly=0.12)
 SPEC = S.spec()

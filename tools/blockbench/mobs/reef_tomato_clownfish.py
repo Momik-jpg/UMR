@@ -1,41 +1,33 @@
 """Reef fish species: Tomato Clownfish (vanilla "Tomato Clownfish": kob, red / white).
 
-Real fish: Amphiprion frenatus. A stout oval clownfish body with a rounded head and round tail. Tomato
-red, darker on the flank behind the head, with one white band just behind the eye, edged in black.
-Built with _reef.Species.
+Real fish: Amphiprion frenatus. A stout, round clownfish. Tomato red with a dark, soft-edged saddle on the
+flank and one white band behind the eye, edged in black; glowing orange-red fins.
 """
 from __future__ import annotations
 
-from mobs import _reef
+from mobs import _reef, _reef_plans as plans
 
-RED, DARK, WHITE, EDGE = "#d8341c", "#9c2414", "#fbf7ef", "#221816"
+RED, LIGHT, DARK, DEEP, WHITE, EDGE = "#ec4124", "#fb6b3a", "#a92a1c", "#cc3420", "#fffaf0", "#26181a"
 
 
-def paint(part, p, n, u, v):
+def paint(p, n, u, v):
     x, y, z = p
-    b = _reef.bands(z, [(-3.5, -2.5, WHITE)], EDGE)
+    b = _reef.bands(z - 0.06 * (y - 3) ** 2, [(-3.5, -2.0, WHITE)], EDGE)
     if b:
         return b
-    if -1.0 <= z < 4.5 and 0.25 < v < 0.9:
-        return DARK  # the darker saddle of adult tomato clownfish
-    return RED
+    d = ((z - 1.6) / 3.2) ** 2 + ((y - 4.4) / 2.6) ** 2
+    if d < 1:
+        return DARK if d < 0.6 else DEEP  # the darker saddle of adult fish
+    return DEEP if v > 0.85 else RED if v > 0.32 else LIGHT
 
 
-def fin_paint(part, p, n, t, u):
-    return "#e8502a" if t < 0.75 else "#f0763c"
+def fin_paint(part, p, t, u):
+    return RED if t < 0.4 else LIGHT if t < 0.75 else "#ffa05c"
 
-
-TOP, BOTTOM = _reef.oval(-7.5, 7, 3, 3.2, snout_drop=0.6)
 
 S = _reef.Species(
-    "reef_tomato_clownfish", name="Tomato Clownfish", name_de="Tomaten-Clownfisch",
-    summary="Tomatenrot mit dunklem Sattel und einem weissen, schwarz gesäumten Band hinter dem Auge.",
-    snout=-7.5, tail_root=7, head_end=-3, body_end=3, back_end=5,
-    top=TOP, bottom=BOTTOM, width=_reef.lerp_profile([(-7.5, 1.4), (-4, 3), (2, 3), (6, 1.4)]),
-    dorsal=lambda z: 2.0 if z < -0.5 else 0.9 if z < 0.5 else 2.3 * (1 - max(0, z - 3) / 3),
-    dorsal_span=(-3, 6), anal=lambda z: 2.0 * (1 - abs(z - 3.5) / 2.2), anal_span=(2, 6),
-    tail_kind="round", tail_len=3.5, tail_height=6,
-    eye=(4.0, -5.0), pectoral=(2.6, 2), pelvic=(3, 1.6),
-    paint=paint, fin_paint=fin_paint, swim=(1.2, 0.45, 24))
-
+    "reef_tomato_clownfish", plans.CLOWN,
+    name="Tomato Clownfish", name_de="Tomaten-Clownfisch",
+    summary="Runder tomatenroter Clownfisch mit dunklem Sattel und einem weissen, schwarz gesäumten Band hinter dem Auge.",
+    paint=paint, fin_paint=fin_paint, ring="#ffb04a", swim=(1.2, 0.45, 24), belly=0.0)
 SPEC = S.spec()
