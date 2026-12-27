@@ -6,9 +6,7 @@ bone and GeckoLib reads that bone's UVs in the crown texture's pixels. Every fac
 UV rect, so each face is designed (no single band image stretched over every face).
 
 Shape and paint come from tools/item_art/crown_art.py, so the boss wears the very crown the player can win:
-gold ring, gold band with rubies in bezels, four gold lilies, crimson velvet, two arches, orb and cross. Only gold,
-ruby and velvet, so it stays as calm as the mob textures. At density 4 one texel is 1/16 block on the King rendered
-at size 8 (scale 4), i.e. vanilla block texel size in the world.
+gold with rubies, eight texels per unit. The four corner points stand across the corner (cube rotation).
 
 Usage: python tools/blockbench/king_slime_crown.py   (patches the runtime geo and writes the texture)
 """
@@ -20,6 +18,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "item_art"))
+
+from PIL import Image  # noqa: E402
 
 import crown_art  # noqa: E402
 import umr_mob  # noqa: E402
@@ -34,35 +34,36 @@ SOURCE = ROOT / "Modelle/Blockbench/king_slime/crown_bone.json"
 SIT = 13.75  # foot ring sinks a quarter pixel into the slime's top face (y 14)
 
 
+PARTS = crown_art.crown_parts()
+
+
 def crown_cubes() -> list:
-    return [box(x, y + SIT, z, w, h, d) for _, _, (x, y, z), (w, h, d) in crown_art.king_boxes()]
+    return [box(p.pos[0], p.pos[1] + SIT, p.pos[2], *p.size) for p in PARTS]
 
 
 # the preview model looks along -z, so its west face is the wearer's left (+x)
 FACE = {"north": "front", "south": "back", "west": "left", "east": "right", "up": "up", "down": "down"}
 
 
-def main_faces():
-    """Paint function for umr_mob.paint: cubes keep the order of king_boxes()."""
-    names = {tuple(round(v, 3) for v in (x, y + SIT, z, w, h, d)): (n, k)
-             for n, k, (x, y, z), (w, h, d) in crown_art.king_boxes()}
-
-    def material(p, cube, name):
-        n, kind = names[tuple(round(v, 3) for v in (*cube["origin"], *cube["size"]))]
+def paint(crown: dict, size: int) -> Image.Image:
+    """The gold of the king's crown on every cube; crown["cubes"] keeps the order of PARTS."""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    for part, cube in zip(PARTS, crown["cubes"]):
         for face, uv in cube["uv"].items():
-            (u0, v0), (w, h) = uv["uv"], uv["uv_size"]
-            for (i, j), c in crown_art.king_face(n, kind, FACE[face], int(abs(w)), int(abs(h))).items():
-                p.img.putpixel((int(u0) + i, int(v0) + j), (*c, 255))
-    return material
+            u, v = uv["uv"]
+            for (i, j), c in crown_art.paint(part, FACE[face], "gold").items():
+                img.putpixel((int(u) + i, int(v) + j), (*c, 255))
+    return img
 
 
 def main() -> int:
     bones = [Bone("root", None, (0, 0, 0)), Bone("crown", "root", (0, 14, 0), cubes=crown_cubes())]
-    geo = umr_mob.to_geo_hd(bones, "geometry.king_slime_crown", density=4)
-    painter = umr_mob.paint(geo, [("crown", main_faces())])
-    TEXTURE.parent.mkdir(parents=True, exist_ok=True)
-    painter.img.save(TEXTURE)
+    geo = umr_mob.to_geo_hd(bones, "geometry.king_slime_crown", density=crown_art.D)
     crown = next(b for b in geo["minecraft:geometry"][0]["bones"] if b["name"] == "crown")
+    paint(crown, geo["minecraft:geometry"][0]["description"]["texture_width"]).save(TEXTURE)
+    for part, cube in zip(PARTS, crown["cubes"]):
+        if part.yaw:
+            cube["pivot"], cube["rotation"] = [part.pivot[0], cube["origin"][1], part.pivot[1]], [0, part.yaw, 0]
     crown["parent"] = "body"
     runtime = json.loads(GEO.read_text(encoding="utf-8"))
     g = runtime["minecraft:geometry"][0]

@@ -1,30 +1,24 @@
-"""Shared goldsmith look of every UMR crown: the King Slime's own crown, the crown items and the worn crowns.
+"""Shape and paint of every UMR crown: worn crowns, crown items and the crown on the King Slime are the same piece.
 
-One face painter for all of them, so the crown on the boss, in the inventory and on the player's head is the same
-piece of jewellery. It has to sit next to the mob textures, so it follows their rules: two texels per pixel (king_face
-paints at half the density of the sheet), one metal in few tones, one colour of stone, no noise and no patterns:
+crown_parts() is the one shape, paint() the one goldsmith's hand; THEMES only says which metals and stones go in.
 
-  metal    solid cast plate like a vanilla metal block: lit upper and left edge, calm body, dark foot, one soft shine
-  gem      square cut: light top, full colour, dark foot, one spark
-  velvet   plain cloth, lit from above
+  shape    a band between two polished mouldings, eight blades that taper in fine steps to a ball (those on the corners
+           stand across the corner), low bows with a pearl between them, one cut stone in a setting with four claws
+  paint    eight texels per unit. Light comes from the top left and every tone belongs to a shape: no noise, no
+           pattern without a reason. One motif, the cut lozenge, on the band and on the blades, with calm metal around
 """
 from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+D = 8  # texels per model unit
 
 
 def ramp(*cols):
     return [tuple(int(c[i:i + 2], 16) for i in (0, 2, 4)) for c in cols]
 
 
-# dark -> light, the hue wanders (brown red -> amber -> lemon -> cream), which is what makes gold look like gold
-GOLD = ramp("5e2c07", "8c4f0e", "b47411", "d99a1b", "eebb2e", "f9d549", "fdec78", "fffbd2")
-NETHERITE = ramp("171417", "242023", "332d30", "423b3e", "51494c", "62595c", "7b7174", "a39a9b")
-SILVER = ramp("4a5478", "6f7fa6", "98a9c9", "bccae0", "d8e2ef", "ecf2f8", "f9fcff", "ffffff")
-OBSIDIAN = ramp("07040f", "120a20", "1f1236", "31204f", "48326e", "664a96", "9470c8", "d3b4f6")
-AMETHYST = ramp("24103a", "3a1c5c", "532c80", "6f42a4", "8d5cc4", "ab7ee0", "c9a6f4", "eadcff")
-BARK = ramp("1a0d08", "2e190d", "472a15", "633e20", "80562f", "9f7343", "c0955f", "e2c08a")
-
-LEAF = ramp("08240c", "11400f", "1f6418", "378a24", "5cb234", "8cd650", "c4f286", "f0ffd0")
-
+# dark -> light
 GEMS = {
     "ruby": ramp("3a0418", "7c0a2c", "bd1433", "ec3a48", "ff8272", "ffe3d2"),
     "sapphire": ramp("0c1250", "17299a", "2453dc", "4a8df8", "8fd0ff", "e6faff"),
@@ -35,273 +29,244 @@ GEMS = {
     "diamond": ramp("0e3a5c", "1f74a4", "3fb2dc", "80e2f4", "c4f8fc", "ffffff"),
     "void": ramp("34044e", "780c98", "bb28d6", "e85cf4", "fba6ff", "fff0ff"),
 }
-VELVET = {
-    "crimson": ramp("2c0416", "4e0a22", "771230", "a01e3c", "c8384c"),
-    "wine": ramp("1c0414", "340820", "50102c", "6e1a38", "8e2c48"),
-    "violet": ramp("160628", "2c0e4a", "47186e", "652a94", "8644b8"),
-    "sky": ramp("081e48", "103674", "1c56a4", "347cc8", "60a8e6"),
-    "forest": ramp("061e14", "0c3620", "17542c", "2a7438", "4a984a"),
+
+# Polished versions for every crown: deep warm shadows, a full body colour and few very light tones. The game darkens the
+# sides of a block, so a gold that starts as lemon ends as mustard; this one stays gold.
+FINE = {
+    "gold": ramp("401804", "743608", "ac680e", "daa01c", "f5c432", "fedb5e", "fff0a2", "fffce6"),
+    "netherite": ramp("0e0c10", "1a171c", "29252b", "3b363e", "524c56", "726b78", "a29cac", "e2deea"),
+    "ivory": ramp("5a5470", "8a8398", "b8b0b6", "dad2cc", "eee8dd", "f8f4ea", "fefcf5", "ffffff"),
+    "onyx": ramp("07050d", "100c1a", "1a1528", "282138", "3b3250", "594d74", "8e80ae", "d4c8ec"),
+    "obsidian": ramp("06030e", "0f0820", "1c1038", "2e1a58", "46297e", "693fac", "a070e0", "e2c6ff"),
+    "walnut": ramp("180a06", "2c140a", "472210", "663618", "854c24", "a46836", "c88e54", "efc88e"),
+    "amethyst": ramp("1e0c34", "381a5c", "57308a", "7a4ab4", "9a68d4", "bb8eee", "dabafc", "f6e8ff"),
+    "leaf": ramp("04200f", "093a18", "125824", "217c2e", "3da23c", "6cc650", "aae67c", "eaffc8"),
 }
 
-def _at(r, k):
-    return r[max(0, min(len(r) - 1, int(k)))]
+
+def _mix(r, k):
+    """Tone k (0..7) of a ramp in quarter steps, so polished metal rolls from light to shadow without hard stripes.
+    Stones have fewer tones; k runs over the whole ramp all the same."""
+    k = max(0.0, min(7.0, round(k * 4) / 4)) * (len(r) - 1) / 7
+    a, b = r[int(k)], r[min(len(r) - 1, int(k) + 1)]
+    return tuple(round(x + (y - x) * (k - int(k))) for x, y in zip(a, b))
 
 
-def metal(face, w, h, r=GOLD, deep=False, phase=0):
-    """Solid plate, shaded like a vanilla metal block. deep = inner wall, two steps darker."""
-    out = {}
-    for j in range(h):
-        for i in range(w):
-            if face == "down":
-                k = 1
-            elif face == "up":
-                k = 6 if min(i, j) == 0 else 4 if i == w - 1 or j == h - 1 else 5
-            elif h <= 2:
-                k = 5 if j == 0 else 3
-            else:
-                k = 6 if j == 0 else 2 if j == h - 1 else 4 if j < (h + 1) * 0.55 else 3
-                if w > 2 and 0 < j < h - 1:
-                    k += 1 if i == 0 else -1 if i == w - 1 else 0
-            if w >= 8 and face != "down" and 0 < j < h - 1 and (i + j + phase) % 11 in (3, 4):
-                k += 1                                  # one soft diagonal shine
-            out[i, j] = _at(r, k - (2 if deep else 0))
-    return out
-
-
-def forged(name, part, face, w, h, r):
-    """Goldsmith's metal at full texel density. Light from the top left; every tone belongs to a shape, none is noise.
-
-    edge   polished round moulding with a notch every fourth texel
-    band   sunk between the edges (shadow above, light caught below), a chased wreath that runs to the stone
-    point  ground to a ridge like a blade: lit flank, bright ridge, shaded flank. The dark shoulders lead
-           the eye from step to step, so the steps read as one tapering point
-    """
-    side = name.rsplit("_", 1)[-1]
-    out = {}
-    if face == "down":
-        return {(i, j): _at(r, 1) for j in range(h) for i in range(w)}
-    if face == "up":                                    # bevelled top: bright rim, calm middle
-        return {(i, j): _at(r, 6 if min(i, j) == 0 else 4 if i == w - 1 or j == h - 1 else 5) for j in range(h) for i in range(w)}
-    inner = part != "point" and face == {"front": "back", "back": "front", "left": "right", "right": "left"}.get(side)
-    for j in range(h):
-        for i in range(w):
-            m = min(i, w - 1 - i)                       # notches mirrored, so both ends of a side look alike
-            if inner:
-                k = 2 if j else 1
-            elif part == "edge":
-                k = 6 if j == 0 else 4
-                if w > 8 and m % 4 == 3:
-                    k -= 2
-            elif part == "band":
-                mark = CHASING[j][m % 4 if w > 8 else i % 4] if h == len(CHASING) else "."
-                k = {"#": 6, "o": 4, "x": 3, ".": 2}[mark]
-                if j == 0:
-                    k = 1
-                elif j == h - 1:
-                    k = 4
-            else:
-                x = i + 0.5 - w / 2
-                k = 6 if i == 0 else 2 if i == w - 1 else 5 if x < 0 else 3
-                if x == -0.5:
-                    k = 6 if w <= 4 else 7              # the ridge
-                if j == 0:
-                    k = min(6, k + 1)
-                if j >= h - 1:
-                    k -= 1                              # contact shadow
-                if w > 4 or len(side) == 2 or (face in ("front", "back")) == (side in ("front", "back")):
-                    top = {12: 8, 8: 4}.get(w, 2)       # the cut runs from this step's foot to the foot of the next one
-                    if abs(x) > (top + (w - top) * (j + 1) / h) / 2:
-                        k = 3 if x < 0 else 1
-            if part != "point" and side == face == "front":
-                d = abs(i + 0.5 - w / 2)                # painted setting: bright frame round the stone, then its shadow
-                k = 7 if 4 < d < 5 and i < w / 2 else 5 if 4 < d < 5 else 1 if 5 < d < 6 else k
-            out[i, j] = _at(r, k)
-    return out
-
-
-# the chased wreath of the band, one leaf every four texels, both halves point to the stone: # lit, o body, x shade, . ground
-CHASING = ("....",
-           "#o..",
-           ".#ox",
-           ".oox",
-           "ox..",
-           "....")
-
-
-def gem(face, w, h, g):
-    """Step-cut stone: four bevels lit from the top left around a table that glows towards its lower right."""
-    out = {}
-    e = 0 if min(w, h) < 4 else 1 if min(w, h) < 6 else 2 if min(w, h) < 12 else min(w, h) // 5
-    for j in range(h):
-        for i in range(w):
-            left, top, right, foot = i, j, w - 1 - i, h - 1 - j
-            near = min(left, top, right, foot)
-            if face == "down":
-                k = 1
-            elif e == 0:
-                k = 4 if i + j == 0 else 2
-            elif near < e:                              # bevels meet in the corners like a cut stone
-                k = 4 if near == top else 3 if near == left else 0 if near == foot else 1
-            else:
-                x, y = (i - e + 0.5) / (w - 2 * e), (j - e + 0.5) / (h - 2 * e)
-                k = 2 if x + y < 1.25 else 3            # light that went through the stone and comes back
-                if 0.45 < x + y < 0.8:
-                    k = 4                               # sheen across the table
-            out[i, j] = _at(g, k)
-    if face != "down" and e:
-        out[e, e] = _at(g, 5)
-        if e > 1:
-            out[e + 1, e] = out[e, e + 1] = _at(g, 5)
-            out[w - 1 - e, h - 1 - e] = _at(g, 4)
-    return out
-
-
-def table(face, w, h, g):
-    """The raised top of a big stone: clear colour, a sheen from the top left, light coming back at the lower right."""
-    out = {}
-    for j in range(h):
-        for i in range(w):
-            x, y = (i + 0.5) / w, (j + 0.5) / h
-            k = {"down": 1, "up": 4, "left": 3, "right": 2}.get(face, 2)
-            if face in ("front", "back") or w > 4 and face in ("left", "right"):
-                k = 5 if x + y < 0.42 else 4 if x + y < 0.85 else 2 if x + y < 1.45 else 3
-            out[i, j] = _at(g, k)
-    return out
-
-
-def velvet(face, w, h, v):
-    """Plain cloth: soft light on top, darker towards the seam."""
-    return {(i, j): _at(v, 0 if face == "down" else (3 if min(i, j) > 0 and i < w - 1 and j < h - 1 else 2) if face == "up"
-                        else 2 if j < h / 2 else 1) for j in range(h) for i in range(w)}
-
-
-def bark(face, w, h, r=BARK):
-    """Living wood: long fibres, lit from the left, a few knots of moss on top."""
-    out = {}
-    for j in range(h):
-        for i in range(w):
-            if face == "down":
-                k = 1
-            elif face == "up":
-                k = 5 if (i + 2 * j) % 5 else 3
-            else:
-                k = (5, 4, 4, 2, 3, 5, 3)[(i + (j // 5) * 2) % 7]
-                k += 1 if j == 0 else -1 if j == h - 1 else 0
-                if w > 2:
-                    k += 1 if i == 0 else -1 if i == w - 1 else 0
-            out[i, j] = _at(r, k)
-            if face not in ("down",) and w > 6 and h > 3 and (i + 3) % 11 < 3 and j < 1 + (i + 3) % 11 % 2 + (face == "up"):
-                out[i, j] = _at(LEAF, 4 + (i + j) % 2)
-    return out
-
-
-PLAIN = {"plain_band": "band", "plain_edge": "edge", "plain_point": "point"}   # metal of the path crowns -> forged()
-
-
-def grown(name, part, face, w, h, r=BARK, green=LEAF):
-    """forged() in living wood: fibres run through the bark and the wreath on the band is a real vine."""
-    out = forged(name, part, face, w, h, r)
-    vine = forged(name, part, face, w, h, green)
-    chased = part == "band" and h == len(CHASING) and face not in ("up", "down")
-    for (i, j), c in out.items():
-        k = r.index(c)
-        if chased and k in (3, 4, 6) and 0 < j < h - 1:
-            out[i, j] = vine[i, j]
-        elif part != "edge" and face != "down" and (i + (j // 5) * 2) % 5 == 3:
-            out[i, j] = _at(r, k - 1)
-    return out
-
-
-def bezel(face, w, h, r=GOLD):
-    """Setting behind a stone: lit frame, dark gap towards the stone."""
-    if face in ("up", "down") or min(w, h) < 4:
-        return metal(face, w, h, r)
-    return {(i, j): _at(r, 6 if j == 0 or i == 0 else 2 if j == h - 1 or i == w - 1 else 1) for j in range(h) for i in range(w)}
-
-
-# ------------------------------------------------------------------------------------------------ the king's crown
-# metal = the crown itself, cord = its rim, settings and balls (default: the same metal), gem = every stone
+# fine = the crown itself, rim = mouldings, setting and bows, inlay = lozenges of the band, drop = lozenges of the
+# blades, tip = the balls (each default: the metal of the crown), gem = the stone, glow = parts that shine in the dark
 THEMES = {
-    "gold": dict(metal=GOLD, velvet=VELVET["crimson"], gem="ruby"),
-    "netherite": dict(metal=NETHERITE, velvet=VELVET["wine"], gem="ruby"),
-    "void": dict(metal=OBSIDIAN, velvet=VELVET["violet"], gem="void", tip="void", cord=AMETHYST, glow=("jewel", "table", "tip", "heart", "orb")),
-    "celestial": dict(metal=GOLD, velvet=VELVET["sky"], gem="diamond", tip="topaz", cord=GOLD, glow=("jewel", "table", "tip", "orb")),
-    "living": dict(metal=BARK, velvet=VELVET["forest"], gem="emerald", tip="slime", cord=LEAF, wood=True,
-                   glow=("jewel", "table", "tip", "heart")),
-    "balance": dict(metal=SILVER, velvet=VELVET["violet"], gem="diamond", tip="topaz", cord=GOLD, glow=("jewel", "table", "tip", "orb")),
+    "gold": dict(fine=FINE["gold"], drop=GEMS["ruby"], gem="ruby"),
+    "netherite": dict(fine=FINE["netherite"], drop=GEMS["ruby"], gem="ruby"),
+    "void": dict(fine=FINE["obsidian"], rim=FINE["amethyst"], inlay=FINE["amethyst"], drop=GEMS["void"], tip=GEMS["void"], gem="void",
+                 glow=("stone", "ball")),
+    "celestial": dict(fine=FINE["gold"], inlay=FINE["ivory"], drop=FINE["ivory"], gem="diamond", glow=("stone",)),
+    "living": dict(fine=FINE["walnut"], rim=FINE["gold"], inlay=FINE["leaf"], drop=FINE["leaf"], tip=FINE["leaf"], gem="emerald",
+                   wood=True, glow=("stone",)),
+    "balance": dict(fine=FINE["ivory"], rim=FINE["gold"], inlay=FINE["gold"], drop=FINE["gold"], tip=FINE["gold"], gem="diamond",
+                    glow=("stone",)),
 }
-THEMES["balance_dark"] = dict(THEMES["balance"], metal=OBSIDIAN, tip="void")
+THEMES["balance_dark"] = dict(THEMES["balance"], fine=FINE["onyx"])
 
 
-def king_boxes():
-    """The crown as (name, kind, (x, y, z), (w, h, d)); y up from the foot ring, front -z, centred on x = z = 0.
-    Kept plain on purpose: a smooth band between two lighter edges, eight stepped points, one ruby, open at the top."""
-    b = []
-
-    def ring(name, kind, y, h, r, t):
-        for side, o, s in (("front", (-r, y, -r), (2 * r, h, t)), ("back", (-r, y, r - t), (2 * r, h, t)),
-                           ("left", (r - t, y, -r + t), (t, h, 2 * r - 2 * t)), ("right", (-r, y, -r + t), (t, h, 2 * r - 2 * t))):
-            b.append((f"{name}_{side}", kind, o, s))
-
-    ring("lip", "edge", 0, 0.5, 5.25, 1.25)
-    ring("band", "band", 0.5, 1.5, 5, 1)
-    ring("rim", "edge", 2, 0.5, 5.25, 1.25)
-    b.append(("jewel_front", "jewel", (-1, 0.25, -5.75), (2, 2, 1)))
-    for side, x, z in (("front", 0, -1), ("back", 0, 1), ("left", 1, 0), ("right", -1, 0),
-                       ("lf", 1, -1), ("rf", -1, -1), ("lb", 1, 1), ("rb", -1, 1)):
-        y, front = 2.5, side == "front"
-        steps = ((2, 1), (1, 1.5)) if x and z else ((3, 1.5), (2, 1.5), (1, 1)) if front else ((3, 1), (2, 1), (1, 1))
-        for i, (w, h) in enumerate(steps):
-            d = min(w, 1)                               # flat on the sides, square on the corners
-            sx, sz = (w, w) if x and z else (d, w) if x else (w, d)
-            c = 4 if x and z else 4.5                   # middle of a point's foot: its outer face is flush with the band
-            b.append((f"point{i}_{side}", "point", (c * x - sx / 2, y, c * z - sz / 2), (sx, h, sz)))
-            y += h
-    return b
+# ------------------------------------------------------------------------------------------------------- shape
+@dataclass
+class Part:
+    """One box: y up from the foot of the crown, front -z, +x = the wearer's left, centred on x = z = 0.
+    yaw turns it round the upright axis through pivot (x, z), in degrees, as the vanilla model does."""
+    name: str
+    kind: str
+    pos: tuple
+    size: tuple
+    yaw: float = 0
+    pivot: tuple = (0, 0)
+    art: dict = field(default_factory=dict)             # what paint() has to know about the piece this box belongs to
 
 
-FORGED = ("band", "edge", "point")                          # metal parts of the king's crown, painted by forged()
-STONES = ("jewel", "table", "stone_a", "stone_b", "heart", "tip")
+TOP = 2.5                                               # upper edge of the band; the points stand on it
+def _steps(foot, top, height, bow=.0):
+    """A blade as (width, height) steps, foot first: every step one texel narrower on each side. The foot flares, so
+    the lowest steps are flat and the upper ones long. On top a small ball with its tip."""
+    n = round((foot - top) * 4) + 1
+    weight = [1 + bow * i for i in range(n)]
+    ends = [round(sum(weight[:i + 1]) / sum(weight) * height * D) for i in range(n)]
+    return [(foot - .25 * i, (e - (ends[i - 1] if i else 0)) / D) for i, e in enumerate(ends)] + [(.75, .5), (.375, .375)]
 
 
-def king_face(name, kind, face, w, h, theme="gold"):
-    """Texels {(i, j): rgb} of one face, w x h sheet texels; drawn at half that density like the mobs (two per pixel).
-    The stones and the forged metal use every texel, their facets need it."""
-    if (kind in STONES or kind in PLAIN or kind in ("gold", "leaf") or theme in ("gold", "netherite") and kind in FORGED
-            or kind == "orb" and "glow" in THEMES[theme]):
-        return _king_face(name, kind, face, w, h, theme)
-    lw, lh = max(1, (w + 1) // 2), max(1, (h + 1) // 2)
-    art = _king_face(name, kind, face, lw, lh, theme)
-    return {(i, j): art[min(lw - 1, i // 2), min(lh - 1, j // 2)] for j in range(h) for i in range(w)}
+FRONT, SIDE, CORNER = _steps(3, .5, 3.875, .3), _steps(2.75, .5, 2.75, .3), _steps(2.25, .5, 2, .3)
 
 
-def _king_face(name, kind, face, w, h, theme):
+def _blade(name, steps, x, z, turned=False, yaw=0):
+    """turned = the broad side looks along x. Every step is a little thinner than the one below."""
+    out, y, blade = [], 0.0, steps[:-2]
+    art = dict(steps=blade)
+    for i, (w, h) in enumerate(steps):
+        ball = i >= len(blade)
+        d = w if ball else 1 - .125 * (i // 3)
+        sx, sz = (d, w) if turned else (w, d)
+        out.append(Part(f"{'ball' if ball else 'blade'}{i}_{name}", "ball" if ball else "blade", (x - sx / 2, TOP + y, z - sz / 2),
+                        (sx, h, sz), yaw, (x, z), dict(art, y=y, turned=turned)))
+        y += h
+    return out
+
+
+def crown_parts():
+    out = []
+    for name, kind, y, h, r in (("foot", "edge", 0, .5, 5.25), ("band", "band", .5, 1.5, 5), ("rim", "edge", 2, .5, 5.25)):
+        t = r - 4
+        for side, pos, size in (("front", (-r, y, -r), (2 * r, h, t)), ("back", (-r, y, r - t), (2 * r, h, t)),
+                                ("left", (r - t, y, -r + t), (t, h, 2 * r - 2 * t)), ("right", (-r, y, -r + t), (t, h, 2 * r - 2 * t))):
+            out.append(Part(f"{name}_{side}", kind, pos, size, art=dict(side=side)))
+    out += _blade("front", FRONT, 0, -4.5) + _blade("back", SIDE, 0, 4.5)
+    out += _blade("left", SIDE, 4.5, 0, turned=True) + _blade("right", SIDE, -4.5, 0, turned=True)
+    for name, sx, sz in (("lf", 1, -1), ("rf", -1, -1), ("lb", 1, 1), ("rb", -1, 1)):
+        out += _blade(name, CORNER, 4.25 * sx, 4.25 * sz, yaw=45 * sx * sz)
+    for side, sx, sz in (("front", 1, -1), ("back", 1, 1), ("left", 1, 1), ("right", -1, 1)):
+        for n, s in (("a", -1), ("b", 1)):              # a low bow from blade to blade, a pearl on its middle
+            along, across = 2.4375 * s, 4.625 * (sz if side in ("front", "back") else sx)
+            for kind, y, w, h, d in (("bow", 0, 1.875, .25, .5), ("pearl", .25, .5, .5, .5)):
+                size = (w, h, d) if side in ("front", "back") else (d, h, w)
+                x, z = (along, across) if side in ("front", "back") else (across, along)
+                out.append(Part(f"{kind}_{side}_{n}", kind, (x - size[0] / 2, TOP + y, z - size[2] / 2), size))
+    out.append(Part("setting", "setting", (-1.375, 0, -5.5), (2.75, 2.625, .5)))
+    out.append(Part("stone", "stone", (-1, .3125, -5.875), (2, 2, .5)))
+    out.append(Part("stone_table", "stone", (-.625, .6875, -6.125), (1.25, 1.25, .5), art=dict(table=True)))
+    for sx in (-1, 1):
+        for y in (.125, 2.125):
+            out.append(Part(f"claw_{'l' if sx > 0 else 'r'}{'o' if y > 1 else 'u'}", "pearl", (sx - .1875, y, -6), (.375, .375, .5)))
+    return out
+
+
+# ------------------------------------------------------------------------------------------------------- paint
+OPPOSITE = {"front": "back", "back": "front", "left": "right", "right": "left"}
+
+
+def _lozenge(x, y, a, b):
+    """Tone of a cut lozenge with half axes a, b at (x, y) from its middle (y down); 0 = the groove round it, None = outside."""
+    r = abs(x) / a + abs(y) / b
+    if r > 1:
+        return 0.0 if r <= 1 + 1.1 / min(a, b) else None
+    if r < .3:
+        return 6.5 if x + y < 0 else 4.5                # the little table
+    return (5.75 if y < 0 else 3.75) if x < 0 else (4.5 if y < 0 else 2.25)
+
+
+def _ball(i, j, w, h):
+    x, y = (i + .5) / w * 2 - 1, (j + .5) / h * 2 - 1
+    if abs(x + .35) < .3 and abs(y + .35) < .3:
+        return 7.0
+    return 4.5 - 1.6 * (x * .6 + y) - .8 * max(0, x * x + y * y - 1)
+
+
+def _tone(p, face, i, j, w, h):
+    """(tone, material key) of one texel; i from the viewer's left, j from the top of the face."""
+    k = p.kind
+    if face == "down":
+        return 1.0, "fine" if k in ("band", "blade") else "tip" if k == "ball" else "gem" if k == "stone" else "rim"
+    if k == "edge":                                     # polished round moulding, one long soft highlight per side
+        if face == "up":
+            return (5.5 if min(i, j) == 0 else 4.5), "rim"
+        if face == OPPOSITE[p.art["side"]]:
+            return 2.5 - j * .25, "rim"
+        shine = max(0.0, 1 - abs((i + .5) / w - .3) / .16) if w > 16 else 0.0
+        return (5.75, 5.0, 3.75, 2.25)[min(3, j)] + shine, "rim"
+    if k == "band":
+        if face == OPPOSITE[p.art["side"]] or face == "up":
+            return 2.0, "fine"
+        x = i + .5 - w / 2
+        front = p.art["side"] == "front"
+        if w <= D:                                      # end of the front or back piece, the last eighth of a side
+            x = 36 + x
+        # the setting covers the middle of the front, so its lozenges move out a little
+        big, small = ((25.5,), (14.5, 36.5)) if front else ((0, 24), (12, 36))
+        for cx, a, b, key in [(c, 9, 5, "inlay") for c in big] + [(c, 2, 2, "rim") for c in small]:
+            mark = _lozenge(abs(x) - cx if x > 0 else cx - abs(x), j + .5 - 6, a, b)
+            if mark is not None:
+                return (mark, key) if mark else (.75, "fine")
+        if j in (1, 10):                                # a fine wire along both edges
+            return (5.5 if j == 1 else 4.5), "rim"
+        shine = max(0.0, 1 - abs((i + .5) / w - .3) / .16) if w > 16 else 0.0
+        return (.75 if j in (0, 2) else 4.0 if j == 11 else 2.25 + (j - 3) * .125 + .75 * shine), "fine"
+    if k == "blade":
+        broad = face in (("left", "right") if p.art["turned"] else ("front", "back"))
+        if face == "up":
+            return (5.5 if min(i, j) == 0 else 4.0), "fine"
+        if not broad:
+            edge = 1.25 if i == 0 else -.75 if i == w - 1 else 0    # a narrow bevel along both edges
+            return (4.0 if face in ("front", "right") else 3.0) + edge, "fine"
+        steps = p.art["steps"]
+        total = sum(s[1] for s in steps) * D
+        y = p.art["y"] * D + h - j - .5                 # texels above the foot of the blade
+        x = i + .5 - w / 2
+        foot, half = 0.0, steps[-1][0] * D / 2
+        for n, (sw, sh) in enumerate(steps):            # the smooth outline the steps stand for
+            if y <= foot + sh * D:
+                nxt = steps[n + 1][0] if n + 1 < len(steps) else .5
+                half = (sw + (nxt - sw) * (y - foot) / (sh * D)) * D / 2
+                break
+            foot += sh * D
+        inside = half - abs(x)
+        if inside < -.25:
+            return (3.0 if x < 0 else 1.5), "fine"      # shoulder of the step, lies back
+        a = steps[0][0] * 1.45
+        mark = _lozenge(x, total * .36 - y, a, a * 1.75)
+        if mark is not None:
+            return (mark, "drop") if mark else (1.0, "fine")
+        if inside < 1:
+            return (6.0 if x < 0 else 4.75), "fine"
+        if abs(x) < .6:
+            return 6.0, "fine"
+        return (4.25 if x < 0 else 2.75) + .75 * y / total, "fine"
+    if k == "ball":
+        return (5.5 if face == "up" else _ball(i, j, w, h) if w > 4 else 5.0 if i < w / 2 else 3.0), "tip"
+    if k in ("bow", "pearl"):
+        return (5.5 if face == "up" else _ball(i, j, w, h) if k == "pearl" else (5.0, 3.0)[min(1, j)]), "rim"
+    if k == "setting":
+        if face != "front":
+            return (5.5 if face == "up" else 3.5), "rim"
+        near = min(i, j, w - 1 - i, h - 1 - j)
+        lit = min(i, j) <= min(w - 1 - i, h - 1 - j)
+        return ((6.5 if lit else 3.0) if near == 0 else (5.0 if lit else 4.0) if near == 1 else .5), "rim"
+    if k == "stone":
+        if face != "front":
+            return {"up": 4.75, "left": 2.0, "right": 3.5}.get(face, 1.5), "gem"
+        left, top, right, bottom = i, j, w - 1 - i, h - 1 - j
+        near = min(left, top, right, bottom)
+        x, y = (i + .5) / w, (j + .5) / h
+        if p.art.get("table"):
+            if near == 0:
+                return (5.5 if near == top else 4.75 if near == left else 2.0 if near == bottom else 2.5), "gem"
+            if (i, j) in ((2, 2), (3, 2), (2, 3)):
+                return 7.0, "gem"
+            s = x + y
+            return (4.0 if .55 < s < .8 else 2.5 if s < 1.15 else 3.25 if s < 1.45 else 4.25), "gem"
+        tone = 4.75 if near == top else 3.75 if near == left else .5 if near == bottom else 1.5
+        return tone + (.75 if near == 0 and tone > 3 else 0), "gem"
+    raise ValueError(k)
+
+
+def material(theme, key):
     t = THEMES[theme]
-    r = t["metal"]
-    if theme in ("gold", "netherite") and kind in FORGED:
-        return forged(name, kind, face, w, h, r)
-    trim = t.get("cord", r)
-    side = name.rsplit("_", 1)[-1]
-    if kind in ("band", "lip"):
-        opposite = {"front": "back", "back": "front", "left": "right", "right": "left"}[side]
-        if face == opposite:
-            return metal(face, w, h, r, deep=True)
-    if kind in PLAIN:
-        return (grown if t.get("wood") else forged)(name, PLAIN[kind], face, w, h, r)
-    if kind in ("jewel", "stone_a", "stone_b", "heart"):
-        return gem(face, w, h, GEMS[t["gem"]])
-    if kind == "table":
-        return table(face, w, h, GEMS[t["gem"]])
-    if kind == "tip" or kind == "orb" and "glow" in t:
-        return gem(face, w, h, GEMS[t["tip"]])
-    if kind == "bezel":
-        return bezel(face, w, h, trim)
-    if kind == "velvet":
-        return velvet(face, w, h, t["velvet"])
-    if kind == "gold":
-        return forged(name, "point", face, w, h, GOLD)
-    if kind == "leaf":
-        return forged(name, "point", face, w, h, LEAF)
-    if kind in ("rope", "pearl", "orb"):
-        return metal(face, w, h, trim)
-    return bark(face, w, h, r) if t.get("wood") else metal(face, w, h, r)
+    if key == "gem":
+        return GEMS[t["gem"]]
+    return t.get(key) or t["fine"]
+
+
+def paint(p, face, theme):
+    """Texels {(i, j): rgb} of one face at D per unit. face as seen by the wearer: front, back, left, right, up, down.
+    Balance is ivory on the wearer's right and onyx on the left, cut clean through the middle."""
+    w, h, d = p.size
+    fw, fh = {"front": (w, h), "back": (w, h), "left": (d, h), "right": (d, h)}.get(face, (w, d))
+    fw, fh = round(fw * D), round(fh * D)
+    out = {}
+    for j in range(fh):
+        for i in range(fw):
+            tone, key = _tone(p, face, i, j, fw, fh)
+            name = theme
+            if theme == "balance":
+                x = p.pos[0] + (i + .5) / D if face in ("front", "up", "down") else p.pos[0] + w - (i + .5) / D if face == "back" else p.pos[0] + w / 2
+                if (p.pivot[0] if p.yaw else x) > 0:
+                    name = "balance_dark"
+            if key == "fine" and THEMES[name].get("wood") and face != "down" and (i + (j // 6) * 3) % 7 in (2, 3) and tone > 1:
+                tone -= .5                              # long fibres in the bare wood
+            out[i, j] = _mix(material(name, key), tone)
+    return out

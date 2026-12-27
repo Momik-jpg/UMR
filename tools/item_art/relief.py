@@ -18,10 +18,15 @@ from scipy import ndimage
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from armor_finish import TONES  # noqa: E402
-from crown_art import ramp  # noqa: E402
+from crown_art import FINE, ramp  # noqa: E402
 
 RAMPS = dict(TONES)
 RAMPS.update({
+    # the same polished metals as on the crowns
+    "gold": FINE["gold"], "ivory": FINE["ivory"], "onyx": FINE["onyx"], "obsidian": FINE["obsidian"], "wood": FINE["walnut"],
+    "holy": ramp("545a8c", "8088b4", "b0b8d6", "d6dcec", "edf0f7", "f8f8fa", "fffdf6", "ffffff"),
+    "amethyst": ramp("24063e", "430f6c", "661f9c", "8a38c8", "ae5ee8", "cf90fc", "ecc6ff", "fff2ff"),
+    "moss": FINE["leaf"],
     "skin": ramp("12061c", "1f0b2c", "2e1240", "401a58", "552472", "6d338e", "8a4cac", "ac74cc"),
     "fire": ramp("7a1804", "b8360a", "ea6a12", "ff9a24", "ffc246", "ffe07c", "fff3bc", "fffdf0"),
     "life": ramp("06382e", "0c5c46", "148a60", "2cc084", "5ce6a8", "96fad0", "d0ffec", "f6fffc"),
@@ -50,8 +55,8 @@ def _depth(a):
 
 
 def _plate(a, rng, stone, form="frame"):
-    """Bevelled plate. Large ones carry an engraved frame with a rivet in each corner, legs a keel down the middle,
-    sleeves overlapping lames; polished metal has a sheen and a few old scratches."""
+    """Polished, bevelled plate with a clean sheen; legs have a keel down the middle, sleeves overlapping lames.
+    The inlaid line of the large plates is set by inlay()."""
     d = _depth(a)
     ph, pw = a.shape
     h = np.minimum(d, 2.0) * 0.8
@@ -70,51 +75,50 @@ def _plate(a, rng, stone, form="frame"):
         tone += np.where(d > 1, np.where(side < 0, 0.4, -0.45), 0.0)
         tone += np.where(np.abs(side + 0.5) < 0.6, 0.9, 0.0) * (d > 1)
         h -= np.where((np.minimum(xx, pw - 1 - xx) == 3) & (d > 2), 0.5, 0.0)
-    elif form == "lame" and pw >= 12 and ph >= 12:      # each lame lies over the next one
+    elif form == "lame" and pw >= 12 and ph >= 12:      # each lame lies over the next one, its rim polished bright
         row = yy % 8
         h += np.where(row == 7, -0.9, 0.0) + np.where(row == 0, 0.5, 0.0)
         tone += 0.35 - 0.1 * row
-        for y in range(3, ph, 8):
-            for x in (3, pw - 5):
-                h[y:y + 2, x:x + 2] += 0.9
-    elif form == "frame" and min(ph, pw) >= 12:
-        frame = d == 4
-        h = h - np.where(frame, 1.0, 0.0)
-        tone += np.where(d > 4, 0.25, 0.0)
-        inner = np.argwhere(d == 6)
-        if len(inner) and min(ph, pw) >= 14:
-            y0, x0 = inner.min(0)
-            y1, x1 = inner.max(0)
-            for y, x in ((y0, x0), (y0, x1 - 1), (y1 - 1, x0), (y1 - 1, x1 - 1)):
-                if (d[y:y + 2, x:x + 2] >= 5).all():
-                    h[y:y + 2, x:x + 2] += 1.1
-        if not stone:
-            for _ in range(max(1, ph * pw // 260)):
-                y, x, n = int(rng.integers(5, max(6, ph - 5))), int(rng.integers(5, max(6, pw - 5))), int(rng.integers(3, 6))
-                for i in range(n):
-                    if y - i >= 0 and x + i < pw and d[y - i, x + i] > 5:
-                        tone[y - i, x + i] -= 0.7
-    if not stone and form == "frame" and ph >= 10 and pw >= 10:             # one broad soft sheen across the polished plate
+    if form != "keel" and ph >= 10 and pw >= 10:        # mirror polish: one broad sheen with a sharp line beside it
         s = (xx + yy) / (ph + pw)
-        tone += np.where((s > 0.30) & (s < 0.42), 0.6, 0.0) + np.where((s > 0.45) & (s < 0.48), 0.6, 0.0)
+        gain = 0.7 if stone else 1.0
+        tone += gain * (np.where((s > 0.28) & (s < 0.42), 0.7, 0.0) + np.where((s > 0.45) & (s < 0.48), 0.7, 0.0))
     return h, tone
 
 
+def inlay(mat, plates, metal):
+    """A fine line of precious metal let into every large plate, its corners stepped inwards like on court armour."""
+    out = mat.copy()
+    for m in plates:
+        areas, _ = ndimage.label(mat == m)
+        for k, (sy, sx) in enumerate(ndimage.find_objects(areas), 1):
+            ph, pw = sy.stop - sy.start, sx.stop - sx.start
+            if min(ph, pw) < 20:
+                continue
+            yy, xx = np.mgrid[0:ph, 0:pw]
+            dy, dx = np.minimum(yy, ph - 1 - yy), np.minimum(xx, pw - 1 - xx)
+            line = ((dy == 3) & (dx >= 6)) | ((dx == 3) & (dy >= 6)) | ((dy == 6) & (dx >= 3) & (dx <= 6)) | ((dx == 6) & (dy >= 3) & (dy <= 6))
+            out[sy, sx][line & (areas[sy, sx] == k)] = metal
+    return out
+
+
 def _trim(a, rng):
-    """Chased band: rounded, two fine lines along it and a row of small lozenges; blocks get a plain frame."""
+    """Polished band: light rolls over it like over a mirror; broad ones carry one row of cut lozenges."""
     d = _depth(a)
     ph, pw = a.shape
     h = np.minimum(d, 2.0) * 0.9
     tone = np.zeros(a.shape)
     yy, xx = np.mgrid[0:ph, 0:pw]
     long, across, m, n = (xx, yy, ph, pw) if pw >= ph else (yy, xx, pw, ph)
-    if 4 <= m <= 9 and n >= 8 and a.all():
-        mid = (m - 1) / 2
-        step = 8 if n % 8 == 0 else 6 if n % 6 == 0 else 4 if n % 4 == 0 else 5
-        u = np.abs((long % step) - (step - 1) / 2) + np.abs(across - mid)
-        r = 1.0 if m <= 5 else 2.1
-        h += np.where(u <= r, 0.9, 0.0)
-        tone += np.where((u > r) & (u <= r + 1) & (d > 1), -1.1, 0.0)
+    if m <= 2:                                          # an inlaid line: flush with its plate, only bright
+        return np.full(a.shape, -1.2), tone + 0.6
+    s = (long + 0.5) / n
+    tone += np.where(np.abs(s - 0.3) < 0.08, 1.0, np.where(np.abs(s - 0.3) < 0.15, 0.5, 0.0)) * (n >= 16)
+    if 6 <= m <= 9 and n >= 16 and a.all():
+        mid, x = (m - 1) / 2, (long - n / 2 + 4) % 8 - 3.5
+        y = across - mid
+        u = np.abs(x) + np.abs(y)
+        tone += np.where(u <= 2.1, np.where(x + y < 0, 1.6, 0.4), np.where((u <= 3.1) & (d > 1), -1.0, 0.0))
     elif m > 9:
         h -= np.where(d == 4, 0.9, 0.0)
     return h, tone
@@ -131,7 +135,7 @@ def _wood(a, rng):
         q = np.sqrt(((yy - cy) / 1.7) ** 2 + (xx - cx) ** 2)
         x += np.sign(xx - cx) * 2.2 * np.exp(-(q / 3.2) ** 2)
         knot = np.where(q < 1.2, -1.6, np.where(q < 2.2, 0.9, np.where(q < 3.0, -0.7, 0.0)))
-    fibre = np.array([0.0, 0.7, 1.0, 0.6, -0.9, 0.2, 0.8, 0.5, 0.0, -1.1, 0.4])
+    fibre = np.array([0.0, 0.4, 0.6, 0.4, -0.6, 0.1, 0.5, 0.3, 0.0, -0.8, 0.2])
     off = int(rng.integers(0, 11))
     idx = (np.floor(x).astype(int) + off) % 11
     h = fibre[idx] * 0.6
@@ -307,6 +311,9 @@ def work(img, materials, faces, factor=4, emissive=()):
                     mat[j + 1:j + 1 + hang, i][mat[j + 1:j + 1 + hang, i] == wood] = moss
                 for j in np.flatnonzero((mat[1:, i] == moss) & (mat[:-1, i] == wood)):
                     mat[max(0, j + 1 - hang // 2):j + 1, i] = moss
+        if form_of(part) == "frame" and "gold" in names and part != "balance_emblem":
+            mat = inlay(mat, [names.index(p) for p in (*PLATES, "wood") if p in names and surface_of(p, part) != "feather"],
+                        names.index("amethyst" if (mat == names.index("obsidian")).any() else "gold"))
         height, light = np.full(mat.shape, -1.5), np.zeros(mat.shape)
         for m in np.unique(mat[mat >= 0]):
             name = names[m]
