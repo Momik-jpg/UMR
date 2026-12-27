@@ -438,6 +438,11 @@ public final class BlockbenchMobQa {
             slime.setSize(Integer.parseInt(action.substring(5)), true);
             return;
         }
+        if (action.startsWith("hold_") && subject != null) {
+            // QA for a weapon alone (action hold_<item>, e.g. hold_iron_axe)
+            subject.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ForgeRegistries.ITEMS.getValue(ResourceLocation.tryParse("minecraft:" + action.substring(5)))));
+            return;
+        }
         if (action.startsWith("wear_") && subject != null) {
             // QA for worn armour (action wear_<material>, e.g. wear_iron): all four pieces and the sword
             for (String piece : new String[] {"helmet", "chestplate", "leggings", "boots", "sword"}) {

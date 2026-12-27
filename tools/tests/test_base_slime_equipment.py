@@ -65,7 +65,7 @@ def test_enchantment_roll_uses_item_enchantability_and_local_difficulty():
 def test_equipment_is_rare_and_does_not_flood_drops():
     rules = _source(RULES)
     assert "BASE_WEAPON_CHANCE = 0.08F" in rules
-    assert "BASE_ARMOR_CHANCE = 0.12F" in rules
+    assert "BASE_SET_CHANCE = 0.08F" in rules
     assert "EQUIPMENT_DROP_CHANCE = 0.085F" in rules
     assert "0.40F" not in rules
     assert "0.50F" not in rules

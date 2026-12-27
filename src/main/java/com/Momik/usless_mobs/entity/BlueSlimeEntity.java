@@ -57,6 +57,8 @@ public class BlueSlimeEntity extends Slime {
     private static final double SPIKE_RANGE_SQR = 256.0D;
     private int spikeCooldown = SPIKE_COOLDOWN_MIN;
     private boolean wasAirborne = false;
+    /** From this size on a slime has room for a whole adventurer in full armour; smaller ones only fit a weapon. */
+    public static final int FULL_SET_SIZE = 4;
     private static final int MIN_SIZE = 1;
     private static final int MAX_SIZE = 6;
     private static final double BASE_HEALTH = 6.0D;
@@ -254,7 +256,7 @@ public class BlueSlimeEntity extends Slime {
             return;
         }
 
-        if (!target.hurt(this.createSlimeDamageSource(), (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE))) {
+        if (!target.hurt(this.createSlimeDamageSource(), (float) this.contactDamage(size))) {
             return;
         }
 
@@ -266,6 +268,13 @@ public class BlueSlimeEntity extends Slime {
             target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80 + size * 15, 0));
             target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 80 + size * 10, 0));
         }
+    }
+
+    /** A small slime cannot swing the weapon stuck in it: it only adds up to one point of damage per size. */
+    private double contactDamage(int size) {
+        double damage = this.getAttributeValue(Attributes.ATTACK_DAMAGE);
+        return size < FULL_SET_SIZE && !this.getMainHandItem().isEmpty()
+                ? Math.min(damage, this.getAttributeBaseValue(Attributes.ATTACK_DAMAGE) + size) : damage;
     }
 
     public static final String FINAL_SHIELD_MINION_TAG = "UslessMobs_FinalShieldMinion";

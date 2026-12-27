@@ -8,7 +8,7 @@ Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Da
 - **Frost-Stray** trägt eine tiefe Stoffkapuze, **Lava-Strider** hat gerade eckige Beine und neue Stacheln.
 - **Kronen** bestehen aus Gold, Rubin und Samt. Die Netherit-Krone ist aus Netherit und hat kein Gold mehr.
 - **Edelsteine und Kristalle** der Kronen sind geschliffen, mit Facetten und Spitze.
-- **Blaue und goldene Schleime** haben die Ausrüstung eines gefressenen Spielers im Leib: Schwert und Rüstung stecken schräg im Gelee, in jedem Material.
+- **Blaue und goldene Schleime** zeigen, was sie verschluckt haben. In kleinen steckt eine Waffe, der Griff schaut oben heraus. In grossen (ab Grösse 4) schwebt ein ganzer Abenteurer: das Skelett in voller Rüstung, mit der Waffe in der Hand. Grosse Schleime tragen darum immer ein ganzes Set oder nichts, kleine nur eine Waffe.
 - Der **Wurzelgeist** führt ein Dornenschwert mit Griff, Parierstange und leuchtender Ader.
 - **Trefferboxen** aller Mobs sind an den Modellen nachgemessen: Tintenfische, Oktopus, Allay und Humanoide sind schmaler oder flacher, Fledermaus, Waldboss und Hexe höher.
 

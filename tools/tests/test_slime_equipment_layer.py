@@ -21,6 +21,7 @@ def test_swallowed_gear_is_the_real_armour_and_a_solid_weapon():
 
 
 def test_gear_is_drawn_before_the_jelly_shell():
-    """The shell writes depth: gear drawn after it would lose its sunken half."""
-    assert "this.layers.add(0, new SlimeEquipmentLayer(" in (CLIENT / "BlueSlimeRenderer.java").read_text(encoding="utf-8")
+    """The shell writes depth: gear drawn after it would be hidden."""
+    renderer = (CLIENT / "BlueSlimeRenderer.java").read_text(encoding="utf-8")
+    assert renderer.index("new SlimeEquipmentLayer(") < renderer.index("new SlimeJellyLayer(")
     assert "endBatch(Sheets.translucentCullBlockSheet())" in LAYER.read_text(encoding="utf-8")
