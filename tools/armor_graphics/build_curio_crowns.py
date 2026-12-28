@@ -156,8 +156,8 @@ def _uv(swatch: str) -> tuple[float, float, float, float]:
 
 
 def build_model(item_id: str, family: str, form: str) -> dict:
-    """The worn crown seen from the front: band between two polished edges, tapering blades, one stone,
-    inlaid lozenges. Combat crowns carry three points, royal ones five."""
+    """The worn crown seen from the front: band between two edges, upright rectangles with a crystal, one
+    stone, inlaid lozenges. Combat crowns carry three points, royal ones five."""
     form_spec = FORMS[form]
     ring_top = 8.0 + form_spec["ring_height"]
     band, trim = _uv("band"), _uv("trim")
@@ -177,23 +177,20 @@ def build_model(item_id: str, family: str, form: str) -> dict:
     ]
 
     count = len(form_spec["peaks"])
-    wide, narrow = (3.9, 1.0) if form == "combat" else (2.8, 0.8)
+    half = 1.5 if form == "combat" else 1.05
     for index, (x, height) in enumerate(zip(form_spec["peak_x"], form_spec["peaks"]), start=1):
         top, middle = ring_top + height, index == (count + 1) // 2
         swatch = "peak"
         if family == "balance":                         # ivory on the wearer's right, onyx on the left
             swatch = "peak_split" if middle else "peak" if x > 8 else "peak_dark"
-        foot = wide * (1.15 if middle else 1.0)
-        # a blade like on the worn crown: it tapers in even steps to a crystal
-        for step, (name, share) in enumerate((("shoulder", 0.22), ("waist", 0.45), ("neck", 0.68))):
-            half = (foot - (foot - narrow) * step / 3) / 2
-            tone = swatch.replace("peak", "foot") if step == 0 else swatch
-            elements.append(_cube(f"{name}_{index:02d}", (x - half, ring_top - 0.25, 1.1 + 0.1 * step),
-                                  (x + half, ring_top + height * share, 2.9 - 0.1 * step), _uv(tone)))
-        elements.append(_cube(f"peak_{index:02d}", (x - narrow / 2, ring_top - 0.25, 1.4), (x + narrow / 2, top, 2.6), _uv(swatch.replace("peak", "top"))))
-        elements.append(_cube(f"finial_{index:02d}", (x - narrow / 2 - 0.3, top - 0.9, 1.0),
-                              (x + narrow / 2 + 0.3, top - 0.2, 3.0), _uv("tip")))
-        elements.append(_cube(f"splinter_{index:02d}", (x - narrow / 2, top - 0.3, 1.05), (x + narrow / 2, top + 0.4, 2.95), _uv("tip")))
+        # an upright rectangle like on the worn crown, in three tones from foot to top, with a square crystal on it
+        crystal = top - 1.3
+        third = (crystal - ring_top) / 3
+        for part, (name, tone) in enumerate((("shoulder", "foot"), ("waist", "peak"), ("neck", "top"))):
+            inset = 0.02 * part                         # each piece stands a little inside the one below: no seam, no flicker
+            elements.append(_cube(f"{name}_{index:02d}", (x - half + inset, ring_top + third * part - (0.1 if part else 0.25), 1.1 + inset),
+                                  (x + half - inset, ring_top + third * (part + 1), 2.9 - inset), _uv(swatch.replace("peak", tone))))
+        elements.append(_cube(f"peak_{index:02d}", (x - half + 0.06, crystal - 0.1, 1.16), (x + half - 0.06, top, 2.84), _uv("tip")))
 
     middle, half = 8.0 + form_spec["ring_height"] / 2, 1.3
     elements.append(_cube("gem_mount", (8 - half - 0.45, middle - half - 0.3, 0.45), (8 + half + 0.45, middle + half + 0.3, 1.2), trim))
@@ -240,16 +237,13 @@ def build_texture(family: str, form: str) -> Image.Image:
         r = dark if split and i >= size // 2 else metal
         return r[1 if j < 2 else 3 if j < 11 else 4]
 
-    def point(r, right=None, step=1):                           # ground to a ridge: lit flank, bright ridge, shaded flank
+    def point(r, right=None, step=1):                   # a flat front: lit edge on the left, shaded edge on the right
         def texel(i, j):
             ramp = right if right and i >= size // 2 else r
-            if j >= size - 1:
+            if i == size - 1:
                 return ramp[0]
-            if form == "royal" and j == 0:              # royal points are cut to a bright edge
-                return ramp[7]
-            tone = (5 if right and i < 7 else 4) if i < 5 else 6 if i < 7 else 3 if i < 12 else 1
             deep, _, bright = runs[id(ramp)]            # the colour run of the worn blade in three clear steps
-            return (deep if step == 0 else bright if step == 2 else ramp)[tone]
+            return (deep if step == 0 else bright if step == 2 else ramp)[7 if form == "royal" and i == 0 else 6 if i < 3 else 4 if i < 11 else 2]
         return texel
 
     def cut(i, j):                                      # slim bevels round a clear table, light coming back at the foot
@@ -260,7 +254,7 @@ def build_texture(family: str, form: str) -> Image.Image:
 
     painters = {
         "band": band, "gem": cut, "peak": point(metal), "peak_dark": point(dark), "peak_split": point(metal, dark),
-        "tip": lambda i, j: stone[4 if i < 5 else 5 if i < 8 else 2] if j > 3 else stone[4 if i < 10 else 3],
+        "tip": lambda i, j: stone[5 if i < 3 or j < 3 else 3 if i < 11 else 1],
         "trim": lambda i, j: trim[6 if j < 5 else 4 if j < 10 else 2],
         "inlay": lambda i, j: inlay[6 if i + j < 11 else 4 if i + j < 17 else 3],
     }
@@ -551,13 +545,13 @@ def render_model(model: dict, family: str, form: str, size: int = 330) -> Image.
         projected = [_project(corner) for corner in corners]
         if element["name"] == "gem_central":
             base = palette["gem"]
-        elif element["name"].startswith("finial"):
+        elif element["name"].startswith("peak"):
             base = palette["core"]
         elif element["name"].startswith("ornament"):
             base = palette["accent"]
         elif element["name"].startswith("trim") or element["name"] == "gem_mount":
             base = palette["rim"]
-        elif element["name"].startswith(("peak", "shoulder")):
+        elif element["name"].startswith(("shoulder", "waist", "neck")):
             left = family == "balance" and element["from"][0] < 7    # the wearer's left half is onyx
             base = palette["dark" if left else "mid"]
         else:
