@@ -201,7 +201,7 @@ class Smith:
             else:
                 self.box(label, bone, (x - e, y - rr - b / 2, z - long), (x + e, y - rr + b / 2, z + long), skin, (w, 0, 0), m, **more)
 
-    def steps(self, label, bone, layers, skins, rim, tilt=8, thick=0.67):
+    def steps(self, label, bone, layers, skins, rim, tilt=13, thick=0.67):
         """Shoulder in lames, the lowest first: (reach, top, depth, height)."""
         g = -1 if bone == "right_arm" else 1
         o = dict(rot=(0, 0, tilt * g), about=(g, -1, 0))
