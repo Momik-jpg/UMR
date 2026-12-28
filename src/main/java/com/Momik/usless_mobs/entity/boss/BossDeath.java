@@ -1,46 +1,55 @@
 package com.Momik.usless_mobs.entity.boss;
 
-import net.minecraft.core.particles.ParticleTypes;
+import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
-/**
- * The end of a boss in the manner of the ender dragon: it rises slowly while light breaks out of it and small
- * explosions run over its body, then it bursts.
- */
+/** The frame of the last four seconds of a boss. What happens in them is different for every boss, see its playDeath. */
 public final class BossDeath {
+    /** Length of every death clip. */
     public static final int TICKS = 80;
-    private static final int RISE_FROM = 12;
-    private static final double RISE_SPEED = 0.045D;
 
-    /** Bosses that die this way; the client draws light of this colour (0xRRGGBB) breaking out of them. */
-    public interface Light {
+    /** Every boss that plays such a death. */
+    public interface Dying {
+    }
+
+    /** Bosses that end in light like the ender dragon; the client draws beams of this colour (0xRRGGBB) breaking out of them. */
+    public interface Light extends Dying {
         int deathLight();
+    }
+
+    /** What one tick (1 to {@link #TICKS}) of the death looks and sounds like. */
+    @FunctionalInterface
+    public interface Scene {
+        void play(ServerLevel level, int tick);
     }
 
     private BossDeath() {
     }
 
-    /** Replaces {@link LivingEntity#tickDeath()}; call it on both sides. */
-    public static void tick(LivingEntity boss) {
+    /**
+     * Replaces {@link LivingEntity#tickDeath()}; call it on both sides.
+     *
+     * @param stage its bar and titles, null for a boss without them
+     * @param rise blocks per tick it is lifted off the ground, 0 to stay where it fell
+     */
+    public static void tick(LivingEntity boss, @Nullable BossStage stage, double rise, Scene scene) {
         boss.deathTime++;
         boss.hurtTime = 0;
-        boss.setNoGravity(true);
-        boss.setDeltaMovement(0.0D, boss.deathTime < RISE_FROM ? 0.0D : RISE_SPEED, 0.0D);
+        if (rise > 0.0D) {
+            boss.setNoGravity(true);
+        }
+        boss.setDeltaMovement(0.0D, rise > 0.0D ? rise : Math.min(0.0D, boss.getDeltaMovement().y), 0.0D);
         if (!(boss.level() instanceof ServerLevel level) || boss.isRemoved()) {
             return;
         }
+        scene.play(level, boss.deathTime);
         if (boss.deathTime >= TICKS) {
-            level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, boss.getX(), boss.getY(0.5D), boss.getZ(), 2, 0.5D, 0.5D, 0.5D, 0.0D);
-            level.playSound(null, boss.getX(), boss.getY(), boss.getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 3.0F, 0.7F);
+            if (stage != null) {
+                stage.showResult(); // while the players are still on its boss bar
+            }
             boss.remove(Entity.RemovalReason.KILLED);
-        } else if (boss.deathTime > RISE_FROM && boss.deathTime % (boss.deathTime > TICKS / 2 ? 4 : 8) == 0) {
-            level.sendParticles(ParticleTypes.EXPLOSION, boss.getX(), boss.getY(0.5D), boss.getZ(), 1,
-                    boss.getBbWidth() * 0.35D, boss.getBbHeight() * 0.3D, boss.getBbWidth() * 0.35D, 0.0D);
-            level.playSound(null, boss.getX(), boss.getY(), boss.getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 0.7F, 1.4F);
         }
     }
 }

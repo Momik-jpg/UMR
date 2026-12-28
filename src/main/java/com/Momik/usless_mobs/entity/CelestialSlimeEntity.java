@@ -1,5 +1,6 @@
 package com.Momik.usless_mobs.entity;
 
+import com.Momik.usless_mobs.entity.boss.BossDeath;
 import com.Momik.usless_mobs.entity.boss.BossDifficultyProfile;
 import com.Momik.usless_mobs.allegiance.AllegiancePath;
 import com.Momik.usless_mobs.allegiance.AllegianceUtil;
@@ -43,7 +44,7 @@ import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
-public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity {
+public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity, BossDeath.Light {
     private static final double BASE_HEALTH = 24.0D;
     private static final double HEALTH_PER_SIZE = 7.0D;
     private static final double BASE_ATTACK_DAMAGE = 5.0D;
@@ -55,7 +56,7 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
     // touchdown: the one-shot landing squash and wobble, then the idle loop (tools/blockbench/mobs/_slime.py)
     private static final RawAnimation IDLE_ANIM = RawAnimation.begin().thenPlay("animation.celestial_slime.land").thenLoop("animation.celestial_slime.idle");
     private static final RawAnimation JUMP_ANIM = RawAnimation.begin().thenLoop("animation.celestial_slime.jump");
-    private static final RawAnimation DEATH_ANIM = RawAnimation.begin().thenPlay("animation.celestial_slime.death");
+    private static final RawAnimation DEATH_ANIM = RawAnimation.begin().thenPlayAndHold("animation.celestial_slime.death");
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private boolean wasAirborne = false;
     private boolean starSlimesSummoned = false;
@@ -134,7 +135,7 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
     public void aiStep() {
         super.aiStep();
 
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide && !this.isDeadOrDying()) {
             tickCelestialCooldowns();
             tickStarfallWarmup();
             tickLightLeap();
@@ -360,6 +361,32 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
             target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 100, 0));
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 0));
         }
+    }
+
+    @Override
+    protected void tickDeath() {
+        BossDeath.tick(this, null, 0.045D, this::playDeath);
+    }
+
+    /** It goes back to the sky: it rises, stars fall off it and light breaks out until it bursts. */
+    private void playDeath(ServerLevel level, int tick) {
+        if (tick % 3 == 0) {
+            level.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY(0.5D), this.getZ(), 3, this.getBbWidth() * 0.4D, 0.4D, this.getBbWidth() * 0.4D, 0.03D);
+        }
+        if (tick % 10 == 0) {
+            this.playSound(ModSounds.CELESTIAL_SLIME_CHIME.get(), 3.0F, 0.6F + tick * 0.01F);
+        }
+        if (tick == BossDeath.TICKS) {
+            level.sendParticles(ParticleTypes.FLASH, this.getX(), this.getY(0.5D), this.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
+            level.sendParticles(ParticleTypes.FIREWORK, this.getX(), this.getY(0.5D), this.getZ(), 120, 0.3D, 0.3D, 0.3D, 0.35D);
+            this.playSound(ModSounds.CELESTIAL_SLIME_RADIANCE.get(), 4.0F, 0.7F);
+            this.playSound(ModSounds.CELESTIAL_SLIME_STARFALL.get(), 4.0F, 0.8F);
+        }
+    }
+
+    @Override
+    public int deathLight() {
+        return 0xC7A6FF;
     }
 
     @Override

@@ -3,8 +3,6 @@ package net.mysith.silverfish;
 import com.Momik.usless_mobs.entity.boss.BossDifficultyProfile;
 import com.Momik.usless_mobs.entity.boss.BossDeath;
 import com.Momik.usless_mobs.entity.boss.BossShot;
-import com.Momik.usless_mobs.entity.boss.BossSpike;
-import com.Momik.usless_mobs.entity.boss.BossSpikes;
 import com.Momik.usless_mobs.entity.boss.BossMinions;
 import com.Momik.usless_mobs.entity.boss.BossMoves;
 import com.Momik.usless_mobs.entity.boss.BossRest;
@@ -16,12 +14,14 @@ import com.Momik.usless_mobs.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
@@ -38,6 +38,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -56,18 +57,18 @@ import java.util.Map;
  * <li>Burrow: she digs in, follows her target below ground and breaks out under it. If the target walks
  * on she comes up under nothing and lies dazed for a moment.</li>
  * <li>Crystal rain: she spits crystals into the air that come down round her prey, one after the other.</li>
- * <li>Crystal volley: three rows of crystal spikes run away from her.</li>
+ * <li>Crystal volley: shards grow out of her back, hang above her and dart at her prey one after the other.</li>
  * <li>Brood: two corrupted silverfish hatch, up to {@link #BROOD_CAP} around her.</li>
  * <li>At half health her shell bursts: no more armour, but she and her brood become faster.</li>
  * </ul>
  * Her bite weakens, and her death always leaves 9 to 12 corrupted shards: the plannable source next to the 12 % drop
  * of ordinary corrupted silverfish.
  */
-public class CorruptedSilverfishQueenEntity extends CorruptedSilverfishEntity implements BossDeath.Light {
+public class CorruptedSilverfishQueenEntity extends CorruptedSilverfishEntity implements BossDeath.Dying {
     /** The attacks with their length, cooldown and clip. */
     public enum Attack implements BossMoves.Move {
         BURROW(66, 220, "burrow"),
-        VOLLEY(34, 130, "volley"),
+        VOLLEY(54, 130, "volley"),
         BROOD(24, 160, "brood"),
         RAIN(82, 200, "rain"),
         ENTRANCE(48, 0, "burrow"),
@@ -102,7 +103,10 @@ public class CorruptedSilverfishQueenEntity extends CorruptedSilverfishEntity im
     /** From this tick on the exit stays where it is, so walking on avoids it. */
     public static final int BURROW_LOCK_TICK = 34;
     public static final int BURROW_HIT_TICK = 52;
-    public static final int VOLLEY_HIT_TICK = 20;
+    /** The first shard darts off on this tick, the others follow every {@link #VOLLEY_INTERVAL} ticks. */
+    public static final int VOLLEY_HIT_TICK = 24;
+    private static final int VOLLEY_GROW_TICK = 5;
+    private static final int VOLLEY_INTERVAL = 5;
     /** The first crystal flies on this tick, the others follow every {@link #RAIN_INTERVAL} ticks. */
     public static final int RAIN_FIRST_TICK = 12;
     public static final int RAIN_WARMUP_TICKS = 26;
@@ -112,13 +116,12 @@ public class CorruptedSilverfishQueenEntity extends CorruptedSilverfishEntity im
     private static final int ENTRANCE_BURST_TICK = 28;
     /** Without her shell she breaks out up to three times in a row. */
     private static final int ENRAGED_BURROWS = 3;
-    private static final int SPIKE_WARN_TICKS = 8;
     private static final int BROOD_HATCH_TICK = 13;
     private static final int FRENZY_BURST_TICK = 21;
     private static final double BURROW_RADIUS = 2.6D;
     private static final double BURROW_RANGE = 40.0D;
-    private static final double VOLLEY_LENGTH = 10.0D;
-    private static final double[] VOLLEY_ANGLES = {-32.0D, 0.0D, 32.0D};
+    private static final double VOLLEY_RANGE = 16.0D;
+    private static final double SHARD_SPEED = 1.0D;
     private static final double ARMOR = 6.0D;
     private static final double SPEED = 0.27D;
     private static final double ENRAGED_SPEED = 0.33D;
@@ -237,7 +240,7 @@ public class CorruptedSilverfishQueenEntity extends CorruptedSilverfishEntity im
         if (this.onGround() && distance <= BURROW_RANGE) { // nobody shoots her from afar for free
             offers.put(Attack.BURROW, distance > 7.0D ? 6 : 2);
         }
-        if (distance <= VOLLEY_LENGTH && this.hasLineOfSight(target)) {
+        if (distance <= VOLLEY_RANGE && this.hasLineOfSight(target)) {
             offers.put(Attack.VOLLEY, 4);
         }
         if (distance <= 18.0D && this.hasLineOfSight(target)) {
@@ -334,20 +337,26 @@ public class CorruptedSilverfishQueenEntity extends CorruptedSilverfishEntity im
 
     /** Her body slams down and three rows of crystal spikes run away from her. */
     private void tickVolley(ServerLevel level, int tick) {
+        LivingEntity target = this.getTarget();
+        if (target != null) {
+            this.aim = BossZones.direction(this.position(), target.position(), this.aim);
+        }
         faceAim();
-        if (tick == VOLLEY_HIT_TICK - SPIKE_WARN_TICKS) {
-            BossSpikes spikes = new BossSpikes(this, BossSpike.Kind.CRYSTAL, SPIKE_WARN_TICKS, this::isPrey, living -> {
-                living.hurt(this.damageSources().mobAttack(this), difficultyProfile().damage(7.0F));
-                living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 1), this);
-                BossZones.push(living, this.position(), 0.2D, 0.35D);
-            });
-            for (double angle : VOLLEY_ANGLES) {
-                spikes.row(this.position(), BossZones.turn(this.aim, angle), 1.8D, VOLLEY_LENGTH, 1.1D, SPIKE_WARN_TICKS, 1.3D);
-            }
-        } else if (tick == VOLLEY_HIT_TICK) {
-            this.playSound(ModSounds.CORRUPTED_SILVERFISH_NOVA.get(), 1.4F, 0.8F);
-            this.stage.shake(1.4F, 18.0D);
-            dust(level, this.position().add(this.aim), 30, 0.7D);
+        int count = this.enraged ? 6 : 4;
+        if (tick >= VOLLEY_GROW_TICK && tick < VOLLEY_GROW_TICK + count * 2 && (tick - VOLLEY_GROW_TICK) % 2 == 0) {
+            // a fan above her back, from one side to the other
+            int index = (tick - VOLLEY_GROW_TICK) / 2;
+            double angle = Math.PI * (0.12D + 0.76D * index / (count - 1));
+            Vec3 side = new Vec3(-this.aim.z, 0.0D, this.aim.x).scale(Math.cos(angle) * 2.0D);
+            Vec3 at = this.position().add(side).add(0.0D, 1.6D + Math.sin(angle) * 1.4D, 0.0D);
+            BossShot.hovering(this, new ItemStack(Items.AMETHYST_SHARD), at, VOLLEY_HIT_TICK + index * VOLLEY_INTERVAL - tick, SHARD_SPEED,
+                            () -> target == null || !target.isAlive() ? null : target.getEyePosition().subtract(0.0D, 0.5D, 0.0D))
+                    .hits(0.9D, this::isPrey, living -> {
+                        living.hurt(this.damageSources().mobAttack(this), difficultyProfile().damage(4.5F));
+                        living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 0), this);
+                    })
+                    .looks(ModParticles.SILVERFISH_SHARD.get(), SoundEvents.AMETHYST_CLUSTER_BREAK).launch();
+            this.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 2.0F, 0.8F + 0.12F * index);
         }
     }
 
@@ -538,12 +547,28 @@ public class CorruptedSilverfishQueenEntity extends CorruptedSilverfishEntity im
 
     @Override
     protected void tickDeath() {
-        BossDeath.tick(this);
+        BossDeath.tick(this, this.stage, 0.0D, this::playDeath);
     }
 
-    @Override
-    public int deathLight() {
-        return 0xD27BFF;
+    /** She runs in circles, falls on her back like any beetle, and her crystal shell cracks and shatters. */
+    private void playDeath(ServerLevel level, int tick) {
+        double x = this.getX();
+        double y = this.getY(0.5D);
+        double z = this.getZ();
+        if (tick < 24 && tick % 4 == 0) {
+            dust(level, this.position(), 8, 1.0D);
+        } else if (tick == 34) { // on her back
+            dust(level, this.position(), 40, 1.2D);
+            this.playSound(SoundEvents.AMETHYST_BLOCK_FALL, 2.0F, 0.5F);
+        } else if (tick >= 50 && tick < BossDeath.TICKS && tick % 6 == 0) {
+            level.sendParticles(ModParticles.SILVERFISH_SHARD.get(), x, y, z, 8, 0.8D, 0.3D, 0.8D, 0.05D);
+            this.playSound(SoundEvents.AMETHYST_CLUSTER_BREAK, 1.6F, 0.6F + (tick - 50) * 0.02F);
+        } else if (tick == BossDeath.TICKS) {
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.AMETHYST_BLOCK.defaultBlockState()), x, y, z, 120, 1.0D, 0.4D, 1.0D, 0.15D);
+            level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.AMETHYST_SHARD)), x, y, z, 50, 0.7D, 0.3D, 0.7D, 0.25D);
+            this.playSound(SoundEvents.GLASS_BREAK, 2.5F, 0.6F);
+            this.playSound(SoundEvents.AMETHYST_BLOCK_BREAK, 2.5F, 0.6F);
+        }
     }
 
     @Override

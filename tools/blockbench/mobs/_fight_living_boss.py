@@ -9,7 +9,7 @@ from __future__ import annotations
 from umr_mob import clip
 
 from mobs._fk_gait import eased, lift_clear, plant_rigid
-from mobs._vanilla import DEATH_SECONDS, dying, poses, sine
+from mobs._vanilla import DEATH_SECONDS, poses, sine
 from mobs.living_boss import FORE, HIND, HOOVES, _hold_hip, _rig
 
 ZERO = [0, 0, 0]
@@ -134,13 +134,18 @@ def _actions() -> dict:
 
 
 def _death() -> dict:
-    # it is lifted off the ground: head thrown back, legs hanging, trembling harder and harder
-    limbs = {name: (ZERO, [14 if name in FORE else -14, 0, 0]) for name in FORE + HIND}
-    return {**clip(DEATH_SECONDS, dying(
-        {"body": (ZERO, [-14, 0, 0]), "neck": (ZERO, [-30, 0, 0]), "head": (ZERO, [-26, 0, 0]), "jaw": (ZERO, [32, 0, 0]),
-         "tail": (ZERO, [24, 0, 0]), **limbs},
-        {"body": [0, 0, 5], "neck": [0, 9, 0], "head": [0, 0, 9], "leg_front_left": [16, 0, 0], "leg_back_right": [16, 0, 0],
-         "leg_front_right": [-16, 0, 0], "leg_back_left": [-16, 0, 0]})), "loop": "hold_on_last_frame"}
+    # it bells a last time, kneels (0.8 s), lies down (1.5 s) and lays its head on the ground; from 3 s on it sinks into the forest floor
+    def legs(fore: float, hind: float) -> dict:
+        return {**{name: [fore, 0, 0] for name in FORE}, **{name: [hind, 0, 0] for name in HIND}}
+
+    call = {"neck": [-20, 0, 0], "head": [-18, 0, 0], "jaw": [30, 0, 0]}
+    kneel = {"body": [16, 0, 0], "body@position": [0, -7, 0], "neck": [-14, 0, 0], "head": [-4, 0, 0], "jaw": [16, 0, 0], **legs(-82, 23)}
+    lying = {"body@position": [0, -14, 0], "tail": [20, 0, 0], **legs(-80, 79)}
+    rest = {**lying, "neck": [58, 10, 0], "head": [-50, 0, 8]}
+    return clip(DEATH_SECONDS, poses({
+        0: {}, 0.25: call, 0.5: call, 0.8: kneel, 1.15: kneel, 1.5: {**lying, "neck": [-6, 0, 0], "head": [4, 0, 0], "jaw": [10, 0, 0]},
+        1.8: {**lying, "neck": [-6, 0, 0], "head": [4, 0, 0], "jaw": [10, 0, 0]}, 2.5: rest, 3.0: rest,
+        DEATH_SECONDS: {**rest, "body@position": [0, -54, 0]}}), loop="hold_on_last_frame")
 
 
 def clips(base: dict) -> dict:

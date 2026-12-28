@@ -1,7 +1,7 @@
 """Vanilla-style clips for the bosses: stiff whole-part poses, plain sine loops, no secondary wobble.
 
 The Ender Dragon and the Wither move like that: one clear pose announces an attack, the strike is fast, then the
-pose is let go again. Nothing whips or settles, and a dying boss hangs in the air and trembles.
+pose is let go again. Nothing whips or settles. Every boss has a death of its own, all of them DEATH_SECONDS long.
 """
 from __future__ import annotations
 
@@ -31,26 +31,6 @@ def poses(keys: dict, rest: dict | None = None) -> dict:
         bone, _, channel = name.partition("@")
         still = [1, 1, 1] if channel == "scale" else list(rest.get(bone, [0, 0, 0]))
         out.setdefault(bone, {})[channel or "rotation"] = eased({t: list(pose.get(name, still)) for t, pose in keys.items()})
-    return out
-
-
-def dying(tracks: dict, shake: dict, length: float = DEATH_SECONDS, beat: float = 0.1) -> dict:
-    """Death pose reached within 1 s and held; ``shake`` {bone: amplitude} trembles harder until the end.
-
-    ``tracks``: {bone: (rest rotation, pose rotation)}.
-    """
-    out = {}
-    count = round(length / beat)
-    for bone in {**tracks, **shake}:
-        rest, pose = tracks.get(bone, ([0, 0, 0], [0, 0, 0]))
-        amplitude = shake.get(bone, [0, 0, 0])
-        keys = {}
-        for i in range(count + 1):
-            t = i * beat
-            blend = 0.5 - 0.5 * math.cos(math.pi * min(1.0, t))
-            tremble = (t / length) ** 1.5 * (1 if i % 2 else -1)
-            keys[round(t, 3)] = [round(r + (p - r) * blend + a * tremble, 3) for r, p, a in zip(rest, pose, amplitude)]
-        out[bone] = {"rotation": kf(keys)}
     return out
 
 

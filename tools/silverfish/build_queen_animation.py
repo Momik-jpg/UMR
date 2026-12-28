@@ -62,14 +62,24 @@ def scramble(start, end, beat, sweep):
 
 
 def death():
-    """4 s (BossDeath.TICKS): lifted off the ground nose up, legs hanging, she trembles harder until she bursts."""
-    body, head, jaws, limbs = {0: [0, 0, 0]}, {0: [0, 0, 0]}, {0: 0}, {0: (0, 0)}
-    for i in range(5, 41):
-        t, sign = round(i * 0.1, 2), 1 if i % 2 else -1
-        force = (t / 4) ** 1.5 * sign
-        body[t], head[t] = [-22, 0, 9 * force], [-20, 10 * force, 0]
-        jaws[t], limbs[t] = 34 + 6 * force, (16 * force, 24)
-    return clip(4.0, {("root", "rotation"): body, ("head", "rotation"): head, **mandibles(jaws), **legs(limbs)}, hold=True)
+    """4 s (BossDeath.TICKS): she runs in circles, hops and lands on her back at 1.7 s; the legs kick, slower and slower, curl
+    up and stay; before she shatters she trembles."""
+    back = 10.5
+    turn = {round(i * 0.1, 2): [0, 60 * i, 4 if i % 2 else -4] for i in range(13)}
+    turn.update({1.45: [-12, 720, 95], 1.7: [0, 720, 180], 1.8: [0, 720, 172], 1.9: [0, 720, 183], 2.0: [0, 720, 180], 3.2: [0, 720, 180]})
+    for i in range(33, 41):
+        turn[round(i * 0.1, 2)] = [0, 720, 180 + (i - 32) * 0.8 * (1 if i % 2 else -1)]
+    height = {0: [0, 0, 0], 1.2: [0, 0, 0], 1.45: [0, 15, 0], 1.7: [0, back, 0], 1.8: [0, back + 1.5, 0], 1.9: [0, back, 0], 4.0: [0, back, 0]}
+    kicks, t, sign = scramble(0, 1.2, 0.1, 26), 1.7, 1
+    kicks[1.45] = (0, 20)
+    beat = 0.1
+    while t < 2.9:
+        kicks[round(t, 3)] = (22 * sign * (1 - (t - 1.7) / 2), -28)
+        t, sign, beat = t + beat, -sign, beat * 1.12
+    kicks.update({3.1: (0, -62), 4.0: (0, -66)})
+    return clip(4.0, {("root", "rotation"): turn, ("root", "position"): height,
+                      ("head", "rotation"): {0: [0, 0, 0], 1.45: [-20, 0, 0], 1.9: [-26, 0, 0], 2.6: [-18, 14, 0], 3.1: [-30, 0, 0], 4.0: [-30, 0, 0]},
+                      **mandibles({0: 10, 1.7: 36, 2.4: 8, 2.7: 30, 3.1: 4, 4.0: 4}), **legs(kicks)}, hold=True)
 
 
 def queen_clips():
@@ -90,12 +100,16 @@ def queen_clips():
             ("head", "rotation"): {0: [-10, 0, 0], 0.2: [-18, 0, 0], 0.45: [14, 0, 0], 0.8: [0, 0, 0]},
             **mandibles({0: 0, 0.15: 34, 0.45: 0, 0.8: 0}),
             **legs({0: (0, -20), 0.2: (12, -26), 0.45: (0, 14), 0.8: (0, 0)})}),
-        # 1.6 s: the forebody rises slowly and slams down at 0.95 s; the crystals run from there
-        "volley": clip(1.6, {
-            ("root", "rotation"): {0: [0, 0, 0], 0.7: [-26, 0, 0], 0.85: [-28, 0, 0], 0.95: [7, 0, 0], 1.6: [0, 0, 0]},
-            ("root", "position"): {0: [0, 0, 0], 0.7: [0, 2.5, 1.5], 0.85: [0, 3, 1.5], 0.95: [0, -0.4, -1], 1.6: [0, 0, 0]},
-            ("head", "rotation"): {0: [0, 0, 0], 0.7: [-20, 0, 0], 0.95: [18, 0, 0], 1.6: [0, 0, 0]},
-            **mandibles({0: 0, 0.7: 30, 0.95: 0, 1.6: 0})}),
+        # 2.7 s: low to the ground with her tail up like a scorpion while the shards grow; from 1.15 s on the tail flicks at
+        # every shard (5 ticks apart, up to six)
+        "volley": clip(2.7, {
+            ("root", "rotation"): {0: [0, 0, 0], 0.3: [14, 0, 0], 2.45: [14, 0, 0], 2.7: [0, 0, 0]},
+            ("root", "position"): {0: [0, 0, 0], 0.3: [0, 0.6, 0], 2.45: [0, 0.6, 0], 2.7: [0, 0, 0]},
+            ("head", "rotation"): {0: [0, 0, 0], 0.3: [-22, 0, 0], 2.45: [-22, 0, 0], 2.7: [0, 0, 0]},
+            **{(f"segment_{k}", "rotation"): {0: [0, 0, 0], 0.4: [-24, 0, 0],
+                                              **{round(1.1 + 0.25 * i + d, 3): [a, 0, 0] for i in range(6) for d, a in ((0, -24), (0.05, -8), (0.18, -24))},
+                                              2.7: [0, 0, 0]} for k in (3, 4, 5)},
+            **mandibles({0: 0, 0.3: 26, 2.45: 26, 2.7: 0}), **legs({0: (0, 0), 0.3: (0, 10), 2.45: (0, 10), 2.7: (0, 0)})}),
         # 4 s: she rears and spits crystals upwards, one jerk of head and forebody per crystal (every 5 ticks from
         # 0.6 s on, up to nine), then sinks back while they come down
         "rain": clip(4.0, {

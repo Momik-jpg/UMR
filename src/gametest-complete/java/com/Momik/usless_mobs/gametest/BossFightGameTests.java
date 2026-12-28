@@ -8,6 +8,7 @@ import com.Momik.usless_mobs.entity.WitchBossEntity;
 import com.Momik.usless_mobs.entity.boss.BossDeath;
 import com.Momik.usless_mobs.entity.boss.BossDifficultyProfile;
 import com.Momik.usless_mobs.entity.boss.BossMoves;
+import com.Momik.usless_mobs.entity.boss.BossShot;
 import com.Momik.usless_mobs.entity.boss.BossStage;
 import com.Momik.usless_mobs.registry.ModEntities;
 import net.minecraft.gametest.framework.GameTest;
@@ -23,12 +24,14 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.animal.Rabbit;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -228,20 +231,78 @@ public final class BossFightGameTests {
         });
     }
 
-    /** Like the Ender Dragon: a beaten boss hangs in the air for four seconds before it bursts. */
-    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 120)
-    public static void beatenBossRisesBeforeItBursts(GameTestHelper helper) {
-        VoidReaperEntity reaper = boss(helper, net.mysith.registry.ModEntities.VOID_REAPER.get(), 3.5, 3.5);
-        double floor = reaper.getY();
-        reaper.kill();
+    // ---------------------------------------------------------------- every boss dies its own death
+    /** Only the slime from the sky goes up in light, the others end where they fell; all of them take four seconds. */
+    private static void diesInFourSeconds(GameTestHelper helper, EntityType<? extends Mob> type, boolean rises) {
+        Mob boss = boss(helper, type, 3.5, 3.5);
+        double floor = boss.getY();
+        boss.kill();
         helper.runAfterDelay(BossDeath.TICKS - 5, () -> {
-            helper.assertFalse(reaper.isRemoved(), "it does not vanish at once");
-            helper.assertTrue(reaper.getY() > floor + 1.0D, "it rises, height " + (reaper.getY() - floor));
+            helper.assertFalse(boss.isRemoved(), "it does not vanish at once");
+            double height = boss.getY() - floor;
+            helper.assertTrue(rises ? height > 1.0D : height < 0.1D, "height above the ground " + height);
         });
         helper.runAfterDelay(BossDeath.TICKS + 5, () -> {
-            helper.assertTrue(reaper.isRemoved(), "and is gone after the burst");
+            helper.assertTrue(boss.isRemoved(), "and is gone at the end");
             helper.succeed();
         });
+    }
+
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 120)
+    public static void beatenCelestialSlimeRisesInLight(GameTestHelper helper) {
+        diesInFourSeconds(helper, ModEntities.CELESTIAL_SLIME.get(), true);
+    }
+
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 120)
+    public static void beatenReaperStaysAndIsSwallowed(GameTestHelper helper) {
+        diesInFourSeconds(helper, net.mysith.registry.ModEntities.VOID_REAPER.get(), false);
+    }
+
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 120)
+    public static void beatenWardenSinksIntoTheForest(GameTestHelper helper) {
+        diesInFourSeconds(helper, ModEntities.LIVING_BOSS.get(), false);
+    }
+
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 120)
+    public static void beatenQueenFallsOnHerBack(GameTestHelper helper) {
+        diesInFourSeconds(helper, ModEntities.CORRUPTED_SILVERFISH_QUEEN.get(), false);
+    }
+
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 120)
+    public static void beatenKingMelts(GameTestHelper helper) {
+        diesInFourSeconds(helper, ModEntities.KING_SCHLEIM.get(), false);
+    }
+
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 60)
+    public static void aKingBeatenWhileChargingNeverLeaps(GameTestHelper helper) {
+        KingSlimeEntity king = boss(helper, ModEntities.KING_SCHLEIM.get(), 3.5, 3.5);
+        prey(helper, king, 3.5, 6.5);
+        double floor = king.getY();
+        king.startSlam();
+        king.kill();
+        helper.onEachTick(() -> helper.assertTrue(king.getY() < floor + 0.1D, "he leaps although he is melting"));
+        helper.runAfterDelay(45, () -> {
+            king.discard();
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 120)
+    public static void beatenWitchBecomesABlackRabbit(GameTestHelper helper) {
+        WitchBossEntity witch = boss(helper, ModEntities.WITCH_BOSS.get(), 3.5, 3.5);
+        witch.kill();
+        helper.runAfterDelay(BossDeath.TICKS - 5, () -> helper.assertTrue(rabbits(helper, witch).isEmpty(), "she is still shrinking"));
+        helper.runAfterDelay(BossDeath.TICKS + 5, () -> {
+            List<Rabbit> rabbits = rabbits(helper, witch);
+            helper.assertTrue(witch.isRemoved(), "the witch is gone");
+            helper.assertTrue(rabbits.size() == 1 && rabbits.get(0).getVariant() == Rabbit.Variant.BLACK, "rabbits " + rabbits.size());
+            rabbits.forEach(Entity::discard);
+            helper.succeed();
+        });
+    }
+
+    private static List<Rabbit> rabbits(GameTestHelper helper, Entity where) {
+        return helper.getLevel().getEntitiesOfClass(Rabbit.class, where.getBoundingBox().inflate(4.0D));
     }
 
     // ---------------------------------------------------------------- Living Boss
@@ -417,6 +478,22 @@ public final class BossFightGameTests {
         helper.runAfterDelay(landing - 3, () -> helper.assertTrue(unhurt(pig), "every crystal flies in a high arc first"));
         helper.runAfterDelay(landing + 3, () -> {
             helper.assertFalse(unhurt(pig), "the first crystal lands on whoever does not move");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 80)
+    public static void queensShardsHangInTheAirBeforeTheyStrike(GameTestHelper helper) {
+        CorruptedSilverfishQueenEntity queen = boss(helper, ModEntities.CORRUPTED_SILVERFISH_QUEEN.get(), 1.5, 1.5);
+        Pig pig = prey(helper, queen, 6.0, 6.0);
+        queen.startAttack(CorruptedSilverfishQueenEntity.Attack.VOLLEY);
+        helper.runAfterDelay(CorruptedSilverfishQueenEntity.VOLLEY_HIT_TICK - 2, () -> {
+            int shards = helper.getLevel().getEntitiesOfClass(BossShot.class, queen.getBoundingBox().inflate(4.0D)).size();
+            helper.assertTrue(shards == 4, "four shards hang above her, got " + shards);
+            helper.assertTrue(unhurt(pig), "none of them has struck yet");
+        });
+        helper.runAfterDelay(CorruptedSilverfishQueenEntity.VOLLEY_HIT_TICK + 14, () -> {
+            helper.assertFalse(unhurt(pig), "they dart at whoever stands still");
             helper.succeed();
         });
     }

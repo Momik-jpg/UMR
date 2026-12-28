@@ -14,7 +14,7 @@ from umr_mob import clip, kf
 
 from mobs._ease import ease_clip_bones
 from mobs._fk_gait import Rig, Sampler
-from mobs._vanilla import DEATH_SECONDS, dying, poses, sine, without
+from mobs._vanilla import DEATH_SECONDS, poses, sine, without
 from mobs.void_reaper import HOLD, ORB_N, ORB_R, REST, bones as model
 
 ZERO = [0, 0, 0]
@@ -257,12 +257,36 @@ def _loops() -> dict:
 
 
 def _death() -> dict:
-    # it hangs in the air, head thrown back and arms spread, and trembles until it bursts; the souls drift away
-    length = DEATH_SECONDS
-    bones = dying({"body": (ZERO, [-14, 0, 0]), "head": (ZERO, [-30, 0, 0]), "jaw": (ZERO, [36, 0, 0]), "arm_left": (AL, [-10, 0, -75]),
-                   "forearm_left": (FL, ZERO), "arm_right": (AR, [-10, 0, 75]), "scythe": (SC, SC)},
-                  {"body": [0, 0, 6], "head": [0, 10, 0], "arm_left": [0, 0, 12], "arm_right": [0, 0, 12]})
-    return {**clip(length, {**bones, **_orbs(length, 3, lambda t: ORB_R + 3 * t)}), "loop": False}
+    # it throws itself open and the souls fly off, then it spins ever faster and is drawn out thin and swallowed by a point
+    # in its own chest
+    length, first = DEATH_SECONDS, 1.3
+    wide = {"body": [-16, 0, 0], "head": [-30, 0, 0], "jaw": [36, 0, 0], "arm_left": [-10, 0, -80], "forearm_left": ZERO, "arm_right": [-10, 0, 80], "scythe": SC}
+    caught = {"body": ZERO, "head": [24, 0, 0], "jaw": [36, 0, 0], "arm_left": [-150, 0, 8], "forearm_left": ZERO, "arm_right": [-150, 0, -8], "scythe": SC}
+    keys, t, sign = {0: {}, 0.3: wide}, 0.4, 1
+    while t < first - 0.05:
+        keys[round(t, 2)] = {**wide, "head": [-30, 8 * sign, 0], "body": [-16, 0, 3 * sign]}
+        t, sign = t + 0.1, -sign
+    bones = poses({**keys, first: wide, 1.9: caught, length: caught}, REST)
+    # turns and size are given step by step: both speed up until the end
+    turn = {float(k): v for k, v in bones["body"]["rotation"].items() if float(k) <= first}
+    size, steps = {0: [1, 1, 1], first: [1, 1, 1]}, 54
+    for i in range(1, steps + 1):
+        u = i / steps
+        at = round(first + (length - 0.1 - first) * u, 4)
+        turn[at] = [round(-16 * max(0.0, 1 - 4 * u), 3), round(1440 * u * u, 2), 0]
+        thin = 1 - u ** 1.6
+        size[at] = [round(max(0.01, thin), 4), round(max(0.01, thin * (1 + 0.9 * math.sin(math.pi * min(1.0, u * 1.3)))), 4), round(max(0.01, thin), 4)]
+    bones["body"] = {"rotation": kf(turn), "scale": kf(size)}
+    for k in range(ORB_N):
+        way, still = {}, {}
+        for i in range(25):
+            u = i / 24
+            a, r = 2 * math.pi * (1.5 * u + k / ORB_N), ORB_R + 26 * u
+            way[round(1.9 * u, 4)] = [round(r * math.cos(a), 3), round(46 * u * u, 3), round(r * math.sin(a), 3)]
+        for at, scale in ((0, 1), (1.3, 1), (1.9, 0.01), (length, 0.01)):
+            still[at] = [scale] * 3
+        bones[f"soul_orb_{k}"] = {"position": kf(way), "scale": kf(still)}
+    return {**clip(length, bones), "loop": False}
 
 
 def clips(base: dict) -> dict:

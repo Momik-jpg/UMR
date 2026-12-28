@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from umr_mob import clip, kf
 
-from mobs._vanilla import DEATH_SECONDS, dying, sine, without
+from mobs._vanilla import DEATH_SECONDS, poses, sine, without
 from mobs.witch_boss import HOLD_KEYS
 
 ZERO = [0, 0, 0]
@@ -41,15 +41,37 @@ def _loops() -> dict:
 
 
 def _death() -> dict:
-    # she is torn upwards: arms spread, head back, legs hanging, trembling until the burst
+    # her own curse: she struggles against it, then spins and shrinks from 1 to 3 s; only the hat keeps its size, comes down
+    # with her and twitches, because something is under it
+    first, last, small = 1.0, 3.0, 0.05
     arm = HOLD_KEYS
-    pose = {"chest": (ZERO, [-14, 0, 0]), "waist": (ZERO, [-8, 0, 0]), "head": (ZERO, [-20, 0, 0]), "jaw": (ZERO, [26, 0, 0]),
-            "arm_left": (ZERO, [-10, 0, -80]), "arm_right": (arm["arm_right"], [-10, 0, 80]), "leg_left": (ZERO, [10, 0, 0]),
-            "leg_right": (ZERO, [10, 0, 0]), "skirt_back": (ZERO, [14, 0, 0]),
-            **{bone: (rest, ZERO) for bone, rest in arm.items() if bone != "arm_right"}}
-    shake = {"chest": [0, 0, 6], "head": [0, 10, 0], "arm_left": [0, 0, 12], "arm_right": [0, 0, 12], "leg_left": [14, 0, 0], "leg_right": [-14, 0, 0]}
-    return clip(DEATH_SECONDS, dying(pose, shake), loop="hold_on_last_frame")
+    held = {"chest": [-10, 0, 0], "head": [-16, 0, 0], "jaw": [28, 0, 0], **{bone: ZERO for bone in arm}}
+    left = {**held, "arm_left": [-150, 0, -20], "arm_right": [-40, 0, 60], "chest": [-10, 0, 7]}
+    right = {**held, "arm_left": [-40, 0, -60], "arm_right": [-150, 0, 20], "chest": [-10, 0, -7]}
+    bones = poses({0: dict(arm), 0.25: left, 0.5: right, 0.75: left, first: right, 1.4: {**held, "arm_left": [-10, 0, -100], "arm_right": [-10, 0, 100]},
+                   DEATH_SECONDS: {**held, "arm_left": [-10, 0, -100], "arm_right": [-10, 0, 100]}})
+    size, back, turn = {0: [1, 1, 1]}, {0: [1, 1, 1]}, {0: ZERO, first: ZERO, last: [0, 1080, 0]}
+    steps = 40
+    for i in range(steps + 1):
+        t = round(first + (last - first) * i / steps, 4)
+        now = small ** (i / steps)
+        size[t], back[t] = [round(now, 4)] * 3, [round(1 / now, 4)] * 3
+    twitch = {0: ZERO, last: ZERO, 3.15: [0, 0, 9], 3.25: [0, 0, -7], 3.35: ZERO, 3.6: ZERO, 3.7: [8, 0, 8], 3.8: [-6, 0, -9], 3.9: [0, 0, 7], DEATH_SECONDS: ZERO}
+    return clip(DEATH_SECONDS, {**bones, "root": {"rotation": kf(turn), "scale": kf(size)}, "hat": {"rotation": kf(twitch), "scale": kf(back)}},
+                loop="hold_on_last_frame")
+
+
+def _cackle() -> dict:
+    # 2.1 s: doubled up in the smoke, then she throws herself back and laughs, belly and head shaking, one arm in the air
+    arm = HOLD_KEYS
+    bent = {**arm, "waist": [20, 0, 0], "chest": [26, 0, 0], "head": [20, 0, 0], "arm_left": [-50, 0, 30]}
+    keys, t, sign = {0: {**arm}, 0.12: bent, 0.4: bent}, 0.6, 1
+    while t < 1.8:
+        keys[round(t, 2)] = {**arm, "waist": [-6 + 3 * sign, 0, 0], "chest": [-14 + 5 * sign, 0, 0], "head": [-18 + 7 * sign, 0, 0],
+                             "jaw": [22 + 10 * sign, 0, 0], "arm_left": [-20, 0, -110 + 6 * sign]}
+        t, sign = t + 0.12, -sign
+    return clip(2.1, poses({**keys, 2.1: dict(arm)}))
 
 
 def clips(base: dict) -> dict:
-    return {**{name: _calm(name, value) for name, value in base.items()}, **_loops(), "death": _death()}
+    return {**{name: _calm(name, value) for name, value in base.items()}, **_loops(), "cackle": _cackle(), "death": _death()}

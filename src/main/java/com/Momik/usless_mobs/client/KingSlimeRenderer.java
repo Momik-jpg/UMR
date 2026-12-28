@@ -47,12 +47,6 @@ public class KingSlimeRenderer extends DynamicGeoEntityRenderer<KingSlimeEntity>
     }
 
     @Override
-    public void render(KingSlimeEntity boss, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
-        super.render(boss, yaw, partialTick, pose, buffers, light);
-        BossDeathRays.render(boss, partialTick, pose, buffers);
-    }
-
-    @Override
     public int getPackedOverlay(KingSlimeEntity boss, float whiten, float partialTick) {
         int usual = super.getPackedOverlay(boss, whiten, partialTick);
         return BossDeathRays.overlay(boss, partialTick, usual);

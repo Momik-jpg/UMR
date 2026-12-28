@@ -14,7 +14,6 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -65,9 +64,10 @@ public final class BossSpikeRenderer extends EntityRenderer<BossSpike> {
         pose.pushPose();
         pose.translate(tremble, (rise - 1.0F) * HEIGHT * size, 0.0F);
         pose.mulPose(Axis.YP.rotationDegrees(-spike.getYRot()));
-        pose.scale(size, size, size);
-        int glow = spike.kind() == BossSpike.Kind.CRYSTAL ? LightTexture.pack(12, LightTexture.sky(light)) : light;
-        this.spike.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(spike))), glow, OverlayTexture.NO_OVERLAY);
+        pose.mulPose(Axis.XP.rotationDegrees(spike.lean(rise)));
+        float width = spike.kind() == BossSpike.Kind.THORN ? size * 0.6F : size;
+        pose.scale(width, size, width);
+        this.spike.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(spike))), light, OverlayTexture.NO_OVERLAY);
         pose.popPose();
         super.render(spike, yaw, partialTick, pose, buffers, light);
     }

@@ -75,11 +75,21 @@ Testlage am 09.12.2026: CI (`.github/workflows/build.yml`) ist auf `main` grün 
 ## Bosskämpfe (Stand 2026-12-28)
 
 - **Keine Bodenanzeigen.** Bosse kündigen Angriffe wie Enderdrache und Wither an: mit Haltung, Geräusch und sichtbaren Geschossen. Keine gemalten Kreise, Bahnen oder Partikelringe am Boden, auch nicht bei der Brut der Königin (`belongsToBossFight()`); `test_living_boss_expansion.py` prüft, dass die alten Bodenmarken nicht zurückkommen.
-- Bausteine in `entity/boss/`: `BossStage` (Auftritt, Leiste füllt sich, Titel, Phasenansage, Trommeln, Gruppenleben, Kampfzeit), `BossShot` (Schädel, geworfene Tränke und Kristalle), `BossSpikes`/`BossSpike` (Wurzeln und Kristalle brechen wie Magierzähne aus dem Boden), `BossWaves` (Wellen zum Darüberspringen), `BossDeath` (80 Ticks: aufsteigen, Lichtstrahlen, Explosionen; gezeichnet von `client/BossDeathRays`).
+- **Jeder Boss ist anders.** Tod, Auftritt, Bewegung und Angriffsform gehören je einem Boss, nichts davon für einen zweiten übernehmen:
+
+  | Boss | Auftritt | Eigene Angriffsform | Tod (`playDeath`, 80 Ticks) |
+  |---|---|---|---|
+  | Lebenswächter | Wurzeln steigen mit ihm auf | Wurzelreihen, Trampelwellen, Geweih | kniet, legt sich hin, Wurzeln ziehen ihn in den Boden |
+  | Sensenmann | steigt aus der Leere | Schädel, Sensenwurf | Seelen fliehen, er dreht sich und wird in einen Punkt gesaugt |
+  | Königin | gräbt sich aus dem Boden | schwebende Splitter, Kristallregen, Eingraben | rennt im Kreis, fällt auf den Rücken, zersplittert |
+  | King Slime | springt hoch und kracht herunter | Schleimklumpen, wütend drei Einschläge nacheinander | zerfliesst, die Krone fällt in die Pfütze |
+  | Hexe | lacht in einer Rauchwolke | Tränke, Dornenfalle, Verwandlung | schrumpft unter ihren Hut, ein schwarzer Hase hüpft heraus |
+  | Celestial Slime | keiner | Sternenfall | steigt auf, Lichtstrahlen, Feuerwerk |
+- Bausteine in `entity/boss/`: `BossStage` (Auftritt, Leiste füllt sich, Titel, Phasenansage, Trommeln, Gruppenleben, Kampfzeit), `BossShot` (gerade, geworfen oder zuerst schwebend), `BossSpikes`/`BossSpike` (Wurzeln des Wächters, Dornen der Hexe, die sich mit `grip` zur Mitte neigen), `BossWaves` (Wellen zum Darüberspringen), `BossDeath` (nur der Rahmen: 80 Ticks, dann weg; Lichtstrahlen aus `client/BossDeathRays` hat nur `BossDeath.Light`).
 - Animationen: schlichte Haltungen und Sinusschwingungen aus `tools/blockbench/mobs/_vanilla.py`. Die Treffer-Ticks der Clips stehen im Kopf von `tools/blockbench/mobs/_fight_<mob>.py`; diese Dateien hängt `build_mob.py` an die Clips des Mobs an. Beim King Slime lehnt `build_mob.py` die Krone ab (feine Quader, festgeschriebene Textur), dort nur die Animationsdatei übernehmen.
 - Schwierigkeit: `BossDifficultyProfile` (Schaden, Abklingzeit, Pause, Leben) gilt für alle Bosse ausser King Slime (`KingSlimeDifficultySettings`, Konfiguration). Minecraft rechnet auf Mob-Schaden selbst nochmals drauf. Der Sensenmann nutzt den eigenen Schadenstyp `usless_mobs:reaping`, der Rüstung umgeht und von Minecraft nicht skaliert wird.
 - Kampf-QA auf anderer Schwierigkeit: `-PumrQaBossDifficulty=hard`.
-- Celestial Slime und Riesenkalmare haben den neuen Kampfablauf nicht. Beim Celestial Slime ist nur der Bodenring weg, die Riesenkalmare haben nur die Schwierigkeit.
+- Celestial Slime und Riesenkalmare haben den neuen Kampfablauf nicht. Beim Celestial Slime ist der Bodenring weg und der Tod neu, die Riesenkalmare haben nur die Schwierigkeit.
 
 ## Spieltests und Wegfindung (Stand 2026-12-24)
 

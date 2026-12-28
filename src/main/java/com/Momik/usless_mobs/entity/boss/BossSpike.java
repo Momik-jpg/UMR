@@ -31,7 +31,7 @@ public class BossSpike extends Entity {
     /** What it is made of; the name is its texture. */
     public enum Kind {
         ROOT(SoundEvents.MANGROVE_ROOTS_BREAK),
-        CRYSTAL(SoundEvents.AMETHYST_CLUSTER_BREAK);
+        THORN(SoundEvents.SWEET_BERRY_BUSH_BREAK);
 
         private final SoundEvent sound;
 
@@ -51,12 +51,15 @@ public class BossSpike extends Entity {
     private static final EntityDataAccessor<Integer> WARN = SynchedEntityData.defineId(BossSpike.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> HOLD = SynchedEntityData.defineId(BossSpike.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> SIZE = SynchedEntityData.defineId(BossSpike.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> LEAN = SynchedEntityData.defineId(BossSpike.class, EntityDataSerializers.FLOAT);
 
     @Nullable
     private LivingEntity boss;
     private Predicate<LivingEntity> victim = living -> false;
     private Consumer<LivingEntity> hit = living -> { };
     private boolean loud;
+    /** Raised by a dying boss: it stays until the boss is gone. */
+    private boolean mourning;
 
     public BossSpike(EntityType<? extends BossSpike> type, Level level) {
         super(type, level);
@@ -64,17 +67,19 @@ public class BossSpike extends Entity {
     }
 
     /** Set up by {@link BossSpikes}. */
-    void prepare(LivingEntity boss, Kind kind, int delay, int warn, int hold, float size, boolean loud,
+    void prepare(LivingEntity boss, Kind kind, int delay, int warn, int hold, float size, float lean, boolean loud,
                  Predicate<LivingEntity> victim, Consumer<LivingEntity> hit) {
         this.boss = boss;
         this.victim = victim;
         this.hit = hit;
         this.loud = loud;
+        this.mourning = boss.isDeadOrDying();
         this.entityData.set(KIND, kind.ordinal());
         this.entityData.set(DELAY, delay);
         this.entityData.set(WARN, warn);
         this.entityData.set(HOLD, hold);
         this.entityData.set(SIZE, size);
+        this.entityData.set(LEAN, lean);
     }
 
     @Override
@@ -84,6 +89,7 @@ public class BossSpike extends Entity {
         this.entityData.define(WARN, 8);
         this.entityData.define(HOLD, 12);
         this.entityData.define(SIZE, 1.0F);
+        this.entityData.define(LEAN, 0.0F);
     }
 
     public Kind kind() {
@@ -92,6 +98,12 @@ public class BossSpike extends Entity {
 
     public float size() {
         return this.entityData.get(SIZE);
+    }
+
+    /** Degrees it bends forward once it is all the way up; before that it stands open, bent back a little. */
+    public float lean(float rise) {
+        float lean = this.entityData.get(LEAN);
+        return Mth.lerp(rise, -lean * 0.5F, lean);
     }
 
     /** How far it is out of the ground: 0 hidden, a tip while it warns, 1 all the way up. */
@@ -125,7 +137,7 @@ public class BossSpike extends Entity {
         }
         int age = this.tickCount - this.entityData.get(DELAY);
         int warn = this.entityData.get(WARN);
-        if (this.boss == null || !this.boss.isAlive() || age > warn + RISE_TICKS + this.entityData.get(HOLD) + SINK_TICKS) {
+        if (this.boss == null || this.boss.isRemoved() || (!this.boss.isAlive() && !this.mourning) || age > warn + RISE_TICKS + this.entityData.get(HOLD) + SINK_TICKS) {
             this.discard();
             return;
         }

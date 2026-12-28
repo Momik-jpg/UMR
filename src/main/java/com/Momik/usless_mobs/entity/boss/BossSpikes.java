@@ -32,13 +32,17 @@ public final class BossSpikes {
 
     /** One spike that strikes in {@code strike} ticks (not before its warning is over). */
     public BossSpikes one(Vec3 at, int strike, float size, int hold) {
+        return raise(at, strike, size, hold, this.boss.getRandom().nextFloat() * 360.0F, 0.0F);
+    }
+
+    private BossSpikes raise(Vec3 at, int strike, float size, int hold, float yaw, float lean) {
         Vec3 ground = BossSpike.ground(this.boss.level(), at);
         if (ground == null) {
             return this;
         }
         BossSpike spike = new BossSpike(ModEntities.BOSS_SPIKE.get(), this.boss.level());
-        spike.moveTo(ground.x, ground.y, ground.z, this.boss.getRandom().nextFloat() * 360.0F, 0.0F);
-        spike.prepare(this.boss, this.kind, Math.max(0, strike - this.warn), this.warn, hold, size, this.raised++ % 4 == 0, this.victim, living -> {
+        spike.moveTo(ground.x, ground.y, ground.z, yaw, 0.0F);
+        spike.prepare(this.boss, this.kind, Math.max(0, strike - this.warn), this.warn, hold, size, lean, this.raised++ % 4 == 0, this.victim, living -> {
             if (this.struck.add(living.getUUID())) {
                 this.hit.accept(living);
             }
@@ -61,6 +65,16 @@ public final class BossSpikes {
         for (int i = 0; i < count; i++) {
             double angle = Math.PI * 2.0D * i / count;
             one(centre.add(Math.cos(angle) * radius, 0.0D, Math.sin(angle) * radius), strike, size, hold);
+        }
+        return this;
+    }
+
+    /** Like {@link #ring}, but they bend {@code lean} degrees to the middle as they strike, like the fingers of a hand. */
+    public BossSpikes grip(Vec3 centre, double radius, int count, int strike, float size, int hold, float lean) {
+        for (int i = 0; i < count; i++) {
+            double angle = Math.PI * 2.0D * i / count;
+            raise(centre.add(Math.cos(angle) * radius, 0.0D, Math.sin(angle) * radius), strike, size, hold,
+                    (float) Math.toDegrees(angle) + 90.0F, lean);
         }
         return this;
     }

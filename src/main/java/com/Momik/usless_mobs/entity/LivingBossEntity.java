@@ -40,6 +40,7 @@ import net.minecraft.world.entity.monster.Ravager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.mysith.registry.ModParticles;
@@ -68,7 +69,7 @@ import java.util.UUID;
  * </ul>
  * Players of the Living path are left alone.
  */
-public class LivingBossEntity extends Ravager implements UmrBlockbenchMob, BossDeath.Light {
+public class LivingBossEntity extends Ravager implements UmrBlockbenchMob, BossDeath.Dying {
     /** The attacks with their length, cooldown and clip. */
     public enum Attack implements BossMoves.Move {
         ROOT_WAVE(44, 170, "root_wave"),
@@ -121,6 +122,8 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob, BossD
     public static final int WRATH_WARMUP_TICKS = 28;
     public static final int WRATH_FIRST_TICK = 20;
     public static final int WRATH_ERUPTIONS = 5;
+    /** From here on roots reach for the dead warden. */
+    private static final int DEATH_ROOTS_TICK = 42;
     private static final int PHASE_BURST_TICK = 24;
 
     /** Rows of root spikes in a root wave; the gaps between them are safe. */
@@ -602,6 +605,9 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob, BossD
         }
         if (tick % 4 == 1 && tick < 30) {
             burst(level, this.position(), 1.6D, 14);
+            if (tick == 13) { // the forest rises with it
+                new BossSpikes(this, BossSpike.Kind.ROOT, 6, living -> false, living -> { }).ring(this.position(), 3.0D, 10, 8, 1.2F, 14);
+            }
         } else if (tick == 34) {
             this.playSound(ModSounds.LIVING_BOSS_ROAR.get(), 1.8F, 0.55F);
             this.stage.shake(2.2F, 30.0D);
@@ -755,12 +761,37 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob, BossD
 
     @Override
     protected void tickDeath() {
-        BossDeath.tick(this);
+        BossDeath.tick(this, this.stage, 0.0D, this::playDeath);
     }
 
-    @Override
-    public int deathLight() {
-        return 0x8CFF5A;
+    /** It kneels and lies down; the forest takes it back: roots close over it and pull it into the ground. */
+    private void playDeath(ServerLevel level, int tick) {
+        double x = this.getX();
+        double y = this.getY();
+        double z = this.getZ();
+        if (tick == 16 || tick == 30) { // the forelegs give way, then the hind legs
+            this.playSound(ModSounds.LIVING_BOSS_STOMP.get(), 1.2F, 0.6F);
+            burst(level, this.position(), 1.2D, 30);
+        } else if (tick == DEATH_ROOTS_TICK) {
+            new BossSpikes(this, BossSpike.Kind.ROOT, 8, living -> false, living -> { })
+                    .grip(this.position(), this.getBbWidth() * 0.75D, 9, 8, 1.5F, BossDeath.TICKS, 32.0F);
+        } else if (tick == DEATH_ROOTS_TICK + 8) {
+            this.playSound(ModSounds.LIVING_BOSS_STOMP.get(), 2.0F, 0.6F);
+        } else if (tick == BossDeath.TICKS) {
+            level.sendParticles(ParticleTypes.CHERRY_LEAVES, x, y + 1.5D, z, 60, 1.6D, 0.8D, 1.6D, 0.0D);
+            level.sendParticles(ParticleTypes.HAPPY_VILLAGER, x, y + 0.6D, z, 40, 1.6D, 0.4D, 1.6D, 0.0D);
+            this.playSound(ModSounds.LIVING_BOSS_PULSE.get(), 2.0F, 1.3F);
+        }
+        if (tick > 20 && tick % 3 == 0) {
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.OAK_LEAVES.defaultBlockState()),
+                    x, y + 1.6D, z, 6, 1.2D, 0.6D, 1.2D, 0.02D);
+        }
+        if (tick > DEATH_ROOTS_TICK + 16 && tick % 4 == 0) {
+            burst(level, this.position(), 1.4D, 16);
+            if (tick % 12 == 0) {
+                this.playSound(ModSounds.LIVING_BOSS_AMBIENT.get(), 1.0F, 0.6F);
+            }
+        }
     }
 
     @Override

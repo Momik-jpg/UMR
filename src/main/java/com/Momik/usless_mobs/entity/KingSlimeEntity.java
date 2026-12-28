@@ -5,8 +5,6 @@ import com.Momik.usless_mobs.entity.boss.BossDeath;
 import com.Momik.usless_mobs.entity.boss.BossShot;
 import com.Momik.usless_mobs.entity.boss.BossRest;
 import com.Momik.usless_mobs.entity.boss.BossStage;
-import com.Momik.usless_mobs.entity.boss.BossWaves;
-import com.Momik.usless_mobs.entity.boss.BossZones;
 import com.Momik.usless_mobs.event.KingSlimeAdvancements;
 import com.Momik.usless_mobs.registry.EditionRegister;
 import com.Momik.usless_mobs.registry.ModEntities;
@@ -74,7 +72,7 @@ import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
-public class KingSlimeEntity extends Slime implements GeoEntity, BossDeath.Light {
+public class KingSlimeEntity extends Slime implements GeoEntity, BossDeath.Dying {
 
     private static final ResourceKey<DamageType> SLIMED_DAMAGE_TYPE = ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.tryBuild(Usless_mobs.MODID, "slimed"));
     private static final int KING_SIZE = 8;
@@ -92,7 +90,8 @@ public class KingSlimeEntity extends Slime implements GeoEntity, BossDeath.Light
     private static final double TELEPORT_AHEAD_DISTANCE = 5.0D;
     private static final int TELEPORT_SEARCH_RADIUS = 2;
     private static final int DEATH_MINION_COUNT = 2;
-    private static final double DEATH_MINION_SIDE_OFFSET = 1.6D;
+    /** Half the arc, in radians, in which the golden slimes leave the crown. */
+    private static final double DEATH_MINION_SPREAD = 1.2D;
 
     private static final int SLAM_COOLDOWN = 200;
     private static final int SLAM_TELEGRAPH_TICKS = 25;
@@ -168,11 +167,13 @@ public class KingSlimeEntity extends Slime implements GeoEntity, BossDeath.Light
     // touchdown: the one-shot landing squash and wobble, then the idle loop (tools/blockbench/mobs/_slime.py)
     private static final RawAnimation IDLE_ANIM = RawAnimation.begin().thenPlay("animation.king_slime.land").thenLoop("animation.king_slime.idle");
     private static final RawAnimation JUMP_ANIM = RawAnimation.begin().thenLoop("animation.king_slime.jump");
-    private static final RawAnimation DEATH_ANIM = RawAnimation.begin().thenPlay("animation.king_slime.death");
+    private static final RawAnimation DEATH_ANIM = RawAnimation.begin().thenPlayAndHold("animation.king_slime.death");
     private static final String ACTION = "action";
     /** Clips the server triggers for its attacks; "burst" lets go one second after its start. */
     private static final String[] ACTION_CLIPS = {"slam_charge", "leap", "burst", "roar"};
     private static final int BURST_CLIP_RELEASE_TICKS = 20;
+    /** Of all his slime only the puddle is left. */
+    private static final int DEATH_MELTED_TICK = 58;
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
     private final ServerBossEvent bossEvent = (ServerBossEvent) new ServerBossEvent(
@@ -181,11 +182,16 @@ public class KingSlimeEntity extends Slime implements GeoEntity, BossDeath.Light
             BossEvent.BossBarOverlay.NOTCHED_10
     ).setDarkenScreen(true);
     private final BossStage stage = new BossStage(this, this.bossEvent, "king_schleim", false);
-    private final BossWaves waves = new BossWaves();
+    private int slamBounces;
+    private boolean entranceLanded;
     private int entranceTicks;
-    private static final int ENTRANCE_TICKS = 44;
-    private static final double SLAM_WAVE_REACH = 13.0D;
-    private static final int SLAM_WAVE_TICKS = 24;
+    private static final int ENTRANCE_TICKS = 56;
+    private static final int ENTRANCE_LEAP_TICK = 4;
+    private static final double ENTRANCE_LEAP = 1.05D;
+    /** From half health on he slams three times in a row. */
+    private static final int ENRAGED_BOUNCES = 2;
+    private static final int BOUNCE_WARMUP_TICKS = 13;
+    private static final int GLOB_FLIGHT_TICKS = 24;
 
     public KingSlimeEntity(EntityType<? extends Slime> entityType, Level level) {
         super(entityType, level);
@@ -671,7 +677,7 @@ public class KingSlimeEntity extends Slime implements GeoEntity, BossDeath.Light
     public void aiStep() {
         super.aiStep();
 
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide && !this.isDeadOrDying()) { // a melting king fights no more
             float hpRatio = this.getHealth() / this.getMaxHealth();
             this.stage.showHealth();
             if (this.lowHpProjectileGuardTicks > 0) {
@@ -690,12 +696,6 @@ public class KingSlimeEntity extends Slime implements GeoEntity, BossDeath.Light
             if (this.entranceTicks > 0) {
                 this.tickEntrance();
                 return;
-            }
-            if (this.level() instanceof ServerLevel serverLevel) {
-                this.waves.tick(serverLevel, this::isWaveTarget, caught -> {
-                    caught.living().hurt(this.createSlimeDamageSource(), this.slamDamage() * 0.5F);
-                    BossZones.push(caught.living(), caught.centre(), 0.5D, 0.4D);
-                });
             }
             this.updatePhaseShift(hpRatio);
             this.maybeEnrage(hpRatio);
@@ -729,28 +729,43 @@ public class KingSlimeEntity extends Slime implements GeoEntity, BossDeath.Light
         }
     }
 
-    /** The first player comes close: he swells up and roars; nobody can hurt him meanwhile. */
+    /** The first player comes close: he leaps high up and crashes down before them; nobody can hurt him meanwhile. */
     private void startEntrance() {
         this.entranceTicks = ENTRANCE_TICKS;
         this.stage.fillBar(ENTRANCE_TICKS);
-        this.triggerAnim(ACTION, "roar");
-        this.playSound(ModSounds.KING_SLIME_ROAR.get(), 2.4F, 0.55F);
-        this.stage.shake(1.8F, 32.0D);
-        if (this.level() instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(this.goldWarningParticle(), this.getX(), this.getY(1.1D), this.getZ(), 60, 1.6D, 0.6D, 1.6D, 0.0D);
-        }
+        this.entranceLanded = false;
+        this.playSound(ModSounds.KING_SLIME_SQUISH.get(), 2.0F, 0.6F);
     }
 
     private void tickEntrance() {
-        this.entranceTicks--;
-        this.setDeltaMovement(0.0D, Math.min(0.0D, this.getDeltaMovement().y), 0.0D);
+        int tick = ENTRANCE_TICKS - --this.entranceTicks;
+        this.setDeltaMovement(0.0D, tick == ENTRANCE_LEAP_TICK ? ENTRANCE_LEAP : this.getDeltaMovement().y, 0.0D);
+        if (tick == ENTRANCE_LEAP_TICK) {
+            this.hasImpulse = true;
+            this.triggerAnim(ACTION, "leap");
+            this.playSound(ModSounds.KING_SLIME_JUMP.get(), 2.4F, 0.6F);
+        } else if (tick > ENTRANCE_LEAP_TICK + 4 && this.onGround() && !this.entranceLanded) {
+            this.entranceLanded = true;
+            splash(80);
+            this.triggerAnim(ACTION, "roar");
+            this.playSound(ModSounds.KING_SLIME_BURST.get(), 1.8F, 0.7F);
+            this.playSound(ModSounds.KING_SLIME_ROAR.get(), 2.4F, 0.55F);
+            this.stage.shake(3.0F, 32.0D);
+        }
         LivingEntity target = this.getTarget();
         if (target != null) {
             this.lookAt(target, 20.0F, 20.0F);
         }
     }
 
-    private boolean isWaveTarget(LivingEntity living) {
+    /** Slime spatters off him in all directions. */
+    private void splash(int count) {
+        if (this.level() instanceof ServerLevel serverLevel) {
+            serverLevel.sendParticles(this.getParticleType(), this.getX(), this.getY() + 0.6D, this.getZ(), count, 1.6D, 0.3D, 1.6D, 0.25D);
+        }
+    }
+
+    private boolean isGlobTarget(LivingEntity living) {
         return living instanceof Player player ? !player.isCreative() && !player.isSpectator() : living == this.getTarget();
     }
 
@@ -765,7 +780,8 @@ public class KingSlimeEntity extends Slime implements GeoEntity, BossDeath.Light
             }
         }
         this.stage.reset();
-        this.waves.clear();
+        this.slamBounces = 0;
+        this.entranceLanded = false;
         this.enraged = false;
         this.phase2Triggered = false;
         this.crownRageTriggered = false;
@@ -1298,14 +1314,23 @@ public class KingSlimeEntity extends Slime implements GeoEntity, BossDeath.Light
             }
             if (this.onGround() && this.getDeltaMovement().y <= 0.05D && this.tickCount > this.slamLeapStartTick + 4) {
                 this.executeSlamImpact();
+                if (this.slamBounces > 0) { // off he goes again, with a shorter warning
+                    this.slamBounces--;
+                    this.slamPhase = 1;
+                    this.slamWarmupTicks = BOUNCE_WARMUP_TICKS;
+                    this.triggerAnim(ACTION, "slam_charge");
+                    return;
+                }
                 this.slamPhase = 0;
                 this.slamCooldown = this.scaleCooldown(SLAM_COOLDOWN);
             }
         }
     }
 
-    private void startSlam() {
+    /** Public for the GameTests. */
+    public void startSlam() {
         this.slamPhase = 1;
+        this.slamBounces = this.enraged ? ENRAGED_BOUNCES : 0;
         this.triggerAnim(ACTION, "slam_charge");
         this.slamWarmupTicks = this.slamTelegraphTicks();
         this.setDeltaMovement(0.0D, 0.0D, 0.0D);
@@ -1352,11 +1377,27 @@ public class KingSlimeEntity extends Slime implements GeoEntity, BossDeath.Light
         }
         this.playSound(ModSounds.KING_SLIME_BURST.get(), 1.4F, 1.2F);
         this.stage.shake(2.8F, 28.0D);
-        if (this.enraged) { // from half health on the impact runs on through the ground: jump over it
-            this.waves.send(this.position(), radius, SLAM_WAVE_REACH, SLAM_WAVE_TICKS);
-        }
-
+        this.throwGlobs(radius);
         this.spawnSlimePuddles();
+    }
+
+    /** The impact squeezes globs of slime out of him: they fly in a high arc, one of them at his prey. */
+    private void throwGlobs(double radius) {
+        LivingEntity target = this.getTarget();
+        int count = this.enraged ? 7 : 5;
+        double turn = this.random.nextDouble() * Math.PI * 2.0D;
+        for (int i = 0; i < count; i++) {
+            double angle = turn + Math.PI * 2.0D * i / count;
+            double away = radius + 1.5D + this.random.nextDouble() * 4.0D;
+            Vec3 at = i == 0 && target != null && target.isAlive() ? target.position()
+                    : this.position().add(Math.cos(angle) * away, 0.0D, Math.sin(angle) * away);
+            BossShot.lobbed(this, new ItemStack(ModItems.BLAUER_SCHLEIMBLOCK_ITEM.get()), this.position().add(0.0D, this.getBbHeight() * 0.7D, 0.0D), at, GLOB_FLIGHT_TICKS)
+                    .hits(1.5D, this::isGlobTarget, living -> {
+                        living.hurt(this.createSlimeDamageSource(), this.slamDamage() * 0.5F);
+                        living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1), this);
+                    })
+                    .looks(this.getParticleType(), ModSounds.KING_SLIME_SQUISH.get()).launch();
+        }
     }
 
     private void spawnSlimePuddles() {
@@ -2131,22 +2172,36 @@ public class KingSlimeEntity extends Slime implements GeoEntity, BossDeath.Light
     }
 
     @Override
-    protected void tickDeath() {
-        BossDeath.tick(this);
+    public void die(DamageSource source) {
+        super.die(source);
+        this.triggerAnim(ACTION, "death"); // replaces the clip of an attack he was in the middle of
+        this.setDeltaMovement(0.0D, Math.min(0.0D, this.getDeltaMovement().y), 0.0D);
+        if (!this.level().isClientSide) {
+            this.stage.victory();
+        }
     }
 
     @Override
-    public int deathLight() {
-        return 0x7CC8FF;
+    protected void tickDeath() {
+        BossDeath.tick(this, this.stage, 0.0D, this::playDeath);
+    }
+
+    /** The king melts: glob by glob the slime runs off him until only his crown lies in the puddle. */
+    private void playDeath(ServerLevel level, int tick) {
+        if (tick <= DEATH_MELTED_TICK && tick % 5 == 0) {
+            splash(24 - tick / 5);
+            this.playSound(ModSounds.KING_SLIME_SQUISH.get(), 1.8F, 0.5F + tick * 0.012F);
+        } else if (tick == DEATH_MELTED_TICK + 4) { // the crown hits the ground and rings
+            this.playSound(ModSounds.KING_SLIME_CROWN_CRACK.get(), 1.6F, 1.3F);
+        }
     }
 
     @Override
     public void remove(RemovalReason reason) {
         if (!this.level().isClientSide && reason == RemovalReason.KILLED && this.level() instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(ParticleTypes.EXPLOSION_EMITTER, this.getX(), this.getY(0.5D), this.getZ(), 6, 1.5D, 1.0D, 1.5D, 0.0D);
-            this.playSound(ModSounds.KING_SLIME_BURST.get(), 2.0F, 0.6F);
+            splash(60);
+            this.playSound(ModSounds.KING_SLIME_BURST.get(), 1.6F, 1.3F);
             this.shatterCrownIntoGoldenSlimes();
-            this.stage.victory();
             // Bypass vanilla Slime.remove() child-spawning: it checks size > 1 and spawns
             // child Slimes of the same EntityType. For King Slime that would spawn new Kings.
             // super.setSize() skips our MIN_KING_SIZE clamp.
@@ -2167,11 +2222,8 @@ public class KingSlimeEntity extends Slime implements GeoEntity, BossDeath.Light
             target = this.getTarget();
         }
 
-        Vec3 forward = target != null && target.isAlive()
-                ? this.resolveTargetForward(target)
-                : new Vec3(0.0D, 0.0D, 1.0D);
-        Vec3 sideways = new Vec3(-forward.z, 0.0D, forward.x);
-
+        // they hop out of the crown in the puddle, away from whoever beat him, so the last look is not blocked
+        double away = target == null ? 0.0D : Math.atan2(this.getZ() - target.getZ(), this.getX() - target.getX());
         for (int i = 0; i < count; i++) {
             BlueSlimeEntity goldenSlime = ModEntities.BLAUER_SCHLEIM.get().create(this.level());
             if (goldenSlime == null) {
@@ -2184,29 +2236,10 @@ public class KingSlimeEntity extends Slime implements GeoEntity, BossDeath.Light
             goldenSlime.readAdditionalSaveData(tag);
             goldenSlime.setSize(3, true);
 
-            double sideOffset = i == 0 ? -DEATH_MINION_SIDE_OFFSET : DEATH_MINION_SIDE_OFFSET;
-            boolean placedInFront = false;
-            if (target != null && target.isAlive()) {
-                Vec3 desiredPos = target.position()
-                        .add(forward.scale(TELEPORT_AHEAD_DISTANCE))
-                        .add(sideways.scale(sideOffset));
-                BlockPos candidate = this.findOpenGroundPosition(desiredPos);
-                if (candidate != null) {
-                    goldenSlime.moveTo(candidate.getX() + 0.5D, candidate.getY(), candidate.getZ() + 0.5D,
-                            this.random.nextFloat() * 360.0F, 0.0F);
-                    goldenSlime.setDeltaMovement(0.0D, 0.25D, 0.0D);
-                    placedInFront = true;
-                }
-            }
-
-            if (!placedInFront) {
-                double angle = (Math.PI * 2.0D * i) / count;
-                double offsetX = Math.cos(angle) * 1.8D;
-                double offsetZ = Math.sin(angle) * 1.8D;
-                goldenSlime.moveTo(this.getX() + offsetX, this.getY() + 2.0D, this.getZ() + offsetZ,
-                        this.random.nextFloat() * 360.0F, 0.0F);
-                goldenSlime.setDeltaMovement(offsetX * 0.35D, 0.5D, offsetZ * 0.35D);
-            }
+            double angle = away + (count == 1 ? 0.0D : Mth.lerp(i / (count - 1.0D), -DEATH_MINION_SPREAD, DEATH_MINION_SPREAD));
+            goldenSlime.moveTo(this.getX() + Math.cos(angle) * 0.6D, this.getY() + 0.3D, this.getZ() + Math.sin(angle) * 0.6D,
+                    this.random.nextFloat() * 360.0F, 0.0F);
+            goldenSlime.setDeltaMovement(Math.cos(angle) * 0.3D, 0.55D, Math.sin(angle) * 0.3D);
 
             if (target != null && target.isAlive()) {
                 goldenSlime.setTarget(target);
@@ -2324,7 +2357,7 @@ public class KingSlimeEntity extends Slime implements GeoEntity, BossDeath.Light
         for (String clip : ACTION_CLIPS) {
             action.triggerableAnim(clip, RawAnimation.begin().thenPlay("animation.king_slime." + clip));
         }
-        controllers.add(action);
+        controllers.add(action.triggerableAnim("death", DEATH_ANIM));
     }
 
     @Override

@@ -1,4 +1,4 @@
-"""Paints the spikes that bosses raise out of the ground: boss_spike_root.png and boss_spike_crystal.png.
+"""Paints the spikes that bosses raise out of the ground: boss_spike_root.png and boss_spike_thorn.png.
 
 The boxes are those of BossSpikeRenderer.createLayer(); that model is drawn with y pointing up, so the first texel row
 of every side is its lowest one.
@@ -14,7 +14,8 @@ OUT = Path(__file__).resolve().parents[2] / "src/main/resources/assets/usless_mo
 BOXES = [(0, 0, 10, 10, 10), (0, 20, 6, 9, 6), (24, 20, 3, 9, 3), (40, 0, 3, 8, 3)]
 ROOT = [(46, 31, 20), (66, 45, 28), (88, 62, 38), (112, 82, 50), (140, 106, 66)]
 MOSS = [(52, 84, 34), (72, 110, 42), (98, 138, 54)]
-CRYSTAL = [(58, 26, 92), (92, 44, 142), (134, 72, 196), (180, 116, 232), (232, 196, 255)]
+STEM = [(24, 30, 26), (36, 48, 34), (50, 68, 42), (68, 92, 52), (92, 122, 66)]
+THORNS = [(116, 26, 78), (178, 48, 118), (226, 104, 164)]
 
 
 def sides(box):
@@ -50,15 +51,20 @@ def root(rng, x, y, width, height, light, level):
             yield x + column, y + row, ROOT[max(0, min(4, shade))]
 
 
-def crystal(rng, x, y, width, height, light, level):
-    """Facets: a slanting bright band on a dark body, brightest at the top."""
-    slant = rng.choice((-1, 1))
-    start = rng.randint(0, width)
+def thorn(rng, x, y, width, height, light, level):
+    """A dark briar: smooth stem with a lit ridge, and thorns two texels wide in a slanting row; the tip is all thorn."""
     for column in range(width):
         for row in range(height):
-            band = (column + slant * (row // 2) + start) % (width + 2)
-            shade = 1 + (row > height * 0.5) + (band < 2) + (band == 0) - light + (level >= 2)
-            yield x + column, y + row, CRYSTAL[max(0, min(4, shade))]
+            along = (row + column // 2) % 5
+            if level == 2 and row > height * 0.4:
+                yield x + column, y + row, THORNS[min(2, (row > height * 0.7) + (light == 0))]
+            elif along == 0 and column % 4 in (1, 2):
+                yield x + column, y + row, THORNS[(column % 4 == 2) + (light == 0)]
+            elif along == 4 and column % 4 in (1, 2):
+                yield x + column, y + row, STEM[0]
+            else:
+                shade = 2 - light + (column == width // 2) - (column in (0, width - 1)) + (row > height * 0.6)
+                yield x + column, y + row, STEM[max(0, min(4, shade))]
 
 
 def build(name, paint, cap):
@@ -78,4 +84,4 @@ def build(name, paint, cap):
 
 if __name__ == "__main__":
     build("root", root, (ROOT[4], ROOT[2]))
-    build("crystal", crystal, (CRYSTAL[4], CRYSTAL[3]))
+    build("thorn", thorn, (THORNS[1], STEM[1]))

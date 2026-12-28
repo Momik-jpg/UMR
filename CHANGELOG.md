@@ -7,13 +7,14 @@ Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Da
 ### UMR Complete: aus fünf Bossen werden richtige Bosskämpfe
 - **Auftritt:** Lebenswächter, Leerensensenmann, Silberfisch-Königin, Hexe des Lebens und King Slime erwachen, wenn der erste Spieler sie sieht: eigene Animation, Name und Titel, Kampftrommeln. Solange kann niemand getroffen werden.
 - **Keine Bodenanzeigen:** Bosse kündigen ihre Angriffe an wie Enderdrache und Wither, mit Haltung, Geräusch und sichtbaren Geschossen. Am Boden wird nichts mehr eingezeichnet.
-- **Neue Angriffsformen:** Wurzeln und Kristalle brechen in Reihen aus dem Boden, der Sensenmann schiesst Schädel, die Hexe wirft Tränke, die Königin wirft Kristalle.
-- **Todesszene:** Ein besiegter Boss steigt vier Sekunden lang auf, Lichtstrahlen brechen aus ihm heraus, dann explodiert er. Beim Auftritt füllt sich die Bossleiste.
+- **Jeder Boss kämpft anders:** Beim Lebenswächter brechen Wurzeln in Reihen aus dem Boden, der Sensenmann schiesst Schädel, über der Königin schweben Kristallsplitter und schiessen einzeln los, der King Slime schleudert Schleimklumpen, die Hexe wirft Tränke und fängt Spieler in einer Dornenfalle.
+- **Jeder Boss stirbt anders:** Der Lebenswächter legt sich hin und der Wald zieht ihn in den Boden. Den Sensenmann verschluckt die Leere. Die Königin fällt auf den Rücken und zersplittert. Der King Slime zerfliesst, bis nur seine Krone in der Pfütze liegt. Die Hexe schrumpft unter ihren Hut und wird zu einem schwarzen Hasen. Nur der Celestial Slime steigt im Licht auf.
+- **Eigene Auftritte:** Der King Slime springt hoch und kracht vor dem Spieler herunter, die Hexe lacht in einer Rauchwolke. Bei allen füllt sich die Bossleiste.
 - **Schlichtere Animationen:** klare Haltungen und ruhige Schwingungen wie bei den Mobs von Minecraft.
 - **Lebenswächter:** Geweihhieb (hin und zurück), Trampeln (drei Bodenwellen zum Darüberspringen) und bei wenig Leben der Waldzorn: fünf Ausbrüche in Reihen, zwischen denen man stehen kann. Genug Schaden bricht ihn ab.
 - **Leerensensenmann:** Sensenwurf (trifft auf dem Hin- und auf dem Rückweg) und bei wenig Leben die Seelenfinsternis: sechs Salven aus Schädeln. Genug Schaden bricht sie ab.
 - **Silberfisch-Königin:** Kristallregen, und nach dem Bruch ihres Panzers gräbt sie sich bis zu dreimal hintereinander ein.
-- **King Slime:** Der Einschlag schickt in der wütenden Phase eine Welle los, über die man springen muss.
+- **King Slime:** Bei jedem Einschlag fliegen Schleimklumpen im Bogen weg. In der wütenden Phase schlägt er dreimal nacheinander ein.
 - **Mehrere Spieler:** 50 % mehr Leben je weiterem Spieler, höchstens vier.
 - **Finale und Sieg:** Phasenwechsel und letzte Angriffe werden angesagt, am Ende steht die Kampfzeit. Einschläge erschüttern das Bild.
 - **Abwechslung:** Bosse wiederholen denselben Angriff seltener. Der Sensenmann setzt Risse, Sensenwurf und Schattenschritt auch im Nahkampf ein, vorher schlug er fast nur zu.

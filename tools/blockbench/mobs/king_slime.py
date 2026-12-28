@@ -70,18 +70,20 @@ def clips() -> dict:
 
 
 def death_clip() -> dict:
-    """The king hangs in the air (BossDeath lifts him) and swells and shrinks faster and harder until he bursts."""
-    scale, tilt, t, size, side = [(0, _slime.vol(1))], [(0, [0, 0, 0])], 0.0, 1.0, 1
-    while t < 3.75:
-        done = t / 4
-        t = round(t + 0.45 - 0.3 * done, 3)
-        size = 1 + (0.12 + 0.3 * done) * side
-        scale.append((t, _slime.vol(size)))
-        tilt.append((t, [0, 0, 8 * done * side]))
-        side = -side
-    swollen = [1.3, 1.3, 1.3]
-    body = _slime.body_channels([*scale, (4.0, swollen)], [*tilt, (4.0, [0, 0, 0])])
-    return clip(4.0, {"body": body, "crown": _crown(body)}, loop="hold_on_last_frame")
+    """The king melts: every quarter of a second a glob runs off him (KingSlimeEntity.playDeath) and he is smaller, until the
+    crown drops into the puddle at 3 s and bounces."""
+    scale, tilt, melted = [(0, _slime.vol(1))], [(0, [0, 0, 0])], 2.9
+    globs = 11
+    for i in range(1, globs + 1):
+        done = i / globs
+        t = round(melted * done, 3)
+        high, wide = 1 - 0.9 * done ** 1.3, 1 - 0.1 * done + 0.32 * done ** 3
+        scale += [(round(t - 0.13, 3), [wide * 0.93, high + 0.13, wide * 0.93]), (t, [wide * 1.04, high, wide * 1.04])]
+        tilt.append((t, [0, 0, (5 if i % 2 else -5) * (1 - done)]))
+    body = _slime.body_channels([*scale, (3.3, [1.27, 0.09, 1.27]), (4.0, [1.3, 0.07, 1.3])], [*tilt, (4.0, [0, 0, 0])])
+    lag = [(0, [0, 0, 0]), (2.4, [0, 0, 0]), (2.8, [0, 1.2, 0]), (3.0, [0, -0.3, 0], "in"), (3.12, [0.2, 1.6, 0], "out"), (3.24, [0.4, -0.3, 0], "in"),
+           (3.32, [0.5, 0.5, 0], "out"), (3.4, [0.5, -0.3, 0], "in"), (4.0, [0.5, -0.3, 0])]
+    return clip(4.0, {"body": body, "crown": _crown(body, lag=lag)}, loop="hold_on_last_frame")
 
 
 def attack_clips() -> dict:

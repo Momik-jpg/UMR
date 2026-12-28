@@ -1,8 +1,6 @@
 package net.mysith.client;
 
 import com.Momik.usless_mobs.client.BossDeathRays;
-import net.minecraft.client.renderer.MultiBufferSource;
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.mysith.entity.VoidReaperEntity;
@@ -18,12 +16,6 @@ public class VoidReaperRenderer extends GeoEntityRenderer<VoidReaperEntity> {
 
     public static EntityRenderer<VoidReaperEntity> createRenderer(EntityRendererProvider.Context context) {
         return new VoidReaperRenderer(context);
-    }
-
-    @Override
-    public void render(VoidReaperEntity boss, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
-        super.render(boss, yaw, partialTick, pose, buffers, light);
-        BossDeathRays.render(boss, partialTick, pose, buffers);
     }
 
     @Override

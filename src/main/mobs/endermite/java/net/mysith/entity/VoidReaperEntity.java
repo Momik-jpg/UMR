@@ -22,6 +22,7 @@ import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
@@ -85,7 +86,7 @@ import java.util.UUID;
  * </ul>
  * Players of the Void path are left alone.
  */
-public class VoidReaperEntity extends Monster implements GeoEntity, BossDeath.Light {
+public class VoidReaperEntity extends Monster implements GeoEntity, BossDeath.Dying {
     private static final EntityDataAccessor<Integer> REAPER_ACTION =
             SynchedEntityData.defineId(VoidReaperEntity.class, EntityDataSerializers.INT);
     private static final int ACTION_IDLE = 0;
@@ -900,12 +901,33 @@ public class VoidReaperEntity extends Monster implements GeoEntity, BossDeath.Li
 
     @Override
     protected void tickDeath() {
-        BossDeath.tick(this);
+        BossDeath.tick(this, this.stage, 0.0D, this::playDeath);
     }
 
-    @Override
-    public int deathLight() {
-        return 0xB45CFF;
+    /** The souls it reaped break free, then the void it came from sucks it in. */
+    private void playDeath(ServerLevel level, int tick) {
+        double x = this.getX();
+        double y = this.getY() + 0.9D;
+        double z = this.getZ();
+        if (tick <= 44) {
+            if (tick % 2 == 0) {
+                level.sendParticles(ParticleTypes.SOUL, x, y + 0.4D, z, 2, 0.4D, 0.6D, 0.4D, 0.06D);
+            }
+            if (tick % 9 == 1) {
+                this.playSound(SoundEvents.SOUL_ESCAPE, 3.0F, 0.7F + tick * 0.01F);
+            }
+        }
+        if (tick == 24) {
+            this.playSound(ModSounds.VOID_REAPER_RIFT.get(), 1.8F, 0.5F);
+        }
+        if (tick >= 24 && tick < BossDeath.TICKS) { // portal dust flies towards the point it is sent to
+            level.sendParticles(ParticleTypes.PORTAL, x, y, z, 6 + tick / 6, 0.1D, 0.1D, 0.1D, 1.6D);
+            level.sendParticles(ParticleTypes.SQUID_INK, x, y, z, 1, 0.1D, 0.1D, 0.1D, 0.0D);
+        } else if (tick == BossDeath.TICKS) {
+            level.sendParticles(ParticleTypes.REVERSE_PORTAL, x, y, z, 60, 0.05D, 0.05D, 0.05D, 0.25D);
+            level.sendParticles(ParticleTypes.SCULK_SOUL, x, y, z, 4, 0.1D, 0.1D, 0.1D, 0.03D);
+            this.playSound(SoundEvents.ENDERMAN_TELEPORT, 2.0F, 0.4F);
+        }
     }
 
     @Override

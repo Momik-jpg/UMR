@@ -15,6 +15,7 @@ import org.joml.Matrix4f;
 /** Light that breaks out of a dying boss, more and longer beams the closer it is to bursting (see {@link BossDeath}). */
 public final class BossDeathRays {
     private static final int MOST_BEAMS = 36;
+    private static final int LAST_BLOW_TICKS = 8;
 
     private BossDeathRays() {
     }
@@ -59,10 +60,13 @@ public final class BossDeathRays {
         pose.popPose();
     }
 
-    /** A dying boss is not red all the time: it flashes white, faster and faster. */
+    /** A dying boss is red only after the last blow; one that ends in light then flashes white, faster and faster. */
     public static int overlay(LivingEntity boss, float partialTick, int usual) {
-        if (boss.deathTime <= 0) {
+        if (boss.deathTime <= LAST_BLOW_TICKS) {
             return usual;
+        }
+        if (!(boss instanceof BossDeath.Light)) {
+            return OverlayTexture.NO_OVERLAY;
         }
         float progress = progress(boss, partialTick);
         float flash = Mth.sin(progress * progress * 60.0F) > 0.0F ? 0.15F + 0.6F * progress : 0.0F;

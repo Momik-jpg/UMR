@@ -3,6 +3,7 @@ package com.Momik.usless_mobs.entity.boss;
 import com.Momik.usless_mobs.registry.ModEntities;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -24,7 +25,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * What a boss throws, in the manner of a wither skull or a ghast's fireball: an item or block that is seen flying,
  * bursts where it lands and leaves blocks alone. It either flies straight or is lobbed so that it lands after a given
- * number of ticks. The boss says who can be hit and what a hit does. Never saved with the world.
+ * number of ticks, or it hangs in the air for a while and then darts off. The boss says who can be hit and what a hit does. Never saved with the world.
  */
 public class BossShot extends ThrowableItemProjectile {
     private static final double DRAG = 0.99D;
@@ -37,6 +38,10 @@ public class BossShot extends ThrowableItemProjectile {
     private double radius = 1.0D;
     private ParticleOptions trail = ParticleTypes.SMOKE;
     private SoundEvent sound = SoundEvents.GENERIC_EXPLODE;
+    /** Ticks it still hangs in the air. */
+    private int waiting;
+    private double dartSpeed;
+    private Supplier<Vec3> dartTarget = () -> null;
 
     public BossShot(EntityType<? extends BossShot> type, Level level) {
         super(type, level);
@@ -46,6 +51,15 @@ public class BossShot extends ThrowableItemProjectile {
     public static BossShot straight(LivingEntity boss, ItemStack item, Vec3 from, Vec3 velocity) {
         BossShot shot = create(boss, item, from, velocity);
         shot.setNoGravity(true);
+        return shot;
+    }
+
+    /** Hangs at {@code from} for {@code ticks}, then flies straight at where {@code target} is at that moment (null: it drops). */
+    public static BossShot hovering(LivingEntity boss, ItemStack item, Vec3 from, int ticks, double speed, Supplier<Vec3> target) {
+        BossShot shot = straight(boss, item, from, Vec3.ZERO);
+        shot.waiting = ticks;
+        shot.dartSpeed = speed;
+        shot.dartTarget = target;
         return shot;
     }
 
@@ -111,8 +125,22 @@ public class BossShot extends ThrowableItemProjectile {
         return !this.level().isClientSide && entity instanceof LivingEntity living && this.victim.test(living);
     }
 
+    private void dart() {
+        Vec3 target = this.dartTarget.get();
+        if (target == null) {
+            this.setNoGravity(false);
+        } else {
+            this.setDeltaMovement(target.subtract(this.position()).normalize().scale(this.dartSpeed));
+            this.hasImpulse = true;
+        }
+        this.playSound(this.sound, 0.7F, 1.6F);
+    }
+
     @Override
     public void tick() {
+        if (this.waiting > 0 && --this.waiting == 0) {
+            dart();
+        }
         super.tick();
         if (this.level() instanceof ServerLevel level && !this.isRemoved()) {
             Entity owner = this.getOwner();

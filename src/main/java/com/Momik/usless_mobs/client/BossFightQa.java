@@ -212,9 +212,9 @@ public final class BossFightQa {
             for (int z = -r; z <= r; z++) {
                 level.setBlock(base.offset(x, -1, z), floor, 2);
                 boolean wall = Math.abs(x) == r || Math.abs(z) == r;
-                boolean pillar = (Math.abs(x) == 9 && Math.abs(z) == 9) || (Math.abs(x) <= 1 && z == 5 && x != 0);
+                boolean pillar = (Math.abs(x) == 9 && Math.abs(z) == 9) || (Math.abs(x) == 5 && z == 5);
                 for (int y = 0; y < 14; y++) {
-                    BlockState state = wall && y < 5 ? Blocks.GLASS.defaultBlockState()
+                    BlockState state = wall ? Blocks.GLASS.defaultBlockState()
                             : pillar && y < 4 ? Blocks.STONE_BRICKS.defaultBlockState() : Blocks.AIR.defaultBlockState();
                     level.setBlock(base.offset(x, y, z), state, 2);
                 }
@@ -281,8 +281,8 @@ public final class BossFightQa {
             if (finishAt < 0) {
                 LOGGER.info("BOSSQA_DEAD t={}", t);
                 Vec3 inward = centre.subtract(boss.position()).multiply(1.0D, 0.0D, 1.0D);
-                Vec3 view = boss.position().add((inward.lengthSqr() < 1.0D ? new Vec3(1.0D, 0.0D, 0.0D) : inward.normalize()).scale(11.0D));
-                player.connection.teleport(view.x, centre.y, view.z, player.getYRot(), player.getXRot()); // far enough to see it die
+                Vec3 view = boss.position().add((inward.lengthSqr() < 1.0D ? new Vec3(1.0D, 0.0D, 0.0D) : inward.normalize()).scale(6.0D + boss.getBbWidth()));
+                player.connection.teleport(view.x, centre.y, view.z, player.getYRot(), player.getXRot()); // close, but all of it in view
             }
             finish(server, t + BossDeath.TICKS + 30); // the whole death is filmed
             return;
@@ -307,7 +307,7 @@ public final class BossFightQa {
             if (fight > 0 && fight % DAMAGE_EVERY == 0) {
                 float before = boss.getHealth();
                 boss.invulnerableTime = 0;
-                boss.hurt(boss.damageSources().playerAttack(player), (float) boss.getAttributeBaseValue(Attributes.MAX_HEALTH) * DAMAGE_SHARE);
+                boss.hurt(boss.damageSources().playerAttack(player), Math.max(8.0F, (float) boss.getAttributeBaseValue(Attributes.MAX_HEALTH) * DAMAGE_SHARE));
                 LOGGER.info("BOSSQA_HIT_BOSS t={} hp {} -> {}", t, fmt(before), fmt(boss.getHealth()));
             }
             if (fight >= MAX_FIGHT) {

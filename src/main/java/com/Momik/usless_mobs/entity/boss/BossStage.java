@@ -4,14 +4,12 @@ import com.Momik.usless_mobs.network.BossCuePacket;
 import com.Momik.usless_mobs.network.ModNetwork;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.server.level.ServerBossEvent;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
@@ -39,6 +37,7 @@ public final class BossStage {
     private final String key;
     private final boolean healthByDifficulty;
     private boolean started;
+    private boolean beaten;
     /** Ticks without an opponent. */
     private int quiet;
     private int ticks;
@@ -80,9 +79,6 @@ public final class BossStage {
     public boolean tick() {
         if (this.started) {
             this.ticks++;
-            if (this.ticks == this.fillTicks && this.boss.level() instanceof ServerLevel level) { // the bar is full
-                level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, this.boss.getX(), this.boss.getY(0.5D), this.boss.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
-            }
             watchForQuiet();
             return false;
         }
@@ -183,17 +179,26 @@ public final class BossStage {
         }
     }
 
-    /** The boss is dead: the drums fall silent and everybody sees how long the fight took. */
+    /** The boss is dead: the drums fall silent; {@link BossDeath} shows the result when it is gone. */
     public void victory() {
         if (!this.started) {
             return;
         }
         this.started = false;
+        this.beaten = true;
+        cue(BossCuePacket.Cue.DRUMS_END, 0.0F);
+        shake(2.5F, 40.0D);
+    }
+
+    /** Its death has been watched to the end, only now a line may cover the view: how long the fight took. */
+    void showResult() {
+        if (!this.beaten) {
+            return;
+        }
+        this.beaten = false;
         int seconds = this.ticks / 20;
         title(Component.empty(), Component.translatable("boss.usless_mobs.victory", this.boss.getType().getDescription(),
                 String.format(java.util.Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60)), 10, 60, 20);
-        cue(BossCuePacket.Cue.DRUMS_END, 0.0F);
-        shake(2.5F, 40.0D);
     }
 
     /** Somebody comes back into sight of a running fight. */
