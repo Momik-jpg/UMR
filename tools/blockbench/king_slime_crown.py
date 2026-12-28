@@ -6,7 +6,7 @@ bone and GeckoLib reads that bone's UVs in the crown texture's pixels. Every fac
 UV rect, so each face is designed (no single band image stretched over every face).
 
 Shape and paint come from tools/item_art/crown_art.py, so the boss wears the very crown the player can win:
-gold with rubies, sixteen texels per unit. The four corner points stand across the corner (cube rotation).
+gold with rubies, four texels per unit. The four corner points stand across the corner (cube rotation).
 
 Usage: python tools/blockbench/king_slime_crown.py   (patches the runtime geo and writes the texture)
 """

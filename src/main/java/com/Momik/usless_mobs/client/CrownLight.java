@@ -16,19 +16,19 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * The light of a crown, the same for all six and for the one on the King Slime: stones and crystals breathe, a soft
- * halo stands on every crystal and now and then a star flashes there, the band of light of the worn armour
+ * The light of a crown, the same for all six and for the one on the King Slime: stones and crystals breathe, now
+ * and then a star flashes on one of the crystals, the band of light of the worn armour
  * ({@link ArmorShine}) runs on over the metal, and now and then a small spark rises from one of the points. Everything
  * is drawn over the finished crown (additive, full bright).
  */
 public final class CrownLight {
     /** Crown space: one unit = one model pixel, y up from the foot of the crown, front -z. The crystals stand here. */
     private static final float[][] CRYSTALS = {
-            {0.0F, 6.55F, -4.5F}, {4.25F, 4.9F, -4.25F}, {4.5F, 5.55F, 0.0F}, {4.25F, 4.9F, 4.25F},
-            {0.0F, 5.55F, 4.5F}, {-4.25F, 4.9F, 4.25F}, {-4.5F, 5.55F, 0.0F}, {-4.25F, 4.9F, -4.25F}};
+            {0.0F, 5.9F, -4.5F}, {4.25F, 4.4F, -4.25F}, {4.5F, 5.15F, 0.0F}, {4.25F, 4.4F, 4.25F},
+            {0.0F, 5.15F, 4.5F}, {-4.25F, 4.4F, 4.25F}, {-4.5F, 5.15F, 0.0F}, {-4.25F, 4.4F, -4.25F}};
     /** Head height of the foot of every worn crown (build_royal_crowns.py, BASE). */
     private static final float WORN_FOOT = -5.0F;
-    /** Left half a halo, right half a star. */
+    /** Left half a square spark, right half a star. */
     private static final ResourceLocation HALO =
             ResourceLocation.tryBuild(Usless_mobs.MODID, "textures/misc/crown_halo.png");
     private static final float POLISH = 0.24F;
@@ -36,18 +36,18 @@ public final class CrownLight {
     private static final float SPARK_LIFE = 50.0F;
     private static final float SPARK_EVERY = 160.0F;
 
-    /** Colour of the stones, and of the sparks that rise from the points. */
-    private record Look(int colour, int spark) {
+    /** Colour of the sparks that rise from the points. */
+    private record Look(int spark) {
     }
 
-    private static final Look GOLD = new Look(0xFF4A3A, 0xFFD35A);
+    private static final Look GOLD = new Look(0xFFD35A);
     private static final Map<String, Look> LOOKS = Map.of(
-            "royal_void_crown", new Look(0xD848FF, 0xE07CFF),
-            "royal_celestial_crown", new Look(0x8FE4FF, 0xFFF3C4),
-            "royal_living_crown", new Look(0x58F078, 0xB6F06A),
-            "royal_balance_crown", new Look(0x9FDCFF, 0xFFE9A8),
+            "royal_void_crown", new Look(0xE07CFF),
+            "royal_celestial_crown", new Look(0xFFF3C4),
+            "royal_living_crown", new Look(0xB6F06A),
+            "royal_balance_crown", new Look(0xFFE9A8),
             "king_slime_krone", GOLD,
-            "netherite_kings_krone", new Look(0xFF2A38, 0xFF7A3C));
+            "netherite_kings_krone", new Look(0xFF7A3C));
 
     /** Draws the cubes of the crown once more, {@code strength} is the brightness of all colours. */
     @FunctionalInterface
@@ -116,29 +116,24 @@ public final class CrownLight {
             crown.draw(ArmorShine.band(buffer.getBuffer(shine), figure, wearer, partialTick), 1.0F);
         }
         WornArmorTexture.register(HALO, true);
-        lights(look, space, time, breath, buffer.getBuffer(RenderType.eyes(HALO)));
+        lights(look, space, time, buffer.getBuffer(RenderType.eyes(HALO)));
     }
 
-    /** Halos, stars and sparks always face the viewer. */
-    private static void lights(Look look, Matrix4f space, float time, float breath, VertexConsumer out) {
+    /** Stars and sparks always face the viewer. */
+    private static void lights(Look look, Matrix4f space, float time, VertexConsumer out) {
         float unit = space.getScale(new Vector3f()).x;
-        quad(out, space.transformPosition(new Vector3f(0.0F, 1.3F, -6.4F)), 2.6F * unit, unit, 0.0F, look.colour, 0.22F * breath);
         for (int i = 0; i < CRYSTALS.length; i++) {
             Vector3f tip = new Vector3f(CRYSTALS[i]);
-            Vector3f at = space.transformPosition(new Vector3f(tip));
-            quad(out, at, 1.8F * unit, unit, 0.0F, look.colour, 0.45F * breath);
             // a star flashes on one point after the other, never on all of them
             float flash = Mth.sin(time * Mth.TWO_PI / 160.0F - i * 2.4F);
             if (flash > 0.9F) {
-                quad(out, at, 2.4F * unit, unit, 0.5F, 0xFFFFFF, (flash - 0.9F) * 10.0F);
+                quad(out, space.transformPosition(new Vector3f(tip)), 1.2F * unit, unit, 0.5F, 0xFFFFFF, (flash - 0.9F) * 10.0F);
             }
             float age = ((time + i * SPARK_EVERY * 0.375F) % SPARK_EVERY) / SPARK_LIFE;
             if (age < 1.0F) {                           // climbs, sways and drifts outwards while it fades
                 float sway = 0.35F * Mth.sin(age * 7.0F + i);
                 tip.mul(1.0F + 0.25F * age, 1.0F, 1.0F + 0.25F * age).add(sway, 0.8F + 4.5F * age, sway);
-                quad(out, space.transformPosition(tip), (0.9F - 0.5F * age) * unit, unit, 0.5F, look.spark,
-                        Mth.sin(age * Mth.PI) * 1.2F);
-                quad(out, tip, (0.9F - 0.4F * age) * unit, unit, 0.0F, look.spark, Mth.sin(age * Mth.PI));
+                quad(out, space.transformPosition(tip), 0.3F * unit, unit, 0.0F, look.spark, Mth.sin(age * Mth.PI));
             }
         }
     }
