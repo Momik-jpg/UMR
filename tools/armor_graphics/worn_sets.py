@@ -38,8 +38,8 @@ WING = Flow(ramp("080820", "10103a", "1c1c5c", "2e2c84", "4a48b0", "7c7ade", "c4
             ramp("3e0a48", "74187c", "b030ae", "e254d6", "ff8cee", "ffc0f8", "fff0ff"))
 
 HOLY = Flow(ramp("5e3410", "966020", "c88e34", "e8ba58", "f8dc8c", "fff2c4", "ffffff"),
-            ramp("7a6444", "aa9268", "d2be94", "ece0c0", "faf4e0", "fffcf2", "ffffff"),
-            ramp("7e7a96", "aaa8c2", "cfcfe2", "eaeaf4", "f8f8fd", "ffffff", "ffffff"))
+            ramp("6c6a78", "a09ca6", "c8c6cc", "e6e4e4", "f6f4f0", "ffffff", "ffffff"),
+            ramp("5a6c94", "8ea2c8", "b4c6e2", "d6e2f2", "edf4fd", "ffffff", "ffffff"))
 PLUME = Flow(ramp("7a1c06", "b83408", "e45a0c", "fb8420", "ffb048", "ffd884", "fff4d0"),
              ramp("8a5010", "c27c1c", "e8a430", "fac858", "ffe28e", "fff2c4", "ffffff"),
              ramp("8a86a2", "b4b2ca", "d8d8e8", "f0f0f8", "fbfbff", "ffffff", "ffffff"))
@@ -80,6 +80,9 @@ NIGHT = Flow(ramp("02020a", "060818", "0c1030", "16204e", "263674", "4a60a8"),
 STAR = Flow(ramp("4a60c0", "8ea8f4", "d6e4ff", "ffffff"))
 IV_HIDE = Flow(ramp("5a3c1c", "8c6a3c", "bc9862", "dcc090", "f0dcb8", "fdf2dc"))
 ON_HIDE = Flow(ramp("07070f", "10101e", "1c1c32", "2c2c4a", "44446c", "70709c"))
+SKY = Flow(ramp("0e2a56", "1f5296", "2f78c0", "4a9ad8", "68b4ee", "a6dcfe", "f4fcff"))
+SPACE = Flow(ramp("040208", "0a0514", "160c26", "241440"))
+TEAL = Flow(ramp("0b2a30", "155a5c", "2ea89c", "7ee8d4", "c0fff0"))
 SUN = Flow(ramp("a04808", "e08014", "ffb834", "ffe070", "fff4b8", "ffffff"))
 MOON = Flow(ramp("2434a0", "4c68dc", "88a8ff", "c0d4ff", "eaf2ff", "ffffff"))
 
@@ -159,8 +162,8 @@ def plates(s: Smith, steel, rim):
 # ---------------------------------------------------------------------------------------------- Void
 def void() -> Smith:
     s = Smith("void")
-    obs, dull, rim = M.steel(OBSIDIAN), M.steel(OBSIDIAN, -1), M.steel(AMETHYST)
-    hide, dark = M.leather(VOID_HIDE), M.leather(VOID_HIDE, -1)
+    obs, dull, rim = M.steel(OBSIDIAN, stars=(SPACE, MAGENTA, TEAL)), M.steel(OBSIDIAN, -1), M.steel(AMETHYST)
+    hide, dark = M.leather(VOID_HIDE, 0, MAGENTA), M.leather(VOID_HIDE, -1)
     gem, glowing = M.jewel(MAGENTA), M.ember(MAGENTA)
     suit(s, hide, dark, M.smooth(OBSIDIAN, -2), rim, gem)
 
@@ -220,9 +223,9 @@ def void() -> Smith:
 # ---------------------------------------------------------------------------------------------- Celestial
 def celestial() -> Smith:
     s = Smith("celestial")
-    white, soft, gold = M.steel(HOLY), M.steel(HOLY, -1), M.steel(GOLD)
-    hide, dark = M.leather(CEL_HIDE), M.leather(CEL_HIDE, -1)
-    gem, flame = M.jewel(FIRE), M.ember(FIRE)
+    white, soft, gold = M.steel(HOLY, facets=True, rays=GOLD), M.steel(HOLY), M.steel(GOLD)
+    hide, dark = M.leather(CEL_HIDE, 0, GOLD), M.leather(CEL_HIDE, -1)
+    gem, flame = M.jewel(SKY), M.ember(FIRE)
     suit(s, hide, dark, M.smooth(CEL_HIDE, -2), gold, gem)
 
     # helmet: halo with rays behind the head, two feathers at each temple
@@ -287,7 +290,7 @@ def celestial() -> Smith:
 def living() -> Smith:
     s = Smith("living")
     wood, old, moss = M.bark(BARK), M.bark(BARK, -1), M.moss(MOSS)
-    hide, dark = M.leather(LIV_HIDE), M.leather(LIV_HIDE, -1)
+    hide, dark = M.leather(LIV_HIDE, 0, MOSS), M.leather(LIV_HIDE, -1)
     pale, gem = M.bark(ANTLER), M.jewel(LIFE)
     suit(s, hide, dark, M.bark(BARK, -2), wood, gem)
 
@@ -361,10 +364,10 @@ def cloak(s: Smith, lining, piece, half, rows=2):
 def balance() -> Smith:
     s = Smith("balance")
     gold = M.steel(GOLD)
-    day, night = M.steel(IVORY), M.steel(ONYX)
+    day, night = M.steel(IVORY, facets=True), M.steel(ONYX, facets=True)
     plate = Halves(day, night, GOLD)
     dull = Halves(M.steel(IVORY, -1), M.steel(ONYX, -1), GOLD)
-    hide = Halves(M.leather(IV_HIDE), M.leather(ON_HIDE), GOLD)
+    hide = Halves(M.leather(IV_HIDE, 0, GOLD), M.leather(ON_HIDE, 0, MOON), GOLD)
     dark = Halves(M.leather(IV_HIDE, -1), M.leather(ON_HIDE, -1), GOLD)
     sun, moon = M.ember(SUN), M.ember(MOON)
     suit(s, hide, dark, Halves(M.smooth(IV_HIDE, -2), M.smooth(ON_HIDE, -2)), gold, Halves(M.jewel(SUN), M.jewel(MOON)))

@@ -121,17 +121,18 @@ class Smith:
         return self.cubes[-1]
 
     def _part_planes(self, c: Cube) -> None:
-        """Grow the box by a hair until none of its faces lies in the plane of an earlier one."""
+        """Move the box by a hair, or else grow it by a texel, until none of its faces lies in the plane of an earlier one."""
         known = self.planes.setdefault("" if c.hang is None else c.hang[0], [])
-        for k in range(16):
-            e = k * STEP / 2
-            box = (*(v - e for v in c.box[:3]), *(v + 2 * e for v in c.box[3:]))
+        side = np.array([-1.0 if c.name.endswith("_left") else 1.0, 1, 1])
+        tries = [(e * STEP / 2, m) for e in range(12) for m in (0, 0.11, -0.11, 0.22, -0.22)]
+        for k, (e, move) in enumerate(tries):
+            box = (*(np.array(c.box[:3]) - e + move * side), *(v + 2 * e for v in c.box[3:]))
             t = Cube(c.bone, c.name, box, c.skin, c.offset, c.rot)
             new = [plane_of(t, f) for f in c.skin]
             if not any(clash(p, q) for p in new for q in known):
                 break
             if c.hollow:                                    # a leaf keeps its size and moves outwards instead
-                n = np.array(NORMAL[next(iter(c.skin))], float) * (k + 1) * STEP / 2
+                n = np.array(NORMAL[next(iter(c.skin))], float) * (k + 1) * 0.11
                 t = Cube(c.bone, c.name, (*(np.array(c.box[:3]) + n), *c.box[3:]), c.skin, c.offset, c.rot)
                 new = [plane_of(t, f) for f in c.skin]
                 if not any(clash(p, q) for p in new for q in known):
@@ -200,14 +201,14 @@ class Smith:
             else:
                 self.box(label, bone, (x - e, y - rr - b / 2, z - long), (x + e, y - rr + b / 2, z + long), skin, (w, 0, 0), m, **more)
 
-    def steps(self, label, bone, layers, skins, rim, tilt=8, thick=0.45):
+    def steps(self, label, bone, layers, skins, rim, tilt=8, thick=0.67):
         """Shoulder in lames, the lowest first: (reach, top, depth, height)."""
         g = -1 if bone == "right_arm" else 1
         o = dict(rot=(0, 0, tilt * g), about=(g, -1, 0))
         for k, (x, y, z, h) in enumerate(layers):
             self.box(label, bone, (g * x, y, -z), (-0.4 * g, y + h, z), skins[k] if isinstance(skins, (list, tuple)) else skins, **o)
             if rim:
-                self.box(label + "_rim", bone, (g * (x + 0.2), y + h - thick, -z - 0.2), (-0.5 * g, y + h, z + 0.2), rim, **o)
+                self.box(label + "_rim", bone, (g * (x + 0.33), y + h - thick, -z - 0.33), (-0.5 * g, y + h + 0.1, z + 0.33), rim, **o)
         return o
 
 

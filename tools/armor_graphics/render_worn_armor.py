@@ -17,7 +17,7 @@ FAMILIES = ("void", "celestial", "living")
 SLOTS = ("helmet", "chestplate", "leggings", "boots")
 VIEWS = ("front", "right", "back", "three_quarter")
 ATLAS = (256, 64)  # LayerDefinition.create(mesh, 256, 64) in WornTruePathArmorModel (since 27.12.2026)
-DETAIL = 4  # texels per UV unit the preview keeps of the atlas
+DETAIL = 3  # texels per UV unit the preview keeps of the atlas
 BONE_OFFSETS = {
     "head": (0.0, 0.0, 0.0), "body": (0.0, 0.0, 0.0),
     "right_arm": (-5.0, 2.0, 0.0), "left_arm": (5.0, 2.0, 0.0),
