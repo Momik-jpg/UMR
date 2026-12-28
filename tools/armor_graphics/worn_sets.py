@@ -19,7 +19,7 @@ from worn_smith import THIN, Smith
 ARM, LEG = "right_arm", "right_leg"
 
 # ---------------------------------------------------------------------------------------------- colours
-GOLD = Flow(ramp("3a1c06", "6e3a0c", "a8661a", "d6982c", "f2c448", "ffe486", "fff8d2"))
+GOLD = Flow(ramp("4a1e04", "8a4408", "c47a10", "eeb224", "fdd44a", "ffec90", "fffce0"))
 OBSIDIAN = Flow(ramp("02030c", "070b28", "0e1646", "1a2a72", "2f49a8", "5f80dc", "b4ccff"),
                 ramp("06020f", "10062a", "210d47", "3a1874", "602cae", "9a5cec", "ecd2ff"),
                 ramp("12031a", "2c0838", "500f5e", "7e1f88", "b03ab0", "e672e0", "ffe4fc"))
@@ -45,7 +45,7 @@ PLUME = Flow(ramp("7a1c06", "b83408", "e45a0c", "fb8420", "ffb048", "ffd884", "f
              ramp("8a86a2", "b4b2ca", "d8d8e8", "f0f0f8", "fbfbff", "ffffff", "ffffff"))
 FIRE = Flow(ramp("8a2006", "d44a0c", "fa8a1e", "ffc048", "ffe48a", "fff6cc", "ffffff"))
 CEL_HIDE = Flow(ramp("3a0e04", "661c06", "94340a", "c05814", "e2863a", "f8bc7c"),
-                ramp("6a3a10", "96601e", "c08a38", "dcb05e", "f0d08e", "fcecc4"),
+                ramp("6a4420", "a07438", "d0a05c", "ecc88c", "f8e0b4", "fff4dc"),
                 ramp("7a6448", "a68e6a", "ccb894", "e6d8ba", "f6eed8", "fffaee"))
 CEL_CLOTH = Flow(ramp("7a2a08", "b04a10", "de7a20", "f6a844", "ffd080", "ffeabc"),
                  ramp("a07830", "cca24c", "ecc874", "fbe2a2", "fff2cc", "fffbea"), lo=0.28, hi=0.56)
@@ -78,7 +78,7 @@ DAY = Flow(ramp("8a5210", "bc7e22", "e2aa42", "f6cc70", "ffe6a4", "fff6d6"),
 NIGHT = Flow(ramp("02020a", "060818", "0c1030", "16204e", "263674", "4a60a8"),
              ramp("0a0a34", "161660", "262690", "3c3cbc", "5e5ee0", "9494ff"), lo=0.18, hi=0.75)
 STAR = Flow(ramp("4a60c0", "8ea8f4", "d6e4ff", "ffffff"))
-IV_HIDE = Flow(ramp("4a2c10", "74501f", "a07a3c", "c8a466", "e6cc98", "faeccc"))
+IV_HIDE = Flow(ramp("5a3c1c", "8c6a3c", "bc9862", "dcc090", "f0dcb8", "fdf2dc"))
 ON_HIDE = Flow(ramp("07070f", "10101e", "1c1c32", "2c2c4a", "44446c", "70709c"))
 SUN = Flow(ramp("a04808", "e08014", "ffb834", "ffe070", "fff4b8", "ffffff"))
 MOON = Flow(ramp("2434a0", "4c68dc", "88a8ff", "c0d4ff", "eaf2ff", "ffffff"))
