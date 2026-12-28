@@ -418,5 +418,40 @@
     "track": "utility",
     "base_role": "utility",
     "base_drops": []
+  },
+  {
+    "id": "living_wolf",
+    "source_set": "main",
+    "track": "utility",
+    "base_role": "utility",
+    "base_drops": []
+  },
+  {
+    "id": "living_mooshroom",
+    "source_set": "main",
+    "track": "land",
+    "base_role": "passive",
+    "base_drops": [
+      "beef",
+      "leather"
+    ]
+  },
+  {
+    "id": "living_parrot",
+    "source_set": "main",
+    "track": "land",
+    "base_role": "passive",
+    "base_drops": [
+      "feather"
+    ]
+  },
+  {
+    "id": "grave_steed",
+    "source_set": "main",
+    "track": "land",
+    "base_role": "passive",
+    "base_drops": [
+      "rotten_flesh"
+    ]
   }
 ]

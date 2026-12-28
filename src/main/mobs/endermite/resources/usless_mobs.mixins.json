@@ -4,8 +4,8 @@
     "package": "net.mysith.mixin",
     "compatibilityLevel": "JAVA_17",
     "refmap": "usless_mobs.refmap.json",
-    "mixins": ["EndGatewayBlockEntityMixin", "PathNavigationMixin"],
-    "client": ["EndermiteMixin", "CreativeModeTabsAccessor"],
+    "mixins": ["EndGatewayBlockEntityMixin", "PathNavigationMixin", "PlayerShoulderMixin", "ElderGuardianMixin"],
+    "client": ["EndermiteMixin", "CreativeModeTabsAccessor", "HorseModelMixin"],
     "injectors": {
         "defaultRequire": 1
     }

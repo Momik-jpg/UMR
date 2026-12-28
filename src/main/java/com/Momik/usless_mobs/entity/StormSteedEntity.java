@@ -10,6 +10,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.DifficultyInstance;
@@ -252,11 +253,11 @@ public class StormSteedEntity extends SkeletonHorse implements UmrBlockbenchMob 
         public void start() {
             // not while the goals are running: the trap removes this goal
             ServerLevel level = (ServerLevel) this.steed.level();
-            level.getServer().execute(() -> {
+            level.getServer().tell(new TickTask(level.getServer().getTickCount(), () -> {
                 if (this.steed.isAlive() && this.steed.isTrap()) {
                     this.steed.springTrap(level);
                 }
-            });
+            }));
         }
     }
 

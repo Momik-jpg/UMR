@@ -3273,5 +3273,185 @@
         "pitch": 1.1
       }
     ]
+  },
+  "pack_wolf_armor": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.pack_wolf_armor",
+    "sounds": [
+      {
+        "name": "minecraft:mob/horse/armor",
+        "volume": 0.7,
+        "pitch": 1.2
+      }
+    ]
+  },
+  "pack_wolf_fetch": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.pack_wolf_fetch",
+    "sounds": [
+      {
+        "name": "minecraft:mob/wolf/bark1",
+        "volume": 0.6,
+        "pitch": 1.2
+      },
+      {
+        "name": "minecraft:mob/wolf/bark2",
+        "volume": 0.6,
+        "pitch": 1.2
+      },
+      {
+        "name": "minecraft:mob/wolf/bark3",
+        "volume": 0.6,
+        "pitch": 1.2
+      }
+    ]
+  },
+  "myceling_cow_shear": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.myceling_cow_shear",
+    "sounds": [
+      {
+        "name": "minecraft:mob/sheep/shear",
+        "volume": 1,
+        "pitch": 0.9
+      }
+    ]
+  },
+  "myceling_cow_grow": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.myceling_cow_grow",
+    "sounds": [
+      {
+        "name": "minecraft:item/bonemeal/bonemeal1",
+        "volume": 0.8,
+        "pitch": 1
+      },
+      {
+        "name": "minecraft:item/bonemeal/bonemeal2",
+        "volume": 0.8,
+        "pitch": 1
+      },
+      {
+        "name": "minecraft:item/bonemeal/bonemeal3",
+        "volume": 0.8,
+        "pitch": 1
+      },
+      {
+        "name": "minecraft:item/bonemeal/bonemeal4",
+        "volume": 0.8,
+        "pitch": 1
+      },
+      {
+        "name": "minecraft:item/bonemeal/bonemeal5",
+        "volume": 0.8,
+        "pitch": 1
+      }
+    ]
+  },
+  "lookout_parrot_eat": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.lookout_parrot_eat",
+    "sounds": [
+      {
+        "name": "minecraft:mob/parrot/eat1",
+        "volume": 1,
+        "pitch": 1
+      },
+      {
+        "name": "minecraft:mob/parrot/eat2",
+        "volume": 1,
+        "pitch": 1
+      },
+      {
+        "name": "minecraft:mob/parrot/eat3",
+        "volume": 1,
+        "pitch": 1
+      }
+    ]
+  },
+  "lookout_parrot_alarm": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.lookout_parrot_alarm",
+    "sounds": [
+      {
+        "name": "minecraft:mob/parrot/hurt1",
+        "volume": 0.9,
+        "pitch": 1.3
+      },
+      {
+        "name": "minecraft:mob/parrot/hurt2",
+        "volume": 0.9,
+        "pitch": 1.3
+      }
+    ]
+  },
+  "lookout_parrot_peck": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.lookout_parrot_peck",
+    "sounds": [
+      {
+        "name": "minecraft:mob/parrot/idle1",
+        "volume": 0.8,
+        "pitch": 1.4
+      },
+      {
+        "name": "minecraft:mob/parrot/idle2",
+        "volume": 0.8,
+        "pitch": 1.4
+      }
+    ]
+  },
+  "grave_steed_eat": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.grave_steed_eat",
+    "sounds": [
+      {
+        "name": "minecraft:random/eat1",
+        "volume": 0.7,
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:random/eat2",
+        "volume": 0.7,
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:random/eat3",
+        "volume": 0.7,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "horse_train": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.horse_train",
+    "sounds": [
+      {
+        "name": "minecraft:random/orb",
+        "volume": 0.4,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "sniffer_scent": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.sniffer_scent",
+    "sounds": [
+      {
+        "name": "minecraft:mob/sniffer/scenting1",
+        "volume": 1,
+        "pitch": 1
+      },
+      {
+        "name": "minecraft:mob/sniffer/scenting2",
+        "volume": 1,
+        "pitch": 1
+      },
+      {
+        "name": "minecraft:mob/sniffer/scenting3",
+        "volume": 1,
+        "pitch": 1
+      }
+    ]
   }
 }

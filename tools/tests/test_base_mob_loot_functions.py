@@ -23,9 +23,9 @@ def _catalogue() -> list[dict[str, object]]:
 
 def test_every_core_mob_has_a_base_reward():
     mobs = _catalogue()
-    # 38 mobs (incl. five farm animals, the caravan trader, snow guard, storm steed, mirror mage, the giant glow squid, llama, panda, strider, cod, salmon, pufferfish, tropical fish) + root spirit, witch hound, decoy (boss summons), mirror decoy (item). The water shot is a
+    # 42 mobs (incl. wolf, mooshroom, parrot, grave steed, five farm animals, the caravan trader, snow guard, storm steed, mirror mage, the giant glow squid, llama, panda, strider, cod, salmon, pufferfish, tropical fish) + root spirit, witch hound, decoy (boss summons), mirror decoy (item). The water shot is a
     # projectile and, like slime_spike and scythe_item, not part of the mob catalogue (tools/umr_core NON_GAMEPLAY).
-    assert len(mobs) == 44
+    assert len(mobs) == 48
     missing = [
         str(mob["id"])
         for mob in mobs

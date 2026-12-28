@@ -149,6 +149,12 @@ public class BlockbenchMobRenderer<T extends Mob & UmrBlockbenchMob> extends Geo
             poseStack.pushPose();
             BabyBones.shape(poseStack, bone, animatable.umrBabyShape());
         }
+        int tint = isReRender ? -1 : animatable.umrBoneTint(bone.getName());
+        if (tint != -1) {
+            red *= (tint >> 16 & 255) / 255.0F;
+            green *= (tint >> 8 & 255) / 255.0F;
+            blue *= (tint & 255) / 255.0F;
+        }
         super.renderRecursively(poseStack, animatable, bone, renderType, bufferSource, buffer, isReRender, partialTick,
                 packedLight, packedOverlay, red, green, blue, alpha);
         if (young) {
@@ -211,15 +217,24 @@ public class BlockbenchMobRenderer<T extends Mob & UmrBlockbenchMob> extends Geo
         @Override
         public void setCustomAnimations(T entity, long instanceId, AnimationState<T> state) {
             super.setCustomAnimations(entity, instanceId, state);
+            float lift = entity.isDeadOrDying() ? 0.0F : entity.umrTailLift();
+            CoreGeoBone tail = lift == 0.0F ? null : this.getAnimationProcessor().getBone("tail");
+            if (tail != null) { // GeckoLib turns the X axis against the model file
+                tail.setRotX(tail.getRotX() - lift * Mth.DEG_TO_RAD);
+            }
             float amount = entity.isDeadOrDying() ? 0.0F : entity.umrHeadLook();
             EntityModelData data = state.getData(DataTickets.ENTITY_MODEL_DATA);
             CoreGeoBone head = amount > 0.0F ? this.getAnimationProcessor().getBone("head") : null;
             if (data == null || head == null) {
                 return;
             }
+            head.setRotZ(head.getRotZ() + entity.umrHeadRoll(state.getPartialTick()) * Mth.DEG_TO_RAD);
             float yaw = Mth.clamp(data.netHeadYaw(), -MAX_HEAD_YAW, MAX_HEAD_YAW) * amount * Mth.DEG_TO_RAD;
             float pitch = Mth.clamp(data.headPitch(), -MAX_HEAD_PITCH, MAX_HEAD_PITCH) * amount * Mth.DEG_TO_RAD;
             CoreGeoBone neck = this.getAnimationProcessor().getBone("neck");
+            if (neck != null && HorseView.lowersNeck(entity)) {
+                neck.setRotX(neck.getRotX() - HorseView.NECK_DIP * Mth.DEG_TO_RAD);
+            }
             if (neck != null) { // a real neck takes half of the turn
                 yaw *= 0.5F;
                 neck.setRotY(neck.getRotY() + yaw);

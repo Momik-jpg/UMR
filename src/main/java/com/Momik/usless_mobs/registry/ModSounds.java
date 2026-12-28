@@ -245,6 +245,17 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> MIRROR_MAGE_SHOOT = register("mirror_mage_shoot");
     public static final RegistryObject<SoundEvent> MIRROR_DECOY_HURT = register("mirror_decoy_hurt");
 
+    public static final RegistryObject<SoundEvent> PACK_WOLF_ARMOR = register("pack_wolf_armor");
+    public static final RegistryObject<SoundEvent> PACK_WOLF_FETCH = register("pack_wolf_fetch");
+    public static final RegistryObject<SoundEvent> MYCELING_COW_SHEAR = register("myceling_cow_shear");
+    public static final RegistryObject<SoundEvent> MYCELING_COW_GROW = register("myceling_cow_grow");
+    public static final RegistryObject<SoundEvent> LOOKOUT_PARROT_EAT = register("lookout_parrot_eat");
+    public static final RegistryObject<SoundEvent> LOOKOUT_PARROT_ALARM = register("lookout_parrot_alarm");
+    public static final RegistryObject<SoundEvent> LOOKOUT_PARROT_PECK = register("lookout_parrot_peck");
+    public static final RegistryObject<SoundEvent> GRAVE_STEED_EAT = register("grave_steed_eat");
+    public static final RegistryObject<SoundEvent> HORSE_TRAIN = register("horse_train");
+    public static final RegistryObject<SoundEvent> SNIFFER_SCENT = register("sniffer_scent");
+
     private ModSounds() {
     }
 

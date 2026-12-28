@@ -67,6 +67,10 @@ public final class CoreMobReplacement {
                     // built by players: a snow golem always becomes a guard
                     Map.entry(EntityType.SNOW_GOLEM, new Replacement(ModEntities.SNOW_GUARD, ANIMAL_SHARE, true, ANIMAL_SHARE)),
                     Map.entry(EntityType.SKELETON_HORSE, new Replacement(ModEntities.STORM_STEED, ANIMAL_SHARE, true, COMPLETE_STEED_SHARE)),
+                    Map.entry(EntityType.WOLF, new Replacement(ModEntities.LIVING_WOLF, ANIMAL_SHARE, true)),
+                    Map.entry(EntityType.MOOSHROOM, new Replacement(ModEntities.LIVING_MOOSHROOM, ANIMAL_SHARE, true)),
+                    Map.entry(EntityType.PARROT, new Replacement(ModEntities.LIVING_PARROT, ANIMAL_SHARE, true)),
+                    Map.entry(EntityType.ZOMBIE_HORSE, new Replacement(ModEntities.GRAVE_STEED, ANIMAL_SHARE, true)),
                     Map.entry(EntityType.COD, new Replacement(ModEntities.LIVING_COD, ANIMAL_SHARE, true)),
                     Map.entry(EntityType.SALMON, new Replacement(ModEntities.LIVING_SALMON, ANIMAL_SHARE, true)),
                     Map.entry(EntityType.PUFFERFISH, new Replacement(ModEntities.LIVING_PUFFERFISH, ANIMAL_SHARE, true)),

@@ -153,6 +153,21 @@ public interface UmrBlockbenchMob extends GeoEntity {
         return 0.0F;
     }
 
+    /** RGB this bone and its children are multiplied with (client side), e.g. a dyed collar; -1 = no tint. */
+    default int umrBoneTint(String bone) {
+        return -1;
+    }
+
+    /** Degrees the root of the tail is raised on top of the clip (client side), e.g. a wolf showing its health. */
+    default float umrTailLift() {
+        return 0.0F;
+    }
+
+    /** Degrees the head is tilted to the side on top of the clip (client side), e.g. a begging wolf. */
+    default float umrHeadRoll(float partialTick) {
+        return 0.0F;
+    }
+
     /** False for mobs that must not cast a shadow (client side), e.g. the Mirror Mage's images. */
     default boolean umrCastsShadow() {
         return true;

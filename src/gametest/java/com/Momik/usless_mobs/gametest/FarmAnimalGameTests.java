@@ -230,7 +230,8 @@ public final class FarmAnimalGameTests {
     @GameTest(template = "umr_combat_empty", batch = "umr_baby_shapes")
     public static void youngHaveTheirOwnShape(GameTestHelper helper) {
         for (var type : List.of(ModEntities.LIVING_COW, ModEntities.LIVING_SHEEP, ModEntities.LIVING_PIG, ModEntities.LIVING_RABBIT, ModEntities.LIVING_LLAMA,
-                ModEntities.LIVING_POLAR_BEAR, ModEntities.LIVING_PANDA, ModEntities.LIVING_OCELOT, ModEntities.STORM_STEED)) {
+                ModEntities.LIVING_POLAR_BEAR, ModEntities.LIVING_PANDA, ModEntities.LIVING_OCELOT, ModEntities.STORM_STEED,
+                ModEntities.LIVING_WOLF, ModEntities.LIVING_MOOSHROOM, ModEntities.GRAVE_STEED)) {
             BabyShape shape = ((UmrBlockbenchMob) type.get().create(helper.getLevel())).umrBabyShape();
             helper.assertTrue(shape.head() > 1.0F && Math.abs(shape.scaleOf("head")[0] * shape.neck() - shape.head()) < 0.001F, type.getId() + " needs a larger head");
             float[] leg = shape.scaleOf("leg_front_left");

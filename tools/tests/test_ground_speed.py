@@ -26,6 +26,9 @@ SPEEDS = {
     "living_chicken": {"walk": 0.776, "run": 2.222},
     "caravan_trader": {"walk": 1.232, "run": 3.790},
     "storm_steed": {"walk": 1.110, "run": 6.080},
+    "living_wolf": {"walk": 1.210, "run": 4.890},
+    "living_mooshroom": {"walk": 0.799, "run": 3.906},
+    "grave_steed": {"walk": 0.990, "run": 5.480},
     "mirror_mage": {"walk": 1.140, "run": 3.690},
 }
 

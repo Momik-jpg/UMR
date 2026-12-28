@@ -212,6 +212,10 @@ public final class CreativeTabEvents {
             add(event, ModItems.CARAVAN_TRADER_SPAWN_EGG);
             add(event, ModItems.SNOW_GUARD_SPAWN_EGG);
             add(event, ModItems.STORM_STEED_SPAWN_EGG);
+            add(event, ModItems.LIVING_WOLF_SPAWN_EGG);
+            add(event, ModItems.LIVING_MOOSHROOM_SPAWN_EGG);
+            add(event, ModItems.LIVING_PARROT_SPAWN_EGG);
+            add(event, ModItems.GRAVE_STEED_SPAWN_EGG);
             add(event, ModItems.MIRROR_MAGE_SPAWN_EGG);
             add(event, ModItems.LIVING_COD_SPAWN_EGG);
             add(event, ModItems.LIVING_SALMON_SPAWN_EGG);

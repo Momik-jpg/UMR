@@ -673,6 +673,18 @@ public final class ModItems {
     public static final RegistryObject<Item> MIRROR_SHARD = ITEMS.register("mirror_shard",
             () -> new MirrorShardItem(new Item.Properties().durability(16).rarity(Rarity.UNCOMMON)));
 
+    public static final RegistryObject<Item> LIVING_WOLF_SPAWN_EGG = ITEMS.register("living_wolf_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_WOLF, 0xB9B2A6, 0x8A2B2B, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> LIVING_MOOSHROOM_SPAWN_EGG = ITEMS.register("living_mooshroom_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_MOOSHROOM, 0xA3201F, 0xE8E0D4, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> LIVING_PARROT_SPAWN_EGG = ITEMS.register("living_parrot_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_PARROT, 0xD0241C, 0x2C6FD0, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> GRAVE_STEED_SPAWN_EGG = ITEMS.register("grave_steed_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.GRAVE_STEED, 0x5E6B4E, 0x8C2F28, new Item.Properties().rarity(Rarity.RARE)));
+
     public static final RegistryObject<Item> LIVING_COD_SPAWN_EGG = ITEMS.register("living_cod_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.LIVING_COD, 0xA08B5A, 0xEEE6CC, new Item.Properties().rarity(Rarity.RARE)));
 

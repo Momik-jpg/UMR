@@ -8,11 +8,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Block;
 
 /** Shared rules of the reworked farm animals (pig, cow, sheep, chicken, rabbit). */
 public final class FarmAnimals {
@@ -24,6 +27,11 @@ public final class FarmAnimals {
     private static final ResourceLocation BRED_ALL_ANIMALS = ResourceLocation.tryBuild("minecraft", "husbandry/bred_all_animals");
 
     private FarmAnimals() {}
+
+    /** Vanilla's rule for animals: their kind of ground, and light. */
+    public static boolean canSpawnOn(TagKey<Block> ground, LevelAccessor level, BlockPos pos) {
+        return level.getBlockState(pos.below()).is(ground) && level.getRawBrightness(pos, 0) > 8;
+    }
 
     /** The coat animals wear where they first appear: warm in savanna, jungle and desert, cold in snow and taiga. */
     public static int climateAt(Level level, BlockPos pos) {

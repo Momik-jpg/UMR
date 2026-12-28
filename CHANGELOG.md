@@ -2,6 +2,19 @@
 
 Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Das Projekt verwendet Semantic Versioning, solange dies mit den Minecraft-/Forge-Kompatibilitätsgrenzen vereinbar ist.
 
+## [1.0.0] – Nachtrag 2026-12-28 (Wolf, Mooshroom, Papagei, Zombiepferd, Pferde, Wächter, Schnüffler)
+
+Weitere Mobs, die in 1.20.1 als veraltet gelten. Behoben ist jeweils der Grund.
+
+- **Rudelwolf** (statt Wolf; Vanilla: 20 Leben, Futter heilt kaum, keine Rüstung): gezähmt 40 Leben, Futter heilt doppelt, Pferderüstungen passen ihm, er bringt verschossene Pfeile zurück, zieht sich schwer verletzt zurück und kommt aus Lava oder nach einem Sturz zum Besitzer. Vier Fellfarben nach Klima.
+- **Myzelkuh** (statt Mooshroom; Vanilla: nach dem Scheren für immer eine normale Kuh): Sie bleibt eine Pilzkuh, die Pilze wachsen in drei Stufen nach, auf Myzel doppelt so schnell, mit Knochenmehl sofort eine Stufe.
+- **Späherpapagei** (statt Papagei; Vanilla: 6 Leben, nicht heilbar, fällt beim kleinsten Hüpfer von der Schulter): 14 Leben, mit Samen heilbar, mit Melonenscheiben züchtbar. Er bleibt bei Sprüngen und Treffern sitzen, warnt vor Monstern im Rücken und hackt nach ihnen. Auch in Savannen.
+- **Grabross** (statt Zombiepferd; Vanilla: spawnt nie): Nachts reitet ab und zu ein Zombie darauf. Wer den Reiter besiegt, kann es zureiten. Es heilt mit verdorbenem Fleisch und ist nachts 25 % schneller.
+- **Pferd, Esel, Maultier:** schwimmen mit Reiter, statt ihn abzuwerfen. Goldene Karotten und Äpfel trainieren Leben, Tempo und Sprung bis zum Vanilla-Höchstwert. In der Ich-Ansicht verdeckt der Kopf nicht mehr die Sicht.
+- **Grosser Wächter:** Abbaulähmung nur noch im Ozeanmonument, und sie endet, wenn der letzte besiegt ist.
+- **Schnüffler:** findet auch Samen, Pflanzen und selten Töpferscherben oder einen Diamanten. Gefüttert gräbt er sofort wieder.
+- Sieben neue Fortschritte.
+
 ## [1.0.0] – Nachtrag 2026-12-27 (Hoftiere, Händler, Schneegolem, Skelettpferd, Illusionist)
 
 Neun Mobs, die in 1.20.1 als veraltet gelten oder ungenutzt sind, haben eigene Modelle, Animationen und einen Nutzen. In UMR Core ersetzen sie die Vanilla-Tiere, in Complete kommen sie dazu.

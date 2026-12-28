@@ -74,6 +74,11 @@ public final class WalkFromBlockCentreGameTests {
     }
 
     @GameTest(template = "umr_combat_empty", batch = "umr_walk", timeoutTicks = 200)
+    public static void mooshroomWalksFromABlockCentre(GameTestHelper helper) {
+        walks(helper, ModEntities.LIVING_MOOSHROOM.get());
+    }
+
+    @GameTest(template = "umr_combat_empty", batch = "umr_walk", timeoutTicks = 200)
     public static void sheepWalksFromABlockCentre(GameTestHelper helper) {
         walks(helper, ModEntities.LIVING_SHEEP.get());
     }

@@ -25,7 +25,8 @@ HORN = ("#efe4c8", "#d3c19a", "#5f5140")
 GOLD, STRAP = ("#fff0a0", "#f2c63c", "#c98f1e", "#8a5b12"), ("#8c3024", "#6b2119")
 
 
-def bones() -> list[Bone]:
+def parts() -> list[Bone]:
+    """Bones with tagged cubes; the Myceling Cow builds on them."""
     out = [
         Bone("root", None, (0, 0, 0)),
         Bone("body", "root", (0, 15, 0), cubes=[*tag("coat", [box(-6, 11, -9, 12, 10, 18), box(-4.5, 20, -8, 9, 2, 8)]),
@@ -47,7 +48,11 @@ def bones() -> list[Bone]:
                 Bone(f"horn_{side}", "head", (s * 3, 23.5, -12.5), cubes=[*tag("horn", b(3, 23, -13.5, 2.5, 1.5, 1.5)),
                                                                         *tag("tip", b(4.5, 23.5, -13.5, 1.5, 3, 1.5))])]
     front = dict(z=-6, hip=12.5, knee=6, thigh=(4, 4.5), foot=(3.5, 3.5))
-    return KINDS.strip(out + legs(3.75, front, dict(front, z=6.5, thigh=(4, 5))))
+    return out + legs(3.75, front, dict(front, z=6.5, thigh=(4, 5)))
+
+
+def bones() -> list[Bone]:
+    return KINDS.strip(parts())
 
 
 def _patch(p, n) -> bool:

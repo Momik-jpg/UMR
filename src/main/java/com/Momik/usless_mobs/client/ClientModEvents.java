@@ -118,6 +118,14 @@ public final class ClientModEvents {
                 context -> new BlockbenchMobRenderer<>(context, "snow_guard", 1.0F, 0.5F));
         event.registerEntityRenderer(ModEntities.STORM_STEED.get(),
                 context -> new BlockbenchMobRenderer<>(context, "storm_steed", 1.0F, 0.75F));
+        event.registerEntityRenderer(ModEntities.LIVING_WOLF.get(),
+                context -> new BlockbenchMobRenderer<>(context, "living_wolf", 1.0F, 0.5F));
+        event.registerEntityRenderer(ModEntities.LIVING_MOOSHROOM.get(),
+                context -> new BlockbenchMobRenderer<>(context, "living_mooshroom", 1.0F, 0.7F));
+        event.registerEntityRenderer(ModEntities.LIVING_PARROT.get(),
+                context -> new BlockbenchMobRenderer<>(context, "living_parrot", 1.0F, 0.3F));
+        event.registerEntityRenderer(ModEntities.GRAVE_STEED.get(),
+                context -> new BlockbenchMobRenderer<>(context, "grave_steed", 1.0F, 0.75F));
         if (EditionRegister.has(ModEntities.MIRROR_MAGE)) {
             event.registerEntityRenderer(ModEntities.MIRROR_MAGE.get(),
                     context -> new BlockbenchMobRenderer<>(context, "mirror_mage", 0.94F, 0.5F));
@@ -149,6 +157,7 @@ public final class ClientModEvents {
             if (event.getPlayerSkin(skin) instanceof LivingEntityRenderer renderer
                     && renderer.getModel() instanceof HumanoidModel) {
                 renderer.addLayer(new WornArmorGlowLayer(renderer));
+                renderer.addLayer(new LookoutParrotShoulderLayer(renderer));
             }
         }
         for (EntityType<?> type : ForgeRegistries.ENTITY_TYPES.getValues()) {

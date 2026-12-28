@@ -39,6 +39,9 @@ data/usless_mobs/forge/biome_modifier/living_squid_spawns.json
 data/usless_mobs/forge/biome_modifier/living_glow_squid_spawns.json
 data/usless_mobs/forge/biome_modifier/living_polar_bear_spawns.json
 data/usless_mobs/forge/biome_modifier/living_axolotl_spawns.json
+data/usless_mobs/forge/biome_modifier/living_wolf_spawns.json
+data/usless_mobs/forge/biome_modifier/living_mooshroom_spawns.json
+data/usless_mobs/forge/biome_modifier/living_parrot_spawns.json
 # UMR Core has no slimes (Momik 2026-12-10): slime mobs, items, blocks and the slime cave are Complete-only
 data/forge/tags/items/slimeballs.json
 data/usless_mobs/advancements/slime_hunter.json

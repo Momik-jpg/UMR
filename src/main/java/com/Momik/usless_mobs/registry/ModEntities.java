@@ -26,6 +26,10 @@ import com.Momik.usless_mobs.entity.MirrorDecoyEntity;
 import com.Momik.usless_mobs.entity.MirrorMageEntity;
 import com.Momik.usless_mobs.entity.SnowGuardEntity;
 import com.Momik.usless_mobs.entity.StormSteedEntity;
+import com.Momik.usless_mobs.entity.LivingWolfEntity;
+import com.Momik.usless_mobs.entity.LivingMooshroomEntity;
+import com.Momik.usless_mobs.entity.LivingParrotEntity;
+import com.Momik.usless_mobs.entity.GraveSteedEntity;
 import com.Momik.usless_mobs.entity.LivingOcelotEntity;
 import com.Momik.usless_mobs.entity.LivingPandaEntity;
 import com.Momik.usless_mobs.entity.LivingPolarBearEntity;
@@ -252,6 +256,22 @@ public final class ModEntities {
             () -> EntityType.Builder.of(StormSteedEntity::new, MobCategory.CREATURE)
                     .sized(1.3964844F, 1.60F).clientTrackingRange(10)
                     .build(Usless_mobs.MODID + ":storm_steed"));
+    public static final RegistryObject<EntityType<LivingWolfEntity>> LIVING_WOLF = ENTITY_TYPES.register("living_wolf",
+            () -> EntityType.Builder.of(LivingWolfEntity::new, MobCategory.CREATURE)
+                    .sized(0.60F, 0.85F).clientTrackingRange(10)
+                    .build(Usless_mobs.MODID + ":living_wolf"));
+    public static final RegistryObject<EntityType<LivingMooshroomEntity>> LIVING_MOOSHROOM = ENTITY_TYPES.register("living_mooshroom",
+            () -> EntityType.Builder.of(LivingMooshroomEntity::new, MobCategory.CREATURE)
+                    .sized(0.90F, 1.40F).clientTrackingRange(10)
+                    .build(Usless_mobs.MODID + ":living_mooshroom"));
+    public static final RegistryObject<EntityType<LivingParrotEntity>> LIVING_PARROT = ENTITY_TYPES.register("living_parrot",
+            () -> EntityType.Builder.of(LivingParrotEntity::new, MobCategory.CREATURE)
+                    .sized(0.50F, 0.90F).clientTrackingRange(8)
+                    .build(Usless_mobs.MODID + ":living_parrot"));
+    public static final RegistryObject<EntityType<GraveSteedEntity>> GRAVE_STEED = ENTITY_TYPES.register("grave_steed",
+            () -> EntityType.Builder.of(GraveSteedEntity::new, MobCategory.CREATURE)
+                    .sized(1.3964844F, 1.60F).clientTrackingRange(10)
+                    .build(Usless_mobs.MODID + ":grave_steed"));
     /** Only UMR Complete: vanilla never spawns its illusioner, so there is nothing to replace in Core. */
     public static final RegistryObject<EntityType<MirrorMageEntity>> MIRROR_MAGE = ENTITY_TYPES.register("mirror_mage",
             () -> EntityType.Builder.of(MirrorMageEntity::new, MobCategory.MONSTER)
