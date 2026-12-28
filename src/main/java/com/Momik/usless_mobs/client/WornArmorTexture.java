@@ -1,6 +1,7 @@
 package com.Momik.usless_mobs.client;
 
 import com.Momik.usless_mobs.Usless_mobs;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.platform.TextureUtil;
 import java.io.IOException;
@@ -12,11 +13,12 @@ import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.item.ArmorItem;
+import org.lwjgl.opengl.GL11;
 
 /**
- * Atlas of the worn path armour, smoothed up close and with smaller mip levels for the distance. Minecraft reads entity
- * textures unsmoothed and at full size only: up close their texels show as squares, and a few blocks away fine lines
- * break up into flickering dots.
+ * Atlas of the worn path armour with smaller mip levels for the distance. Minecraft reads entity textures at full size
+ * only, so a few blocks away the fine lines of these atlases would break up into flickering dots. Up close every drawn
+ * pixel stays sharp.
  */
 public final class WornArmorTexture extends AbstractTexture {
     /** build_true_path_worn.py keeps the faces a quarter of a unit apart, four texels: enough for two halvings. */
@@ -105,9 +107,10 @@ public final class WornArmorTexture extends AbstractTexture {
         return Math.round((float) Math.sqrt(value) * 255.0F);
     }
 
-    /** The armour render types ask for hard texels on every draw; these atlases are always smoothed. */
+    /** Up close every drawn pixel stays sharp; from afar the smaller levels are blended. */
     @Override
     public void setFilter(boolean blur, boolean mipmap) {
         super.setFilter(true, true);
+        GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
     }
 }
