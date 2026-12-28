@@ -2,7 +2,8 @@
 
 The texels are as large as on the 3D swords (tools/item_art/sword_refpack.py), every texel one whole tone of its ramp (0 is the
 outline, 3 the colour itself, 6 the glint), light from the top left that falls off over the piece, tones that change in
-clusters of two by two like forged metal. Plates are shaded like the armour of the game, see ``steel``. Over the whole suit the ramp changes from the sole to the
+clusters of two by two like forged metal. Rims are shaded like the armour of the game (``steel``), plates are drawn as breast,
+lames and greaves with a form of their own per set (``harness``). Over the whole suit the ramp changes from the sole to the
 helmet in bands (``Flow``), which gives each set its run of colours.
 
 A material is a function ``surface -> (rgb or rgba floats, glow rgba or None)``; see ``Surface``.
@@ -111,15 +112,14 @@ def rim(f: Surface, tone, light=1, dark=1):
 
 
 # ------------------------------------------------------------------------------------------------- metal and stone
-def steel(flow, tone=0, stars=None):
+def steel(flow, tone=0):
     """Plate shaded like the armour of the game: a dark contour all round, a bright band just inside it at the top and on
-    the left with a glint in the corner, a body that darkens downwards and, on a tall plate, broad ribs across.
-    ``stars`` = (body, spark, spark): the inside opens on a night sky, only the contour and the bright band stay metal."""
+    the left with a glint in the corner, a body that darkens downwards and, on a tall plate, broad ribs across."""
 
     def paint(f):
         if f.small < 6:
             return flow(rim(f, forged(f, tone), 1.3, 1.3), f), None
-        t = forged(f, tone, 0.7, 0.5) + 0.7 * (0.45 - f.y)
+        t = forged(f, tone, 0.7, 0.2) + 0.7 * (0.45 - f.y)
         if f.h >= 20 and f.upright:
             t = t + np.where(f.j % 9 < 4, 0.5, -0.4) * (f.j > 8)
         band = (f.edge == 1) | (f.edge == 2) & (f.small >= 10)
@@ -128,16 +128,99 @@ def steel(flow, tone=0, stars=None):
         t = np.where(band & ~inner, t - 0.7, t)
         t = np.where(inner & (f.i + f.j < 7), 6, t)
         t = np.where(f.edge == 0, np.where(f.shady, 1.2, 2) + tone, t)
+        return flow(t, f), None
+
+    return paint
+
+
+# ------------------------------------------------------------------------------------------------- shaped plates
+def edge_of(style, i, w):
+    """How many texels lower the edge of a lame hangs in every column: the shape that tells one set from another."""
+    m = abs(i - (w - 1) / 2)
+    if style == "feather":                                      # round scales, mirrored about the middle
+        return np.round(2.4 * np.sqrt(np.clip(1 - ((m % 7 - 3) / 3.6) ** 2, 0, 1)))
+    if style == "leaf":                                         # one pointed tip in the middle
+        return np.round(np.clip(4 - m * 0.55, 0, 4))
+    if style == "shard":                                        # broken edge, steep on one side
+        return np.round(3 - (m % 8) * 0.45)
+    return np.round(np.clip(2.6 - (m / max(w, 1) * 2) ** 2 * 3.4, 0, 3))      # a plain bow
+
+
+def lames(f, style, start=0):
+    """Overlapping strips of metal of about eight texels: (tone, lip, lower edge, number of the strip)."""
+    count = max(1, round((f.h - start) / 8))
+    high = (f.h - start) / count
+    drop = edge_of(style, f.i, f.w)
+    row = lambda j, drop=drop: np.clip(np.floor((j - start - drop + 2) / high), 0, count - 1)
+    k = row(f.j)
+    foot = row(f.j + 1) > k
+    for step in (1, -1):                                        # close the line where the edge jumps
+        foot |= row(f.j, edge_of(style, np.clip(f.i + step, 0, f.w - 1), f.w)) > k
+    lip = (row(f.j - 1) < k) & ~foot
+    t = 4.0 - 1.6 * np.clip((f.j - start - drop + 2 - k * high) / high, 0, 1)
+    return np.where(foot, 1, np.where(lip, 5, t)), lip, foot, k
+
+
+def harness(flow, style, inlay, seam=None, part="lames", stars=None):
+    """Forged plate drawn as what it is on the body, on calm surfaces: a dark contour, a bright lip on every edge that looks
+    up, the shadow of the lame above. ``style`` = form of the edges (see edge_of), ``inlay`` = flow of the drawn-in line,
+    ``seam`` = flow of a glowing gap, ``stars`` = flow of single sparks.
+    ``part``: chest (two breast halves over lames), lames, panel (raised field with a tip) or cop (small boss)."""
+
+    def paint(f):
+        if f.small < 6:
+            return flow(rim(f, np.full(f.shape, 3.0), 1.3, 1.3), f), None
+        x = (f.i - (f.w - 1) / 2) / (f.w / 2)
+        a = abs(x)
+        line, gap = np.zeros(f.shape, bool), np.zeros(f.shape, bool)
+        if not f.upright:
+            t = np.where(f.edge == 1, np.where(f.lit | (f.i == 1) | (f.j == 1), 5, 2.6), 3.6 - 0.5 * (f.x + f.y))
+        elif part == "chest" and f.w > 20:
+            foot = np.round(f.h * 0.33 + 4 * np.sqrt(np.clip(1 - ((a - 0.47) / 0.56) ** 2, 0, 1)))
+            t, _, low, _ = lames(f, style, 14)
+            belly = (a < 0.7) & (f.j > foot + 1)
+            t = np.where(belly, t, 2.7 - 0.8 * f.y)
+            t = np.where((f.j > foot + 1) & (abs(a - 0.72) < 1.1 / f.w), 1, t)
+            gap = belly & low & (a < 0.5)
+            up = f.j <= foot
+            t = np.where(up, 4.3 - 1.9 * (f.j / foot) ** 1.5 - 0.5 * a, t)
+            t = np.where(up & (f.j == 1), 5, t)
+            t = np.where(up & (a < 1.1 / f.w), np.where(x < 0, 2, 1), t)
+            t = np.where(f.j == foot + 1, 1, t)
+            line = (f.j == foot) & (a > 1.1 / f.w)
+        elif part == "panel" and f.w >= 9:
+            foot = f.h - 4 - np.round(a * f.w * 0.28)
+            t = np.where(a < 0.62, 4.1 - 1.5 * f.y, 2.6 - 0.6 * f.y)
+            inner = (a < 0.62) & (f.j >= 2) & (f.j <= foot)
+            border = inner & ((a > 0.62 - 2.05 / f.w) | (f.j == 2) | (f.j == foot))
+            t = np.where(inner, t, 2.6 - 0.6 * f.y)
+            t = np.where(border, np.where((x < 0) | (f.j == 2), 5, 1.6), t)
+            t = np.where(inner & ~border & (a < 1.1 / f.w), np.where(x < 0, 4.6, 2.4), t)
+            line = f.j == f.h - 2
+        elif part == "cop":
+            t = np.where(f.edge == 1, np.where((f.i == 1) | (f.j == 1), 5, 2), 4 - 1.2 * f.y)
+            d = a * f.w / 2 + abs(f.j - (f.h - 1) / 2)
+            line = (d <= max(2, f.small / 2 - 3)) & (f.small >= 7)
+            t = np.where(line, 4.4 - 1.6 * (x + f.y), t)
+        else:
+            t, lip, _, k = lames(f, style)
+            t = t - 0.5 * a
+            line = lip & (k == 1)
+        t = t + np.where(x < -0.3, 0.3, np.where(x > 0.5, -0.4, 0)) * f.upright
+        t = np.where((f.i + f.j == 2) & (f.edge == 1), 6, t)
+        t = np.where(f.edge == 0, np.where(f.shady, 0.8, 1.6), t)
+        line &= f.edge > 0
         c, glow = flow(t, f), None
+        if inlay is not None:
+            c = np.where(line[..., None], inlay(np.where(part == "cop", t, np.where(x < 0, 4, 3)), f), c)
+        if seam is not None and (gap & (f.edge > 0)).any():
+            gap &= f.edge > 0
+            c = np.where(gap[..., None], seam(np.where(a < 0.16, 4, 2), f), c)
+            glow = cut(c, gap)
         if stars is not None:
-            body, one, two = stars
-            inside = (f.edge > 0) & ~band
-            n = chance(f.i, f.j, f.seed + 7)
-            c = np.where(inside[..., None], body(np.where(chance(f.i // 2, f.j // 2, f.seed) > 0.7, 2, 1), f), c)
-            for at, spark in ((n < 0.03, one), ((n >= 0.03) & (n < 0.055), two)):
-                at = at & inside
-                c = np.where(at[..., None], spark(np.where(chance(f.j, f.i) > 0.5, 4, 3), f), c)
-                glow = cut(c, at) if glow is None else np.where(at[..., None], cut(c, at), glow)
+            at = (chance(f.i, f.j, f.seed + 7) < 0.018) & (f.edge > 1) & ~line & ~gap
+            c = np.where(at[..., None], stars(np.full(f.shape, 2), f), c)
+            glow = cut(c, at) if glow is None else np.where(at[..., None], cut(c, at), glow)
         return c, glow
 
     return paint
@@ -301,7 +384,6 @@ def feather(flow, glow=None):
         keep = (f.h - 1 - f.j >= 1) | (abs(x) < 0.6)
         keep &= (f.h - 1 - f.j >= 2) | (abs(x) < 0.99 - 1 / f.w)
         t = np.where(x < 0, 4.0, 3.0)
-        t = np.where((f.j - abs(f.i - f.w // 2)) % 5 == 0, t - 0.6, t)
         t = np.where(f.i == 0, 4, np.where(f.i == f.w - 1, 1, t))
         t = np.where(f.i == (f.w - 1) // 2, 5, t)
         t = np.where((f.j < 3) & (f.h > 8), t - 1, t)
