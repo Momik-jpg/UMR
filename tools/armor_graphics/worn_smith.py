@@ -2,7 +2,7 @@
 worn_materials.py. Model space as in the game: x to the wearer's left, y down, z backwards, 1 unit = 1 player pixel.
 
 The kit also does what makes many boxes look like one piece of armour: it moves faces that would lie in one plane apart
-(they would flicker), leaves out faces that sit inside another box and shades every texel by the boxes around it.
+(they would flicker), leaves out faces that sit inside another box and darkens the texels near other boxes by whole tones.
 """
 from __future__ import annotations
 
@@ -13,9 +13,8 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 import numpy as np
-from scipy.ndimage import map_coordinates
 
-from worn_materials import DENSITY, FINE, Halves, Surface, chance, pixels, polish
+from worn_materials import DENSITY, Halves, Surface, chance
 
 FACES = ("up", "down", "west", "north", "east", "south")
 NORMAL = {"west": (-1, 0, 0), "east": (1, 0, 0), "up": (0, -1, 0), "down": (0, 1, 0), "north": (0, 0, -1), "south": (0, 0, 1)}
@@ -24,7 +23,7 @@ BONE_AT = {"head": (0, 0, 0), "body": (0, 0, 0), "right_arm": (-5, 2, 0), "left_
 SOLE, CROWN = 24.0, -8.0
 STEP = 1 / DENSITY                       # every size is a whole number of texels
 THIN = STEP                              # thickness of leaves, feathers and splinters
-GLOW = 0.45                              # the glow is drawn additively on top: half strength keeps the cut visible
+GLOW = 0.35                              # the glow is drawn additively on top: a third keeps the texels readable
 SKY = {"n": "north", "s": "south", "w": "west", "e": "east", "u": "up", "d": "down"}
 
 
@@ -142,20 +141,12 @@ class Smith:
         known += new
 
     # -------------------------------------------------------------------------------- forms made of several boxes
-    def round(self, label, bone, x, z, y0, y1, skin, corner=0.6, **more):
-        """Body with stepped corners: two crossed boxes."""
-        self.box(label, bone, (-x, y0, -z + corner), (x, y1, z - corner), skin, **more)
-        self.box(label, bone, (-x + corner, y0, -z), (x - corner, y1, z), skin, **more)
-
     def stone(self, label, bone, p, r, setting, gem, lift=0.5, turned=True, **more):
         """Stone standing on its corner in a setting, facing forwards."""
         x, y, z = p
         rot = (0, 0, 45 if turned else 0)
         self.box(label + "_setting", bone, (x - r - 0.4, y - r - 0.4, z - lift), (x + r + 0.4, y + r + 0.4, z + 0.3), setting, rot, p, without="s", **more)
         self.box(label + "_stone", bone, (x - r, y - r, z - lift - 0.4), (x + r, y + r, z), gem, rot, p, without="s", **more)
-
-    def rivet(self, label, bone, p, skin, r=0.35, **more):
-        self.box(label, bone, tuple(v - r for v in p), tuple(v + r for v in p), skin, **more)
 
     def branch(self, label, bone, p, parts, skin, **more):
         """Chain of beams from p on: (length, thickness, tilt x, tilt z). skin may be a function of the part's number and
@@ -270,12 +261,11 @@ def drop_hidden(cubes: list[Cube]) -> None:
                     break
 
 
-def shade(c: Cube, face: str, near: list, h: int, w: int) -> np.ndarray:
-    """How much the boxes round a face take its light, 0..1, worked out on a coarse grid and drawn out softly."""
-    rows, cols = max(2, round(h * 3 / FINE)), max(2, round(w * 3 / FINE))
-    u, v = np.meshgrid((np.arange(cols) + 0.5) / cols, (np.arange(rows) + 0.5) / rows)
+def shade(c: Cube, face: str, near: list) -> np.ndarray:
+    """How many tones every texel of a face loses to the boxes round it."""
+    h, w = face_size(c, face)
     R, off = c.frame()
-    p = grid_of(c, face, 0, 0, (u, v)) @ R.T + off
+    p = grid_of(c, face, h, w) @ R.T + off
     n = R @ np.array(NORMAL[face], float)
     a = np.cross(n, (1.0, 0, 0) if abs(n[0]) < 0.8 else (0, 1.0, 0))
     a /= np.linalg.norm(a)
@@ -292,15 +282,7 @@ def shade(c: Cube, face: str, near: list, h: int, w: int) -> np.ndarray:
                 hit |= np.all((t >= l_) & (t <= l_ + s), -1)
             z += hit / d
             whole += 1 / d
-    z = np.clip(z / whole * 1.5, 0, 1)
-    vv, uu = np.mgrid[0:h, 0:w] + 0.5
-    return map_coordinates(z, [vv / h * rows - 0.5, uu / w * cols - 0.5], order=1, mode="nearest")
-
-
-def shrink(a: np.ndarray) -> np.ndarray:
-    """From the samples a face is painted with to the texels of the atlas."""
-    n = FINE // DENSITY
-    return a.reshape(a.shape[0] // n, n, a.shape[1] // n, n, *a.shape[2:]).mean((1, 3))
+    return np.digitize(z / whole, (0.34, 0.75))
 
 
 def paint(cubes: list[Cube]):
@@ -314,33 +296,22 @@ def paint(cubes: list[Cube]):
     for c in cubes:
         R, off = c.frame()
         for face, material in c.skin.items():
-            h, w = (n * FINE // DENSITY for n in face_size(c, face))
+            h, w = face_size(c, face)
             local = grid_of(c, face, h, w)
-            p = local @ R.T + off
-            n = R @ np.array(NORMAL[face], float)
             if c.span:
                 height = (local[..., 1] - c.span[0]) / (c.span[1] - c.span[0])
             else:
-                height = (SOLE - p[..., 1] - BONE_AT[c.bone][1]) / (SOLE - CROWN)
+                height = (SOLE - (local @ R.T + off)[..., 1] - BONE_AT[c.bone][1]) / (SOLE - CROWN)
             seed = zlib.crc32(repr((re.sub("_(left|right)$", "", c.name), face)).encode()) % 99991
-            f = Surface(p, np.clip(height, 0, 1), abs(n[1]) < 0.8, seed)
+            dark = shade(c, face, around[(c.bone, c.slot, c.hang)]) if c.shaded else None
+            f = Surface(local @ R.T + off, np.clip(height, 0, 1), abs((R @ np.array(NORMAL[face], float))[1]) < 0.8, seed, dark)
             f.local = local
             colour, glow = material(f)
-            alpha = colour[..., 3] if colour.shape[2] == 4 else np.full((h, w), 255.0)
-            colour = colour[..., :3]
-            if glow is None:
-                if c.shaded:
-                    near = around[(c.bone, c.slot, c.hang)]
-                    d = shade(c, face, [b for b in near if b[4] is not None], h, w)[..., None]
-                    colour = colour * (1 - d * np.array([0.62, 0.56, 0.42]))
-                colour = polish(colour * (1.12 if abs(n[1]) < 0.6 else 1.0))
-            share = shrink(alpha / 255)
-            out = np.zeros((*share.shape, 4), np.uint8)
-            mean = shrink(colour * (alpha / 255)[..., None]) / np.maximum(share, 1e-6)[..., None]
-            out[..., :3] = np.clip(np.round((mean if glow is not None else pixels(mean)) / 2) * 2, 0, 255)
-            out[..., 3] = np.where(share >= 0.5, 255, 0)
+            out = np.zeros((h, w, 4), np.uint8)
+            out[..., :3] = np.clip(np.round(colour[..., :3]), 0, 255)
+            out[..., 3] = 255 if colour.shape[2] == 3 else colour[..., 3]
             out[out[..., 3] == 0] = 0
             if glow is not None:
-                glow = shrink(np.clip(glow[..., :3], 0, 255) * (glow[..., 3:] / 255)) * GLOW
+                glow = np.clip(glow[..., :3], 0, 255) * (glow[..., 3:] / 255) * GLOW
                 glow[out[..., 3] == 0] = 0
             yield c, face, out, glow

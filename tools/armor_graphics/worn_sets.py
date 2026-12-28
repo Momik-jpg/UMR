@@ -1,11 +1,11 @@
 """The four worn sets: what each of them looks like. Kit in worn_smith.py, materials in worn_materials.py.
 
-Every set has one eye-catcher, two different shoulders, a leather or cloth suit under its plates and one colour family
-that runs from the boots to the helmet. Right and left are the wearer's.
+Few large shapes that read at a glance: one eye-catcher, two different shoulders, one stone on the breast, and one colour
+family that runs from the boots to the helmet. Right and left are the wearer's.
 
     Void       horns, bat wings, crystals that break out of the right shoulder
-    Celestial  halo with rays, feather wings that end in fire, a feather fan on the left shoulder
-    Living     antlers, leaf hood and leaf cloak, a tree stump with mushrooms on the right shoulder
+    Celestial  halo with rays, feather wings that end in fire, feathers on the left shoulder
+    Living     antlers, leaf cloak, a tree stump with mushrooms on the right shoulder
     Balance    ivory day and starry night in one suit, scales on the helmet, sun and moon on the shoulders
 """
 from __future__ import annotations
@@ -114,417 +114,307 @@ def wing(s: Smith, label, a, b, skin, folded, opened, **more):
 def suit(s: Smith, hide, dark, sole, buckle, stone):
     """Leather worn under the plates: sleeves, waist, trousers, belt and boots."""
     s.slot = "CHESTPLATE"
-    s.box("sleeve", ARM, (-3.3, -2.2, -2.35), (1.3, 5.3, 2.35), hide, both=True)
-    s.box("bracer", ARM, (-3.42, 5, -2.5), (1.42, 9, 2.5), dark, both=True)
-    s.round("waist", "body", 4.4, 2.65, 5.8, 10.6, dark)
+    s.box("sleeve", ARM, (-3.25, -2.25, -2.25), (1.25, 5.25, 2.25), hide, both=True)
+    s.box("bracer", ARM, (-3.5, 5, -2.5), (1.5, 9.25, 2.5), dark, both=True)
+    s.box("waist", "body", (-4.25, 5.75, -2.5), (4.25, 10.5, 2.5), dark)
     s.slot = "LEGGINGS"
     s.box("greave", LEG, (-2.35, -0.2, -2.35), (1.87, 9, 2.35), hide, both=True, without="d")
     # the wearer's own leg is wider than the shells there: covers that show while the legs are apart
     s.box("inseam", LEG, (1.5, -0.1, -2.3), (2.3, 9, 2.3), hide, both=True, without="wud")
-    s.round("belt", "body", 4.75, 2.9, 9.7, 11.2, dark, 0.35)
-    s.box("buckle", "body", (-1.5, 9.4, -3.5), (1.5, 11.5, -2.6), buckle, without="s")
-    s.box("buckle_stone", "body", (-0.9, 9.9, -3.9), (0.9, 11, -3.3), stone, without="s")
+    s.box("belt", "body", (-4.75, 9.5, -2.85), (4.75, 11.25, 2.85), dark)
+    s.box("buckle", "body", (-1.5, 9.25, -3.5), (1.5, 11.5, -2.6), buckle, without="s")
+    s.box("buckle_stone", "body", (-0.75, 9.75, -3.9), (0.75, 11, -3.3), stone, without="s")
     s.slot = "BOOTS"
     s.box("sabaton", LEG, (-2.6, 7, -2.6), (1.88, 11.3, 2.6), dark, both=True)
     s.box("sabaton_inside", LEG, (1.5, 7.1, -2.32), (2.32, 11.3, 2.32), dark, both=True, without="wud")
-    s.box("toe", LEG, (-2.5, 9.9, -3.7), (1.86, 11.4, -2.4), hide, both=True, without="s")
-    s.box("sole", LEG, (-2.75, 11.2, -4.2), (1.89, 12.12, 2.8), sole, both=True)
+    s.box("toe", LEG, (-2.5, 9.5, -4), (1.86, 11.4, -2.4), dark, both=True, without="s")
+    s.box("sole", LEG, (-2.75, 11.2, -4.25), (1.89, 12.12, 2.8), sole, both=True)
 
 
-def helm(s: Smith, skin, rim, cheek=None):
-    """Close helmet that leaves the face free. Above the brow it stays slim, a crown closes round it there."""
+def helm(s: Smith, skin, rim):
+    """Helmet that leaves the face free. Above the brow it stays slim, a crown closes round it there."""
     s.slot = "HELMET"
     s.box("helm", "head", (-4.7, -8.75, -4.7), (4.7, -5.9, 4.7), skin)
     s.box("helm_back", "head", (-4.65, -6, -1.4), (4.65, -0.2, 4.65), skin)
     # with the head bent down one looks under it from behind, down to the hat layer of the skin
     s.box("neck_guard", "head", (-4.55, -0.4, 0.2), (4.55, 0.62, 4.55), skin, without="u")
-    s.box("brow", "head", (-4.95, -6.5, -5.05), (4.95, -5.6, -4.3), rim)
-    s.box("temple", "head", (4.4, -6.5, -4.6), (4.95, -5.6, 4.9), rim, both=True)
-    s.box("nape", "head", (-4.95, -6.5, 4.3), (4.95, -5.6, 4.95), rim)
-    s.box("cheek", "head", (4.35, -5.7, -4.85), (5.0, -1.3, -1.2), cheek or skin, both=True)
-    s.box("cheek_rim", "head", (4.3, -1.7, -4.95), (5.1, -1.1, -1.1), rim, both=True)
+    s.box("brow", "head", (-5, -6.75, -5), (5, -5.5, 5), rim)
+    s.box("cheek", "head", (4.35, -5.7, -4.85), (5.0, -1, -1.2), skin, both=True)
 
 
-def plates(s: Smith, steel, rim, hip=3):
-    """Hip lames, knee cops, shin and forearm plates in the steel of the set."""
+def plates(s: Smith, steel, rim):
+    """Hip, knee, shin and forearm plates in the steel of the set."""
     s.slot = "LEGGINGS"
     lean = dict(rot=(0, 0, 7), about=(-2.3, -0.6, 0), both=True)
-    for k in range(hip):
-        y, h = 3.1 - 1.95 * k, 2.2
-        s.box("hip", LEG, (-2.95 - 0.22 * k, y, -2.45 - 0.12 * k), (-2.1, y + h, 2.45 + 0.12 * k), steel, **lean)
-        s.box("hip_rim", LEG, (-3.12 - 0.22 * k, y + h - 0.42, -2.6 - 0.12 * k), (-2.1, y + h, 2.6 + 0.12 * k), rim, **lean)
-    s.box("thigh", LEG, (-1.8, 0.7, -2.95), (1.3, 3.8, -2.2), steel, (-4, 0, 0), (0, 0, -2.5), both=True, without="s")
-    s.box("knee_strap", LEG, (-2.5, 4.75, -2.5), (1.8, 5.55, 2.5), rim, both=True)
-    s.box("knee", LEG, (-1.9, 3.95, -3.15), (1.45, 6.3, -2.2), steel, both=True, without="s")
+    s.box("hip", LEG, (-3.25, -0.5, -2.75), (-2.1, 4, 2.75), steel, **lean)
+    s.box("hip_rim", LEG, (-3.5, 3.5, -3), (-2.1, 4.25, 3), rim, **lean)
+    s.box("knee", LEG, (-2, 4, -3.2), (1.5, 6.5, -2.2), steel, both=True, without="s")
     s.slot = "BOOTS"
-    s.box("cuff", LEG, (-2.8, 6.7, -2.8), (1.87, 7.5, 2.8), rim, both=True)
-    s.box("shin", LEG, (-1.7, 7.4, -3.15), (1.25, 10.4, -2.5), steel, both=True, without="s")
-    s.box("instep", LEG, (-2.2, 10.4, -4.05), (1.6, 11.35, -3.2), steel, both=True, without="s")
-    s.box("ankle", LEG, (-2.72, 9.35, -2.72), (1.87, 10, 2.72), rim, both=True)
+    s.box("cuff", LEG, (-2.9, 6.75, -2.9), (1.87, 7.75, 2.9), rim, both=True)
     s.slot = "CHESTPLATE"
-    s.box("vambrace", ARM, (-4.0, 4.9, -1.9), (-3.2, 9.1, 1.9), steel, both=True)
-    s.box("wrist", ARM, (-3.6, 8.5, -2.68), (1.55, 9.2, 2.68), rim, both=True)
-    s.box("elbow", ARM, (-3.6, 4.75, -2.68), (1.55, 5.4, 2.68), rim, both=True)
+    s.box("vambrace", ARM, (-4, 5.25, -2), (-3.2, 8.5, 2), steel, both=True)
+    s.box("wrist", ARM, (-3.75, 8.4, -2.75), (1.6, 9.4, 2.75), rim, both=True)
 
 
 # ---------------------------------------------------------------------------------------------- Void
 def void() -> Smith:
     s = Smith("void")
-    obs, dull, rim = M.steel(OBSIDIAN, -0.2, shine=1.2, sign="rune", inlay=AMETHYST), M.steel(OBSIDIAN, -1.0), M.steel(AMETHYST, 0.1, False, 0.8, 0, band="teeth")
-    hide, dark = M.leather(VOID_HIDE, thread=(196, 120, 232), quilt=True), M.leather(VOID_HIDE, -0.7, thread=(170, 96, 210))
+    obs, dull, rim = M.steel(OBSIDIAN), M.steel(OBSIDIAN, -1), M.steel(AMETHYST)
+    hide, dark = M.leather(VOID_HIDE), M.leather(VOID_HIDE, -1)
     gem, glowing = M.jewel(MAGENTA), M.ember(MAGENTA)
-    suit(s, hide, dark, M.smooth(OBSIDIAN, -1.5), rim, gem)
+    suit(s, hide, dark, M.smooth(OBSIDIAN, -2), rim, gem)
 
-    # helmet: horns that curl up beside the crown, burning eyes in the brow, a neck guard of splinters
-    helm(s, M.steel(OBSIDIAN, -0.2, shine=1.2), rim, dull)
-    s.box("eye", "head", (1.0, -6.3, -5.3), (3.2, -5.85, -4.9), glowing, (0, 0, -6), both=True, without="s")
+    # helmet: horns that curl up beside the crown, spikes on the comb
+    helm(s, obs, rim)
     horn = by_part(lambda k, n: M.horn(HORN, k / n, (k + 1) / n))
-    s.box("horn_root", "head", (4.5, -6.3, -1.7), (5.6, -3.4, 1.5), rim, both=True)
-    ends = s.branch("horn", "head", (4.9, -4.9, 0), ((2.5, 2.5, 0, 78), (2.5, 2.3, -4, 50), (2.5, 2.0, -8, 22), (2.4, 1.65, -10, -4),
-                                                  (2.2, 1.25, -8, -28), (1.7, 0.85, 0, -46)), horn, both=True)
-    s.branch("horn_tip", "head", ends[-1], ((1.4, 0.5, 8, -56),), glowing, both=True)
-    for z, l in ((-3.2, 2.6), (-0.4, 3.2), (2.4, 2.4)):
-        s.branch("crest", "head", (0, -8.6, z), ((l * 0.55, 1.3, -24, 0), (l * 0.6, 0.7, -40, 0)),
-                 by_part(lambda k, n: M.crystal(OBSIDIAN, MAGENTA, k / n, (k + 1) / n, 0.7)), crest=True)
+    s.box("horn_root", "head", (4.5, -6.5, -1.75), (5.75, -3.25, 1.75), rim, both=True)
+    ends = s.branch("horn", "head", (5.0, -4.9, 0), ((3.2, 2.5, 0, 70), (3.4, 2.0, -6, 30), (3.2, 1.5, -8, -8)), horn, both=True)
+    s.branch("horn_tip", "head", ends[-1], ((2.2, 1.0, 0, -44),), glowing, both=True)
+    for z, l in ((-3, 2.25), (0, 3), (3, 2.25)):
+        s.box("crest", "head", (-0.75, -8.6 - l, z - 0.75), (0.75, -8.5, z + 0.75), M.crystal(OBSIDIAN, MAGENTA, glow=0.6), (-18, 0, 0), (0, -8.6, z), crest=True)
 
-    def splinter(p, side, w, l, lean, tilt, row):
-        s.flat("splinter", "head", p, side, w, l, M.shard(OBSIDIAN if row else AMETHYST), lean, tilt)
-    s.rows(4.6, 4.7, -4.6, 3, 2.3, splinter, "s", 1.9, 9, seed=3)
-    s.rows(4.7, 2.0, -4.2, 2, 2.3, splinter, "we", 2.0, 9, middle=(0, 2.4), seed=4)
-
-    # chest: obsidian chevrons round the stone, collar of splinters
+    # chest: two plates under a stone
     s.slot = "CHESTPLATE"
-    s.round("breastplate", "body", 4.75, 2.85, -0.2, 6.3, dull)
-    for k, (y, w) in enumerate(((0.3, 4.6), (2.3, 4.1), (4.3, 3.3))):
-        z = -3.75 + 0.22 * k
-        s.box("chevron", "body", (0.05, y, z), (w, y + 1.9, -2.7), obs, (0, 0, -14), (0, y + 1, -3), both=True, without="s")
-        s.box("chevron_rim", "body", (0.0, y + 1.7, z - 0.18), (w + 0.1, y + 2.15, -2.7), rim, (0, 0, -14), (0, y + 1, -3), both=True, without="s")
-    s.stone("heart", "body", (0, 3.1, -3.9), 1.15, rim, gem)
-    s.box("spine", "body", (-2, 1.4, 2.6), (2, 8.4, 4.4), obs)
-    s.box("spine_rim", "body", (-0.5, 1.0, 4.2), (0.5, 8.8, 4.9), rim)
-    for r in range(3):
-        for x in (-2.6, -0.87, 0.87, 2.6) if r % 2 == 0 else (-1.75, 0, 1.75):
-            s.box("scale", "body", (x - 0.85, 5.9 + r * 1.15, -3.0 - 0.12 * (2 - r)), (x + 0.85, 7.5 + r * 1.15, -2.4), obs if (r + int(x * 3)) % 2 else dull,
-                  (-7, 0, 0), (x, 5.9 + r * 1.15, -2.6), without="su")
+    s.box("breastplate", "body", (-4.75, -0.25, -2.85), (4.75, 6.25, 2.85), dull)
+    s.box("breast", "body", (0, 0.5, -3.75), (4.5, 4.75, -2.7), obs, (0, 0, -12), (0, 3, -3), both=True, without="s")
+    s.box("breast_rim", "body", (0, 4.5, -4), (4.5, 5.25, -2.7), rim, (0, 0, -12), (0, 3, -3), both=True, without="s")
+    s.stone("heart", "body", (0, 3, -4), 1.25, rim, gem)
+    s.box("spine", "body", (-2, 1.5, 2.6), (2, 8.25, 4.4), obs)
 
-    def collar(p, side, w, l, lean, tilt, row):
-        s.flat("collar", "body", p, side, w, l, M.shard(AMETHYST if row == 0 else OBSIDIAN), lean + 14, tilt)
-    s.rows(4.6, 2.9, -0.7, 2, 2.3, collar, "nswe", 1.9, 10, seed=5)
-
-    # right shoulder: crystals break out of the lames. left shoulder: a horned lame with a fringe of splinters
-    o = s.steps("pauldron", ARM, ((5.3, 1.6, 3.0, 1.8), (5.5, -0.1, 3.3, 1.9), (5.1, -2.0, 3.4, 2.1), (4.2, -3.2, 2.7, 1.4)), [dull, obs, obs, dull], rim)
-    grow = by_part(lambda k, n: M.crystal(OBSIDIAN, MAGENTA, k / n, (k + 1) / n, 0.62))
-    for p, r, l, a, b in (((-2.9, -3.0, 0.2), 2.3, 6.6, 4, -24), ((-1.2, -3.0, -1.5), 1.5, 3.9, 24, -8), ((-1.4, -3.0, 1.7), 1.6, 4.6, -26, -12),
-                          ((-4.3, -2.0, -1.3), 1.4, 3.8, 16, -58), ((-4.5, -1.4, 1.5), 1.1, 2.8, -18, -72)):
-        s.branch("crystal", ARM, p, ((l * 0.42, r, a, b), (l * 0.36, r * 0.74, a, b), (l * 0.3, r * 0.42, a, b)), grow)
+    # right shoulder: crystals. left shoulder: a horn
+    s.steps("pauldron", ARM, ((5.0, 0.0, 3.25, 2.5), (4.6, -3.0, 3.0, 3.25)), obs, rim)
+    grow = by_part(lambda k, n: M.crystal(OBSIDIAN, MAGENTA, k / n, (k + 1) / n, 0.5))
+    for p, r, l, a, b in (((-2.75, -2.75, 0.2), 2.25, 6.0, 4, -22), ((-1.2, -2.75, -1.5), 1.5, 3.5, 20, -4), ((-4.2, -1.8, 1.2), 1.5, 4.0, -20, -56)):
+        s.branch("crystal", ARM, p, ((l * 0.55, r, a, b), (l * 0.5, r * 0.6, a, b)), grow)
     left = "left_arm"
-    o = s.steps("spaulder", left, ((5.0, 1.0, 2.9, 1.8), (5.3, -0.9, 3.2, 2.1), (4.6, -2.9, 3.2, 2.2)), [obs, dull, obs], rim)
-    for z, l in ((-1.7, 0.8), (1.6, 0.8), (0, 1.15)):
-        s.branch("spike", left, (3.9, -1.8, z), ((1.9 * l, 1.6 * l, 0, 60), (1.7 * l, 1.15 * l, 0, 34), (1.6 * l, 0.7 * l, 0, 10)), horn)
-
-    def fringe(p, side, w, l, lean, tilt, row):
-        s.flat("fringe", left, p, side, w, l, M.shard(AMETHYST), lean, tilt)
-    s.rows(2.6, 2.8, 2.4, 1, 2.6, fringe, "nse", 1.6, 10, middle=(1.9, 0), seed=8)
+    s.steps("spaulder", left, ((5.0, 0.0, 3.25, 2.5), (4.6, -3.0, 3.0, 3.25)), obs, rim)
+    s.branch("spike", left, (4.0, -1.8, 0), ((2.4, 2.0, 0, 62), (2.4, 1.5, 0, 32), (2.0, 1.0, 0, 4)), horn)
 
     # bat wings: arm, claw at the wrist, three fingers and the skin between them
     bone = M.horn(HORN.within(0.0, 1.6))
     root, arm = (-2.0, 4.0), (-40, -56)
     wrist = [reach(root, 8, a) for a in arm]
     wing(s, "wing_arm", (-1, -8.5, 5.2), (1, 0.5, 7.2), bone, (root, arm[0]), (root, arm[1]), span=(0.5, -8.5))
-    wing(s, "wing_knuckle", (-1.15, -1.15, 5.1), (1.15, 1.15, 7.3), M.horn(HORN.at(0.3), rings=False), (wrist[0], 20), (wrist[1], 10))
-    wing(s, "wing_claw", (-0.5, -4.4, 5.6), (0.5, -1, 6.6), glowing, (wrist[0], -8), (wrist[1], -28))
+    wing(s, "wing_claw", (-0.5, -4, 5.7), (0.5, -0.5, 6.7), glowing, (wrist[0], -8), (wrist[1], -28))
     fingers = ((16, -194, -84), (15, -189, -114), (12.5, -184, -144))
     for i, (l, fold, spread) in enumerate(fingers):
-        for a, b, r in ((0, 0.55, 0.55), (0.5, 0.85, 0.4), (0.82, 1.0, 0.26)):
-            wing(s, "wing_finger", (-r, -l * b, 6.0 + 0.16 * i - r / 2), (r, -l * a, 6.0 + 0.16 * i + r), M.horn(HORN, a, b), (wrist[0], fold), (wrist[1], spread))
+        for a, b, r in ((0, 0.6, 0.5), (0.55, 1.0, 0.25)):
+            wing(s, "wing_finger", (-r, -l * b, 6.0 + 0.3 * i - r), (r, -l * a, 6.0 + 0.3 * i + r), M.horn(HORN, a, b), (wrist[0], fold), (wrist[1], spread))
     for i, (l, fold, spread, wide) in enumerate((*((*f, 31) for f in fingers), (9.5, -181, -172, 30))):
-        z = 5.45 + 0.17 * i
+        z = 5.4 + 0.3 * i
         wing(s, "wing_skin", (-l * math.sin(math.radians(wide)) - 0.3, -l, z), (0, 0, z + THIN), M.membrane(WING, l, wide), (wrist[0], fold), (wrist[1], spread),
              only="ns", hollow=True, span=(1.0, -l))
 
-    # legs and boots: lames, splinters behind the belt, claws
+    # legs and boots: splinters under the belt, claws
     plates(s, obs, rim)
     s.slot = "LEGGINGS"
-    for x, l in ((-3.3, 3.4), (-2.2, 4.6), (2.2, 4.6), (3.3, 3.4)):
-        s.flat("tasset", "body", (x, 10.8, -3.15), "n", 1.9, l, M.shard(AMETHYST), 6, -x * 2)
-    s.flat("tasset", "body", (0, 11.2, -3.3), "n", 2.6, 5.6, M.shard(OBSIDIAN), 4)
-    s.stone("knee_stone", LEG, (-0.22, 5.1, -3.2), 0.6, rim, gem, 0.3, both=True)
+    for x, l in ((-2.5, 4.5), (2.5, 4.5)):
+        s.flat("tasset", "body", (x, 11, -3.1), "n", 2.75, l, M.shard(AMETHYST), 6, -x * 2)
+    s.flat("tasset", "body", (0, 11.2, -3.4), "n", 3, 6, M.shard(OBSIDIAN), 4)
     s.slot = "BOOTS"
-    for x in (-1.75, -0.4, 0.95):
-        s.box("claw", LEG, (x - 0.42, 10.7, -5.0), (x + 0.42, 11.9, -4.0), M.horn(HORN, 0.2, 0.6, False), both=True, without="s")
-        s.box("claw_tip", LEG, (x - 0.22, 11.3, -5.8), (x + 0.22, 11.95, -4.9), glowing, both=True, without="s")
-    s.branch("heel", LEG, (-2.5, 8.6, 1.2), ((1.6, 1.1, 0, -50), (1.4, 0.6, 0, -30)), horn, both=True)
+    for x in (-1.6, 0.8):
+        s.box("claw", LEG, (x - 0.5, 10.75, -5.5), (x + 0.5, 11.9, -4), M.horn(HORN, 0.6, 1.0), both=True, without="s")
     return s
 
 
 # ---------------------------------------------------------------------------------------------- Celestial
 def celestial() -> Smith:
     s = Smith("celestial")
-    white, soft, gold, fine = M.steel(HOLY, -0.5, sign="sun", inlay=GOLD), M.steel(HOLY, -1.0, shine=0.8), M.steel(GOLD, 0.2, sign="scroll"), M.steel(GOLD, 0.3, False, 0.9, 0, band="rope")
-    hide, dark = M.leather(CEL_HIDE, 0.6, thread=(255, 214, 120), quilt=True), M.leather(CEL_HIDE, -0.6, thread=(250, 196, 96))
+    white, soft, gold = M.steel(HOLY), M.steel(HOLY, -1), M.steel(GOLD)
+    hide, dark = M.leather(CEL_HIDE), M.leather(CEL_HIDE, -1)
     gem, flame = M.jewel(FIRE), M.ember(FIRE)
-    suit(s, hide, dark, M.leather(CEL_HIDE, -1.4, False), gold, gem)
+    suit(s, hide, dark, M.smooth(CEL_HIDE, -2), gold, gem)
+
+    # helmet: halo with rays behind the head, two feathers at each temple
+    helm(s, white, gold)
+    m = (0, -8.2, 6.25)
+    s.ring("halo", "head", m, 5.5, [45 * k for k in range(8)], 1.25, 0.75, gold)
+    for a, l in ((-90, 2), (-45, 2), (0, 3.5), (45, 2), (90, 2)):
+        s.box("ray", "head", (-0.5, m[1] - 6 - l, m[2] - 0.25), (0.5, m[1] - 5.9, m[2] + 0.25), flame, (0, 0, a), m)
+    s.box("halo_arm", "head", (-0.5, -5.9, 4.6), (0.5, -4.9, 6.2), gold)
+    for i, (l, a, y, z) in enumerate(((7.5, -58, -4.6, -2.2), (6, -88, -3.6, -1.6))):
+        x = 5.6 - 0.3 * i
+        s.box("plume", "head", (x, y, z - 1.25), (x + THIN, y + l, z + 1.25), M.feather(PLUME, FIRE), (a + 180, 0, -5), (x, y, z), both=True, only="we", hollow=True, span=(l, 0))
+    s.box("plume_boss", "head", (4.8, -5.25, -3.25), (6.2, -2.75, -0.75), gold, both=True)
+    s.box("comb", "head", (-0.75, -9.75, -4.5), (0.75, -8.6, 4.5), gold, crest=True)
+
+    # chest: white plates in gold, the sun on the breast
     s.slot = "CHESTPLATE"
+    s.box("breastplate", "body", (-4.75, -0.25, -2.85), (4.75, 6.25, 2.85), soft)
+    s.box("breast", "body", (0.25, 0.75, -3.6), (4.4, 5, -2.7), white, both=True, without="s")
+    s.box("chest_band", "body", (-5, 5, -3.9), (5, 6.25, 3.1), gold)
+    s.box("collar", "body", (-4.6, -0.75, -3.4), (4.6, 0.5, 3.4), gold)
+    s.stone("sun", "body", (0, 3.0, -4), 1.25, gold, gem)
 
-    # helmet: halo with rays behind the head, a fan of feathers at each temple
-    plain = M.steel(HOLY, -0.5)
-    bright = M.steel(GOLD, 0.3, False, 0.9, 0)
-    helm(s, plain, fine, plain)
-    m = (0, -8.2, 6.3)
-    s.ring("halo", "head", m, 5.6, [22.5 * k for k in range(16)], 1.1, 0.7, gold)
-    s.ring("halo_inner", "head", m, 4.6, [22.5 * k for k in range(16)], 0.4, 0.9, flame)
-    for k in range(16):
-        a, long = 22.5 * k, k % 2 == 0
-        if 100 < a < 260:                                   # no rays towards the neck
-            continue
-        s.box("ray", "head", (-0.45, m[1] - 7.6 - long, m[2] - 0.3), (0.45, m[1] - 6.0, m[2] + 0.3), bright, (0, 0, a), m)
-        s.box("ray_tip", "head", (-0.3, m[1] - 8.4 - 1.6 * long, m[2] - 0.22), (0.3, m[1] - 7.5 - long, m[2] + 0.22), flame, (0, 0, a), m)
-    s.box("halo_arm", "head", (-0.5, -5.9, 4.6), (0.5, -4.9, 6.2), bright)
-    for i, (l, a, y, z) in enumerate(((7.4, -58, -5.0, -2.2), (6.6, -82, -4.2, -1.8), (5.4, -106, -3.4, -1.4))):
-        x = 5.35 + 0.16 * (2 - i)
-        s.box("plume", "head", (x, y, z - 1.15), (x + THIN, y + l, z + 1.15), M.feather(PLUME, glow=FIRE), (a + 180, 0, -5), (x, y, z), both=True, only="we", hollow=True, span=(l, 0))
-    s.box("plume_boss", "head", (4.8, -5.4, -3.3), (6.1, -2.8, -1.2), gold, both=True)
-    s.box("plume_stone", "head", (5.9, -4.8, -2.8), (6.4, -3.4, -1.7), gem, both=True)
-    s.box("comb", "head", (-0.6, -9.8, -4.6), (0.6, -8.6, 4.4), gold, crest=True)
-    s.stone("brow_stone", "head", (0, -6.1, -5.1), 0.75, bright, gem, 0.3)
-
-    # chest: white plates in gold, the sun on the breast, a mantle of feathers
-    s.slot = "CHESTPLATE"
-    s.round("breastplate", "body", 4.75, 2.85, -0.2, 6.3, soft)
-    s.box("breast", "body", (0.25, 0.9, -3.6), (4.35, 5.2, -2.7), plain, (4, -6, 0), (2.2, 3, -3), both=True, without="s")
-    s.box("breast_rim", "body", (0.1, 4.9, -3.75), (4.5, 5.4, -2.7), fine, (4, -6, 0), (2.2, 3, -3), both=True, without="s")
-    s.box("keel", "body", (-0.45, 0.4, -3.85), (0.45, 6.6, -2.7), gold, without="s")
-    s.round("chest_band", "body", 4.85, 2.98, 5.7, 6.4, fine)
-    s.box("belly", "body", (-2.6, 6.5, -3.05), (2.6, 9.4, -2.5), white, without="s")
-    for a in range(0, 360, 45):
-        s.box("sun_ray", "body", (-0.35, 0.5, -4.25), (0.35, 1.7, -3.7), bright, (0, 0, a), (0, 3, -4), without="s")
-    s.stone("sun", "body", (0, 3.0, -4.05), 1.15, gold, gem, 0.45)
-
-    def mantle(p, side, w, l, lean, tilt, row):
-        s.flat("mantle", "body", p, side, w, l, M.feather(HOLY if row < 1 else PLUME.within(0.45, 0.8)), lean + 12, tilt)
-    s.rows(4.6, 2.9, -0.8, 2, 2.5, mantle, "nswe", 1.8, 10, seed=2)
-
-    # right shoulder: gold in steps with a small sun. left shoulder: a fan of feathers
-    s.steps("pauldron", ARM, ((5.2, 1.5, 3.0, 1.8), (5.4, -0.3, 3.3, 2.0), (4.9, -2.3, 3.4, 2.2), (3.9, -3.4, 2.6, 1.3)), [white, gold, white, gold], fine)
-    c = (-5.6, -0.6, 0)
-    s.ring("disc", ARM, c, 1.9, [45 * k for k in range(8)], 0.7, 0.8, gold, 0)
-    for a in range(0, 360, 45):
-        s.box("disc_ray", ARM, (c[0] - 0.25, c[1] - 3.3, -0.3), (c[0] + 0.25, c[1] - 2.0, 0.3), flame, (a + 22.5, 0, 0), c)
-    s.box("disc_core", ARM, (c[0] - 0.5, c[1] - 1.0, -1.0), (c[0] + 0.5, c[1] + 1.0, 1.0), gem, (45, 0, 0), c)
+    # right shoulder: a sun. left shoulder: feathers
+    s.steps("pauldron", ARM, ((5.0, 0.0, 3.25, 2.5), (4.6, -3.0, 3.0, 3.25)), white, gold)
+    c = (-5.4, -0.6, 0)
+    for a in (0, 45):
+        s.box("disc", ARM, (c[0] - 0.5 - a / 180, c[1] - 1.75, -1.75), (c[0] + 0.5, c[1] + 1.75, 1.75), gold, (a, 0, 0), c)
+    s.box("disc_core", ARM, (c[0] - 1.25, c[1] - 0.75, -0.75), (c[0] + 0.5, c[1] + 0.75, 0.75), gem, (45, 0, 0), c)
     left = "left_arm"
-    s.steps("spaulder", left, ((4.6, -1.0, 2.9, 1.9), (4.2, -2.9, 2.9, 2.1)), [white, gold], fine)
-    for r, (y, l, n) in enumerate(((-2.6, 4.2, 4), (-1.2, 4.6, 5), (0.4, 4.6, 4))):
+    s.steps("spaulder", left, ((4.6, -3.0, 3.0, 3.25),), white, gold)
+    for r, (y, l, n) in enumerate(((-2, 5, 3), (-0.25, 5.25, 3))):
         for k in range(n):
-            z = (k - (n - 1) / 2) * 1.45
-            s.flat("fan", left, (4.7 - 0.25 * r, y, z), "e", 1.9, l, M.feather(PLUME.within(0.4, 0.95)), 30 - 9 * r, -z * 7)
-    s.box("fan_boss", left, (4.1, -3.1, -1.2), (5.2, -1.4, 1.2), gold)
+            z = (k - (n - 1) / 2) * 2.1
+            s.flat("fan", left, (4.9 - 0.4 * r, y, z), "e", 2.5, l, M.feather(PLUME.within(0.4, 0.95)), 22 - 9 * r, -z * 5)
 
-    # feather wings: arm and hand with three layers of feathers that end in fire
+    # feather wings: arm and hand with two layers of feathers that end in fire
     root, arm, hand = (-2.0, 4.0), (-38, -58), (-178, -84)
     wrist = [reach(root, 7, a) for a in arm]
-    s.box("wing_mount", "body", (-3, 2.4, 2.6), (3, 8, 4.9), gold)
-    s.box("wing_mount_stone", "body", (-1, 4.2, 4.6), (1, 6.2, 5.3), gem, (0, 0, 45))
-    wing(s, "wing_arm", (-1, -7.5, 5.2), (1, 0.5, 7), bright, (root, arm[0]), (root, arm[1]))
-    wing(s, "wing_hand", (-0.9, -6.6, 5.3), (0.9, 0.5, 6.9), bright, (wrist[0], hand[0]), (wrist[1], hand[1]))
-    flight = (("hand", 6, 12, -4, 80), ("hand", 4.8, 14, -6, 66), ("hand", 3.6, 14.5, -8, 53), ("hand", 2.4, 14, -9, 41), ("hand", 1.0, 13, -11, 30),
-              ("arm", 6, 12, -12, 20), ("arm", 4.2, 10.5, -10, 12), ("arm", 2.4, 9, -8, 5), ("arm", 0.6, 7.5, -6, 0))
-    middle = (("hand", 5.4, 8, -5, 72), ("hand", 3.6, 8.4, -7, 55), ("hand", 1.8, 8, -9, 38), ("hand", 0.2, 7.6, -11, 25), ("arm", 4.6, 6.8, -10, 13), ("arm", 2.4, 6, -8, 5))
-    short = (("hand", 5.8, 4.4, -5, 74), ("hand", 4.2, 4.6, -7, 60), ("hand", 2.6, 4.6, -9, 45), ("hand", 1.0, 4.4, -11, 31), ("arm", 5.4, 4.2, -11, 16), ("arm", 3.6, 4, -9, 9),
-             ("arm", 1.8, 3.8, -7, 3))
-    layers = ((flight, 5.35, 3.4, 0.0, 1.0, FIRE), (middle, 6.45, 3.0, 0.35, 1.0, None), (short, 7.2, 2.4, 0.6, 1.0, None))
-    for feathers, z, w, low, high, glow in layers:
+    s.box("wing_mount", "body", (-3, 2.5, 2.6), (3, 8, 4.75), gold)
+    wing(s, "wing_arm", (-1, -7.5, 5.2), (1, 0.5, 7), gold, (root, arm[0]), (root, arm[1]))
+    wing(s, "wing_hand", (-0.9, -6.6, 5.3), (0.9, 0.5, 6.9), gold, (wrist[0], hand[0]), (wrist[1], hand[1]))
+    flight = (("hand", 6, 12, -4, 80), ("hand", 4.4, 14, -6, 62), ("hand", 2.8, 14.5, -8, 46), ("hand", 1.0, 13.5, -10, 32),
+              ("arm", 5.4, 11.5, -11, 18), ("arm", 3, 9.5, -9, 8), ("arm", 0.6, 7.5, -6, 0))
+    middle = (("hand", 5, 7, -5, 68), ("hand", 2.8, 7, -8, 48), ("hand", 0.6, 7, -10, 30), ("arm", 4.2, 6, -9, 12), ("arm", 1.8, 5, -7, 4))
+    for feathers, z, w, low, glow in ((flight, 5.0, 4.0, 0.0, FIRE), (middle, 7.1, 3.5, 0.45, None)):
         for i, (bone, t, l, fold, spread) in enumerate(feathers):
             at = [reach(root, t, arm[k]) if bone == "arm" else reach(wrist[k], t, hand[k]) for k in (0, 1)]
-            zz = z + 0.1 * i
-            wing(s, "wing_feather", (-w / 2, 0, zz), (w / 2, l, zz + THIN), M.feather(PLUME.within(-low / (1 - low), 1.0), 0.24, 0.62, glow), (at[0], fold), (at[1], spread),
+            zz = z + 0.27 * i
+            wing(s, "wing_feather", (-w / 2, 0, zz), (w / 2, l, zz + THIN), M.feather(PLUME.within(-low / (1 - low), 1.0), glow), (at[0], fold), (at[1], spread),
                  only="ns", hollow=True, span=(l, 0))
 
-    # legs and boots: tabard with an embroidered hem, small wings at the heels
-    plates(s, white, fine)
+    # legs and boots: tabard with a golden hem
+    plates(s, white, gold)
     s.slot = "LEGGINGS"
-    s.box("tabard", "body", (-1.8, 11.1, -3.35), (1.8, 17.2, -3.0), M.cloth(CEL_CLOTH, hem=GOLD), without="u")
-    s.box("tabard_rim", "body", (-1.95, 10.9, -3.5), (1.95, 11.5, -2.9), fine)
-    s.box("tail", "body", (-2.6, 11.0, 3.0), (2.6, 17.6, 3.35), M.cloth(CEL_CLOTH, hem=GOLD), without="u")
-    s.stone("knee_stone", LEG, (-0.22, 5.1, -3.2), 0.6, bright, gem, 0.3, both=True)
-    s.slot = "BOOTS"
-    for i, (l, a) in enumerate(((3.6, 148), (3.2, 122), (2.6, 96))):
-        x = -2.85 - 0.12 * (2 - i)
-        s.box("heel_wing", LEG, (x, 8.9, 0.0), (x + THIN, 8.9 + l, 1.5), M.feather(PLUME), (a, 0, 8), (x, 8.9, 0.75), both=True, only="we", hollow=True, span=(l, 0))
-    s.box("heel_boss", LEG, (-3.2, 8.3, 0), (-2.5, 9.5, 1.4), gold, both=True)
+    s.box("tabard", "body", (-1.75, 11.1, -3.35), (1.75, 17.25, -3.0), M.cloth(CEL_CLOTH, hem=GOLD), without="u")
+    s.box("tail", "body", (-2.5, 11.0, 3.0), (2.5, 17.5, 3.35), M.cloth(CEL_CLOTH, hem=GOLD), without="u")
     return s
 
 
 # ---------------------------------------------------------------------------------------------- Living
 def living() -> Smith:
     s = Smith("living")
-    wood, old, moss = M.bark(BARK, 0.5), M.bark(BARK, -0.4), M.moss(MOSS)
-    hide, dark = M.leather(LIV_HIDE, 0.2, thread=(214, 190, 110), quilt=True), M.leather(LIV_HIDE, -0.6, thread=(190, 160, 90))
-    pale, gem = M.bark(ANTLER, 0.8), M.jewel(LIFE)
-    suit(s, hide, dark, M.bark(BARK, -1.0), wood, gem)
+    wood, old, moss = M.bark(BARK), M.bark(BARK, -1), M.moss(MOSS)
+    hide, dark = M.leather(LIV_HIDE), M.leather(LIV_HIDE, -1)
+    pale, gem = M.bark(ANTLER), M.jewel(LIFE)
+    suit(s, hide, dark, M.bark(BARK, -2), wood, gem)
 
-    # helmet: hood of moss and leaves, antlers with young leaves, a life crystal on the brow
-    helm(s, moss, wood, moss)
+    # helmet: moss, antlers with a leaf, a life crystal on the brow
+    helm(s, moss, wood)
+    for r, z in enumerate((2.4, 0, -2.4)):
+        for x in (-3, 0, 3) if r % 2 else (-2, 2):
+            s.box("cap", "head", (x - 1.75, -9.1 - 0.3 * r, z - 1.2), (x + 1.75, -9.1 - 0.3 * r + THIN, z + 2.8), M.leaf(LEAF), (-8, 0, 0), (x, -9, z), only="u", hollow=True, crest=True)
+    s.stone("brow_stone", "head", (0, -6.1, -5), 0.75, wood, gem)
+    s.box("antler_root", "head", (4.5, -6.25, -1.75), (5.75, -3.75, 1.25), wood, both=True)
+    ends = s.branch("antler", "head", (5.0, -5.0, -0.2), ((3.0, 1.75, 0, 66), (4.0, 1.5, -6, 22), (3.5, 1.0, 0, -12)), pale, both=True)
+    s.branch("tine", "head", ends[0], ((3.0, 1.0, 40, 26),), pale, both=True)
+    s.branch("tine", "head", ends[1], ((3.0, 1.0, -30, 40),), pale, both=True)
+    s.flat("sprig", "head", (ends[1][0], ends[1][1] + 0.4, ends[1][2] - 0.9), "n", 2.25, 3, M.leaf(LEAF), 12, 12, both=True)
 
-    def hood(p, side, w, l, lean, tilt, row):
-        s.flat("hood", "head", p, side, w, l, M.leaf(LEAF), lean, tilt)
-    s.rows(4.65, 4.7, -5.8, 3, 2.7, hood, "s", 2.2, 10, seed=1)
-    s.rows(4.75, 3.0, -5.8, 3, 2.6, hood, "we", 2.1, 10, middle=(0, 1.4), seed=2)
-    for r, (z, l) in enumerate(((2.8, 3.0), (0.8, 3.0), (-1.2, 3.0), (-3.2, 2.8))):
-        for x in (-3.4, -1.15, 1.15, 3.4) if r % 2 else (-2.3, 0, 2.3):
-            s.box("cap", "head", (x - 1.3, -9.0 - 0.12 * r, z - 0.8), (x + 1.3, -9.0 - 0.12 * r + THIN, z - 0.8 + l), M.leaf(LEAF), (-8, 0, 0), (x, -9, z), only="u", hollow=True, crest=True)
-    s.stone("brow_stone", "head", (0, -6.0, -5.1), 0.95, wood, gem, 0.35)
-    s.box("antler_root", "head", (4.5, -6.2, -1.6), (5.7, -3.8, 1.2), wood, both=True)
-    ends = s.branch("antler", "head", (5.0, -5.0, -0.2), ((2.0, 1.7, 0, 74), (2.8, 1.5, -6, 40), (3.2, 1.3, -10, 14), (2.8, 1.05, -6, -8), (2.0, 0.7, 6, -22)), pale, both=True)
-    s.branch("tine", "head", ends[1], ((2.0, 0.95, 34, 34), (1.6, 0.6, 14, 18)), pale, both=True)
-    s.branch("tine", "head", ends[2], ((2.2, 0.85, -30, 34), (1.5, 0.5, -10, 16)), pale, both=True)
-    s.branch("tine", "head", ends[3], ((1.6, 0.6, 24, 30),), pale, both=True)
-    for (x, y, z), side, t in ((ends[1], "n", 20), (ends[2], "e", -8), (ends[3], "n", -14)):
-        s.flat("sprig", "head", (x, y - 0.1, z + (0.7 if side == "s" else -0.7 if side == "n" else 0)), side, 1.5, 2.4, M.leaf(LEAF), 12, t, both=True)
-        s.rivet("bud", "head", (x, y, z), moss, 0.62, both=True)
-
-    # chest: bark breastplate, roots cross round the glowing heart, collar of leaves
+    # chest: bark, roots round the glowing heart
     s.slot = "CHESTPLATE"
-    s.round("breastplate", "body", 4.75, 2.85, -0.2, 6.3, old)
-    s.box("trunk", "body", (-2.6, 0.2, -3.5), (2.6, 6.2, -2.7), wood, without="s")
-    s.stone("heart", "body", (0, 2.7, -4.1), 1.35, wood, gem)
+    s.box("breastplate", "body", (-4.75, -0.25, -2.85), (4.75, 6.25, 2.85), old)
+    s.box("trunk", "body", (-2.75, 0.25, -3.5), (2.75, 6, -2.7), wood, without="s")
     for side in (1, -1):
-        for y, w, l, a in ((0.2, 1.2, 4.6, 128), (4.7, 1.1, 4.4, 62), (3.4, 0.8, 4.0, 96)):
-            s.box("root", "body", (side * 4.4 - w / 2, y - l, -4.15 - 0.1 * (side > 0)), (side * 4.4 + w / 2, y, -3.1), wood if w > 1 else old, (0, 0, -side * a if a > 90 else -side * a), (side * 4.4, y, -3.6), without="s")
+        for y, l, a in ((0.5, 5, 125), (5.2, 5, 60)):
+            s.box("root", "body", (side * 4.4 - 0.5, y - l, -4 - 0.3 * (side > 0)), (side * 4.4 + 0.5, y, -3.1), wood, (0, 0, -side * a), (side * 4.4, y, -3.6), without="s")
+    s.stone("heart", "body", (0, 2.9, -4.4), 1.25, wood, gem)
+    s.box("collar", "body", (-4.6, -0.75, -3.4), (4.6, 0.75, 3.2), moss)
 
-    def collar(p, side, w, l, lean, tilt, row):
-        s.flat("collar", "body", p, side, w, l, M.leaf(LEAF), lean + 14, tilt)
-    s.rows(4.6, 2.9, -0.8, 2, 2.6, collar, "nwe", 2.0, 10, seed=5)
-    for x in (-2.7, -0.9, 0.9, 2.7):
-        s.box("strip", "body", (x - 0.75, 6.4, -3.05), (x + 0.75, 9.6, -2.55), wood, without="s")
-
-    # right shoulder: a stump with mushrooms. left shoulder: big leaves with a life crystal
+    # right shoulder: a stump with mushrooms. left shoulder: big leaves
     o = dict(rot=(0, 0, -10), about=(-1, -1, 0))
-    s.box("stump", ARM, (-5.6, -3.2, -3.2), (0.3, 1.8, 3.2), wood, **o)
-    s.box("stump_top", ARM, (-5.2, -3.6, -2.8), (-0.1, -3.1, 2.8), pale, **o)
-    s.box("stump_moss", ARM, (-5.8, 1.0, -3.4), (0.4, 2.1, 3.4), moss, **o)
-    s.box("stump_moss", ARM, (-5.85, -2.6, 1.0), (-2.6, -0.4, 3.45), moss, **o)
-    for (x, z, h, w) in ((-3.6, -0.6, 2.6, 2.6), (-1.8, 1.4, 1.7, 1.9), (-4.7, 1.7, 1.2, 1.6), (-1.9, -1.8, 1.0, 1.5)):
-        s.box("stalk", ARM, (x - 0.35 * w / 2, -3.5 - h, z - 0.35 * w / 2), (x + 0.35 * w / 2, -3.4, z + 0.35 * w / 2), M.smooth(CREAM), **o)
-        s.box("mushroom", ARM, (x - w / 2, -4.2 - h, z - w / 2), (x + w / 2, -3.3 - h, z + w / 2), M.smooth(CAP, 0, CREAM), **o)
-        s.box("mushroom_top", ARM, (x - w * 0.34, -4.7 - h, z - w * 0.34), (x + w * 0.34, -4.1 - h, z + w * 0.34), M.smooth(CAP, 0.6, CREAM), **o)
-    s.box("bracket", ARM, (-6.6, -0.9, -2.4), (-5.3, -0.4, 0.4), M.smooth(CAP, -0.3, CREAM), **o)
+    s.box("stump", ARM, (-5.25, -3.25, -3.0), (0.3, 1.75, 3.0), wood, **o)
+    s.box("stump_moss", ARM, (-5.5, 1.0, -3.25), (0.4, 2.25, 3.25), moss, **o)
+    for (x, z, h, w) in ((-3.5, -0.5, 2.25, 3), (-1.5, 1.5, 1, 2)):
+        s.box("stalk", ARM, (x - 0.5, -3.5 - h, z - 0.5), (x + 0.5, -3.2, z + 0.5), M.smooth(CREAM), **o)
+        s.box("mushroom", ARM, (x - w / 2, -4.5 - h, z - w / 2), (x + w / 2, -3.2 - h, z + w / 2), M.smooth(CAP, 0, CREAM), **o)
     left = "left_arm"
-    s.box("bough", left, (-0.6, -3.0, -2.8), (4.2, 0.6, 2.8), moss, (0, 0, 8), (1, -1, 0))
+    s.box("bough", left, (-0.6, -3.0, -2.75), (4.25, 0.5, 2.75), moss, (0, 0, 8), (1, -1, 0))
 
     def shoulder(p, side, w, l, lean, tilt, row):
-        s.flat("shoulder", left, p, side, w, l, M.leaf(LEAF), lean + 8, tilt)
-    s.rows(2.5, 2.9, -2.9, 3, 3.2, shoulder, "nse", 2.2, 14, middle=(1.8, 0), seed=8)
-    grow = by_part(lambda k, n: M.crystal(MOSS, LIFE, k / n, (k + 1) / n, 0.5))
-    for p, r, l, a, b in (((2.4, -2.8, 0.1), 1.8, 4.8, -4, 16), ((1.0, -2.8, -1.2), 1.2, 3.0, 20, -6), ((3.4, -2.4, 1.4), 1.2, 3.2, -20, 40)):
-        s.branch("crystal", left, p, ((l * 0.45, r, a, b), (l * 0.36, r * 0.72, a, b), (l * 0.28, r * 0.4, a, b)), grow)
+        s.flat("shoulder", left, p, side, 3, l, M.leaf(LEAF), lean + 8, tilt / 2)
+    s.rows(2.5, 2.9, -2.7, 2, 4, shoulder, "nse", 2.6, 12, middle=(1.8, 0), seed=8)
 
     # cloak: rows of leaves from green to autumn
-    cloak(s, (M.moss(LEAF, -1.0),) * 2, lambda p, w, l, lean, hang: s.flat("leaf", "body", p, "s", w, l, M.leaf(LEAF), lean, hang=hang), 4.4)
+    cloak(s, (M.moss(LEAF, -1),) * 2, lambda p, w, l, lean, hang: s.flat("leaf", "body", p, "s", w, l, M.leaf(LEAF), lean, hang=hang), 4.4)
 
-    # legs and boots: bark lames, leaf skirt, roots over the feet
+    # legs and boots: bark plates, leaf skirt, roots over the feet
     plates(s, wood, moss)
     s.slot = "LEGGINGS"
-    for x, l in ((-3.5, 3.6), (-2.1, 4.6), (-0.7, 5.2), (0.7, 5.0), (2.1, 4.6), (3.5, 3.6)):
-        s.flat("skirt", "body", (x, 10.9, -3.05 - 0.09 * (int(abs(x) * 3) % 2)), "n", 1.9, l, M.leaf(LEAF.within(0.3, 0.75)), 7, -x * 1.5)
+    for x, l in ((-3, 4), (0, 5.5), (3, 4)):
+        s.flat("skirt", "body", (x, 11, -3.1 - 0.3 * (x == 0)), "n", 3, l, M.leaf(LEAF.within(0.3, 0.75)), 7, -x * 1.5)
     s.slot = "BOOTS"
-
-    def cuff(p, side, w, l, lean, tilt, row):
-        s.flat("cuff_leaf", LEG, p, side, w, l, M.leaf(LEAF.within(0.05, 0.6)), lean, tilt, both=True)
-    s.rows(2.2, 2.7, 7.3, 1, 2.1, cuff, "nsw", 1.5, 10, middle=(-0.45, 0), seed=9)
-    for x, l in ((-1.8, 1.5), (-0.4, 1.9), (1.0, 1.4)):
-        s.box("root_toe", LEG, (x - 0.45, 10.9, -3.9 - l), (x + 0.45, 11.95, -3.6), old, both=True, without="s")
+    for x in (-1.6, 0.8):
+        s.box("root_toe", LEG, (x - 0.5, 10.75, -5.5), (x + 0.5, 11.95, -3.9), old, both=True, without="s")
     return s
 
 
-CLOAK_JOINTS, CLOAK_BACK = (0.2, 8.8), 3.3        # height of the two hinges, and how far behind the spine they are
+CLOAK_JOINTS, CLOAK_BACK = (0.2, 8.8), 3.6        # height of the two hinges, and how far behind the spine they are
 
 
-def cloak(s: Smith, lining, piece, half, rows=3):
+def cloak(s: Smith, lining, piece, half, rows=2):
     """Cloak of two swinging lengths that hang from the shoulders. piece(point, width, length, lean, hang) lays one tile."""
     for i, (y, l, b) in enumerate(((CLOAK_JOINTS[0], 8.6, half), (CLOAK_JOINTS[1], 8.2, half + 0.3))):
         hang = ("cloak", i)
         s.box("cloak", "body", (-b, y, CLOAK_BACK), (b, y + l + 0.2, CLOAK_BACK + 0.4), lining[i], only="nswe" + "d" * i, hang=hang)
         for r in range(rows if piece else 0):
-            n = 5 + r % 2
+            n = 3 + r % 2
+            q = 2 * b / 3.4
             for k in range(n):
-                q = 2 * b / 5
-                x = min(b - 0.5, max(0.5 - b, -b + (k + 0.5 - 0.5 * (r % 2)) * q))
-                w = [float(M.chance(k + 7 * r, i, 11 + j)) for j in range(3)]
-                piece((x, y - 0.2 + r * l / rows, 3.75 + 0.16 * (rows - 1 - r) + 0.05 * (k % 2)), q * 1.25, 3.9 * (0.9 + 0.3 * w[0]), 4 + 5 * w[1], hang)
+                x = (k - (n - 1) / 2) * q
+                piece((min(b - 0.9, max(0.9 - b, x)), y - 0.2 + r * l / rows, 4.25 + 0.6 * (rows - 1 - r) + 0.3 * (k % 2)), 3.25, 5.5, 5, hang)
 
 
 # ---------------------------------------------------------------------------------------------- Balance
 def balance() -> Smith:
     s = Smith("balance")
-    gold, fine = M.steel(GOLD, 0.1, sign="scroll"), M.steel(GOLD, 0.25, False, 0.9, 0, band="rope")
-    day, night = M.steel(IVORY, -0.3, shine=0.9, sign="sun", inlay=GOLD), M.steel(ONYX, 0.2, shine=1.2, sign="moon", inlay=GOLD)
+    gold = M.steel(GOLD)
+    day, night = M.steel(IVORY), M.steel(ONYX)
     plate = Halves(day, night, GOLD)
-    dull = Halves(M.steel(IVORY, -0.6, shine=0.6), M.steel(ONYX, -0.5), GOLD)
-    hide = Halves(M.leather(IV_HIDE, 0.6, thread=(255, 236, 180), quilt=True), M.leather(ON_HIDE, 0.4, thread=(170, 180, 255), quilt=True), GOLD)
-    dark = Halves(M.leather(IV_HIDE, -0.3, thread=(255, 226, 160)), M.leather(ON_HIDE, -0.3, thread=(150, 160, 240)), GOLD)
+    dull = Halves(M.steel(IVORY, -1), M.steel(ONYX, -1), GOLD)
+    hide = Halves(M.leather(IV_HIDE), M.leather(ON_HIDE), GOLD)
+    dark = Halves(M.leather(IV_HIDE, -1), M.leather(ON_HIDE, -1), GOLD)
     sun, moon = M.ember(SUN), M.ember(MOON)
-    suit(s, hide, dark, Halves(M.leather(IV_HIDE, -1.4, False), M.leather(ON_HIDE, -1.2, False)), gold, Halves(M.jewel(SUN), M.jewel(MOON), GOLD))
+    suit(s, hide, dark, Halves(M.smooth(IV_HIDE, -2), M.smooth(ON_HIDE, -2)), gold, Halves(M.jewel(SUN), M.jewel(MOON)))
 
-    # helmet: a band of gold over the brow, scales on the comb, sun ray and moon horn at the temples
-    # sun and moon only on the broad back of the helmet: the ornaments at the temples would cover them
-    plain = Halves(M.steel(IVORY, -0.3, shine=0.9), M.steel(ONYX, 0.2, shine=1.2), GOLD)
-    bright = M.steel(GOLD, 0.25, False, 0.9, 0)
-    helm(s, M.by_width(plain.both, plate.both, 100), fine, plain)
-    s.box("comb", "head", (-0.7, -9.9, -4.5), (0.7, -8.6, 4.5), gold, crest=True)
-    s.box("scale_post", "head", (-0.4, -13.4, -0.4), (0.4, -9.8, 0.4), bright, crest=True)
-    s.box("scale_beam", "head", (-6.2, -13.6, -0.45), (6.2, -12.8, 0.45), bright, crest=True)
-    s.box("scale_finial", "head", (-0.8, -15.0, -0.8), (0.8, -13.4, 0.8), Halves(sun, moon), (0, 0, 45), crest=True)
+    # helmet: scales on the comb, sun at the right temple, moon at the left
+    helm(s, plate, gold)
+    s.box("comb", "head", (-0.75, -9.75, -4.5), (0.75, -8.6, 4.5), gold, crest=True)
+    s.box("scale_post", "head", (-0.5, -13.5, -0.5), (0.5, -9.6, 0.5), gold, crest=True)
+    s.box("scale_beam", "head", (-6, -13.75, -0.4), (6, -12.75, 0.4), gold, crest=True)
     for g in (1, -1):
-        s.box("scale_chain", "head", (g * 5.8 - 0.16, -12.8, -0.16), (g * 5.8 + 0.16, -10.6, 0.16), bright, crest=True)
-        s.box("scale_pan", "head", (g * 5.8 - 1.7, -10.7, -1.7), (g * 5.8 + 1.7, -10.0, 1.7), gold, crest=True)
-        s.box("scale_load", "head", (g * 5.8 - 0.8, -11.5, -0.8), (g * 5.8 + 0.8, -10.6, 0.8), Halves(sun, moon), crest=True)
-    for k, (a, l) in enumerate(((-62, 4.4), (-84, 5.0), (-106, 4.4), (-128, 3.4))):
-        s.box("sun_ray", "head", (-5.55, -4.4 - l, -2.4), (-5.05, -4.2, -1.5), bright, (a + 30, 0, 0), (-5.3, -4.3, -1.8))
-        s.box("sun_ray_tip", "head", (-5.45, -5.4 - l, -2.2), (-5.15, -4.2 - l, -1.7), sun, (a + 30, 0, 0), (-5.3, -4.3, -1.8))
-    s.box("sun_boss", "head", (-6.0, -5.5, -3.0), (-4.8, -3.1, -0.6), gold)
-    s.box("sun_eye", "head", (-6.3, -4.9, -2.4), (-5.8, -3.7, -1.2), M.jewel(SUN))
-    s.ring("moon", "head", (5.4, -5.2, 0.6), 0, [-150 + 20 * k for k in range(10)], lambda t: 0.35 + 1.5 * math.sin(math.pi * min(1, max(0, t))), 0.6,
-           M.arc(MOON, (0, -5.2, 0.6), 3.4, 1.9), 0, outer=3.4)
-    s.box("moon_boss", "head", (4.8, -5.5, -3.0), (6.0, -3.1, -0.6), gold)
-    s.box("moon_eye", "head", (5.8, -4.9, -2.4), (6.3, -3.7, -1.2), M.jewel(MOON))
+        s.box("scale_chain", "head", (g * 5.5 - 0.25, -12.8, -0.25), (g * 5.5 + 0.25, -10.5, 0.25), gold, crest=True)
+        s.box("scale_pan", "head", (g * 5.5 - 1.5, -10.75, -1.5), (g * 5.5 + 1.5, -10, 1.5), gold, crest=True)
+        s.box("scale_load", "head", (g * 5.5 - 0.75, -12, -0.75), (g * 5.5 + 0.75, -10.6, 0.75), Halves(sun, moon), crest=True)
+    for a, l in ((-40, 3.5), (-75, 4.5), (-110, 3.5)):
+        s.box("sun_ray", "head", (-5.75, -4.2 - l, -2.25), (-5.25, -4.2, -1.25), sun, (a + 20, 0, 0), (-5.5, -4.2, -1.75))
+    s.box("sun_boss", "head", (-6.2, -5.4, -3), (-4.8, -2.9, -0.5), gold)
+    s.box("moon", "head", (5.2, -8.75, 1.75), (5.95, -4, 3.25), moon)
+    s.box("moon_low", "head", (5.1, -4.5, -0.5), (6.0, -3, 2.5), moon)
+    s.box("moon_high", "head", (5.1, -9.75, 0.5), (6.0, -8.25, 2.5), moon)
+    s.box("moon_boss", "head", (4.8, -5.4, -3), (6.2, -2.9, -0.5), gold)
 
     # chest: both halves meet in a gold line, taiji on the breast
     s.slot = "CHESTPLATE"
-    s.round("breastplate", "body", 4.75, 2.85, -0.2, 6.3, dull)
-    s.box("breast", "body", (0.2, 0.9, -3.55), (4.4, 5.4, -2.7), plate, (4, -6, 0), (2.2, 3, -3), both=True, without="s")
-    s.box("breast_rim", "body", (0.1, 5.1, -3.7), (4.5, 5.6, -2.7), fine, (4, -6, 0), (2.2, 3, -3), both=True, without="s")
-    s.round("chest_band", "body", 4.85, 2.98, 5.8, 6.5, fine)
-    s.box("emblem_back", "body", (-1.9, 1.0, -4.1), (1.9, 4.8, -3.2), gold, (0, 0, 45), (0, 2.9, -3.7), without="s")
-    s.box("emblem", "body", (-2.4, 0.5, -4.3), (2.4, 5.3, -4.3 + THIN), M.taiji(IVORY.at(0.7), ONYX.at(0.45), GOLD), only="n", hollow=True)
-    for r in range(3):
-        for x in (-2.6, -0.87, 0.87, 2.6) if r % 2 == 0 else (-1.75, 1.75):
-            s.box("scale", "body", (x - 0.85, 6.4 + r * 1.05, -3.0 - 0.12 * (2 - r)), (x + 0.85, 7.9 + r * 1.05, -2.4), plate, (-7, 0, 0), (x, 6.4 + r, -2.6), without="su")
-    s.box("collar", "body", (-4.6, -1.0, -3.0), (4.6, 0.4, 3.2), Halves(M.cloth(DAY, 3), M.cloth(NIGHT, 3), GOLD))
-    s.box("collar_rim", "body", (-4.75, 0.2, -3.15), (4.75, 0.75, 3.35), fine)
+    s.box("breastplate", "body", (-4.75, -0.25, -2.85), (4.75, 6.25, 2.85), dull)
+    s.box("breast", "body", (0.25, 0.75, -3.6), (4.4, 5, -2.7), plate, both=True, without="s")
+    s.box("chest_band", "body", (-5, 5, -3.9), (5, 6.25, 3.1), gold)
+    s.box("emblem", "body", (-2.5, 0.4, -4.3), (2.5, 5.4, -4.3 + THIN), M.taiji(IVORY.at(0.7), ONYX.at(0.5), GOLD), only="n", hollow=True)
+    s.box("collar", "body", (-4.6, -0.75, -3.4), (4.6, 0.5, 3.4), gold)
 
     # shoulders: sun wheel and moon crescent
-    s.steps("pauldron", ARM, ((5.1, 1.5, 3.0, 1.8), (5.3, -0.4, 3.3, 2.1), (4.7, -2.5, 3.3, 2.3), (3.7, -3.5, 2.5, 1.2)), [day, day, day, gold], fine)
-    s.steps("spaulder", "left_arm", ((5.1, 1.5, 3.0, 1.8), (5.3, -0.4, 3.3, 2.1), (4.7, -2.5, 3.3, 2.3), (3.7, -3.5, 2.5, 1.2)), [night, night, night, gold], fine)
-    c = (-5.7, -0.4, 0)
-    s.ring("wheel", ARM, c, 2.2, [45 * k for k in range(8)], 0.75, 0.8, gold, 0)
-    for a in range(0, 360, 45):
-        s.box("wheel_ray", ARM, (c[0] - 0.28, c[1] - 3.9, -0.35), (c[0] + 0.28, c[1] - 2.4, 0.35), sun, (a, 0, 0), c)
-    s.box("wheel_core", ARM, (c[0] - 0.5, c[1] - 1.1, -1.1), (c[0] + 0.5, c[1] + 1.1, 1.1), M.jewel(SUN), (45, 0, 0), c)
-    s.ring("crescent", "left_arm", (5.7, -0.4, 0), 0, [20 + 25 * k for k in range(10)], lambda t: 0.5 + 1.9 * math.sin(math.pi * t), 0.8, M.arc(MOON, (0, -0.4, 0), 3.4, 2.4), 0, outer=3.4)
-    for y, z in ((-1.4, -1.1), (0.6, -1.9), (-0.3, -0.2)):
-        s.box("star", "left_arm", (5.42, y - 0.35, z - 0.35), (6.22, y + 0.35, z + 0.35), moon, (45, 0, 0))
+    layers = ((5.0, 0.0, 3.25, 2.5), (4.6, -3.0, 3.0, 3.25))
+    s.steps("pauldron", ARM, layers, day, gold)
+    s.steps("spaulder", "left_arm", layers, night, gold)
+    c = (-5.4, -0.6, 0)
+    for a in (0, 45):
+        s.box("wheel", ARM, (c[0] - 0.5 - a / 180, c[1] - 2, -2), (c[0] + 0.5, c[1] + 2, 2), gold, (a, 0, 0), c)
+    s.box("wheel_core", ARM, (c[0] - 1.25, c[1] - 1, -1), (c[0] + 0.5, c[1] + 1, 1), M.jewel(SUN), (45, 0, 0), c)
+    s.box("crescent", "left_arm", (4.8, -2.4, 1), (5.9, 1.2, 2.5), moon)
+    s.box("crescent_low", "left_arm", (4.7, 0.6, -1.5), (6.0, 2.1, 1.75), moon)
+    s.box("crescent_high", "left_arm", (4.7, -3.3, -1.5), (6.0, -1.8, 1.75), moon)
+    s.box("star", "left_arm", (4.9, -1.1, -1.4), (5.9, -0.1, -0.4), moon, (45, 0, 0))
 
     # cloak: day and night with one medallion
-    cloak(s, [Halves(M.cloth(DAY, 1.7, hem=hem), M.cloth(NIGHT, 1.7, hem=hem, stars=STAR), GOLD) for hem in (None, GOLD)], None, 4.4)
-    hang = ("cloak", 0)
-    s.box("medallion", "body", (-2.3, 2.6, 3.9), (2.3, 7.2, 3.9 + THIN), M.taiji(IVORY.at(0.7), ONYX.at(0.5), GOLD), only="s", hollow=True, hang=hang)
+    cloak(s, [Halves(M.cloth(DAY, hem=hem), M.cloth(NIGHT, hem=hem, stars=STAR), GOLD) for hem in (None, GOLD)], None, 4.4)
+    s.box("medallion", "body", (-2.5, 2.5, 4.3), (2.5, 7.5, 4.3 + THIN), M.taiji(IVORY.at(0.7), ONYX.at(0.5), GOLD), only="s", hollow=True, hang=("cloak", 0))
 
     # legs and boots
-    plates(s, plate, fine)
+    plates(s, plate, gold)
     s.slot = "LEGGINGS"
-    s.box("tabard", "body", (-2.1, 11.1, -3.35), (2.1, 17.0, -3.0), Halves(M.cloth(DAY, hem=GOLD), M.cloth(NIGHT, hem=GOLD, stars=STAR), GOLD), without="u")
-    s.box("tabard_rim", "body", (-2.25, 10.9, -3.5), (2.25, 11.5, -2.9), fine)
-    s.stone("knee_stone", LEG, (-0.22, 5.1, -3.2), 0.6, bright, Halves(M.jewel(SUN), M.jewel(MOON)), 0.3, both=True)
+    s.box("tabard", "body", (-2, 11.1, -3.35), (2, 17.0, -3.0), Halves(M.cloth(DAY, hem=GOLD), M.cloth(NIGHT, hem=GOLD, stars=STAR), GOLD), without="u")
     return s
 
 
@@ -532,7 +422,7 @@ def crown() -> Smith:
     """The balanced crown worn without a helmet (true_crown / royal_balance_crown)."""
     s = Smith("crown")
     s.slot = "CROWN"
-    gold, fine = M.steel(GOLD, 0.2), M.steel(GOLD, 0.4, False, 0.9, 0)
+    gold, fine = M.steel(GOLD), M.steel(GOLD, 1)
     s.box("band", "head", (-4.3, -10.3, -4.3), (4.3, -6.7, 4.3), gold)
     s.box("point_front", "head", (-1, -13.2, -4.3), (1, -10.2, -3.3), fine)
     s.box("point_front_tip", "head", (-0.5, -14.2, -4.3), (0.5, -13.2, -3.3), fine)
