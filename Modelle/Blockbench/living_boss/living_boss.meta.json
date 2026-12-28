@@ -17,6 +17,7 @@
   "glow": true,
   "clips": [
     "attack",
+    "awaken",
     "charge",
     "charge_intro",
     "death",
@@ -28,7 +29,10 @@
     "root_wave",
     "rupture",
     "stagger",
-    "walk"
+    "sweep",
+    "trample",
+    "walk",
+    "wrath"
   ],
   "triggers": [
     "root_wave",

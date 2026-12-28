@@ -4,6 +4,7 @@ import com.Momik.usless_mobs.event.CoreMobReplacement;
 import com.Momik.usless_mobs.registry.EditionRegister;
 import com.Momik.usless_mobs.registry.ModItems;
 import java.util.function.Supplier;
+import com.Momik.usless_mobs.entity.boss.BossMinions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -405,6 +406,11 @@ public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
         this.emitCrystalEffect(CrystalEffect.STEP, this.position().add(0, 0.08D, 0));
     }
 
+    /** The queen and her brood: a boss fight draws nothing on the ground. */
+    protected boolean belongsToBossFight() {
+        return this.getTags().contains(BossMinions.NO_REPLACE_TAG);
+    }
+
     /** Vanilla packets only: no client classes, scheduled tasks or persistent particle entities. */
     protected boolean emitCrystalEffect(CrystalEffect effect, Vec3 position) {
         if (!(this.level() instanceof ServerLevel serverLevel) || this.isRemoved()) {
@@ -426,7 +432,7 @@ public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
                         position.x, position.y, position.z, effect.chips,
                         spread, 0.08D, spread, effect == CrystalEffect.DEATH ? 0.08D : 0.035D);
             }
-            if (effect == CrystalEffect.NOVA) {
+            if (effect == CrystalEffect.NOVA && !this.belongsToBossFight()) {
                 serverLevel.sendParticles(ModParticles.SILVERFISH_PULSE.get(), getX(), getY() + .06, getZ(),
                         1, 0, 0, 0, 0);
             }

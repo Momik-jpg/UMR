@@ -2,6 +2,28 @@
 
 Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Das Projekt verwendet Semantic Versioning, solange dies mit den Minecraft-/Forge-Kompatibilitätsgrenzen vereinbar ist.
 
+## [1.0.0] – Nachtrag 2026-12-27 (Bosse)
+
+### UMR Complete: aus fünf Bossen werden richtige Bosskämpfe
+- **Auftritt:** Lebenswächter, Leerensensenmann, Silberfisch-Königin, Hexe des Lebens und King Slime erwachen, wenn der erste Spieler sie sieht: eigene Animation, Name und Titel, Kampftrommeln. Solange kann niemand getroffen werden.
+- **Keine Bodenanzeigen:** Bosse kündigen ihre Angriffe an wie Enderdrache und Wither, mit Haltung, Geräusch und sichtbaren Geschossen. Am Boden wird nichts mehr eingezeichnet.
+- **Jeder Boss kämpft anders:** Beim Lebenswächter brechen Wurzeln in Reihen aus dem Boden, der Sensenmann schiesst Schädel, über der Königin schweben Kristallsplitter und schiessen einzeln los, der King Slime schleudert Schleimklumpen, die Hexe wirft Tränke und fängt Spieler in einer Dornenfalle.
+- **Jeder Boss stirbt anders:** Der Lebenswächter legt sich hin und der Wald zieht ihn in den Boden. Den Sensenmann verschluckt die Leere. Die Königin fällt auf den Rücken und zersplittert. Der King Slime zerfliesst, bis nur seine Krone in der Pfütze liegt. Die Hexe schrumpft unter ihren Hut und wird zu einem schwarzen Hasen. Nur der Celestial Slime steigt im Licht auf.
+- **Eigene Auftritte:** Der King Slime springt hoch und kracht vor dem Spieler herunter, die Hexe lacht in einer Rauchwolke. Bei allen füllt sich die Bossleiste.
+- **Schlichtere Animationen:** klare Haltungen und ruhige Schwingungen wie bei den Mobs von Minecraft.
+- **Lebenswächter:** Geweihhieb (hin und zurück), Trampeln (drei Bodenwellen zum Darüberspringen) und bei wenig Leben der Waldzorn: fünf Ausbrüche in Reihen, zwischen denen man stehen kann. Genug Schaden bricht ihn ab.
+- **Leerensensenmann:** Sensenwurf (trifft auf dem Hin- und auf dem Rückweg) und bei wenig Leben die Seelenfinsternis: sechs Salven aus Schädeln. Genug Schaden bricht sie ab.
+- **Silberfisch-Königin:** Kristallregen, und nach dem Bruch ihres Panzers gräbt sie sich bis zu dreimal hintereinander ein.
+- **King Slime:** Bei jedem Einschlag fliegen Schleimklumpen im Bogen weg. In der wütenden Phase schlägt er dreimal nacheinander ein.
+- **Mehrere Spieler:** 50 % mehr Leben je weiterem Spieler, höchstens vier.
+- **Finale und Sieg:** Phasenwechsel und letzte Angriffe werden angesagt, am Ende steht die Kampfzeit. Einschläge erschüttern das Bild.
+- **Abwechslung:** Bosse wiederholen denselben Angriff seltener. Der Sensenmann setzt Risse, Sensenwurf und Schattenschritt auch im Nahkampf ein, vorher schlug er fast nur zu.
+- **Kein Leerlauf mehr:** Die Königin gräbt sich zu Spielern bis 40 Blöcke Entfernung durch, und der King Slime bleibt nicht mehr auf einer Mauer über dem Spieler hängen.
+- **Animationen:** Der Herzschlag des Lebenswächters holt jetzt sichtbar aus, bevor er trifft, und die Königin hebt den Hinterleib, bevor die Brut schlüpft.
+- **Schwierigkeit:** Alle Bosse werden mit der Minecraft-Schwierigkeit deutlich schwerer. Auf Normal haben sie 30 % und auf Schwer 80 % mehr Leben als auf Leicht, treffen härter und greifen auf Schwer etwa doppelt so oft an wie auf Leicht. Der King Slime hat eigene Werte in der Konfiguration; bestehende Konfigurationsdateien behalten ihre alten Zahlen.
+- **Leerensensenmann:** 420 statt 240 Leben (Schwer 756). Seine Sense trifft die Seele: Rüstung, Schutzverzauberungen, Resistenz und Schild helfen nicht gegen ihn, nur Ausweichen.
+- **Überprüfung:** neue GameTests in `BossFightGameTests`, `test_boss_stage.py`; `-PumrQaBbActions=sweep~48` nimmt einen ganzen Angriff in zwölf Bildern auf.
+
 ## [1.0.0] – Nachtrag 2026-12-27 (Modelle)
 
 - **Wurzelgeist und Hexenhund** haben eigene Modelle und Animationen statt der Formen von Plagegeist und Wolf.
@@ -19,7 +41,7 @@ Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Da
 ## [1.0.0] – Nachtrag 2026-12-24
 
 ### UMR Complete: Bosse
-- **Void Reaper, Living Boss und Silberfisch-Königin** haben neue Kämpfe mit Phasen, angekündigten Angriffen, eigenen Animationen und Bossleiste. Jeder Angriff ist am Boden oder an der Pose erkennbar und lässt sich vermeiden.
+- **Void Reaper, Living Boss und Silberfisch-Königin** haben neue Kämpfe mit Phasen, angekündigten Angriffen, eigenen Animationen und Bossleiste. Jeder Angriff ist an der Pose erkennbar und lässt sich vermeiden.
 - **King Slime und Celestial Slime** warnen vor jedem Angriff. Der King Slime verliert Spieler nicht mehr, die höher oder tiefer stehen, und kritische Treffer zählen voll.
 - Celestial und Ender Slime teleportieren sich beim Ausweichen nicht mehr von Türmen und Inselrändern in die Tiefe.
 - Wer flieht, trifft den Boss später geheilt in der ersten Phase wieder.

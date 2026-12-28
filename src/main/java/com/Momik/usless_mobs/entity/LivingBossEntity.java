@@ -3,15 +3,20 @@ package com.Momik.usless_mobs.entity;
 import com.Momik.usless_mobs.allegiance.AllegiancePath;
 import com.Momik.usless_mobs.allegiance.AllegianceUtil;
 import com.Momik.usless_mobs.entity.boss.BossDifficultyProfile;
+import com.Momik.usless_mobs.entity.boss.BossDeath;
 import com.Momik.usless_mobs.entity.boss.BossMinions;
 import com.Momik.usless_mobs.entity.boss.BossMoves;
 import com.Momik.usless_mobs.entity.boss.BossRest;
+import com.Momik.usless_mobs.entity.boss.BossSpike;
+import com.Momik.usless_mobs.entity.boss.BossSpikes;
+import com.Momik.usless_mobs.entity.boss.BossStage;
+import com.Momik.usless_mobs.entity.boss.BossWaves;
 import com.Momik.usless_mobs.entity.boss.BossZones;
 import com.Momik.usless_mobs.registry.EditionRegister;
 import com.Momik.usless_mobs.registry.ModEntities;
 import com.Momik.usless_mobs.registry.ModItems;
 import com.Momik.usless_mobs.registry.ModSounds;
-import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -35,9 +40,10 @@ import net.minecraft.world.entity.monster.Ravager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.mysith.registry.ModParticles;
-import org.joml.Vector3f;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
@@ -50,16 +56,20 @@ import java.util.UUID;
 
 /**
  * Living Warden, the boss of the Living path: a giant stag of living wood with three phases (100 / 66 / 33 % health).
- * One attack at a time, each with a mark on the ground.
+ * It awakens when the first player comes close. One attack at a time, announced by its pose and by what comes out of the ground,
+ * never by a mark.
  * <ul>
- * <li>Phase 1: antler thrust, root wave (green corridor = safe ground), root cage under the target, heart pulse,
- * antler charge. If the charge ends at a wall the warden staggers and takes more damage.</li>
- * <li>Phase 2: the ground rupture and web cave spiders.</li>
+ * <li>Phase 1: antler thrust, antler sweep (there and back), root wave (rows of spikes, the gaps are safe), root cage
+ * round the target, a gust that blows everybody away, antler charge. If the charge ends at a wall the warden staggers and takes more
+ * damage.</li>
+ * <li>Phase 2: the ground rupture (roots chase the target), three stomps whose waves have to be jumped over, and web cave spiders.</li>
  * <li>Phase 3: root spirits whose threads heal the warden until they are destroyed.</li>
+ * <li>Last stand at 15 %: the wrath of the forest, five times rows of roots through the whole arena, each time
+ * turned a little further. Enough damage breaks it off; either way the warden is exhausted afterwards.</li>
  * </ul>
  * Players of the Living path are left alone.
  */
-public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
+public class LivingBossEntity extends Ravager implements UmrBlockbenchMob, BossDeath.Dying {
     /** The attacks with their length, cooldown and clip. */
     public enum Attack implements BossMoves.Move {
         ROOT_WAVE(44, 170, "root_wave"),
@@ -68,6 +78,10 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
         PULSE(32, 150, "pulse"),
         CHARGE(54, 210, "charge"),
         CALL(40, 420, "roar"),
+        SWEEP(48, 130, "sweep"),
+        TRAMPLE(84, 340, "trample"),
+        WRATH(172, 0, "wrath"),
+        ENTRANCE(60, 0, "awaken"),
         PHASE(40, 0, "roar"),
         STAGGER(48, 0, "stagger");
 
@@ -93,23 +107,47 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
     }
 
     public static final int ROOT_WAVE_WARMUP_TICKS = 32;
-    public static final int GROUND_RUPTURE_WARMUP_TICKS = 38;
+    public static final int GROUND_RUPTURE_WARMUP_TICKS = 24;
     public static final int ROOT_CAGE_WARMUP_TICKS = 26;
     /** From this tick on the cage stays where it is, so a step aside avoids it. */
     public static final int ROOT_CAGE_LOCK_TICK = 12;
     public static final int PULSE_WARMUP_TICKS = 20;
     public static final int CHARGE_WARMUP_TICKS = 24;
-    /** Amber dust: stands out on every floor and is never mistaken for the green safe corridor. */
-    private static final DustParticleOptions DANGER_MARK = new DustParticleOptions(new Vector3f(0.95F, 0.52F, 0.10F), 1.3F);
+    public static final int SWEEP_WARMUP_TICKS = 22;
+    /** The antlers come back the other way. */
+    public static final int SWEEP_RETURN_TICK = 36;
+    public static final int TRAMPLE_WARMUP_TICKS = 24;
+    /** Ticks between two of the three stomps. */
+    public static final int TRAMPLE_INTERVAL = 16;
+    public static final int WRATH_WARMUP_TICKS = 28;
+    public static final int WRATH_FIRST_TICK = 20;
+    public static final int WRATH_ERUPTIONS = 5;
+    /** From here on roots reach for the dead warden. */
+    private static final int DEATH_ROOTS_TICK = 42;
     private static final int PHASE_BURST_TICK = 24;
 
-    private static final double RUPTURE_RADIUS = 6.2D;
+    /** Rows of root spikes in a root wave; the gaps between them are safe. */
+    public static final int ROOT_ROWS = 8;
+    private static final double ROW_START = 2.6D;
+    private static final double ROW_SPACING = 1.25D;
+    private static final int SPIKE_WARN_TICKS = 9;
+    private static final int RUPTURE_FIRST_TICK = 12;
+    private static final int RUPTURE_INTERVAL = 6;
     private static final double CAGE_RADIUS = 1.8D;
     private static final double PULSE_RADIUS = 6.5D;
     private static final double CHARGE_LENGTH = 22.0D;
-    private static final double CHARGE_HALF_WIDTH = 1.9D;
     private static final double CHARGE_SPEED = 0.85D;
-    private static final double SAFE_CORRIDOR_HALF_ANGLE = Math.toRadians(28.0D);
+    private static final double SWEEP_RADIUS = 6.5D;
+    private static final double SWEEP_HALF_ANGLE = 75.0D;
+    private static final double WAVE_START = 2.0D;
+    private static final double WAVE_REACH = 14.0D;
+    private static final int WAVE_TICKS = 28;
+    private static final double WRATH_RADIUS = 14.0D;
+    public static final int WRATH_ROWS = 10;
+    private static final int WRATH_SPIKE_WARN_TICKS = 14;
+    private static final float WRATH_HEALTH = 0.15F;
+    /** Losing this share of its health during the wrath breaks it off. */
+    private static final float WRATH_BREAK_SHARE = 0.06F;
     private static final double SPIRIT_THREAD_RANGE = 24.0D;
     private static final int THORN_COUNTER_COOLDOWN = 75;
     private static final int MINION_LIFE_TICKS = 20 * 30;
@@ -123,13 +161,16 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
     private final BossMoves<Attack> moves = new BossMoves<>(Attack.class);
     private final BossMinions minions = new BossMinions();
     private final BossRest rest = new BossRest();
+    private final BossStage stage = new BossStage(this, this.bossEvent, "living_boss");
 
     private int phase = 1;
     private int thornCounterCooldown;
-    private double safeAngle;
     private Vec3 mark = Vec3.ZERO;
     private Vec3 aim = new Vec3(0.0D, 0.0D, 1.0D);
     private final Set<UUID> rammed = new HashSet<>();
+    private final BossWaves waves = new BossWaves();
+    private boolean wrathSpent;
+    private float wrathHealth;
 
     public LivingBossEntity(EntityType<? extends Ravager> entityType, Level level) {
         super(entityType, level);
@@ -139,6 +180,7 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
         this.moves.delay(Attack.ROOT_CAGE, 60);
         this.moves.delay(Attack.CHARGE, 50);
         this.moves.delay(Attack.PULSE, 60);
+        this.moves.delay(Attack.TRAMPLE, 60);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -169,7 +211,7 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
     protected void customServerAiStep() {
         super.customServerAiStep();
         ServerLevel level = (ServerLevel) this.level();
-        this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
+        this.stage.showHealth();
         this.moves.tick();
         if (this.thornCounterCooldown > 0) {
             this.thornCounterCooldown--;
@@ -183,6 +225,10 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
         }
         if (this.rest.tick(this)) {
             startOver(level);
+        }
+        if (this.stage.tick()) {
+            startAttack(Attack.ENTRANCE);
+            this.stage.fillBar(Attack.ENTRANCE.length());
         }
         if (this.tickCount % 20 == 0) {
             level.sendParticles(ModParticles.MOSS_SPORE.get(), this.getX(), this.getY(0.9D), this.getZ(),
@@ -203,6 +249,10 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
         if (due > this.phase) {
             this.phase++;
             startAttack(Attack.PHASE);
+            return;
+        }
+        if (this.phase == 3 && !this.wrathSpent && this.getHealth() <= this.getMaxHealth() * WRATH_HEALTH) {
+            startAttack(Attack.WRATH);
             return;
         }
         LivingEntity target = this.getTarget();
@@ -227,8 +277,14 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
         if (distance <= PULSE_RADIUS) {
             offers.put(Attack.PULSE, 3);
         }
+        if (distance <= SWEEP_RADIUS && even) {
+            offers.put(Attack.SWEEP, 5);
+        }
         if (distance > 6.0D && distance <= CHARGE_LENGTH && even) {
             offers.put(Attack.CHARGE, 5);
+        }
+        if (this.phase >= 2 && distance <= WAVE_REACH && even) {
+            offers.put(Attack.TRAMPLE, 4);
         }
         if (this.phase >= 2 && distance <= 20.0D) {
             offers.put(Attack.RUPTURE, 3);
@@ -251,24 +307,35 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
         if (attack != Attack.STAGGER) {
             faceAim();
         }
-        this.safeAngle = this.random.nextDouble() * Math.PI * 2.0D;
         this.mark = attack == Attack.ROOT_WAVE || target == null ? this.position() : target.position();
         this.rammed.clear();
-        if (attack != Attack.PULSE) {
-            this.triggerAnim(ACTION, attack.clip); // the pulse clip beats on its first ticks: played at the release
-        }
+        this.waves.clear();
+        this.triggerAnim(ACTION, attack.clip);
         switch (attack) {
             case ROOT_WAVE -> this.playSound(ModSounds.LIVING_BOSS_ROAR.get(), 1.3F, 0.62F);
             case RUPTURE -> this.playSound(ModSounds.LIVING_BOSS_STOMP.get(), 1.3F, 0.4F);
             case ROOT_CAGE -> this.playSound(ModSounds.LIVING_BOSS_STOMP.get(), 1.1F, 0.55F);
             case PULSE -> this.playSound(ModSounds.LIVING_BOSS_PULSE.get(), 0.9F, 0.65F);
             case CHARGE -> this.playSound(ModSounds.LIVING_BOSS_AMBIENT.get(), 1.4F, 0.6F);
+            case SWEEP -> this.playSound(ModSounds.LIVING_BOSS_AMBIENT.get(), 1.3F, 0.8F);
+            case TRAMPLE -> this.playSound(ModSounds.LIVING_BOSS_ROAR.get(), 1.3F, 0.8F);
+            case WRATH -> {
+                this.wrathSpent = true;
+                this.wrathHealth = this.getHealth();
+                this.stage.finale();
+                this.playSound(ModSounds.LIVING_BOSS_ROAR.get(), 1.8F, 0.42F);
+            }
+            case ENTRANCE -> this.playSound(ModSounds.LIVING_BOSS_AMBIENT.get(), 1.4F, 0.5F);
             case CALL, PHASE -> this.playSound(ModSounds.LIVING_BOSS_ROAR.get(), 1.5F, attack == Attack.PHASE ? 0.5F : 0.65F);
             case STAGGER -> this.playSound(ModSounds.LIVING_BOSS_HURT.get(), 1.5F, 0.6F);
         }
     }
 
     private void finish(Attack attack) {
+        if (attack == Attack.WRATH) {
+            startAttack(Attack.STAGGER); // its last strength is spent
+            return;
+        }
         this.moves.end(attack == Attack.PHASE || attack == Attack.STAGGER ? 10 : 24);
     }
 
@@ -291,6 +358,10 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
                     callMinions(level);
                 }
             }
+            case SWEEP -> tickSweep(level, tick);
+            case TRAMPLE -> tickTrample(level, tick);
+            case WRATH -> tickWrath(level, tick);
+            case ENTRANCE -> tickEntrance(level, tick);
             case PHASE -> tickPhase(level, tick);
             case STAGGER -> {
                 if (tick % 6 == 0) {
@@ -310,75 +381,81 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
     }
 
     // ------------------------------------------------------------------------------------ attacks
-    /** Roots race outwards from the stomp; only the green corridor stays quiet. */
+    /** The spikes of one root attack; everybody is hit by them at most once. */
+    private BossSpikes roots(int warn, float damage, MobEffectInstance effect) {
+        Vec3 centre = this.position();
+        return new BossSpikes(this, BossSpike.Kind.ROOT, warn, this::isLivingBossTarget, living -> {
+            living.hurt(this.damageSources().mobAttack(this), difficultyProfile().damage(damage));
+            living.addEffect(new MobEffectInstance(effect), this);
+            BossZones.push(living, centre, 0.35D, 0.45D);
+        });
+    }
+
+    /** The stomp sends rows of root spikes outwards; from phase 2 on a second set follows through the gaps. */
     private void tickRootWave(ServerLevel level, int tick) {
-        double radius = this.phase >= 2 ? 11.0D : 9.0D;
-        if (tick < ROOT_WAVE_WARMUP_TICKS) {
-            drawWithCorridor(level, this.mark, 2.0D + (radius - 2.0D) * tick / ROOT_WAVE_WARMUP_TICKS, 36);
-        } else if (tick == ROOT_WAVE_WARMUP_TICKS) {
-            for (LivingEntity living : BossZones.inRing(level, this.mark, radius, 2.0D, this::isLivingBossTarget)) {
-                if (isInsideSafeCorridor(living, this.mark)) {
-                    continue;
+        if (tick == ROOT_WAVE_WARMUP_TICKS - SPIKE_WARN_TICKS) {
+            double reach = this.phase >= 2 ? 12.0D : 9.5D;
+            MobEffectInstance slowed = new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 1);
+            for (int set = 0; set < (this.phase >= 2 ? 2 : 1); set++) {
+                BossSpikes spikes = roots(SPIKE_WARN_TICKS, 7.0F, slowed);
+                for (int row = 0; row < ROOT_ROWS; row++) {
+                    spikes.row(this.position(), BossZones.turn(this.aim, 360.0D * (row + set * 0.5D) / ROOT_ROWS),
+                            ROW_START, reach, ROW_SPACING, SPIKE_WARN_TICKS + set * 16, 1.1D);
                 }
-                living.hurt(this.damageSources().mobAttack(this), difficultyProfile().damage(7.0F));
-                living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 65, 1), this);
-                BossZones.push(living, this.mark, 0.9D, 0.35D);
             }
-            burst(level, this.mark, radius * 0.45D, 130);
+        } else if (tick == ROOT_WAVE_WARMUP_TICKS) {
+            burst(level, this.position().add(this.aim.scale(2.0D)), 1.0D, 50);
+            this.stage.shake(2.4F, 24.0D);
             this.playSound(ModSounds.LIVING_BOSS_STOMP.get(), 1.45F, 0.5F);
         }
     }
 
-    /** The ground under the target bursts open, again with a green corridor. */
+    /** With its antlers in the ground it lets roots break out under its prey again and again: keep running. */
     private void tickGroundRupture(ServerLevel level, int tick) {
-        if (tick < GROUND_RUPTURE_WARMUP_TICKS) {
-            if (tick % 2 == 0) {
-                drawWithCorridor(level, this.mark, RUPTURE_RADIUS, 40);
-                drawWithCorridor(level, this.mark, 1.2D + (tick % 8) * 0.55D, 20);
-            }
-        } else if (tick == GROUND_RUPTURE_WARMUP_TICKS) {
-            for (LivingEntity living : BossZones.inRing(level, this.mark, RUPTURE_RADIUS, 2.0D, this::isLivingBossTarget)) {
-                if (isInsideSafeCorridor(living, this.mark)) {
-                    continue;
-                }
-                living.hurt(this.damageSources().mobAttack(this), difficultyProfile().damage(8.0F));
-                living.addEffect(new MobEffectInstance(MobEffects.POISON, 90, 1), this);
-                BossZones.push(living, this.mark, 0.1D, 0.7D);
-            }
-            burst(level, this.mark, 2.6D, 60);
+        LivingEntity target = this.getTarget();
+        int since = tick - RUPTURE_FIRST_TICK;
+        if (since >= 0 && since % RUPTURE_INTERVAL == 0 && tick <= 36 && target != null) {
+            int strike = GROUND_RUPTURE_WARMUP_TICKS - RUPTURE_FIRST_TICK;
+            Vec3 at = target.position();
+            roots(strike, 6.0F, new MobEffectInstance(MobEffects.POISON, 60, 0))
+                    .one(at, strike, 1.35F, 8)
+                    .ring(at, 1.15D, 4, strike + 1, 0.8F, 8);
+        }
+        if (since == 0) {
             this.playSound(ModSounds.LIVING_BOSS_STOMP.get(), 1.4F, 0.55F);
+            this.stage.shake(1.6F, 24.0D);
+            burst(level, this.position().add(this.aim.scale(2.6D)), 0.8D, 40);
         }
     }
 
-    /** Roots gather under the target, stay there from tick 12 on and close on tick 26. */
+    /** Roots grow in a circle round the place where the target stood on tick 12 and close over it on tick 26. */
     private void tickRootCage(ServerLevel level, int tick) {
         LivingEntity target = this.getTarget();
-        if (tick <= ROOT_CAGE_LOCK_TICK && target != null) {
+        if (tick < ROOT_CAGE_LOCK_TICK && target != null) {
             this.mark = target.position();
-        }
-        if (tick < ROOT_CAGE_WARMUP_TICKS) {
-            BossZones.drawRing(level, tick <= ROOT_CAGE_LOCK_TICK ? ModParticles.MOSS_SPORE.get() : DANGER_MARK,
-                    this.mark, CAGE_RADIUS);
+        } else if (tick == ROOT_CAGE_LOCK_TICK) {
+            new BossSpikes(this, BossSpike.Kind.ROOT, 4, living -> false, living -> { }).ring(this.mark, CAGE_RADIUS + 0.4D, 9, 5, 1.0F, 24);
+            this.playSound(ModSounds.LIVING_BOSS_STOMP.get(), 1.0F, 0.8F);
+        } else if (tick == ROOT_CAGE_WARMUP_TICKS - 6) {
+            new BossSpikes(this, BossSpike.Kind.ROOT, 6, living -> false, living -> { }).one(this.mark, 6, 1.4F, 10).ring(this.mark, 0.9D, 4, 6, 1.0F, 10);
         } else if (tick == ROOT_CAGE_WARMUP_TICKS) {
             for (LivingEntity living : BossZones.inRing(level, this.mark, CAGE_RADIUS, 2.0D, this::isLivingBossTarget)) {
                 living.hurt(this.damageSources().mobAttack(this), difficultyProfile().damage(5.5F));
                 living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, this.phase >= 2 ? 80 : 60, 3), this);
             }
-            burst(level, this.mark, 0.8D, 56);
+            burst(level, this.mark, 0.8D, 40);
             this.playSound(ModSounds.LIVING_BOSS_STOMP.get(), 1.35F, 0.5F);
         }
     }
 
-    /** The heart beats: a root ring round the warden throws everybody back; each hit feeds it. */
+    /** It breathes in and blows everybody near it away; each hit feeds it. */
     private void tickPulse(ServerLevel level, int tick) {
         if (tick < PULSE_WARMUP_TICKS) {
-            if (tick % 2 == 1) {
-                BossZones.drawRing(level, DANGER_MARK, this.position(), PULSE_RADIUS);
-                level.sendParticles(ModParticles.MOSS_SPORE.get(), this.getX(), this.getY(0.7D), this.getZ(),
-                        6, 1.2D, 0.4D, 1.2D, 0.02D);
-            }
-            if (tick == PULSE_WARMUP_TICKS - 2) {
-                this.triggerAnim(ACTION, Attack.PULSE.clip);
+            for (int i = 0; i < 4; i++) { // it draws a deep breath
+                double angle = this.random.nextDouble() * Math.PI * 2.0D;
+                Vec3 out = new Vec3(Math.cos(angle), 0.1D, Math.sin(angle));
+                level.sendParticles(ModParticles.MOSS_SPORE.get(), this.getX() + out.x * 5.0D, this.getY(0.6D), this.getZ() + out.z * 5.0D,
+                        0, -out.x, 0.0D, -out.z, 0.3D);
             }
         } else if (tick == PULSE_WARMUP_TICKS) {
             for (LivingEntity living : BossZones.inRing(level, this.position(), PULSE_RADIUS, 2.0D, this::isLivingBossTarget)) {
@@ -388,12 +465,22 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
                 living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 1), this);
                 BossZones.push(living, this.position(), 0.7D, 0.25D);
             }
-            burst(level, this.position(), PULSE_RADIUS * 0.4D, 70);
+            gust(level, PULSE_RADIUS);
+            this.stage.shake(1.4F, 16.0D);
             this.playSound(ModSounds.LIVING_BOSS_STOMP.get(), 1.3F, 0.6F);
         }
     }
 
-    /** Antlers down, the lane is marked, then it runs. A wall at the end of the lane stuns it. */
+    /** A wall of dust and leaves that flies away from the body. */
+    private void gust(ServerLevel level, double reach) {
+        for (int i = 0; i < 40; i++) {
+            double angle = Math.PI * 2.0D * i / 40;
+            level.sendParticles(i % 2 == 0 ? ParticleTypes.CLOUD : ModParticles.MOSS_SPORE.get(), this.getX() + Math.cos(angle) * 2.0D, this.getY(0.3D),
+                    this.getZ() + Math.sin(angle) * 2.0D, 0, Math.cos(angle), 0.05D, Math.sin(angle), reach * 0.09D);
+        }
+    }
+
+    /** Antlers down, it scrapes the ground, then it runs. A wall at the end of the lane stuns it. */
     private void tickCharge(ServerLevel level, int tick) {
         LivingEntity target = this.getTarget();
         if (tick < CHARGE_WARMUP_TICKS) {
@@ -401,8 +488,11 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
                 this.aim = BossZones.direction(this.position(), target.position(), this.aim);
             }
             faceAim();
-            if (tick % 3 == 1) {
-                BossZones.drawLane(level, DANGER_MARK, this.position(), this.aim, CHARGE_LENGTH, CHARGE_HALF_WIDTH);
+            if (tick == 6 || tick == 12 || tick == 18) { // the hoof throws the ground up behind it
+                Vec3 hoof = this.position().add(this.aim.scale(1.2D));
+                BlockState ground = level.getBlockState(this.blockPosition().below());
+                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground), hoof.x, hoof.y + 0.2D, hoof.z, 14, 0.3D, 0.1D, 0.3D, 0.2D);
+                this.playSound(ModSounds.LIVING_BOSS_STOMP.get(), 0.6F, 1.4F);
             }
             return;
         }
@@ -410,6 +500,7 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
         if (this.horizontalCollision && tick > CHARGE_WARMUP_TICKS + 2) {
             this.setDeltaMovement(this.aim.scale(-0.35D).add(0.0D, 0.2D, 0.0D));
             burst(level, this.position().add(this.aim.scale(2.0D)), 1.2D, 50);
+            this.stage.shake(2.8F, 28.0D);
             this.playSound(ModSounds.LIVING_BOSS_STOMP.get(), 1.6F, 0.7F);
             startAttack(Attack.STAGGER);
             return;
@@ -435,17 +526,106 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
         }
     }
 
-    private void tickPhase(ServerLevel level, int tick) {
-        if (tick < PHASE_BURST_TICK) {
-            if (tick % 3 == 1) {
-                BossZones.drawRing(level, DANGER_MARK, this.position(), PULSE_RADIUS);
+    /** The antlers mow through everything in front, first from one side, then back from the other. */
+    private void tickSweep(ServerLevel level, int tick) {
+        if (tick != SWEEP_WARMUP_TICKS && tick != SWEEP_RETURN_TICK) {
+            return;
+        }
+        int side = tick == SWEEP_WARMUP_TICKS ? 1 : -1;
+        for (LivingEntity living : BossZones.inRing(level, this.position(), SWEEP_RADIUS, 2.5D, this::isLivingBossTarget)) {
+            if (BossZones.inSector(living, this.position(), this.aim, SWEEP_HALF_ANGLE)) {
+                living.hurt(this.damageSources().mobAttack(this), difficultyProfile().damage(7.0F));
+                Vec3 along = BossZones.turn(this.aim, 90.0D * side);
+                living.push(along.x * 0.8D + this.aim.x * 0.4D, 0.3D, along.z * 0.8D + this.aim.z * 0.4D);
+                living.hurtMarked = true;
             }
+        }
+        for (int i = -3; i <= 3; i++) {
+            Vec3 at = this.position().add(BossZones.turn(this.aim, i * SWEEP_HALF_ANGLE / 3.0D).scale(SWEEP_RADIUS * 0.7D));
+            level.sendParticles(ParticleTypes.SWEEP_ATTACK, at.x, at.y + 1.0D, at.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+            burst(level, at, 0.4D, 8);
+        }
+        this.playSound(ModSounds.LIVING_BOSS_STOMP.get(), 1.1F, 1.2F);
+        this.stage.shake(1.0F, 14.0D);
+    }
+
+    /** Three stomps, and each sends a wave through the ground that has to be jumped over. */
+    private void tickTrample(ServerLevel level, int tick) {
+        int stomp = tick - TRAMPLE_WARMUP_TICKS;
+        if (stomp >= 0 && stomp % TRAMPLE_INTERVAL == 0 && stomp / TRAMPLE_INTERVAL < 3) {
+            this.waves.send(this.position(), WAVE_START, WAVE_REACH, WAVE_TICKS);
+            burst(level, this.position().add(this.aim.scale(2.0D)), 1.2D, 40);
+            this.playSound(ModSounds.LIVING_BOSS_STOMP.get(), 1.5F, 0.6F + 0.1F * stomp / TRAMPLE_INTERVAL);
+            this.stage.shake(1.8F, 22.0D);
+        }
+        this.waves.tick(level, this::isLivingBossTarget, caught -> {
+            caught.living().hurt(this.damageSources().mobAttack(this), difficultyProfile().damage(6.0F));
+            BossZones.push(caught.living(), caught.centre(), 0.5D, 0.45D);
+        });
+    }
+
+    /** The last stand: five times rows of roots break out through the whole arena, turned a little further every time. */
+    private void tickWrath(ServerLevel level, int tick) {
+        if (this.wrathHealth - this.getHealth() >= this.getMaxHealth() * WRATH_BREAK_SHARE) {
+            this.playSound(ModSounds.LIVING_BOSS_HURT.get(), 1.8F, 0.5F);
+            startAttack(Attack.STAGGER);
+            this.stage.announce("broken");
+            return;
+        }
+        int since = tick - WRATH_FIRST_TICK;
+        if (since < 0) {
+            return;
+        }
+        int eruption = since / WRATH_WARMUP_TICKS;
+        if (since % WRATH_WARMUP_TICKS == 0 && eruption < WRATH_ERUPTIONS) {
+            LivingEntity target = this.getTarget();
+            if (target != null) { // one row always runs at its prey
+                this.aim = BossZones.direction(this.position(), target.position(), this.aim);
+                faceAim();
+            }
+            BossSpikes spikes = roots(WRATH_SPIKE_WARN_TICKS, 8.0F, new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 0));
+            for (int row = 0; row < WRATH_ROWS; row++) {
+                spikes.row(this.position(), BossZones.turn(this.aim, 360.0D * row / WRATH_ROWS), ROW_START, WRATH_RADIUS, ROW_SPACING,
+                        WRATH_SPIKE_WARN_TICKS, 1.4D);
+            }
+        }
+        if (since % WRATH_WARMUP_TICKS == WRATH_SPIKE_WARN_TICKS && eruption < WRATH_ERUPTIONS) {
+            burst(level, this.position(), 2.0D, 60);
+            this.playSound(ModSounds.LIVING_BOSS_STOMP.get(), 1.7F, 0.5F + 0.05F * eruption);
+            this.stage.shake(2.6F, 26.0D);
+        }
+    }
+
+    /** It rises from its sleep among the roots and bellows; nobody can hurt or be hurt meanwhile. */
+    private void tickEntrance(ServerLevel level, int tick) {
+        LivingEntity target = this.getTarget();
+        if (target != null) {
+            this.aim = BossZones.direction(this.position(), target.position(), this.aim);
+            faceAim();
+        }
+        if (tick % 4 == 1 && tick < 30) {
+            burst(level, this.position(), 1.6D, 14);
+            if (tick == 13) { // the forest rises with it
+                new BossSpikes(this, BossSpike.Kind.ROOT, 6, living -> false, living -> { }).ring(this.position(), 3.0D, 10, 8, 1.2F, 14);
+            }
+        } else if (tick == 34) {
+            this.playSound(ModSounds.LIVING_BOSS_ROAR.get(), 1.8F, 0.55F);
+            this.stage.shake(2.2F, 30.0D);
+            burst(level, this.position(), 3.0D, 120);
+        }
+    }
+
+    private void tickPhase(ServerLevel level, int tick) {
+        if (tick == 1) {
+            this.stage.phase(this.phase);
         } else if (tick == PHASE_BURST_TICK) {
             for (LivingEntity living : BossZones.inRing(level, this.position(), PULSE_RADIUS, 3.0D, this::isLivingBossTarget)) {
                 living.hurt(this.damageSources().mobAttack(this), difficultyProfile().damage(4.0F));
                 BossZones.push(living, this.position(), 1.4D, 0.45D);
             }
-            burst(level, this.position(), 3.0D, 140);
+            gust(level, PULSE_RADIUS);
+            burst(level, this.position().add(0.0D, 1.5D, 0.0D), 1.2D, 80);
+            this.stage.shake(2.6F, 28.0D);
             this.playSound(ModSounds.LIVING_BOSS_PULSE.get(), 1.6F, 0.5F);
             this.bossEvent.setColor(barColor());
             callMinions(level);
@@ -505,33 +685,10 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
 
     private void startOver(ServerLevel level) {
         this.phase = 1;
+        this.wrathSpent = false;
+        this.stage.reset();
         this.bossEvent.setColor(barColor());
         this.minions.dismiss(level);
-    }
-
-    // ------------------------------------------------------------------------------------ ground marks
-    /** A ring whose safe corridor sparkles green. */
-    private void drawWithCorridor(ServerLevel level, Vec3 centre, double radius, int points) {
-        for (int index = 0; index < points; index++) {
-            double angle = Math.PI * 2.0D * index / points;
-            level.sendParticles(angleIsSafe(angle) ? ParticleTypes.HAPPY_VILLAGER : DANGER_MARK,
-                    centre.x + Math.cos(angle) * radius, centre.y + 0.12D, centre.z + Math.sin(angle) * radius,
-                    1, 0.02D, 0.02D, 0.02D, 0.0D);
-        }
-    }
-
-    private boolean isInsideSafeCorridor(LivingEntity living, Vec3 centre) {
-        return angleIsSafe(Math.atan2(living.getZ() - centre.z, living.getX() - centre.x));
-    }
-
-    private boolean angleIsSafe(double angle) {
-        double difference = Math.atan2(Math.sin(angle - this.safeAngle), Math.cos(angle - this.safeAngle));
-        return Math.abs(difference) <= SAFE_CORRIDOR_HALF_ANGLE;
-    }
-
-    /** Angle (radians, atan2 of z and x) of the green corridor of the running root wave or rupture. */
-    public double safeCorridorAngle() {
-        return this.safeAngle;
     }
 
     private void burst(ServerLevel level, Vec3 centre, double spread, int count) {
@@ -571,8 +728,8 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean absolute = source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
-        if (!absolute && this.moves.current() == Attack.PHASE) {
-            return false; // the change of phase cannot be skipped by a burst of damage
+        if (!absolute && (this.moves.current() == Attack.PHASE || this.moves.current() == Attack.ENTRANCE)) {
+            return false; // neither the entrance nor a change of phase can be skipped by a burst of damage
         }
         boolean hurt = super.hurt(source, !absolute && this.moves.current() == Attack.STAGGER ? amount * STAGGER_DAMAGE_FACTOR : amount);
         if (hurt && !this.level().isClientSide) {
@@ -603,11 +760,47 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
     }
 
     @Override
+    protected void tickDeath() {
+        BossDeath.tick(this, this.stage, 0.0D, this::playDeath);
+    }
+
+    /** It kneels and lies down; the forest takes it back: roots close over it and pull it into the ground. */
+    private void playDeath(ServerLevel level, int tick) {
+        double x = this.getX();
+        double y = this.getY();
+        double z = this.getZ();
+        if (tick == 16 || tick == 30) { // the forelegs give way, then the hind legs
+            this.playSound(ModSounds.LIVING_BOSS_STOMP.get(), 1.2F, 0.6F);
+            burst(level, this.position(), 1.2D, 30);
+        } else if (tick == DEATH_ROOTS_TICK) {
+            new BossSpikes(this, BossSpike.Kind.ROOT, 8, living -> false, living -> { })
+                    .grip(this.position(), this.getBbWidth() * 0.75D, 9, 8, 1.5F, BossDeath.TICKS, 32.0F);
+        } else if (tick == DEATH_ROOTS_TICK + 8) {
+            this.playSound(ModSounds.LIVING_BOSS_STOMP.get(), 2.0F, 0.6F);
+        } else if (tick == BossDeath.TICKS) {
+            level.sendParticles(ParticleTypes.CHERRY_LEAVES, x, y + 1.5D, z, 60, 1.6D, 0.8D, 1.6D, 0.0D);
+            level.sendParticles(ParticleTypes.HAPPY_VILLAGER, x, y + 0.6D, z, 40, 1.6D, 0.4D, 1.6D, 0.0D);
+            this.playSound(ModSounds.LIVING_BOSS_PULSE.get(), 2.0F, 1.3F);
+        }
+        if (tick > 20 && tick % 3 == 0) {
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.OAK_LEAVES.defaultBlockState()),
+                    x, y + 1.6D, z, 6, 1.2D, 0.6D, 1.2D, 0.02D);
+        }
+        if (tick > DEATH_ROOTS_TICK + 16 && tick % 4 == 0) {
+            burst(level, this.position(), 1.4D, 16);
+            if (tick % 12 == 0) {
+                this.playSound(ModSounds.LIVING_BOSS_AMBIENT.get(), 1.0F, 0.6F);
+            }
+        }
+    }
+
+    @Override
     public void die(DamageSource source) {
         super.die(source);
         if (this.level() instanceof ServerLevel level) {
             this.bossEvent.setProgress(0.0F);
             this.minions.dismiss(level);
+            this.stage.victory();
         }
     }
 
@@ -616,6 +809,8 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("WardenPhase", this.phase);
+        tag.putBoolean("WardenWrathSpent", this.wrathSpent);
+        this.stage.save(tag);
         this.minions.save(tag);
     }
 
@@ -623,6 +818,8 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         this.phase = Mth.clamp(tag.getInt("WardenPhase"), 1, 3);
+        this.wrathSpent = tag.getBoolean("WardenWrathSpent");
+        this.stage.load(tag);
         this.minions.load(tag);
         this.bossEvent.setColor(barColor());
         if (this.hasCustomName()) {
@@ -640,6 +837,7 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
     public void startSeenByPlayer(ServerPlayer player) {
         super.startSeenByPlayer(player);
         this.bossEvent.addPlayer(player);
+        this.stage.joined(player);
     }
 
     @Override
@@ -676,7 +874,7 @@ public class LivingBossEntity extends Ravager implements UmrBlockbenchMob {
 
     @Override
     public String[] umrAbilityClips() {
-        return new String[] {"pulse", "roar", "root_wave", "rupture", "root_cage", "charge", "stagger"};
+        return new String[] {"pulse", "roar", "root_wave", "rupture", "root_cage", "charge", "stagger", "sweep", "trample", "wrath", "awaken"};
     }
 
     /** The charge scrapes the ground first and then gallops for as long as the run lasts. */

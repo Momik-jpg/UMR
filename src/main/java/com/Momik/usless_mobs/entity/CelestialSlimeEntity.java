@@ -1,5 +1,7 @@
 package com.Momik.usless_mobs.entity;
 
+import com.Momik.usless_mobs.entity.boss.BossDeath;
+import com.Momik.usless_mobs.entity.boss.BossDifficultyProfile;
 import com.Momik.usless_mobs.allegiance.AllegiancePath;
 import com.Momik.usless_mobs.allegiance.AllegianceUtil;
 import com.Momik.usless_mobs.entity.boss.BossZones;
@@ -13,7 +15,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
@@ -43,7 +44,7 @@ import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
-public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity {
+public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity, BossDeath.Light {
     private static final double BASE_HEALTH = 24.0D;
     private static final double HEALTH_PER_SIZE = 7.0D;
     private static final double BASE_ATTACK_DAMAGE = 5.0D;
@@ -55,7 +56,7 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
     // touchdown: the one-shot landing squash and wobble, then the idle loop (tools/blockbench/mobs/_slime.py)
     private static final RawAnimation IDLE_ANIM = RawAnimation.begin().thenPlay("animation.celestial_slime.land").thenLoop("animation.celestial_slime.idle");
     private static final RawAnimation JUMP_ANIM = RawAnimation.begin().thenLoop("animation.celestial_slime.jump");
-    private static final RawAnimation DEATH_ANIM = RawAnimation.begin().thenPlay("animation.celestial_slime.death");
+    private static final RawAnimation DEATH_ANIM = RawAnimation.begin().thenPlayAndHold("animation.celestial_slime.death");
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private boolean wasAirborne = false;
     private boolean starSlimesSummoned = false;
@@ -96,12 +97,16 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
         }
     }
 
+    private BossDifficultyProfile difficultyProfile() {
+        return BossDifficultyProfile.forDifficulty(this.level().getDifficulty());
+    }
+
     private void applyCelestialStats(int size) {
         if (this.getAttribute(Attributes.MAX_HEALTH) != null) {
-            this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(BASE_HEALTH + HEALTH_PER_SIZE * size);
+            this.getAttribute(Attributes.MAX_HEALTH).setBaseValue((BASE_HEALTH + HEALTH_PER_SIZE * size) * difficultyProfile().healthMultiplier());
         }
         if (this.getAttribute(Attributes.ATTACK_DAMAGE) != null) {
-            this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(BASE_ATTACK_DAMAGE + ATTACK_DAMAGE_PER_SIZE * size);
+            this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(difficultyProfile().damage((float) (BASE_ATTACK_DAMAGE + ATTACK_DAMAGE_PER_SIZE * size)));
         }
         if (this.getAttribute(Attributes.MOVEMENT_SPEED) != null) {
             this.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.32D + size * 0.01D);
@@ -130,7 +135,7 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
     public void aiStep() {
         super.aiStep();
 
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide && !this.isDeadOrDying()) {
             tickCelestialCooldowns();
             tickStarfallWarmup();
             tickLightLeap();
@@ -212,7 +217,7 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
                 living.addEffect(new MobEffectInstance(MobEffects.GLOWING, 90, 0));
                 living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 0));
                 living.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 0));
-                living.hurt(this.damageSources().mobAttack(this), 3.0F + this.getSize());
+                living.hurt(this.damageSources().mobAttack(this), difficultyProfile().damage(3.0F + this.getSize()));
             }
             serverLevel.sendParticles(ParticleTypes.END_ROD,
                     this.getX(), this.getY(0.12D), this.getZ(),
@@ -231,7 +236,8 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
             if (this.holyShineWarmup == 0) {
                 releaseHolyShine();
             } else if (this.holyShineWarmup % 4 == 0 && this.level() instanceof ServerLevel serverLevel) {
-                BossZones.drawRing(serverLevel, ParticleTypes.END_ROD, this.position(), HOLY_SHINE_RADIUS);
+                serverLevel.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY(0.6D), this.getZ(),
+                        10, this.getBbWidth() * 0.6D, this.getBbHeight() * 0.4D, this.getBbWidth() * 0.6D, 0.02D);
             }
             return;
         }
@@ -243,7 +249,7 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
         this.playSound(ModSounds.CELESTIAL_SLIME_CHIME.get(), 1.0F, 1.2F);
     }
 
-    /** The light bursts out of the ring that was drawn during the warmup. */
+    /** The light that gathered round it bursts outwards. */
     private void releaseHolyShine() {
         if (this.level() instanceof ServerLevel serverLevel) {
             for (LivingEntity living : BossZones.inRing(serverLevel, this.position(), HOLY_SHINE_RADIUS, 2.0D,
@@ -254,7 +260,7 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
                 }
                 living.addEffect(new MobEffectInstance(MobEffects.GLOWING, 120, 0));
                 living.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 90, 0));
-                living.hurt(this.damageSources().magic(), this.level().getDifficulty() == Difficulty.HARD ? 5.0F : 3.0F);
+                living.hurt(this.damageSources().indirectMagic(this, this), difficultyProfile().damage(4.0F));
             }
             this.heal(2.0F);
             serverLevel.sendParticles(ParticleTypes.END_ROD,
@@ -262,7 +268,7 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
                     48, 0.85D, 0.65D, 0.85D, 0.04D);
             serverLevel.playSound(null, this.blockPosition(), ModSounds.CELESTIAL_SLIME_RADIANCE.get(), SoundSource.HOSTILE, 0.75F, 1.45F);
         }
-        this.holyShineCooldown = this.level().getDifficulty() == Difficulty.HARD ? 95 : 125;
+        this.holyShineCooldown = difficultyProfile().cooldown(125);
     }
 
     private void tickStarfallWarmup() {
@@ -271,7 +277,7 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
                 && this.distanceToSqr(target) <= 18.0D * 18.0D) {
             this.starfallWarmup = 28;
             this.starfallPos = target.position();
-            this.starfallCooldown = this.level().getDifficulty() == Difficulty.HARD ? 145 : 190;
+            this.starfallCooldown = difficultyProfile().cooldown(190);
             if (this.level() instanceof ServerLevel serverLevel) {
                 serverLevel.playSound(null, target.blockPosition(), ModSounds.CELESTIAL_SLIME_CHIME.get(), SoundSource.HOSTILE, 1.0F, 0.9F);
             }
@@ -300,7 +306,7 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
                 player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100, 0, true, false, true));
                 continue;
             }
-            living.hurt(this.damageSources().magic(), this.level().getDifficulty() == Difficulty.HARD ? 9.0F : 6.0F);
+            living.hurt(this.damageSources().indirectMagic(this, this), difficultyProfile().damage(6.5F));
             living.addEffect(new MobEffectInstance(MobEffects.GLOWING, 120, 0));
             living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 90, 1));
         }
@@ -355,6 +361,32 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
             target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 100, 0));
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 0));
         }
+    }
+
+    @Override
+    protected void tickDeath() {
+        BossDeath.tick(this, null, 0.045D, this::playDeath);
+    }
+
+    /** It goes back to the sky: it rises, stars fall off it and light breaks out until it bursts. */
+    private void playDeath(ServerLevel level, int tick) {
+        if (tick % 3 == 0) {
+            level.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY(0.5D), this.getZ(), 3, this.getBbWidth() * 0.4D, 0.4D, this.getBbWidth() * 0.4D, 0.03D);
+        }
+        if (tick % 10 == 0) {
+            this.playSound(ModSounds.CELESTIAL_SLIME_CHIME.get(), 3.0F, 0.6F + tick * 0.01F);
+        }
+        if (tick == BossDeath.TICKS) {
+            level.sendParticles(ParticleTypes.FLASH, this.getX(), this.getY(0.5D), this.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
+            level.sendParticles(ParticleTypes.FIREWORK, this.getX(), this.getY(0.5D), this.getZ(), 120, 0.3D, 0.3D, 0.3D, 0.35D);
+            this.playSound(ModSounds.CELESTIAL_SLIME_RADIANCE.get(), 4.0F, 0.7F);
+            this.playSound(ModSounds.CELESTIAL_SLIME_STARFALL.get(), 4.0F, 0.8F);
+        }
+    }
+
+    @Override
+    public int deathLight() {
+        return 0xC7A6FF;
     }
 
     @Override

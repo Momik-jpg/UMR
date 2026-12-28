@@ -48,6 +48,8 @@ public final class BlockbenchMobQa {
     /** Height above the stage the camera aims at (small mobs such as fish need it lower). */
     private static final double AIM = Double.parseDouble(System.getProperty("umr.qa.bbaim", "0.3"));
 
+    private static final int STRIP_PICTURES = 12;
+
     private static int ticks;
     private static int setupTick = -1;
     private static Mob subject;
@@ -166,17 +168,29 @@ public final class BlockbenchMobQa {
         else if (t == 68) capture("walk_a");
         else if (t == 74) capture("walk_b");
         else if (t == 80) server.execute(() -> stopWalk(server));
-        for (int i = 0; i < ACTIONS.length; i++) {
-            // "name" captures 4 and 8 ticks in; "name@20" captures at 20 and 26 (slow abilities)
-            String[] spec = ACTIONS[i].trim().split("@");
-            String action = spec[0];
-            int at = spec.length > 1 ? Integer.parseInt(spec[1]) : 4;
-            int start = actionStart + i * 30;
+        int start = actionStart;
+        for (String spec : ACTIONS) {
+            // "name" captures 4 and 8 ticks in; "name@20" captures at 20 and 26 (slow abilities);
+            // "name~84" captures twelve pictures spread over 84 ticks (a whole boss attack)
+            if (spec.contains("~")) {
+                String action = spec.trim().split("~")[0];
+                int length = Integer.parseInt(spec.trim().split("~")[1]);
+                if (t == start) server.execute(() -> trigger(action));
+                for (int i = 1; i <= STRIP_PICTURES; i++) {
+                    if (t == start + Math.round(length * i / (float) STRIP_PICTURES)) capture(String.format("%s_%02d", action, i));
+                }
+                start += length + 12;
+                continue;
+            }
+            String[] parts = spec.trim().split("@");
+            String action = parts[0];
+            int at = parts.length > 1 ? Integer.parseInt(parts[1]) : 4;
             if (t == start) server.execute(() -> trigger(action));
             else if (t == start + at) capture(action + "_a");
-            else if (t == start + at + (spec.length > 1 ? 6 : 4)) capture(action + "_b");
+            else if (t == start + at + (parts.length > 1 ? 6 : 4)) capture(action + "_b");
+            start += 30;
         }
-        int deathStart = actionStart + ACTIONS.length * 30 + 10;
+        int deathStart = start + 10;
         if (t == deathStart) server.execute(() -> subject.kill());
         else if (t == deathStart + 8) capture("death_mid");
         else if (t == deathStart + 18) capture("death_end");

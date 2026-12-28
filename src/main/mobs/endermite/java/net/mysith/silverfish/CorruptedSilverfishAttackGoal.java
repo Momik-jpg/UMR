@@ -195,10 +195,12 @@ final class CorruptedSilverfishAttackGoal extends Goal {
 
     private void showRing(int points) {
         if (mob.isInvisible() || !(mob.level() instanceof ServerLevel level)) return;
+        boolean ground = !mob.belongsToBossFight(); // her brood sparkles itself instead of marking the ground
+        double radius = ground ? NOVA_RADIUS : 0.45D;
         for (int index = 0; index < points; index++) {
             double angle = Math.PI * 2 * index / points;
-            level.sendParticles(ModParticles.SILVERFISH_RUNE.get(), mob.getX() + Math.cos(angle) * NOVA_RADIUS,
-                    mob.getY() + 0.12, mob.getZ() + Math.sin(angle) * NOVA_RADIUS,
+            level.sendParticles(ModParticles.SILVERFISH_RUNE.get(), mob.getX() + Math.cos(angle) * radius,
+                    ground ? mob.getY() + 0.12 : mob.getY(0.7D), mob.getZ() + Math.sin(angle) * radius,
                     1, 0, 0, 0, 0);
         }
     }

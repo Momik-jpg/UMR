@@ -14,19 +14,23 @@ class BossExpansionContractTests(unittest.TestCase):
         source = LIVING.read_text(encoding="utf-8")
         moves = {name: int(length) for name, length in re.findall(r"^ {8}([A-Z_]+)\((\d+), \d+, \"", source, re.M)}
         warnings = {"ROOT_WAVE": "ROOT_WAVE_WARMUP_TICKS", "RUPTURE": "GROUND_RUPTURE_WARMUP_TICKS",
-                    "ROOT_CAGE": "ROOT_CAGE_WARMUP_TICKS", "PULSE": "PULSE_WARMUP_TICKS", "CHARGE": "CHARGE_WARMUP_TICKS"}
+                    "ROOT_CAGE": "ROOT_CAGE_WARMUP_TICKS", "PULSE": "PULSE_WARMUP_TICKS", "CHARGE": "CHARGE_WARMUP_TICKS",
+                    "SWEEP": "SWEEP_WARMUP_TICKS", "TRAMPLE": "TRAMPLE_WARMUP_TICKS", "WRATH": "WRATH_WARMUP_TICKS"}
 
         for move, constant in warnings.items():
             ticks = int(re.search(rf"{constant} = (\d+);", source).group(1))
             self.assertGreaterEqual(ticks, 20, f"{move} hits before a player can react")
             self.assertLess(ticks, moves[move], f"{move} ends before it hits")
 
-    def test_root_wave_and_rupture_leave_a_visible_safe_corridor(self):
-        source = LIVING.read_text(encoding="utf-8")
+    def test_no_boss_draws_warning_areas_on_the_ground(self):
+        sources = [path.read_text(encoding="utf-8") for path in (ROOT / "src/main").rglob("*.java")]
 
-        self.assertIn("SAFE_CORRIDOR_HALF_ANGLE", source)
-        self.assertEqual(2, source.count("if (isInsideSafeCorridor(living, this.mark))"))
-        self.assertIn("ParticleTypes.HAPPY_VILLAGER", source)
+        for source in sources:
+            self.assertNotIn("BossMark", source)
+        living = LIVING.read_text(encoding="utf-8")
+        for attack in ("tickRootWave", "tickGroundRupture", "tickRootCage", "tickWrath"):
+            body = living[living.index(f"private void {attack}("):].split("\n    }\n", 1)[0]
+            self.assertRegex(body, r"roots\(|new BossSpikes\(", f"{attack} strikes without spikes that show where")
 
     def test_every_attack_clip_exists(self):
         source = LIVING.read_text(encoding="utf-8")

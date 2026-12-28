@@ -47,6 +47,12 @@ public class KingSlimeRenderer extends DynamicGeoEntityRenderer<KingSlimeEntity>
     }
 
     @Override
+    public int getPackedOverlay(KingSlimeEntity boss, float whiten, float partialTick) {
+        int usual = super.getPackedOverlay(boss, whiten, partialTick);
+        return BossDeathRays.overlay(boss, partialTick, usual);
+    }
+
+    @Override
     protected float getDeathMaxRotation(KingSlimeEntity entity) {
         return 0; // The Blockbench death clip animates the fall; no vanilla side flop.
     }

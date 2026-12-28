@@ -35,11 +35,11 @@ public class Config {
 
     private static final ForgeConfigSpec.DoubleValue NORMAL_HEALTH_MULTIPLIER = BUILDER
             .comment("King Slime health multiplier on Normal.")
-            .defineInRange("kingSlime.normalHealthMultiplier", 1.15D, 0.1D, 20.0D);
+            .defineInRange("kingSlime.normalHealthMultiplier", 1.35D, 0.1D, 20.0D);
 
     private static final ForgeConfigSpec.DoubleValue HARD_HEALTH_MULTIPLIER = BUILDER
             .comment("King Slime health multiplier on Hard.")
-            .defineInRange("kingSlime.hardHealthMultiplier", 2.0D, 0.1D, 20.0D);
+            .defineInRange("kingSlime.hardHealthMultiplier", 2.2D, 0.1D, 20.0D);
 
     private static final ForgeConfigSpec.DoubleValue EASY_ATTACK_MULTIPLIER = BUILDER
             .comment("King Slime attack multiplier on Easy.")
@@ -47,7 +47,7 @@ public class Config {
 
     private static final ForgeConfigSpec.DoubleValue NORMAL_ATTACK_MULTIPLIER = BUILDER
             .comment("King Slime attack multiplier on Normal.")
-            .defineInRange("kingSlime.normalAttackMultiplier", 1.0D, 0.1D, 20.0D);
+            .defineInRange("kingSlime.normalAttackMultiplier", 1.15D, 0.1D, 20.0D);
 
     private static final ForgeConfigSpec.DoubleValue HARD_ATTACK_MULTIPLIER = BUILDER
             .comment("King Slime attack multiplier on Hard.")
@@ -113,10 +113,10 @@ public class Config {
     public static int maxSpawnDistance = 200;
     public static int maxSpawnAttempts = 12;
     public static double easyHealthMultiplier = 0.85D;
-    public static double normalHealthMultiplier = 1.15D;
-    public static double hardHealthMultiplier = 2.0D;
+    public static double normalHealthMultiplier = 1.35D;
+    public static double hardHealthMultiplier = 2.2D;
     public static double easyAttackMultiplier = 0.65D;
-    public static double normalAttackMultiplier = 1.0D;
+    public static double normalAttackMultiplier = 1.15D;
     public static double hardAttackMultiplier = 1.85D;
     public static double easySpeedMultiplier = 1.18D;
     public static double normalSpeedMultiplier = 1.35D;

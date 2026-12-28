@@ -64,15 +64,26 @@ def clips() -> dict:
     c["land"]["bones"]["crown"] = _crown(b("land"), lag=[(0, [0, 0, 0]), (0.09 * L, [0, 0.8, 0], "out"),
                                                         (0.17 * L, [0, -0.8, 0], "in"), (0.28 * L, [0, 0.4, 0], "out"),
                                                         (0.42 * L, [0, 0, 0]), (0.6 * L, [0, 0, 0])])
-    # death: the crown rides the sagging jelly, hops off the splat with a quarter turn, lands off-centre
-    # flat on the puddle
-    c["death"]["bones"]["crown"] = _crown(b("death"),
-                                          lag=[(0, [0, 0, 0]), (0.5, [0, 0, 0]), (0.62, [0.5, 0.3, 0], "out"),
-                                               (0.7, [1.4, 0.4, 0], "in"), (0.8, [2.2, 2.0, 0], "out"),
-                                               (0.9, [2.7, 0.2, 0], "in"), (1.0, [2.8, 0.4, 0], "out")],
-                                          spin=[(0, [0]), (0.55, [0]), (0.8, [28], "out"), (0.9, [36]), (1.0, [38], "out")])
+    c["death"] = death_clip()
     c.update(attack_clips())
     return c
+
+
+def death_clip() -> dict:
+    """The king melts: every quarter of a second a glob runs off him (KingSlimeEntity.playDeath) and he is smaller, until the
+    crown drops into the puddle at 3 s and bounces."""
+    scale, tilt, melted = [(0, _slime.vol(1))], [(0, [0, 0, 0])], 2.9
+    globs = 11
+    for i in range(1, globs + 1):
+        done = i / globs
+        t = round(melted * done, 3)
+        high, wide = 1 - 0.9 * done ** 1.3, 1 - 0.1 * done + 0.32 * done ** 3
+        scale += [(round(t - 0.13, 3), [wide * 0.93, high + 0.13, wide * 0.93]), (t, [wide * 1.04, high, wide * 1.04])]
+        tilt.append((t, [0, 0, (5 if i % 2 else -5) * (1 - done)]))
+    body = _slime.body_channels([*scale, (3.3, [1.27, 0.09, 1.27]), (4.0, [1.3, 0.07, 1.3])], [*tilt, (4.0, [0, 0, 0])])
+    lag = [(0, [0, 0, 0]), (2.4, [0, 0, 0]), (2.8, [0, 1.2, 0]), (3.0, [0, -0.3, 0], "in"), (3.12, [0.2, 1.6, 0], "out"), (3.24, [0.4, -0.3, 0], "in"),
+           (3.32, [0.5, 0.5, 0], "out"), (3.4, [0.5, -0.3, 0], "in"), (4.0, [0.5, -0.3, 0])]
+    return clip(4.0, {"body": body, "crown": _crown(body, lag=lag)}, loop="hold_on_last_frame")
 
 
 def attack_clips() -> dict:

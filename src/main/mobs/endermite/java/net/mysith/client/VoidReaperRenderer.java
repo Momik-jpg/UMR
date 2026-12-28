@@ -1,5 +1,6 @@
 package net.mysith.client;
 
+import com.Momik.usless_mobs.client.BossDeathRays;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.mysith.entity.VoidReaperEntity;
@@ -15,6 +16,12 @@ public class VoidReaperRenderer extends GeoEntityRenderer<VoidReaperEntity> {
 
     public static EntityRenderer<VoidReaperEntity> createRenderer(EntityRendererProvider.Context context) {
         return new VoidReaperRenderer(context);
+    }
+
+    @Override
+    public int getPackedOverlay(VoidReaperEntity boss, float whiten, float partialTick) {
+        int usual = super.getPackedOverlay(boss, whiten, partialTick);
+        return BossDeathRays.overlay(boss, partialTick, usual);
     }
 
     @Override

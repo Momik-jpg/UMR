@@ -1,5 +1,6 @@
 package com.Momik.usless_mobs.client;
 
+import com.Momik.usless_mobs.entity.boss.BossDeath;
 import com.Momik.usless_mobs.entity.UmrBlockbenchMob;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -139,6 +140,12 @@ public class BlockbenchMobRenderer<T extends Mob & UmrBlockbenchMob> extends Geo
         return animatable.umrTranslucent() || (animatable.umrRenderTint(partialTick) >>> 24) < 255
                 ? RenderType.entityTranslucent(texture)
                 : super.getRenderType(animatable, texture, bufferSource, partialTick);
+    }
+
+    @Override
+    public int getPackedOverlay(T entity, float whiten, float partialTick) {
+        int usual = super.getPackedOverlay(entity, whiten, partialTick);
+        return entity instanceof BossDeath.Dying ? BossDeathRays.overlay(entity, partialTick, usual) : usual;
     }
 
     @Override

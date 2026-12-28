@@ -5,19 +5,37 @@ import com.Momik.usless_mobs.entity.CelestialSlimeEntity;
 import com.Momik.usless_mobs.entity.KingSlimeEntity;
 import com.Momik.usless_mobs.entity.LivingBossEntity;
 import com.Momik.usless_mobs.entity.WitchBossEntity;
+import com.Momik.usless_mobs.entity.boss.BossDeath;
+import com.Momik.usless_mobs.entity.boss.BossDifficultyProfile;
+import com.Momik.usless_mobs.entity.boss.BossMoves;
+import com.Momik.usless_mobs.entity.boss.BossShot;
+import com.Momik.usless_mobs.entity.boss.BossStage;
 import com.Momik.usless_mobs.registry.ModEntities;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.animal.Rabbit;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -25,9 +43,12 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.mysith.entity.VoidReaperEntity;
 import net.mysith.silverfish.CorruptedSilverfishQueenEntity;
 
+import java.util.List;
+import java.util.Map;
+
 /**
  * The rules every boss fight of UMR Complete keeps: a warned attack hits whoever stays and spares whoever steps out
- * of its mark, a change of phase cannot be skipped, /kill always works, and a fight nobody continues begins again.
+ * of its way, a change of phase cannot be skipped, /kill always works, and a fight nobody continues begins again.
  * The prey is a pig that does not move: a boss attacks its current target, whatever it is.
  */
 @GameTestHolder("usless_mobs")
@@ -79,6 +100,53 @@ public final class BossFightGameTests {
         });
         helper.runAfterDelay(VoidReaperEntity.CLEAVE_HIT_TICK + 2, () -> {
             helper.assertTrue(unhurt(pig), "whoever steps behind the reaper is out of the cleave");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 80)
+    public static void thrownScytheHitsOnTheWayOutAndBack(GameTestHelper helper) {
+        VoidReaperEntity reaper = boss(helper, net.mysith.registry.ModEntities.VOID_REAPER.get(), 3.5, 1.5);
+        Pig pig = prey(helper, reaper, 3.5, 6.5);
+        reaper.startAttack(VoidReaperEntity.Attack.SCYTHE_THROW);
+        float[] outward = {0.0F};
+        helper.runAfterDelay(VoidReaperEntity.THROW_TICK - 3, () -> helper.assertTrue(unhurt(pig), "the lane warns before the throw"));
+        helper.runAfterDelay(VoidReaperEntity.THROW_BACK_TICK - 1, () -> {
+            helper.assertFalse(unhurt(pig), "the scythe hits whoever stays in the lane");
+            outward[0] = pig.getHealth();
+            Vec3 lane = helper.absoluteVec(new Vec3(3.5, 1, 6.5));
+            pig.teleportTo(lane.x, lane.y, lane.z);
+        });
+        helper.runAfterDelay(VoidReaperEntity.THROW_BACK_TICK + 14, () -> {
+            helper.assertTrue(pig.getHealth() < outward[0], "and once more when it comes back");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 80)
+    public static void thrownScytheMissesBesideTheLane(GameTestHelper helper) {
+        VoidReaperEntity reaper = boss(helper, net.mysith.registry.ModEntities.VOID_REAPER.get(), 3.5, 1.5);
+        Pig pig = prey(helper, reaper, 3.5, 6.5);
+        reaper.startAttack(VoidReaperEntity.Attack.SCYTHE_THROW);
+        helper.runAfterDelay(VoidReaperEntity.THROW_TICK - 3, () -> {
+            Vec3 beside = helper.absoluteVec(new Vec3(6.8, 1, 6.5));
+            pig.teleportTo(beside.x, beside.y, beside.z);
+        });
+        helper.runAfterDelay(VoidReaperEntity.THROW_BACK_TICK + 16, () -> {
+            helper.assertTrue(unhurt(pig), "three blocks beside the lane is safe both ways");
+            helper.succeed();
+        });
+    }
+
+    /** The last stand of the reaper cannot be skipped, but enough damage breaks it and leaves it open. */
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 60)
+    public static void damageBreaksTheEclipse(GameTestHelper helper) {
+        VoidReaperEntity reaper = boss(helper, net.mysith.registry.ModEntities.VOID_REAPER.get(), 3.5, 3.5);
+        prey(helper, reaper, 3.5, 6.5);
+        reaper.startAttack(VoidReaperEntity.Attack.ECLIPSE);
+        helper.runAfterDelay(10, () -> reaper.hurt(reaper.damageSources().generic(), reaper.getMaxHealth() * 0.2F));
+        helper.runAfterDelay(14, () -> {
+            helper.assertTrue(reaper.currentAttack() == VoidReaperEntity.Attack.STAGGER, "running " + reaper.currentAttack());
             helper.succeed();
         });
     }
@@ -150,34 +218,196 @@ public final class BossFightGameTests {
         });
     }
 
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 60)
+    public static void reaperSkullsHitWhoStandsStill(GameTestHelper helper) {
+        VoidReaperEntity reaper = boss(helper, net.mysith.registry.ModEntities.VOID_REAPER.get(), 3.5, 0.5);
+        Pig pig = prey(helper, reaper, 3.5, 7.5);
+        reaper.startAttack(VoidReaperEntity.Attack.RIFT);
+        helper.runAfterDelay(10, () -> helper.assertTrue(unhurt(pig), "the hand points first"));
+        helper.runAfterDelay(VoidReaperEntity.RIFT_HIT_TICK + 14, () -> {
+            helper.assertFalse(unhurt(pig), "the skulls fly at the target");
+            helper.assertBlockPresent(Blocks.STONE, 3, 0, 7);
+            helper.succeed();
+        });
+    }
+
+    // ---------------------------------------------------------------- every boss dies its own death
+    /** Only the slime from the sky goes up in light, the others end where they fell; all of them take four seconds. */
+    private static void diesInFourSeconds(GameTestHelper helper, EntityType<? extends Mob> type, boolean rises) {
+        Mob boss = boss(helper, type, 3.5, 3.5);
+        double floor = boss.getY();
+        boss.kill();
+        helper.runAfterDelay(BossDeath.TICKS - 5, () -> {
+            helper.assertFalse(boss.isRemoved(), "it does not vanish at once");
+            double height = boss.getY() - floor;
+            helper.assertTrue(rises ? height > 1.0D : height < 0.1D, "height above the ground " + height);
+        });
+        helper.runAfterDelay(BossDeath.TICKS + 5, () -> {
+            helper.assertTrue(boss.isRemoved(), "and is gone at the end");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 120)
+    public static void beatenCelestialSlimeRisesInLight(GameTestHelper helper) {
+        diesInFourSeconds(helper, ModEntities.CELESTIAL_SLIME.get(), true);
+    }
+
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 120)
+    public static void beatenReaperStaysAndIsSwallowed(GameTestHelper helper) {
+        diesInFourSeconds(helper, net.mysith.registry.ModEntities.VOID_REAPER.get(), false);
+    }
+
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 120)
+    public static void beatenWardenSinksIntoTheForest(GameTestHelper helper) {
+        diesInFourSeconds(helper, ModEntities.LIVING_BOSS.get(), false);
+    }
+
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 120)
+    public static void beatenQueenFallsOnHerBack(GameTestHelper helper) {
+        diesInFourSeconds(helper, ModEntities.CORRUPTED_SILVERFISH_QUEEN.get(), false);
+    }
+
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 120)
+    public static void beatenKingMelts(GameTestHelper helper) {
+        diesInFourSeconds(helper, ModEntities.KING_SCHLEIM.get(), false);
+    }
+
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 60)
+    public static void aKingBeatenWhileChargingNeverLeaps(GameTestHelper helper) {
+        KingSlimeEntity king = boss(helper, ModEntities.KING_SCHLEIM.get(), 3.5, 3.5);
+        prey(helper, king, 3.5, 6.5);
+        double floor = king.getY();
+        king.startSlam();
+        king.kill();
+        helper.onEachTick(() -> helper.assertTrue(king.getY() < floor + 0.1D, "he leaps although he is melting"));
+        helper.runAfterDelay(45, () -> {
+            king.discard();
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 120)
+    public static void beatenWitchBecomesABlackRabbit(GameTestHelper helper) {
+        WitchBossEntity witch = boss(helper, ModEntities.WITCH_BOSS.get(), 3.5, 3.5);
+        witch.kill();
+        helper.runAfterDelay(BossDeath.TICKS - 5, () -> helper.assertTrue(rabbits(helper, witch).isEmpty(), "she is still shrinking"));
+        helper.runAfterDelay(BossDeath.TICKS + 5, () -> {
+            List<Rabbit> rabbits = rabbits(helper, witch);
+            helper.assertTrue(witch.isRemoved(), "the witch is gone");
+            helper.assertTrue(rabbits.size() == 1 && rabbits.get(0).getVariant() == Rabbit.Variant.BLACK, "rabbits " + rabbits.size());
+            rabbits.forEach(Entity::discard);
+            helper.succeed();
+        });
+    }
+
+    private static List<Rabbit> rabbits(GameTestHelper helper, Entity where) {
+        return helper.getLevel().getEntitiesOfClass(Rabbit.class, where.getBoundingBox().inflate(4.0D));
+    }
+
     // ---------------------------------------------------------------- Living Boss
     @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 80)
-    public static void rootWaveSparesTheGreenCorridor(GameTestHelper helper) {
+    public static void rootWaveMissesWhoStepsBetweenItsRows(GameTestHelper helper) {
         LivingBossEntity warden = boss(helper, ModEntities.LIVING_BOSS.get(), 3.5, 3.5);
         Pig pig = prey(helper, warden, 3.5, 6.5);
         warden.startAttack(LivingBossEntity.Attack.ROOT_WAVE);
-        stand(pig, warden.position(), warden.safeCorridorAngle());
-        helper.runAfterDelay(LivingBossEntity.ROOT_WAVE_WARMUP_TICKS + 2, () -> {
-            helper.assertTrue(unhurt(pig), "the green corridor is safe");
+        stepAside(pig, warden.position(), 180.0D / LivingBossEntity.ROOT_ROWS);
+        helper.runAfterDelay(LivingBossEntity.ROOT_WAVE_WARMUP_TICKS + 12, () -> {
+            helper.assertTrue(unhurt(pig), "there is room between two rows of roots");
             helper.succeed();
         });
     }
 
     @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 80)
-    public static void rootWaveHitsOutsideTheCorridor(GameTestHelper helper) {
+    public static void rootWaveHitsWhoStaysInFront(GameTestHelper helper) {
         LivingBossEntity warden = boss(helper, ModEntities.LIVING_BOSS.get(), 3.5, 3.5);
         Pig pig = prey(helper, warden, 3.5, 6.5);
         warden.startAttack(LivingBossEntity.Attack.ROOT_WAVE);
-        stand(pig, warden.position(), warden.safeCorridorAngle() + Math.PI);
-        helper.runAfterDelay(LivingBossEntity.ROOT_WAVE_WARMUP_TICKS + 2, () -> {
-            helper.assertFalse(unhurt(pig), "the roots hit everybody outside the corridor");
+        helper.runAfterDelay(LivingBossEntity.ROOT_WAVE_WARMUP_TICKS - 2, () -> helper.assertTrue(unhurt(pig), "the tips show first"));
+        helper.runAfterDelay(LivingBossEntity.ROOT_WAVE_WARMUP_TICKS + 12, () -> {
+            helper.assertFalse(unhurt(pig), "one row runs at the target");
             helper.succeed();
         });
     }
 
-    private static void stand(Pig pig, Vec3 centre, double angle) {
+    /** Walks round the boss by this many degrees, near the edge of the arena where the gaps are wide. */
+    private static void stepAside(Pig pig, Vec3 centre, double degrees) {
+        Vec3 now = pig.position().subtract(centre);
+        double angle = Math.atan2(now.z, now.x) + Math.toRadians(degrees);
         pig.setNoGravity(true);
-        pig.teleportTo(centre.x + Math.cos(angle) * 3.2D, centre.y, centre.z + Math.sin(angle) * 3.2D);
+        pig.teleportTo(centre.x + Math.cos(angle) * 4.0D, centre.y, centre.z + Math.sin(angle) * 4.0D);
+    }
+
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 60)
+    public static void antlersSweepTheFrontAndSpareTheBack(GameTestHelper helper) {
+        LivingBossEntity warden = boss(helper, ModEntities.LIVING_BOSS.get(), 3.5, 3.5);
+        Pig pig = prey(helper, warden, 3.5, 6.5);
+        warden.startAttack(LivingBossEntity.Attack.SWEEP);
+        helper.runAfterDelay(LivingBossEntity.SWEEP_WARMUP_TICKS - 3, () -> helper.assertTrue(unhurt(pig), "the arc warns first"));
+        float[] first = {0.0F};
+        helper.runAfterDelay(LivingBossEntity.SWEEP_WARMUP_TICKS + 2, () -> {
+            helper.assertFalse(unhurt(pig), "the antlers hit whoever stays in front");
+            first[0] = pig.getHealth();
+            Vec3 behind = helper.absoluteVec(new Vec3(3.5, 1, 0.5));
+            pig.teleportTo(behind.x, behind.y, behind.z);
+        });
+        helper.runAfterDelay(LivingBossEntity.SWEEP_RETURN_TICK + 3, () -> {
+            helper.assertTrue(pig.getHealth() == first[0], "the way back misses whoever got behind it");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 110)
+    public static void trampleWavesPassBelowWhoeverJumps(GameTestHelper helper) {
+        LivingBossEntity warden = boss(helper, ModEntities.LIVING_BOSS.get(), 3.5, 1.5);
+        Pig pig = prey(helper, warden, 3.5, 6.5);
+        Vec3 air = helper.absoluteVec(new Vec3(3.5, 2.2, 6.5));
+        pig.setNoGravity(true);
+        pig.teleportTo(air.x, air.y, air.z);
+        warden.startAttack(LivingBossEntity.Attack.TRAMPLE);
+        helper.runAfterDelay(LivingBossEntity.TRAMPLE_WARMUP_TICKS + 3 * LivingBossEntity.TRAMPLE_INTERVAL + 14, () -> {
+            helper.assertTrue(unhurt(pig), "the waves run through the ground");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 110)
+    public static void trampleWavesHitWhoeverStands(GameTestHelper helper) {
+        LivingBossEntity warden = boss(helper, ModEntities.LIVING_BOSS.get(), 3.5, 1.5);
+        Pig pig = prey(helper, warden, 3.5, 6.5);
+        warden.startAttack(LivingBossEntity.Attack.TRAMPLE);
+        helper.runAfterDelay(LivingBossEntity.TRAMPLE_WARMUP_TICKS - 2, () -> helper.assertTrue(unhurt(pig), "no wave before the first stomp"));
+        helper.runAfterDelay(LivingBossEntity.TRAMPLE_WARMUP_TICKS + 3 * LivingBossEntity.TRAMPLE_INTERVAL + 14, () -> {
+            helper.assertFalse(unhurt(pig), "whoever stands on the ground is hit");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 200)
+    public static void wrathMissesWhoStepsAsideEveryTime(GameTestHelper helper) {
+        LivingBossEntity warden = boss(helper, ModEntities.LIVING_BOSS.get(), 3.5, 3.5);
+        Pig pig = prey(helper, warden, 3.5, 6.5);
+        warden.startAttack(LivingBossEntity.Attack.WRATH);
+        for (int eruption = 0; eruption < LivingBossEntity.WRATH_ERUPTIONS; eruption++) { // the tips show, then one step aside
+            helper.runAfterDelay(LivingBossEntity.WRATH_FIRST_TICK + eruption * LivingBossEntity.WRATH_WARMUP_TICKS + 4,
+                    () -> stepAside(pig, warden.position(), 180.0D / LivingBossEntity.WRATH_ROWS));
+        }
+        helper.runAfterDelay(LivingBossEntity.Attack.WRATH.length() - 4, () -> {
+            helper.assertTrue(unhurt(pig), "one step after each row of tips is enough in all five eruptions");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 60)
+    public static void damageBreaksTheWrath(GameTestHelper helper) {
+        LivingBossEntity warden = boss(helper, ModEntities.LIVING_BOSS.get(), 3.5, 3.5);
+        prey(helper, warden, 3.5, 6.5);
+        warden.startAttack(LivingBossEntity.Attack.WRATH);
+        helper.runAfterDelay(10, () -> warden.hurt(warden.damageSources().generic(), warden.getMaxHealth() * 0.2F));
+        helper.runAfterDelay(14, () -> {
+            helper.assertTrue(warden.currentAttack() == LivingBossEntity.Attack.STAGGER, "running " + warden.currentAttack());
+            helper.succeed();
+        });
     }
 
     @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 100)
@@ -220,6 +450,51 @@ public final class BossFightGameTests {
         helper.succeedWhen(() -> {
             helper.assertTrue(queen.currentAttack() == CorruptedSilverfishQueenEntity.Attack.STAGGER, "running " + queen.currentAttack());
             helper.assertTrue(unhurt(pig), "whoever leaves the ring is not hit");
+        });
+    }
+
+    /** A player beyond the reach of her crystals used to be left alone and could shoot her for free. */
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 300)
+    public static void queenDigsHerWayToFarPrey(GameTestHelper helper) {
+        CorruptedSilverfishQueenEntity queen = boss(helper, ModEntities.CORRUPTED_SILVERFISH_QUEEN.get(), 3.5, 3.5);
+        Pig pig = prey(helper, queen, 3.5, 6.5);
+        Vec3 far = queen.position().add(0.0D, 0.0D, 30.0D);
+        pig.setNoGravity(true);
+        pig.teleportTo(far.x, far.y, far.z);
+        helper.succeedWhen(() -> {
+            queen.setTarget(pig);
+            helper.assertTrue(queen.currentAttack() == CorruptedSilverfishQueenEntity.Attack.BURROW, "running " + queen.currentAttack());
+            pig.discard();
+            queen.discard();
+        });
+    }
+
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 90)
+    public static void crystalRainHitsWhoStandsStill(GameTestHelper helper) {
+        CorruptedSilverfishQueenEntity queen = boss(helper, ModEntities.CORRUPTED_SILVERFISH_QUEEN.get(), 1.5, 1.5);
+        Pig pig = prey(helper, queen, 5.5, 5.5);
+        queen.startAttack(CorruptedSilverfishQueenEntity.Attack.RAIN);
+        int landing = CorruptedSilverfishQueenEntity.RAIN_FIRST_TICK + CorruptedSilverfishQueenEntity.RAIN_WARMUP_TICKS;
+        helper.runAfterDelay(landing - 3, () -> helper.assertTrue(unhurt(pig), "every crystal flies in a high arc first"));
+        helper.runAfterDelay(landing + 3, () -> {
+            helper.assertFalse(unhurt(pig), "the first crystal lands on whoever does not move");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 80)
+    public static void queensShardsHangInTheAirBeforeTheyStrike(GameTestHelper helper) {
+        CorruptedSilverfishQueenEntity queen = boss(helper, ModEntities.CORRUPTED_SILVERFISH_QUEEN.get(), 1.5, 1.5);
+        Pig pig = prey(helper, queen, 6.0, 6.0);
+        queen.startAttack(CorruptedSilverfishQueenEntity.Attack.VOLLEY);
+        helper.runAfterDelay(CorruptedSilverfishQueenEntity.VOLLEY_HIT_TICK - 2, () -> {
+            int shards = helper.getLevel().getEntitiesOfClass(BossShot.class, queen.getBoundingBox().inflate(4.0D)).size();
+            helper.assertTrue(shards == 4, "four shards hang above her, got " + shards);
+            helper.assertTrue(unhurt(pig), "none of them has struck yet");
+        });
+        helper.runAfterDelay(CorruptedSilverfishQueenEntity.VOLLEY_HIT_TICK + 14, () -> {
+            helper.assertFalse(unhurt(pig), "they dart at whoever stands still");
+            helper.succeed();
         });
     }
 
@@ -282,5 +557,97 @@ public final class BossFightGameTests {
             helper.assertFalse(king.isAlive(), "/kill works at any time");
             helper.succeed();
         });
+    }
+
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 20)
+    public static void aFollowUpDoesNotHideTheLastAttack(GameTestHelper helper) {
+        BossMoves<VoidReaperEntity.Attack> moves = new BossMoves<>(VoidReaperEntity.Attack.class);
+        moves.start(VoidReaperEntity.Attack.CLEAVE, BossDifficultyProfile.forDifficulty(Difficulty.NORMAL));
+        moves.start(VoidReaperEntity.Attack.REAP, BossDifficultyProfile.forDifficulty(Difficulty.NORMAL));
+        moves.end(0);
+        for (int i = 0; i < 200; i++) {
+            moves.tick(); // the cooldown of the cleave runs out
+        }
+        Map<VoidReaperEntity.Attack, Integer> offers =
+                Map.of(VoidReaperEntity.Attack.CLEAVE, 6, VoidReaperEntity.Attack.RIFT, 6);
+        RandomSource random = RandomSource.create(7L);
+        int cleaves = 0;
+        for (int i = 0; i < 1000; i++) {
+            if (moves.choose(offers, random) == VoidReaperEntity.Attack.CLEAVE) {
+                cleaves++;
+            }
+        }
+        helper.assertTrue(cleaves > 150 && cleaves < 350, "a third of its weight after cleave and reap: " + cleaves + " of 1000");
+        helper.succeed();
+    }
+
+    /** The scythe cuts through armour, its enchantments and resistance; every other hit does not. */
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 20)
+    public static void armourDoesNotHelpAgainstTheReaper(GameTestHelper helper) {
+        VoidReaperEntity reaper = boss(helper, net.mysith.registry.ModEntities.VOID_REAPER.get(), 3.5, 3.5);
+        float bare = lossTo(helper, reaper, false);
+        float armoured = lossTo(helper, reaper, true);
+        helper.assertTrue(bare > 0.0F && Math.abs(bare - armoured) < 0.01F, "bare " + bare + ", in netherite " + armoured);
+        LivingBossEntity warden = boss(helper, ModEntities.LIVING_BOSS.get(), 3.5, 3.5);
+        helper.assertTrue(lossTo(helper, warden, true) < lossTo(helper, warden, false), "armour still helps against the others");
+        reaper.discard();
+        warden.discard();
+        helper.succeed();
+    }
+
+    /** Harder world, harder boss: more damage and more health on every step. */
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 20)
+    public static void bossesGrowWithTheDifficulty(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        Difficulty before = helper.getLevel().getDifficulty();
+        try {
+            for (EntityType<? extends Mob> type : List.of(net.mysith.registry.ModEntities.VOID_REAPER.get(), ModEntities.LIVING_BOSS.get())) {
+                float lastLoss = 0.0F;
+                float lastHealth = 0.0F;
+                for (Difficulty difficulty : List.of(Difficulty.EASY, Difficulty.NORMAL, Difficulty.HARD)) {
+                    server.setDifficulty(difficulty, true);
+                    Mob boss = boss(helper, type, 3.5, 3.5);
+                    float base = boss.getMaxHealth();
+                    float loss = lossTo(helper, boss, false);
+                    ServerPlayer player = TestPlayers.vulnerable(helper);
+                    boss.setTarget(player);
+                    BossStage stage = new BossStage(boss, new ServerBossEvent(Component.empty(),
+                            BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS), "test");
+                    helper.assertTrue(stage.tick(), "the fight begins when the player is in sight");
+                    float health = boss.getMaxHealth();
+                    helper.assertTrue(boss.getHealth() == health, "starts at full health");
+                    helper.assertTrue(loss > lastLoss * 1.2F && health > lastHealth * 1.2F,
+                            type + " on " + difficulty + ": hit " + lastLoss + " -> " + loss + ", health " + lastHealth + " -> " + health);
+                    stage.reset();
+                    helper.assertTrue(boss.getMaxHealth() == base, "a fight nobody continues begins again from scratch");
+                    lastLoss = loss;
+                    lastHealth = health;
+                    boss.discard();
+                }
+            }
+        } finally {
+            server.setDifficulty(before, true);
+        }
+        helper.succeed();
+    }
+
+    /** Health a fresh player loses to one plain hit of the boss, without or with enchanted netherite and resistance. */
+    private static float lossTo(GameTestHelper helper, Mob boss, boolean armoured) {
+        ServerPlayer player = TestPlayers.vulnerable(helper);
+        player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(PREY_HEALTH);
+        player.setHealth(PREY_HEALTH);
+        if (armoured) {
+            for (Item item : List.of(Items.NETHERITE_HELMET, Items.NETHERITE_CHESTPLATE, Items.NETHERITE_LEGGINGS, Items.NETHERITE_BOOTS)) {
+                ItemStack stack = new ItemStack(item);
+                stack.enchant(Enchantments.ALL_DAMAGE_PROTECTION, 4);
+                player.setItemSlot(Mob.getEquipmentSlotForItem(stack), stack);
+            }
+            for (EquipmentSlot slot : EquipmentSlot.values()) { // a fake player does not tick, so it never puts its armour on
+                player.getAttributes().addTransientAttributeModifiers(player.getItemBySlot(slot).getAttributeModifiers(slot));
+            }
+            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100, 1));
+        }
+        boss.doHurtTarget(player);
+        return PREY_HEALTH - player.getHealth();
     }
 }

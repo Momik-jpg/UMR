@@ -37,6 +37,17 @@ public class CelestialSlimeRenderer extends GeoEntityRenderer<CelestialSlimeEnti
     }
 
     @Override
+    public void render(CelestialSlimeEntity boss, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        super.render(boss, yaw, partialTick, pose, buffers, light);
+        BossDeathRays.render(boss, partialTick, pose, buffers);
+    }
+
+    @Override
+    public int getPackedOverlay(CelestialSlimeEntity boss, float whiten, float partialTick) {
+        return BossDeathRays.overlay(boss, partialTick, super.getPackedOverlay(boss, whiten, partialTick));
+    }
+
+    @Override
     protected float getDeathMaxRotation(CelestialSlimeEntity entity) {
         return 0; // The Blockbench death clip animates the fall; no vanilla side flop.
     }

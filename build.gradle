@@ -156,6 +156,7 @@ minecraft {
             // Boss fight QA (BossFightQa): full-AI boss against the survival QA player, logged.
             if (project.hasProperty('umrQaBoss')) {
                 property 'umr.qa.boss', project.property('umrQaBoss')
+                property 'umr.qa.bossDifficulty', project.findProperty('umrQaBossDifficulty') ?: 'normal'
                 property 'umr.qa.bossTicks', project.findProperty('umrQaBossTicks') ?: '3600'
             }
             if (project.hasProperty('umrQaWorldgen')) {

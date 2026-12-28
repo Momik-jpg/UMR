@@ -1,6 +1,6 @@
 """Writes silverfish_queen.animation.json: the clips of the corrupted silverfish plus the queen's own attacks.
 
-The shared clips are copied unchanged from silverfish_v08; run this again whenever that file changes.
+The shared clips (idle, walk, attack, hurt) are copied unchanged from silverfish_v08; run this again whenever that file changes.
     python tools/silverfish/build_queen_animation.py
 """
 import copy
@@ -61,9 +61,31 @@ def scramble(start, end, beat, sweep):
     return poses
 
 
+def death():
+    """4 s (BossDeath.TICKS): she runs in circles, hops and lands on her back at 1.7 s; the legs kick, slower and slower, curl
+    up and stay; before she shatters she trembles."""
+    back = 10.5
+    turn = {round(i * 0.1, 2): [0, 60 * i, 4 if i % 2 else -4] for i in range(13)}
+    turn.update({1.45: [-12, 720, 95], 1.7: [0, 720, 180], 1.8: [0, 720, 172], 1.9: [0, 720, 183], 2.0: [0, 720, 180], 3.2: [0, 720, 180]})
+    for i in range(33, 41):
+        turn[round(i * 0.1, 2)] = [0, 720, 180 + (i - 32) * 0.8 * (1 if i % 2 else -1)]
+    height = {0: [0, 0, 0], 1.2: [0, 0, 0], 1.45: [0, 15, 0], 1.7: [0, back, 0], 1.8: [0, back + 1.5, 0], 1.9: [0, back, 0], 4.0: [0, back, 0]}
+    kicks, t, sign = scramble(0, 1.2, 0.1, 26), 1.7, 1
+    kicks[1.45] = (0, 20)
+    beat = 0.1
+    while t < 2.9:
+        kicks[round(t, 3)] = (22 * sign * (1 - (t - 1.7) / 2), -28)
+        t, sign, beat = t + beat, -sign, beat * 1.12
+    kicks.update({3.1: (0, -62), 4.0: (0, -66)})
+    return clip(4.0, {("root", "rotation"): turn, ("root", "position"): height,
+                      ("head", "rotation"): {0: [0, 0, 0], 1.45: [-20, 0, 0], 1.9: [-26, 0, 0], 2.6: [-18, 14, 0], 3.1: [-30, 0, 0], 4.0: [-30, 0, 0]},
+                      **mandibles({0: 10, 1.7: 36, 2.4: 8, 2.7: 30, 3.1: 4, 4.0: 4}), **legs(kicks)}, hold=True)
+
+
 def queen_clips():
     down = [0, -17, 0]
     clips = {
+        "death": death(),
         # 1 s: she rears, then drills head first into the ground and stays below
         "burrow": clip(1.0, {
             ("root", "rotation"): {0: [0, 0, 0], 0.25: [-10, 0, 0], 0.6: [30, 0, 0], 1.0: [38, 0, 0]},
@@ -78,16 +100,36 @@ def queen_clips():
             ("head", "rotation"): {0: [-10, 0, 0], 0.2: [-18, 0, 0], 0.45: [14, 0, 0], 0.8: [0, 0, 0]},
             **mandibles({0: 0, 0.15: 34, 0.45: 0, 0.8: 0}),
             **legs({0: (0, -20), 0.2: (12, -26), 0.45: (0, 14), 0.8: (0, 0)})}),
-        # 1.6 s: the forebody rises slowly and slams down at 0.95 s; the crystals run from there
-        "volley": clip(1.6, {
-            ("root", "rotation"): {0: [0, 0, 0], 0.7: [-26, 0, 0], 0.85: [-28, 0, 0], 0.95: [7, 0, 0], 1.6: [0, 0, 0]},
-            ("root", "position"): {0: [0, 0, 0], 0.7: [0, 2.5, 1.5], 0.85: [0, 3, 1.5], 0.95: [0, -0.4, -1], 1.6: [0, 0, 0]},
-            ("head", "rotation"): {0: [0, 0, 0], 0.7: [-20, 0, 0], 0.95: [18, 0, 0], 1.6: [0, 0, 0]},
-            **mandibles({0: 0, 0.7: 30, 0.95: 0, 1.6: 0})}),
-        # 1.2 s: the abdomen lifts, swells twice and lets the brood out at 0.6 s
+        # 2.7 s: low to the ground with her tail up like a scorpion while the shards grow; from 1.15 s on the tail flicks at
+        # every shard (5 ticks apart, up to six)
+        "volley": clip(2.7, {
+            ("root", "rotation"): {0: [0, 0, 0], 0.3: [14, 0, 0], 2.45: [14, 0, 0], 2.7: [0, 0, 0]},
+            ("root", "position"): {0: [0, 0, 0], 0.3: [0, 0.6, 0], 2.45: [0, 0.6, 0], 2.7: [0, 0, 0]},
+            ("head", "rotation"): {0: [0, 0, 0], 0.3: [-22, 0, 0], 2.45: [-22, 0, 0], 2.7: [0, 0, 0]},
+            **{(f"segment_{k}", "rotation"): {0: [0, 0, 0], 0.4: [-24, 0, 0],
+                                              **{round(1.1 + 0.25 * i + d, 3): [a, 0, 0] for i in range(6) for d, a in ((0, -24), (0.05, -8), (0.18, -24))},
+                                              2.7: [0, 0, 0]} for k in (3, 4, 5)},
+            **mandibles({0: 0, 0.3: 26, 2.45: 26, 2.7: 0}), **legs({0: (0, 0), 0.3: (0, 10), 2.45: (0, 10), 2.7: (0, 0)})}),
+        # 4 s: she rears and spits crystals upwards, one jerk of head and forebody per crystal (every 5 ticks from
+        # 0.6 s on, up to nine), then sinks back while they come down
+        "rain": clip(4.0, {
+            ("root", "rotation"): {0: [0, 0, 0], 0.45: [-24, 0, 0],
+                                   **{round(0.6 + 0.25 * i + d, 3): [a, 0, (1 if i % 2 else -1) * b] for i in range(9)
+                                      for d, a, b in ((0, -38, 3), (0.13, -28, 0))},
+                                   3.0: [-24, 0, 0], 3.5: [4, 0, 0], 4.0: [0, 0, 0]},
+            ("root", "position"): {0: [0, 0, 0], 0.45: [0, 2.6, 1.5], 2.9: [0, 2.6, 1.5], 3.5: [0, -0.5, 0], 4.0: [0, 0, 0]},
+            ("head", "rotation"): {0: [0, 0, 0], 0.45: [-14, 0, 0],
+                                   **{round(0.6 + 0.25 * i + d, 3): [a, 0, 0] for i in range(9) for d, a in ((0, -36), (0.13, -16))},
+                                   3.0: [-14, 0, 0], 3.5: [12, 0, 0], 4.0: [0, 0, 0]},
+            **mandibles({0: 0, 0.45: 12, **{round(0.6 + 0.25 * i + d, 3): a for i in range(9) for d, a in ((0, 36), (0.13, 14))},
+                         3.2: 0, 4.0: 0}),
+            ("tail_tip", "rotation"): {0: [0, 0, 0], 0.45: [16, 0, 0], 2.9: [16, 0, 0], 3.5: [-6, 0, 0], 4.0: [0, 0, 0]}}),
+        # 1.2 s: her rear rises off the ground, shakes, swells twice and lets the brood out at 0.6 s
         "brood": clip(1.2, {
-            ("segment_3", "rotation"): {0: [0, 0, 0], 0.35: [-14, 0, 0], 0.8: [-10, 0, 0], 1.2: [0, 0, 0]},
-            ("segment_4", "scale"): {0: [1, 1, 1], 0.25: [1.25, 1.25, 1.1], 0.4: [1, 1, 1], 0.6: [1.4, 1.4, 1.1], 0.85: [1, 1, 1], 1.2: [1, 1, 1]},
+            ("root", "rotation"): {0: [0, 0, 0], 0.3: [15, 0, 4], 0.45: [15, 0, -4], 0.55: [18, 0, 0], 0.66: [-7, 0, 0], 0.9: [-3, 0, 0], 1.2: [0, 0, 0]},
+            ("root", "position"): {0: [0, 0, 0], 0.3: [0, 1.6, 0], 0.55: [0, 2.0, 0], 0.66: [0, -0.4, -1], 1.2: [0, 0, 0]},
+            ("segment_3", "rotation"): {0: [0, 0, 0], 0.35: [-14, 0, 0], 0.55: [-18, 0, 0], 0.66: [8, 0, 0], 1.2: [0, 0, 0]},
+            ("segment_4", "scale"): {0: [1, 1, 1], 0.25: [1.3, 1.3, 1.1], 0.4: [1.05, 1.05, 1], 0.6: [1.55, 1.55, 1.15], 0.85: [1, 1, 1], 1.2: [1, 1, 1]},
             ("head", "rotation"): {0: [0, 0, 0], 0.4: [12, 0, 0], 1.2: [0, 0, 0]}}),
         # 1.8 s: at half health her shell bursts at 1.0 s; she rears up, shrieks and shakes
         "frenzy": clip(1.8, {

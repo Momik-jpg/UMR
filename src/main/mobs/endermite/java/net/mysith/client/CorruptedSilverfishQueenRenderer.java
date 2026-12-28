@@ -1,5 +1,6 @@
 package net.mysith.client;
 
+import com.Momik.usless_mobs.client.BossDeathRays;
 import com.Momik.usless_mobs.client.UmrEyesGlowLayer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
@@ -16,6 +17,12 @@ public final class CorruptedSilverfishQueenRenderer extends GeoEntityRenderer<Co
         this.withScale(CorruptedSilverfishEntity.MODEL_SCALE * CorruptedSilverfishQueenEntity.SCALE);
         this.addRenderLayer(new UmrEyesGlowLayer<>(this)); // eyes, jewels and the eggs under the skin glow
         this.shadowRadius = 0.43F * CorruptedSilverfishQueenEntity.SCALE;
+    }
+
+    @Override
+    public int getPackedOverlay(CorruptedSilverfishQueenEntity boss, float whiten, float partialTick) {
+        int usual = super.getPackedOverlay(boss, whiten, partialTick);
+        return BossDeathRays.overlay(boss, partialTick, usual);
     }
 
     @Override
