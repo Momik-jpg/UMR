@@ -130,6 +130,7 @@ public final class ClientModEvents {
             if (event.getPlayerSkin(skin) instanceof LivingEntityRenderer renderer
                     && renderer.getModel() instanceof HumanoidModel) {
                 renderer.addLayer(new WornArmorGlowLayer(renderer));
+                renderer.addLayer(new KingCrownLightLayer(renderer));
             }
         }
         for (EntityType<?> type : ForgeRegistries.ENTITY_TYPES.getValues()) {
@@ -137,6 +138,7 @@ public final class ClientModEvents {
             if (event.getEntityRenderer(type) instanceof LivingEntityRenderer renderer
                     && renderer.getModel() instanceof HumanoidModel && type != EntityType.ENDERMAN) {
                 renderer.addLayer(new WornArmorGlowLayer(renderer));
+                renderer.addLayer(new KingCrownLightLayer(renderer));
             }
         }
     }

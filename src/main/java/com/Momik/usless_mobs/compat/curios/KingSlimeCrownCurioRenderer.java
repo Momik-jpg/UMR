@@ -1,10 +1,10 @@
 package com.Momik.usless_mobs.compat.curios;
 
 import net.minecraft.world.item.ArmorItem;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.RenderType;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.Momik.usless_mobs.client.CrownLight;
 import com.Momik.usless_mobs.client.KingCrownWornModel;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -14,7 +14,7 @@ import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -37,7 +37,7 @@ public class KingSlimeCrownCurioRenderer implements ICurioRenderer {
 
         LivingEntity entity = slotContext.entity();
         if (renderLayerParent.getModel() instanceof HumanoidModel<?> parent && stack.getItem() instanceof ArmorItem crown) {
-            renderWorn(stack, crown, entity, parent, matrixStack, renderTypeBuffer, light);
+            renderWorn(stack, crown, entity, parent, matrixStack, renderTypeBuffer, light, partialTicks);
             return;
         }
         matrixStack.pushPose();
@@ -64,20 +64,18 @@ public class KingSlimeCrownCurioRenderer implements ICurioRenderer {
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     private void renderWorn(ItemStack stack, ArmorItem crown, LivingEntity entity, HumanoidModel<?> parent,
-                            PoseStack matrixStack, MultiBufferSource buffer, int light) {
-        String texture = crown.getArmorTexture(stack, entity, EquipmentSlot.HEAD, null);
-        if (texture == null) {
-            return;
-        }
+                            PoseStack matrixStack, MultiBufferSource buffer, int light, float partialTick) {
+        String id = ForgeRegistries.ITEMS.getKey(crown).getPath();
         if (model == null) {
             model = KingCrownWornModel.create();
         }
         ((HumanoidModel) parent).copyPropertiesTo((HumanoidModel) model);
         KingCrownWornModel.showCrown(model);
         // every cube is a direct child of the head
-        CrownFit.place(model, entity, model.head.getAllParts().filter(part -> part != model.head).toList());
+        float lift = CrownFit.place(model, entity, model.head.getAllParts().filter(part -> part != model.head).toList());
         VertexConsumer consumer = ItemRenderer.getArmorFoilBuffer(buffer,
-                RenderType.armorCutoutNoCull(ResourceLocation.tryParse(texture)), false, stack.hasFoil());
+                RenderType.armorCutoutNoCull(CrownLight.texture(id)), false, stack.hasFoil());
         model.renderToBuffer(matrixStack, consumer, light, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+        CrownLight.onHead(id, model, lift, entity, matrixStack, buffer, partialTick);
     }
 }

@@ -5,10 +5,14 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.Momik.usless_mobs.entity.KingSlimeEntity;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.renderer.DynamicGeoEntityRenderer;
+import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 import net.minecraft.resources.ResourceLocation;
 import com.Momik.usless_mobs.Usless_mobs;
 
@@ -19,10 +23,15 @@ public class KingSlimeRenderer extends DynamicGeoEntityRenderer<KingSlimeEntity>
      */
     private static final ResourceLocation CROWN_TEXTURE = ResourceLocation.tryBuild(
             Usless_mobs.MODID, "textures/entity/king_slime_crown.png");
+    private static final ResourceLocation CROWN_GLOW = ResourceLocation.tryBuild(
+            Usless_mobs.MODID, "textures/entity/king_slime_crown_glow.png");
+    /** Where the foot of the crown sits in the model (king_slime_crown.py, SIT), in blocks. */
+    private static final float CROWN_FOOT = 13.75F / 16.0F;
 
     public KingSlimeRenderer(EntityRendererProvider.Context context) {
         super(context, new KingSlimeModel());
         this.shadowRadius = 1.8F;
+        this.addRenderLayer(new CrownLayer(this));
     }
 
     public static EntityRenderer<KingSlimeEntity> createRenderer(EntityRendererProvider.Context context) {
@@ -31,7 +40,10 @@ public class KingSlimeRenderer extends DynamicGeoEntityRenderer<KingSlimeEntity>
 
     @Override
     protected ResourceLocation getTextureOverrideForBone(GeoBone bone, KingSlimeEntity entity, float partialTick) {
-        return "crown".equals(bone.getName()) ? CROWN_TEXTURE : null;
+        if (!"crown".equals(bone.getName())) {
+            return null;
+        }
+        return CROWN_TEXTURE;
     }
 
     @Override
@@ -49,5 +61,29 @@ public class KingSlimeRenderer extends DynamicGeoEntityRenderer<KingSlimeEntity>
     @Override
     protected float getDeathMaxRotation(KingSlimeEntity entity) {
         return 0; // The Blockbench death clip animates the fall; no vanilla side flop.
+    }
+
+    /** Stones that glow and the band of light, as on a worn crown ({@link CrownLight}). */
+    private static final class CrownLayer extends GeoRenderLayer<KingSlimeEntity> {
+        private CrownLayer(KingSlimeRenderer renderer) {
+            super(renderer);
+        }
+
+        @Override
+        public void renderForBone(PoseStack pose, KingSlimeEntity king, GeoBone bone, RenderType renderType,
+                                  MultiBufferSource buffers, VertexConsumer buffer, float partialTick, int light, int overlay) {
+            if (!"crown".equals(bone.getName()) || king.isInvisible()) {
+                return;
+            }
+            pose.pushPose();
+            pose.translate(0.0F, CROWN_FOOT, 0.0F);
+            PoseStack foot = new PoseStack();
+            foot.last().pose().set(pose.last().pose());
+            pose.popPose();
+            CrownLight.onKingSlime(CROWN_TEXTURE, CROWN_GLOW, foot, king, buffers, partialTick,
+                    (out, k) -> getRenderer().renderCubesOfBone(pose, bone, out, LightTexture.FULL_BRIGHT,
+                            OverlayTexture.NO_OVERLAY, k, k, k, 1.0F));
+            buffers.getBuffer(renderType);              // the rest of the slime goes on in its own buffer
+        }
     }
 }

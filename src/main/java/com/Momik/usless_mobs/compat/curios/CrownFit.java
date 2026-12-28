@@ -42,8 +42,9 @@ public final class CrownFit {
      * Places a worn crown model for this wearer.
      *
      * @param groups the direct children of the model's head
+     * @return how far the crown was moved on the head, y down
      */
-    public static void place(HumanoidModel<?> crown, LivingEntity entity, Iterable<ModelPart> groups) {
+    public static float place(HumanoidModel<?> crown, LivingEntity entity, Iterable<ModelPart> groups) {
         boolean helmet = overHelmet(entity);
         float scale = helmet ? helmetScale(entity.getItemBySlot(EquipmentSlot.HEAD).getItem()) : 1.0F;
         float scaleY = helmet ? HELMET_SCALE_Y : 1.0F;
@@ -54,5 +55,6 @@ public final class CrownFit {
         crown.head.xScale = scale;
         crown.head.yScale = scaleY;
         crown.head.zScale = scale;
+        return lift;
     }
 }

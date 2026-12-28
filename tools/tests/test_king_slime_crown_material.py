@@ -14,7 +14,7 @@ def test_crown_uses_its_own_texture_with_real_per_face_uvs():
     source = (CLIENT / "KingSlimeRenderer.java").read_text()
     assert "extends DynamicGeoEntityRenderer<KingSlimeEntity>" in source
     assert '"textures/entity/king_slime_crown.png"' in source
-    assert '"crown".equals(bone.getName()) ? CROWN_TEXTURE : null' in source
+    assert "return CROWN_TEXTURE;" in source and '"crown".equals(bone.getName())' in source
     assert "KingSlimeCrownUv" not in source  # the old stretch-one-image-over-every-face remap is gone
 
 

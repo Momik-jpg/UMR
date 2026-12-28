@@ -146,7 +146,8 @@ def _cube(
 
 
 # one finished 14 x 14 piece per material, each in its own 16 px cell of the 64 x 64 texture
-SWATCHES = ("band", "peak", "gem", "tip", "trim", "inlay", "peak_dark", "peak_split")
+SWATCHES = ("band", "peak", "gem", "tip", "trim", "inlay", "peak_dark", "peak_split",
+            "foot", "foot_dark", "foot_split", "top", "top_dark", "top_split", "velvet")
 
 
 def _uv(swatch: str) -> tuple[float, float, float, float]:
@@ -155,8 +156,8 @@ def _uv(swatch: str) -> tuple[float, float, float, float]:
 
 
 def build_model(item_id: str, family: str, form: str) -> dict:
-    """The worn crown seen from the front: smooth band between two polished edges, stepped points, one stone,
-    inlaid lozenges. Combat crowns carry three points, royal ones five."""
+    """The worn crown seen from the front: band between two edges, upright rectangles with a crystal, one
+    stone, inlaid lozenges. Combat crowns carry three points, royal ones five."""
     form_spec = FORMS[form]
     ring_top = 8.0 + form_spec["ring_height"]
     band, trim = _uv("band"), _uv("trim")
@@ -176,18 +177,24 @@ def build_model(item_id: str, family: str, form: str) -> dict:
     ]
 
     count = len(form_spec["peaks"])
-    wide, narrow = (3.4, 1.7) if form == "combat" else (2.5, 1.25)
+    half = 1.5 if form == "combat" else 1.05
     for index, (x, height) in enumerate(zip(form_spec["peak_x"], form_spec["peaks"]), start=1):
         top, middle = ring_top + height, index == (count + 1) // 2
         swatch = "peak"
         if family == "balance":                         # ivory on the wearer's right, onyx on the left
             swatch = "peak_split" if middle else "peak" if x > 8 else "peak_dark"
-        foot = wide * (1.2 if middle else 1.0)
-        elements.append(_cube(f"shoulder_{index:02d}", (x - foot / 2, ring_top - 0.25, 1.2),
-                              (x + foot / 2, ring_top + height * 0.42, 2.8), _uv(swatch)))
-        elements.append(_cube(f"peak_{index:02d}", (x - narrow / 2, ring_top - 0.25, 1.1), (x + narrow / 2, top, 2.9), _uv(swatch)))
-        elements.append(_cube(f"finial_{index:02d}", (x - narrow / 2 - 0.05, top - height * 0.3, 1.0),
-                              (x + narrow / 2 + 0.05, top + 0.1, 3.0), _uv("tip")))
+        # an upright rectangle like on the worn crown, in three tones from foot to top, with a square crystal on it
+        crystal = top - 1.3
+        third = (crystal - ring_top) / 3
+        for part, (name, tone) in enumerate((("shoulder", "foot"), ("waist", "peak"), ("neck", "top"))):
+            inset = 0.02 * part                         # each piece stands a little inside the one below: no seam, no flicker
+            elements.append(_cube(f"{name}_{index:02d}", (x - half + inset, ring_top + third * part - (0.1 if part else 0.25), 1.1 + inset),
+                                  (x + half - inset, ring_top + third * (part + 1), 2.9 - inset), _uv(swatch.replace("peak", tone))))
+        elements.append(_cube(f"peak_{index:02d}", (x - half + 0.06, crystal - 0.1, 1.16), (x + half - 0.06, top, 2.84), _uv("tip")))
+
+    velvet = _uv("velvet")                              # the red cushion inside the band
+    elements.append(_cube("cushion_low", (2.95, 8.5, 2.95), (13.05, ring_top + 0.7, 13.05), velvet))
+    elements.append(_cube("cushion_high", (4.2, ring_top + 0.6, 4.2), (11.8, ring_top + 1.5, 11.8), velvet))
 
     middle, half = 8.0 + form_spec["ring_height"] / 2, 1.3
     elements.append(_cube("gem_mount", (8 - half - 0.45, middle - half - 0.3, 0.45), (8 + half + 0.45, middle + half + 0.3, 1.2), trim))
@@ -226,7 +233,7 @@ def build_texture(family: str, form: str) -> Image.Image:
     metal, dark = theme["fine"], crown_art.THEMES["balance_dark"]["fine"]
     trim, inlay = theme.get("rim") or metal, theme.get("inlay") or metal
     stone = crown_art.GEMS[theme["gem"]]
-    tip = {"void": crown_art.GEMS["void"], "living": crown_art.FINE["leaf"]}.get(family, crown_art.FINE["gold"])
+    runs = {id(metal): crown_art.RUNS[family]["fine"], id(dark): crown_art.RUNS["balance_dark"]["fine"]}
     split = family == "balance"
     size = 14
 
@@ -234,14 +241,13 @@ def build_texture(family: str, form: str) -> Image.Image:
         r = dark if split and i >= size // 2 else metal
         return r[1 if j < 2 else 3 if j < 11 else 4]
 
-    def point(r, right=None):                           # ground to a ridge: lit flank, bright ridge, shaded flank
+    def point(r, right=None, step=1):                   # a flat front: lit edge on the left, shaded edge on the right
         def texel(i, j):
             ramp = right if right and i >= size // 2 else r
-            if j >= size - 1:
+            if i == size - 1:
                 return ramp[0]
-            if form == "royal" and j == 0:              # royal points are cut to a bright edge
-                return ramp[7]
-            return ramp[(5 if right and i < 7 else 4) if i < 5 else 6 if i < 7 else 3 if i < 12 else 1]
+            deep, _, bright = runs[id(ramp)]            # the colour run of the worn blade in three clear steps
+            return (deep if step == 0 else bright if step == 2 else ramp)[7 if form == "royal" and i == 0 else 6 if i < 3 else 4 if i < 11 else 2]
         return texel
 
     def cut(i, j):                                      # slim bevels round a clear table, light coming back at the foot
@@ -252,10 +258,13 @@ def build_texture(family: str, form: str) -> Image.Image:
 
     painters = {
         "band": band, "gem": cut, "peak": point(metal), "peak_dark": point(dark), "peak_split": point(metal, dark),
-        "tip": lambda i, j: tip[4 if i < 5 else 5 if i < 8 else 2] if j > 3 else tip[4 if i < 10 else 3],
+        "tip": lambda i, j: stone[5 if i < 3 or j < 3 else 3 if i < 11 else 1],
         "trim": lambda i, j: trim[6 if j < 5 else 4 if j < 10 else 2],
+        "velvet": lambda i, j: crown_art.VELVET[5 if j < 4 else 4 if j < 10 else 3],
         "inlay": lambda i, j: inlay[6 if i + j < 11 else 4 if i + j < 17 else 3],
     }
+    for step, part in ((0, "foot"), (2, "top")):
+        painters |= {f"{part}": point(metal, step=step), f"{part}_dark": point(dark, step=step), f"{part}_split": point(metal, dark, step)}
     image = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
     for swatch, painter in painters.items():
         u, v = (round(value * 4) for value in _uv(swatch)[:2])
@@ -541,13 +550,15 @@ def render_model(model: dict, family: str, form: str, size: int = 330) -> Image.
         projected = [_project(corner) for corner in corners]
         if element["name"] == "gem_central":
             base = palette["gem"]
-        elif element["name"].startswith("finial"):
+        elif element["name"].startswith("peak"):
             base = palette["core"]
+        elif element["name"].startswith("cushion"):
+            base = crown_art.VELVET[4]
         elif element["name"].startswith("ornament"):
             base = palette["accent"]
         elif element["name"].startswith("trim") or element["name"] == "gem_mount":
             base = palette["rim"]
-        elif element["name"].startswith(("peak", "shoulder")):
+        elif element["name"].startswith(("shoulder", "waist", "neck")):
             left = family == "balance" and element["from"][0] < 7    # the wearer's left half is onyx
             base = palette["dark" if left else "mid"]
         else:

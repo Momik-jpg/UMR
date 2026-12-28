@@ -1,19 +1,16 @@
 """Worn crowns and the king's crown items: every crown built from boxes and painted by crown_art.py.
 
-  king_slime_krone, netherite_kings_krone   the King Slime's own crown (crown_art.king_boxes), helmet slot
-  royal_*_crown          one simple shape (simple_crown): smooth band, one stone, eight points; the paths differ in
-                         material and tip: violet crystal, gold, leaf, gold on ivory | onyx (also worn as true_crown)
+  king_slime_krone, netherite_kings_krone   the King Slime's own crown, helmet slot
+  royal_*_crown                             the path crowns, Curios slot (balance also worn as true_crown)
 
-A crown stays a closed ring of even points; what tells the paths apart is material, tips and the front piece.
+All six share the shape crown_art.crown_parts() and differ in metal, inlay and stone (crown_art.THEMES) and in the charm on the
+cushion. Both king crowns are one model, so slime and skull are the same cube with another texture.
 
 One source of truth: the box lists below produce
   * client/KingCrownWornModel.java and client/RoyalCrownWornModel.java   (worn models, 64 x 64 box UV)
-  * textures/models/armor/<id>_worn.png (256 x 256, four texels per unit); royal crowns also <id>_worn_glow.png
-  * models/item + textures/item of king_slime_krone and netherite_kings_krone (taller, with orb and cross)
+  * textures/models/armor/<id>_worn.png (256 x 256, four texels per unit) and <id>_worn_glow.png
+  * models/item + textures/item of king_slime_krone and netherite_kings_krone
 The icons of the path crowns stay with tools/armor_graphics/build_curio_crowns.py.
-
-Groups named cap / orb / point_left / point_right are switched off by PathCrownCurioRenderer over path helms
-(CrownFit).
 
 Run:  python tools/item_art/build_royal_crowns.py [--repo <root>] [--sheet out.png]
 """
@@ -25,100 +22,43 @@ import math
 import sys
 from pathlib import Path
 
+import numpy as np
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import crown_art  # noqa: E402
 
 NS = "usless_mobs"
-D = 4  # texels per model unit (texture 256 for a 64 UV grid), as on the King Slime's own crown
+D = crown_art.D  # texels per model unit (texture 256 for a 64 UV grid)
 BASE = -5.0  # head height (y down) of the foot of every crown: the band sits on the brow
 
 
 class Box:
-    """One box in head space: y down, front -z, +x = the wearer's left."""
+    """One part of the crown in head space: y down, front -z, +x = the wearer's left."""
 
-    def __init__(self, name, kind, pos, size, group="crown", theme="gold", base=BASE):
-        x, y, z = pos
-        self.name, self.kind, self.group, self.theme = name, kind, group, theme
-        self.pos, self.size = (x, base - y - size[1], z), size
+    def __init__(self, part, theme, base=BASE):
+        x, y, z = part.pos
+        self.part, self.name, self.theme = part, part.name, theme
+        self.pos, self.size = (x, base - y - part.size[1], z), part.size
+        self.yaw, self.pivot = part.yaw, part.pivot
         self.uv = None
-        self.whole = None       # (left edge, width) of the part this box was cut from; it is painted in one piece
 
 
-def king(theme, tall=False, base=BASE):
-    return [Box(n, k, p, s, theme=theme, base=base) for n, k, p, s in crown_art.king_boxes(tall)]
+def crown(theme, base=BASE):
+    return [Box(p, theme, base) for p in crown_art.crown_parts(theme)]
 
 
-def simple_crown(theme, tip="plain_point"):
-    """Path crown: a smooth band, one stone in front, one point in the middle of each side and one on each corner.
-
-    The points are plain steps of whole pixels (3, 2, 1 wide on the sides, 2, 1 on the corners); tip = the kind of the
-    last step. Material and tip are all that tells the paths apart. The detail is in the paint
-    (crown_art.forged), not in extra parts; open on top."""
-    out = []
-
-    def add(name, kind, pos, size):
-        out.append(Box(name, kind, pos, size, theme=theme))
-
-    for part, kind, y, h, r in (("foot", "plain_edge", 0, 0.5, 5.25), ("band", "plain_band", 0.5, 1.5, 5), ("rim", "plain_edge", 2, 0.5, 5.25)):
-        t = r - 4
-        add(f"{part}_front", kind, (-r, y, -r), (2 * r, h, t))
-        add(f"{part}_back", kind, (-r, y, r - t), (2 * r, h, t))
-        add(f"{part}_left", kind, (r - t, y, -r + t), (t, h, 2 * r - 2 * t))
-        add(f"{part}_right", kind, (-r, y, -r + t), (t, h, 2 * r - 2 * t))
-    add("stone", "stone", (-1, 0.25, -5.75), (2, 2, 1))
-    for name, x, z in (("front", 0, -4.5), ("back", 0, 4.5), ("left", 4.5, 0), ("right", -4.5, 0)):
-        y = 2.5
-        for i, w in enumerate((3, 2, 1)):
-            up = 1.5 if name == "front" and w > 1 else 1
-            size = (w, up, 1) if z else (1, up, w)
-            add(f"point{i}_{name}", tip if w == 1 else "plain_point", (x - size[0] / 2, y, z - size[2] / 2), size)
-            y += up
-    for name, sx, sz in (("lf", 1, -1), ("rf", -1, -1), ("lb", 1, 1), ("rb", -1, 1)):
-        add(f"point0_{name}", "plain_point", (4 * sx - 1, 2.5, 4 * sz - 1), (2, 1, 2))
-        add(f"point1_{name}", tip, (4.5 * sx - 0.5, 3.5, 4.5 * sz - 0.5), (1, 1.5, 1))
-    return out
-
-
-def design_void():
-    return simple_crown("void", "tip")
-
-
-def design_celestial():
-    return simple_crown("celestial")
-
-
-def design_living():
-    return simple_crown("living", "leaf")
-
-
-def design_balance():
-    """Ivory on the wearer's right, onyx on the left like the armour, gold tips."""
-    split = []
-    for b in simple_crown("balance", "gold"):
-        x, y, z = b.pos
-        w, h, d = b.size
-        if b.kind in ("stone", "gold"):
-            split.append(b)
-            continue
-        for side, x0, x1 in (("light", x, min(0, x + w)), ("dark", max(0, x), x + w)):
-            if x1 - x0 > 0:
-                part = Box(f"{side}_{b.name}", b.kind, (x0, 0, z), (x1 - x0, h, d), theme="balance" if side == "light" else "balance_dark")
-                part.pos, part.whole = (x0, y, z), (x, w)
-                split.append(part)
-    return split
-
-
-DESIGNS = {"royal_void_crown": design_void, "royal_celestial_crown": design_celestial,
-           "royal_living_crown": design_living, "royal_balance_crown": design_balance}
+DESIGNS = {"royal_void_crown": "void", "royal_celestial_crown": "celestial", "royal_living_crown": "living", "royal_balance_crown": "balance"}
 KINGS = {"king_slime_krone": "gold", "netherite_kings_krone": "netherite"}
 
 
 # ----------------------------------------------------------------------------------------------- UV packing
+GAP = 1  # units between two boxes
+
+
 def uv_size(b):
     w, h, d = b.size                                    # vanilla reads fractional sizes texel-exactly
-    return math.ceil(2 * d + 2 * w), math.ceil(d + h)
+    return math.ceil(2 * d + 2 * w + GAP), math.ceil(d + h + GAP)
 
 
 def pack(boxes, grid=64):
@@ -150,26 +90,32 @@ SIDE = {"up": "up", "down": "down", "north": "front", "south": "back", "east": "
 
 
 def paint(boxes):
-    tex = Image.new("RGBA", (64 * D, 64 * D), (0, 0, 0, 0))
-    glow = Image.new("RGBA", (64 * D, 64 * D), (0, 0, 0, 0))
-    tp, gp = tex.load(), glow.load()
+    """(texture, glow) of a crown."""
+    tex, glow = np.zeros((64 * D, 64 * D, 3), np.uint8), np.zeros((64 * D, 64 * D, 3), np.uint8)
+    painted = np.zeros((64 * D, 64 * D), bool)
     for b in boxes:
-        shines = b.kind in crown_art.THEMES[b.theme].get("glow", ())
-        for fname, (u, v, w, h) in face_rects(b).items():
-            x0, y0 = round(u * D), round(v * D)
-            full, off = w, 0
-            if b.whole and fname not in ("east", "west"):
-                left, full = b.whole
-                off = left + full - b.pos[0] - b.size[0] if fname == "south" else b.pos[0] - left
-            art = crown_art.king_face(b.name, b.kind, SIDE[fname], round(full * D), round(h * D), b.theme)
-            for (i, j), c in art.items():
-                i -= round(off * D)
-                if not 0 <= i < round(w * D):
-                    continue
-                tp[x0 + i, y0 + j] = (*c, 255)
-                if shines:                              # drawn additively on top: half strength keeps the cut visible
-                    gp[x0 + i, y0 + j] = (*(int(k * 0.4) for k in c), 255)
-    return tex, glow
+        shines = b.part.kind in crown_art.THEMES[b.theme].get("glow", ())
+        for fname, (u, v, _, _) in face_rects(b).items():
+            x, y = round(u * D), round(v * D)
+            face = crown_art.paint(b.part, SIDE[fname], b.theme)
+            at = np.s_[y:y + face.shape[0], x:x + face.shape[1]]
+            tex[at], painted[at] = face, True
+            if shines:                                  # drawn additively on top: less than half keeps the cut visible
+                glow[at] = face * 0.32
+    for step, axis in ((1, 0), (-1, 0), (1, 1), (-1, 1)):  # one texel round every face in its own colour: no dark specks on edges
+        near = np.roll(painted, step, axis) & ~painted
+        tex[near] = np.roll(tex, step, axis)[near]
+        painted |= near
+    return Image.fromarray(tex).convert("RGBA"), Image.fromarray(glow)
+
+
+def halo():
+    """The lights client/CrownLight.java sets on a crown: one square spark, beside it a small star of texels."""
+    star = ["...11...", "...11...", "...44...", "11499411", "11499411", "...44...", "...11...", "...11..."]
+    spark = np.zeros((8, 8), int)
+    spark[2:6, 2:6] = 9
+    both = np.hstack([spark, [[int(c) if c != "." else 0 for c in line] for line in star]])
+    return Image.fromarray(np.uint8(both * 28)).convert("RGB")
 
 
 # -------------------------------------------------------------------------------------------------- Java
@@ -185,7 +131,7 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
- * Worn royal path crowns (Curios crown slot), a smooth band with eight points and one stone in front. GENERATED by tools/item_art/build_royal_crowns.py (do not edit by hand). Texture 64 x 64 box UV at
+ * Worn royal path crowns (Curios crown slot), one shape for all paths, the texture makes the difference. GENERATED by tools/item_art/build_royal_crowns.py (do not edit by hand). Texture 64 x 64 box UV at
  * density 4 (textures/models/armor/&lt;id&gt;_worn.png, glow in &lt;id&gt;_worn_glow.png). All boxes are in the
  * group crown, a child of the head that CrownFit lifts.
  */
@@ -221,29 +167,25 @@ JAVA_TAIL = '''        }
 }
 '''
 
-GROUP_VAR = {"crown": "crown"}
-
-
 def f(v):
     return f"{v:.6g}F" if v != int(v) else f"{int(v)}.0F"
 
 
-def java_case(boxes):
-    lines = []
-    for b in boxes:
-        x, y, z = b.pos
-        w, h, d = b.size
-        u, v = b.uv
-        lines.append(f'                {GROUP_VAR[b.group]}.addOrReplaceChild("{b.name}", CubeListBuilder.create()'
-                     f'.texOffs({u}, {v}).addBox({f(x)}, {f(y)}, {f(z)}, {f(w)}, {f(h)}, {f(d)}), PartPose.ZERO);')
-    return lines
+def java_box(b):
+    """texOffs(..).addBox(..), PartPose of one box; a turned box hangs on its upright axis."""
+    (x, y, z), (w, h, d), (u, v) = b.pos, b.size, b.uv
+    pose = "PartPose.ZERO"
+    if b.yaw:
+        x, z = x - b.pivot[0], z - b.pivot[1]
+        pose = f"PartPose.offsetAndRotation({f(b.pivot[0])}, 0.0F, {f(b.pivot[1])}, 0.0F, {f(round(math.radians(b.yaw), 6))}, 0.0F)"
+    return f"CubeListBuilder.create().texOffs({u}, {v}).addBox({f(x)}, {f(y)}, {f(z)}, {f(w)}, {f(h)}, {f(d)}), {pose}"
 
 
 def write_java(designs, path):
     out = [JAVA_HEAD]
     for i, (cid, boxes) in enumerate(designs.items()):
         out.append(f'            case "{cid}" -> {{\n' if i else '            default -> {\n')
-        out.append("\n".join(java_case(boxes)) + "\n            }\n")
+        out += [f'                crown.addOrReplaceChild("{b.name}", {java_box(b)});\n' for b in boxes] + ["            }\n"]
     out.append(JAVA_TAIL)
     path.write_text("".join(out), encoding="utf-8")
 
@@ -259,9 +201,7 @@ def write_king_java(boxes, path):
     end = src.index(KING_MARK[1], start)
     body = [KING_MARK[0]]
     for b in boxes:
-        (x, y, z), (w, h, d), (u, v) = b.pos, b.size, b.uv
-        body.append(f'        root.getChild("head").addOrReplaceChild("{b.name}", CubeListBuilder.create().texOffs({u}, {v})'
-                    f'.addBox({f(x)}, {f(y)}, {f(z)}, {f(w)}, {f(h)}, {f(d)}), PartPose.ZERO);\n')
+        body.append(f'        root.getChild("head").addOrReplaceChild("{b.name}", {java_box(b)});\n')
     path.write_text(src[:start] + "".join(body) + src[end:], encoding="utf-8")
 
 
@@ -282,18 +222,19 @@ def item_model(cid, boxes):
             u, v, rw, rh = face_rects(b)[name]
             k = 16 / 64
             uv = [u * k, v * k, (u + rw) * k, (v + rh) * k]
-            if name == "up":                            # item faces read up from the back edge
-                uv = [uv[0], uv[1], uv[2], uv[3]]
             faces[jname] = {"uv": [round(c, 5) for c in uv], "texture": "#main"}
         els.append({"name": b.name, "from": lo, "to": hi, "faces": faces})
+        if b.yaw:                                       # item space is head space turned over the front axis
+            els[-1]["rotation"] = {"origin": [q(-b.pivot[0]), 0, q(b.pivot[1])], "axis": "y", "angle": -b.yaw}
     return {
         "credit": "Generated by tools/item_art/build_royal_crowns.py from the King Slime's own crown",
+        "gui_light": "front",                           # the icon is seen straight from the front
         "textures": {"main": f"{NS}:item/{cid}", "particle": f"{NS}:item/{cid}"},
         "elements": els,
         "display": {
-            "gui": {"rotation": [24, 212, 0], "translation": [0, 0.5, 0], "scale": [0.72, 0.72, 0.72]},
+            "gui": {"rotation": [12, 180, 0], "translation": [0, 3.25, 0], "scale": [1.1, 1.1, 1.1]},
             "ground": {"translation": [0, 3, 0], "scale": [0.4, 0.4, 0.4]},
-            "fixed": {"rotation": [0, 180, 0], "scale": [0.85, 0.85, 0.85]},
+            "fixed": {"rotation": [0, 180, 0], "translation": [0, 2.5, 0], "scale": [0.85, 0.85, 0.85]},
             "head": {"translation": [0, 13.5, 0], "scale": [0.78, 0.78, 0.78]},
             "thirdperson_righthand": {"rotation": [60, 0, 0], "translation": [0, 3, 1], "scale": [0.45, 0.45, 0.45]},
             "thirdperson_lefthand": {"rotation": [60, 0, 0], "translation": [0, 3, 1], "scale": [0.45, 0.45, 0.45]},
@@ -322,7 +263,12 @@ def preview(cid, boxes, tex, size=360, yaw=-30, pitch=18, k=15):
         x, y, z = b.pos
         w, h, d = b.size
         R = face_rects(b)
-        P = lambda a, bb, c: (x + a * w, y + bb * h, z + c * d)  # noqa: E731
+        ca, sa = math.cos(math.radians(b.yaw)), math.sin(math.radians(b.yaw))
+
+        def P(a, bb, c):
+            dx, dz = x + a * w - b.pivot[0], z + c * d - b.pivot[1]
+            return b.pivot[0] + dx * ca + dz * sa, y + bb * h, b.pivot[1] - dx * sa + dz * ca
+
         faces = {"north": ([P(1, 0, 0), P(0, 0, 0), P(0, 1, 0), P(1, 1, 0)], R["north"]),
                  "south": ([P(0, 0, 1), P(1, 0, 1), P(1, 1, 1), P(0, 1, 1)], R["south"]),
                  "east": ([P(1, 0, 1), P(1, 0, 0), P(1, 1, 0), P(1, 1, 1)], R["east"]),
@@ -352,16 +298,15 @@ def preview(cid, boxes, tex, size=360, yaw=-30, pitch=18, k=15):
 
 
 def build():
-    designs = {cid: fn() for cid, fn in DESIGNS.items()}
-    designs.update({cid: king(theme) for cid, theme in KINGS.items()})
+    designs = {cid: crown(theme) for cid, theme in {**DESIGNS, **KINGS}.items()}
     for boxes in designs.values():
         pack(boxes)
     return designs
 
 
 def build_items():
-    """The king's crown as an item: the tall form with orb and cross."""
-    items = {cid: king(theme, tall=True, base=-0.5) for cid, theme in KINGS.items()}
+    """The king's crown as an item: the same crown, seen from the front in the inventory."""
+    items = {cid: crown(theme, base=-0.5) for cid, theme in KINGS.items()}
     for boxes in items.values():
         pack(boxes)
     return items
@@ -375,18 +320,19 @@ def main(argv=None):
     designs, sheets = build(), []
     for cid, boxes in designs.items():
         tex, glow = paint(boxes)
-        print(f"{cid}: {len(boxes)} boxes, {len(tex.getcolors(65536)) - 1} colours")
+        print(f"{cid}: {len(boxes)} boxes, {tex.width} px")
         if a.repo:
             res = a.repo / "src/main/resources/assets" / NS
             tex.save(res / f"textures/models/armor/{cid}_worn.png")
-            if cid in DESIGNS:
-                glow.save(res / f"textures/models/armor/{cid}_worn_glow.png")
+            glow.save(res / f"textures/models/armor/{cid}_worn_glow.png")
         if a.sheet:
             sheets += [preview(cid, boxes, tex, yaw=y) for y in (-30, 30, 160)]
     if a.repo:
         java = a.repo / "src/main/java/com/Momik/usless_mobs/client"
         write_java({cid: designs[cid] for cid in DESIGNS}, java / "RoyalCrownWornModel.java")
         write_king_java(designs["king_slime_krone"], java / "KingCrownWornModel.java")
+        (res / "textures/misc").mkdir(exist_ok=True)
+        halo().save(res / "textures/misc/crown_halo.png")
         items = build_items()
         for cid, boxes in items.items():
             paint(boxes)[0].save(res / f"textures/item/{cid}.png")
