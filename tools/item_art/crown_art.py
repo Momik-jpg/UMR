@@ -4,9 +4,9 @@ crown_parts() is the one shape, paint() the one goldsmith's hand; THEMES only sa
 
   shape    a band between two polished mouldings, eight blades that taper in fine steps to a crystal (those on the corners
            stand across the corner), low bows with a pearl between them, one cut stone in a setting with four claws
-  paint    sixteen texels per unit, every texel the mean of nine samples, so slopes are smooth and edges are soft. Light
-           comes from the top left and every tone belongs to a shape: no noise, no pattern without a reason. One motif,
-           the cut lozenge, on the band and on the blades, with calm metal around
+  paint    sixteen texels per unit, drawn as pixels: light falls in clear steps (_pixels) and is shown unsmoothed. It comes
+           from the top left and every tone belongs to a shape: no noise, no pattern without a reason. The cut lozenge is
+           on the band and on the blades of every crown; between the lozenges sits the emblem of its path (EMBLEMS)
 """
 from __future__ import annotations
 
@@ -86,6 +86,89 @@ RUNS = {
                                ramp("1c1440", "34286c", "52429a", "7460c4", "9a86e4", "bcaef6", "dcd4ff", "f6f2ff")), rim=_GOLD),
 }
 RUNS["netherite"]["rim"], RUNS["void"]["rim"] = RUNS["netherite"]["fine"], RUNS["void"]["fine"]
+
+
+# Raised emblems on the band, one letter per texel, light and shadow come from _emblem()
+EMBLEMS = {
+    "void": """
+        ....####....
+        ..######....
+        .####.......
+        .###.....#..
+        ###.....###.
+        ###......#..
+        ###.........
+        ###.........
+        .###......#.
+        .####...###.
+        ..########..
+        ....####....""",
+    "celestial": """
+        .....##.....
+        .#...##...#.
+        ..#......#..
+        ....####....
+        ...######...
+        ##.######.##
+        ##.######.##
+        ...######...
+        ....####....
+        ..#......#..
+        .#...##...#.
+        .....##.....""",
+    "living": """
+        .....##.....
+        ....####....
+        ...##.###...
+        ..###.####..
+        .####.#.###.
+        .##.#..####.
+        .###..#####.
+        .####.#.###.
+        ..###..###..
+        ...##.###...
+        .....##.....
+        .....##.....""",
+    "balance": """
+        ....####....
+        ..##....##..
+        .#....####.#
+        .#...######.
+        #....##.###.
+        #.....#####.
+        #.##...####.
+        #.##....###.
+        .#......###.
+        .#.....###..
+        ..##..###...
+        ....####....""",
+    "gold": """
+        .....##.....
+        .....##.....
+        .#..####..#.
+        ##..####..##
+        ###.####.###
+        ############
+        ############
+        .##########.
+        ............
+        .##########.
+        .##########.
+        ............""",
+    "netherite": """
+        .....##.....
+        ....####....
+        ...##..##...
+        ..##....##..
+        .##..##..##.
+        ##..####..##
+        ##..####..##
+        .##..##..##.
+        ..##....##..
+        ...##..##...
+        ....####....
+        .....##.....""",
+}
 
 
 # ------------------------------------------------------------------------------------------------------- shape
@@ -236,7 +319,19 @@ class _Face:
 
     def texels(self):
         fine = self.rgb.reshape(self.ny, FINER, self.nx, FINER, 3).mean((1, 3))
-        return np.clip(np.rint(fine), 0, 255).astype(np.uint8)
+        return np.clip(np.rint(_pixels(fine)), 0, 255).astype(np.uint8)
+
+
+STEP = 13                                               # brightness between two steps of light, of 255
+
+
+def _pixels(rgb):
+    """Light in clear steps instead of a haze; where two steps meet they mesh in a pattern of two by two texels."""
+    bright = rgb @ (.3, .59, .11)
+    row, col = np.indices(bright.shape)
+    mesh = np.array([[.42, .58], [.66, .5]])[row % 2, col % 2]
+    level = np.floor(bright / STEP) + (bright / STEP % 1 > mesh)
+    return rgb * (np.maximum(level, .5) * STEP / np.maximum(bright, 1))[..., None]
 
 
 def material(theme, key):
@@ -280,6 +375,23 @@ def _bead(f, key, x, y, r):
     f.lay(key, tone, 1 - _slope(.92, 1.08, d))
 
 
+def _emblem(f, x, y):
+    """The emblem of the path, raised from the band: lit from the top left, with a dark seat to the lower right."""
+    rows = np.array([[c == "#" for c in line.strip()] for line in EMBLEMS[f.theme].split()])
+    col, row = np.floor(x * D).astype(int) + 6, np.floor(y * D).astype(int) + 6
+
+    def there(dx, dy):
+        c, r = col - dx, row - dy
+        return rows[np.clip(r, 0, 11), np.clip(c, 0, 11)] & (c >= 0) & (c < 12) & (r >= 0) & (r < 12)
+
+    here = there(0, 0)
+    if f.theme == "balance":                            # its two halves need a dark disc to be read
+        f.lay("fine", .4, np.hypot(x, y) < .42)
+    f.lay("fine", .4, there(1, 1) | there(1, 0) | there(0, 1) | there(-1, 0) | there(0, -1))
+    tone = 5.0 - 1.2 * y / .375 + 1.3 * (~there(1, 1)) - 1.5 * (~there(-1, -1))
+    f.lay("rim", tone, here)
+
+
 def _moulding(f, t, long):
     """Round polished moulding: t runs over its height, 0 on top. The sky is a bright line, the ground a warm return."""
     tone = 5.4 - 4.6 * _slope(.15, .85, t) + 1.5 * _spot(t, .95, .16) + 2.0 * _spot(t, .24, .11) * (.45 + long)
@@ -307,6 +419,8 @@ def _paint_edge(f):
         cord = 5.0 - 3.4 * _slope(.2, .95, t) + 1.7 * np.sin(turn * np.pi) - 1.0 + 1.8 * _spot(turn, .38, .13) * _spot(t, .3, .2)
         cord = cord - 2.6 * (1 - _slope(0, .14, np.minimum(turn, 1 - turn)))
         f.lay("rim", cord + .8 * _gleam(f), _slope(.06, .12, t) * (1 - _slope(.88, .94, t)))
+    elif f.w > 1:                                       # rivets hold the upper moulding
+        _bead(f, "rim", (f.x - f.w / 2) % 1 - .5, f.y - f.h * .5, .13)
 
 
 def _paint_band(f):
@@ -329,9 +443,7 @@ def _paint_band(f):
             _lozenge(f, "inlay", x - c * s, y, .95, .46)
     for c in small:
         for s in (-1, 1):
-            _bead(f, "rim", x - c * s, y, .17)
-            for up in (-1, 1):                          # two leaves engraved above and below every pearl
-                f.lay("fine", 5.0, .8 * (1 - _slope(.035, .055, abs(np.hypot(x - c * s, y - up * .5) - .22))) * (abs(y) < .47) * (up * y > .2))
+            _emblem(f, x - c * s, y)
 
 
 def _outline(steps, y):
@@ -359,12 +471,16 @@ def _paint_blade(f):
     sheen = 1.5 * _spot(x + (up - .62) * 1.1, 0, .2)    # light falling across it
     _metal(f, 4.5 - 1.9 * ridge + .9 * up - 1.1 * (1 - _slope(0, .22, up)) + sheen)
     f.lay("fine", 6.0, .55 * _spot(x, -.03, .035) * _slope(.5, .75, up))
-    cut = _spot(inside, .4, .035) * _slope(.5, .62, half)       # a fine line follows the outline
-    f.lay("fine", 1.0, .8 * cut)
-    f.lay("lip", 6.0, .7 * _spot(inside, .355, .025) * _slope(.5, .62, half))
+    for n in range(3):                                  # chevrons engraved towards the crystal
+        fold = y + abs(x) * 1.2 - total * (.74 + .085 * n)
+        room = _slope(.24, .3, inside) * (total > 2)
+        f.lay("fine", .8, _spot(fold, 0, .04) * room)
+        f.lay("lip", 6.0, .8 * _spot(fold, -.07, .03) * room)
     f.lay("fine", .7, 1 - _slope(.17, .3, inside))      # groove and polished rim
     t = inside / .19
     f.lay("lip", np.where(x < 0, 6.6, 5.0) - 2.6 * (t - .4) ** 2 * 2 + .8 * _spot(t, .45, .25), 1 - _slope(.17, .2, inside))
+    grain = np.hypot((y / .1875) % 1 - .5, (inside - .3) / .16)     # a row of tiny grains follows the rim
+    f.lay("lip", 6.4 - 3.4 * _slope(.1, .5, grain) - .8 * ridge, (1 - _slope(.36, .46, grain)) * _slope(.55, .65, half))
     a = steps[0][0] * .185
     _lozenge(f, "drop", x, total * .36 - y, a, a * 1.75, light=1.3 * (up - .35))
     _bead(f, "lip", x, total * .36 + a * 1.75 + .32 - y, .1)
