@@ -1,9 +1,10 @@
 """Materials of the worn path armour, painted texel by texel like a Minecraft texture.
 
-A material picks a tone of its ramp for every texel, in half steps: 0 is the outline, 3 the colour itself, 6 the glint.
-Light comes from the top left, the lower edge is dark. Surfaces are clean: a few calm steps of light, and where a material
-needs a pattern it is one regular shape (padded rows, leaves, folds), never scattered texels. Over the whole suit the ramp changes from the sole to the helmet in bands (``Flow``), which gives each set
-its run of colours.
+The hand is that of the 3D swords (tools/item_art/sword_refpack.py): texels of the same size, every texel one whole tone of
+its ramp (0 is the outline, 3 the colour itself, 6 the glint), light from the top left that falls off over the piece, tones
+that change in clusters of two by two like forged metal, a bright edge on one side and a dark one on the other. Each set has
+one motif of its sword: stars in the void, facets in the crystal. Over the whole suit the ramp changes from the sole to the
+helmet in bands (``Flow``), which gives each set its run of colours.
 
 A material is a function ``surface -> (rgb or rgba floats, glow rgba or None)``; see ``Surface``.
 """
@@ -13,7 +14,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-DENSITY = 4                  # texels of the atlas per model unit
+DENSITY = 3                  # texels of the atlas per model unit, as on the held swords (2.6 to 3.1)
 BANDS = 14                   # steps of colour from the sole to the top of the helmet
 
 
@@ -59,22 +60,17 @@ class Flow:
         self.ramps, self.lo, self.hi = ramps, lo, hi
 
     def __call__(self, tone, f: Surface, height=None):
-        tone = np.clip(np.round((np.asarray(tone, float) - f.dark) * 2) / 2, 0, len(self.ramps[0]) - 1)
-        low = np.minimum(tone.astype(int), len(self.ramps[0]) - 2)
-        half = (tone - low)[..., None]
-
-        def pick(ramps, *at):
-            return ramps[(*at, low)] * (1 - half) + ramps[(*at, low + 1)] * half
-
+        tone = np.clip(np.floor(np.asarray(tone, float) - f.dark + 0.5), 0, len(self.ramps[0]) - 1)
+        tone = tone.astype(int)
         if len(self.ramps) == 1:
-            return pick(self.ramps[0])
+            return self.ramps[0][tone]
         # one band per row of texels, so that it runs straight across a tilted plate as well
         h = np.broadcast_to((f.height if height is None else height).mean(1 if f.upright else None, keepdims=True), f.shape)
         q = np.clip(((np.floor(h * BANDS) + 0.5) / BANDS - self.lo) / (self.hi - self.lo), 0, 1) * (len(self.ramps) - 1)
         a = np.minimum(q.astype(int), len(self.ramps) - 2)
         part = (q - a)[..., None]
         ramps = np.stack(self.ramps)
-        return pick(ramps, a) * (1 - part) + pick(ramps, a + 1) * part
+        return ramps[a, tone] * (1 - part) + ramps[a + 1, tone] * part
 
     def within(self, lo: float, hi: float) -> "Flow":
         return Flow(*self.ramps, lo=lo, hi=hi)
@@ -101,6 +97,13 @@ def lit(colour: np.ndarray) -> np.ndarray:
     return cut(colour, np.ones(colour.shape[:2], bool))
 
 
+def forged(f: Surface, tone=0.0, fall=0.9, grain=0.9):
+    """The tones of a hammered piece: brighter towards the light, changing in clusters of two by two texels."""
+    n = chance(f.i // 2, f.j // 2, f.seed)
+    t = 3 + tone + fall * (1 - f.x - f.y) + grain * (n - 0.5)
+    return t if f.small > 3 else np.full(f.shape, 3.0 + tone)
+
+
 def rim(f: Surface, tone, light=1, dark=1):
     """Lit upper and left edge, dark lower and right edge."""
     if f.small < 3:
@@ -109,27 +112,48 @@ def rim(f: Surface, tone, light=1, dark=1):
 
 
 # ------------------------------------------------------------------------------------------------- metal and stone
-def steel(flow, tone=0):
-    """Polished plate: light falls off in calm steps from top to bottom, bright upper left edge, dark lower right one and
-    one small glint in the lit corner."""
+def steel(flow, tone=0, facets=False, stars=None, rays=None):
+    """Forged plate. ``facets`` = the bright slanting facets of a crystal blade; ``stars`` = (body, spark, spark):
+    the inside of the plate opens on a night sky, its edge stays metal; ``rays`` = flow of the small sunrise on its lower
+    edge."""
 
     def paint(f):
-        t = np.full(f.shape, 3.0 + tone)
-        if f.small >= 6 and f.upright:
-            t = t + np.select([f.y < 0.3, f.y < 0.55, f.y < 0.8], [0.5, 0.0, -0.5], -1.0)
-        t = rim(f, t, 1.5, 1)
-        if f.small >= 8:
-            t = np.where((f.i + f.j < 5) & (f.i > 0) & (f.j > 0) & ((f.i == 1) | (f.j == 1)), 5.5 + tone, t)
-        return flow(t, f), None
+        t = forged(f, tone, 0.9, 0.0 if facets else 0.9)
+        if facets and f.small >= 6:
+            d = (f.i + f.j + f.seed) % 13
+            t = np.where(d < 4, t + 1, np.where(d > 10, t - 1, t))
+        t = rim(f, t, 1.3, 1.3)
+        if f.small >= 5:
+            t = np.where((f.i == 0) & (f.j == 0), 6, t)
+        c, glow = flow(t, f), None
+        if stars is not None and f.small >= 7:
+            body, one, two = stars
+            inside = f.edge >= 2
+            n = chance(f.i, f.j, f.seed + 7)
+            c = np.where((f.edge == 1)[..., None], flow(np.where(f.i + f.j < f.w * 0.9, 1, 2), f), c)
+            c = np.where(inside[..., None], body(np.where(chance(f.i // 2, f.j // 2, f.seed) > 0.7, 2, 1), f), c)
+            for at, spark in ((n < 0.045, one), ((n >= 0.045) & (n < 0.085), two)):
+                at = at & inside
+                c = np.where(at[..., None], spark(np.where(chance(f.j, f.i) > 0.5, 4, 3), f), c)
+                glow = cut(c, at) if glow is None else np.where(at[..., None], cut(c, at), glow)
+        if rays is not None and f.small >= 8 and f.upright:
+            up = f.h - 1 - f.j
+            long = np.array([5, 0, 3, 0, 1, 0])[np.minimum(abs(f.i - f.w // 2), 5)]
+            ray = (up > 0) & (up <= long) & (f.edge > 0)
+            c = np.where(ray[..., None], rays(np.where(up < 3, 3, 4), f), c)
+        return c, glow
 
     return paint
 
 
 def jewel(flow):
-    """Cut stone: bright table, dark foot, one white texel. Glows."""
+    """Cut stone: four facets round a bright table, one white texel. Glows."""
 
     def paint(f):
-        t = rim(f, np.where(f.x + f.y < 1, 4, 3), 1, 2)
+        x, y = f.x * 2 - 1, f.y * 2 - 1
+        t = np.where(abs(y) >= abs(x), np.where(y < 0, 5, 2), np.where(x < 0, 4, 2))
+        if f.small >= 5:
+            t = np.where(np.maximum(abs(x), abs(y)) < 0.55, np.where(x + y < 0, 4, 3), t)
         t = np.where((f.i == min(1, f.w - 1)) & (f.j == min(1, f.h - 1)), 6, t)
         c = flow(t, f)
         return c, lit(c)
@@ -143,7 +167,7 @@ def crystal(foot, tip, low=0.0, high=1.0, glow=0.0):
 
     def paint(f):
         up = low + (high - low) * (1 - f.y)
-        t = np.where(f.i < f.w * 0.5, 4, 2)
+        t = np.where(f.i < f.w * 0.5, 4, 2) + 0.9 * (chance(f.i // 2, f.j // 2, f.seed) - 0.5)
         t = np.where(f.lit, t + 1, t)
         shine = up >= glow
         c = np.where(shine[..., None], tip(t, f), foot(t - 1, f))
@@ -156,7 +180,7 @@ def ember(flow):
     """Glowing glass or gold. Glows all over."""
 
     def paint(f):
-        c = flow(rim(f, np.full(f.shape, 4)), f)
+        c = flow(rim(f, forged(f, 1)), f)
         return c, lit(c)
 
     return paint
@@ -177,16 +201,20 @@ def shard(flow):
 
 
 # ------------------------------------------------------------------------------------------------- cloth and skin
-def leather(flow, tone=0):
-    """Padded leather: even rows that run round the body, each lit on top and dark in the seam."""
+def leather(flow, tone=0, stud=None):
+    """Quilted leather: large diamonds with a dark seam. ``stud`` = flow of the rivet on every
+    crossing, as the wire on the grip of a sword."""
 
     def paint(f):
-        if not f.upright or f.h < 8:
-            return flow(rim(f, np.full(f.shape, 3.0 + tone), 0.5, 1), f), None
-        row = np.round(f.P[..., 1].mean(1, keepdims=True) * DENSITY - 0.5).astype(int) % 8
-        t = 3 + tone + np.array([0.5, 0.5, 0, 0, 0, 0, -0.5, -1])[row]
-        t = t - 0.5 * (f.i == f.w - 1) + 0.5 * (f.i == 0)
-        return flow(np.where(f.j == f.h - 1, 1.5 + tone, t), f), None
+        if not f.upright or f.h < 5:
+            return flow(rim(f, forged(f, tone, 0.5, 0.6), 0.7, 1), f), None
+        x, y = f.i - f.w // 2, np.round(f.P[..., 1].mean(1, keepdims=True) * DENSITY - 0.5).astype(int)
+        a, b = (x + y) % 8, (x - y) % 8
+        t = 3 + tone - ((a == 0) | (b == 0))
+        c = flow(np.where(f.j == f.h - 1, 1 + tone, t), f)
+        if stud is not None:
+            c = np.where(((a == 0) & (b == 0))[..., None], stud(np.full(f.shape, 4), f), c)
+        return c, None
 
     return paint
 
@@ -230,30 +258,29 @@ def membrane(flow, reach, spread):
 
 # ------------------------------------------------------------------------------------------------- grown things
 def bark(flow, tone=0):
-    """Wood: straight grain in even boards, year rings on a sawn end."""
-    grain = np.array([3.5, 3.0, 3.0, 2.0, 3.0, 2.5, 3.0, 1.5])
+    """Wood: straight grain in strips of uneven tone with a few gaps, year rings on a sawn end."""
 
     def paint(f):
         if not f.upright and f.small > 5:
             d = np.maximum(abs(f.i - (f.w - 1) / 2), abs(f.j - (f.h - 1) / 2))
             ring = np.floor((f.small / 2 - d) / 2).astype(int)
             return flow(np.where(f.edge == 0, 1, 3 + tone + ring % 2), f), None
-        a, n = (f.i, f.w) if f.h >= f.w else (f.j, f.h)
-        t = (grain[a % 8] if n >= 6 else np.full(f.shape, 3.0)) + tone
-        return flow(rim(f, t, 1, 1), f), None
+        a, b, n = (f.i, f.j, f.w) if f.h >= f.w else (f.j, f.i, f.h)
+        t = 3 + tone + 2.2 * (chance(a, (b + 3 * a + f.seed) // 7, f.seed % 97) - 0.5)
+        return flow(rim(f, t if n > 3 else np.full(f.shape, 3.0 + tone), 1, 1), f), None
 
     return paint
 
 
 def moss(flow, tone=0):
     """Foliage: small leaves in rows like roof tiles, light tips over a shadow."""
-    leaf_ = np.array([[2.5, 2.5, 3.0, 2.5, 2.5, 2.0], [3.0, 3.0, 3.5, 3.0, 2.5, 2.5], [3.5, 3.0, 3.5, 3.0, 3.0, 2.5],
-                      [3.5, 3.5, 3.5, 3.0, 3.0, 2.5], [2.0, 4.0, 3.5, 3.5, 3.0, 2.0], [2.0, 2.0, 4.0, 3.5, 2.0, 2.0]])
+    leaf_ = np.array([[1, 2, 3, 2, 1], [3, 3, 4, 3, 2], [3, 4, 4, 3, 2], [2, 4, 3, 3, 1]])
 
     def paint(f):
-        a, b = f.j // 6, f.j % 6
-        t = leaf_[b, (f.i + 3 * (a % 2)) % 6] + tone
-        return flow(t if f.small >= 8 else rim(f, np.full(f.shape, 3.0 + tone), 0.5, 1), f), None
+        a, b = f.j // 4, f.j % 4
+        k = f.i + 2 * (a % 2) + a // 2
+        t = leaf_[b, k % 5] + tone + 1.2 * (chance(k // 5, a, f.seed) - 0.5)
+        return flow(t if f.small >= 6 else rim(f, forged(f, tone), 1, 1), f), None
 
     return paint
 
@@ -280,8 +307,9 @@ def feather(flow, glow=None):
         x, y = f.x * 2 - 1, f.y
         keep = (f.h - 1 - f.j >= 1) | (abs(x) < 0.6)
         keep &= (f.h - 1 - f.j >= 2) | (abs(x) < 0.99 - 1 / f.w)
-        t = np.where(x < 0, 3.5, 3.0)
-        t = np.where(f.i == 0, 4.5, np.where(f.i == f.w - 1, 1.5, t))
+        t = np.where(x < 0, 4.0, 3.0)
+        t = np.where((f.j - abs(f.i - f.w // 2)) % 5 == 0, t - 0.6, t)
+        t = np.where(f.i == 0, 4, np.where(f.i == f.w - 1, 1, t))
         t = np.where(f.i == (f.w - 1) // 2, 5, t)
         t = np.where((f.j < 3) & (f.h > 8), t - 1, t)
         c, shine = flow(t, f), None
@@ -309,7 +337,7 @@ def smooth(flow, tone=0, dots=None):
     """Mushroom cap or stalk. ``dots`` = flow of its spots, two by two texels."""
 
     def paint(f):
-        c = flow(rim(f, np.full(f.shape, 3 + tone)), f)
+        c = flow(rim(f, forged(f, tone)), f)
         if dots is not None and f.small > 1:
             a, b = f.i // 2, f.j // 2
             spot = ((a + 2 * b + f.seed) % 4 == 0) & (f.i // 2 * 2 + 1 < f.w)
@@ -326,8 +354,9 @@ def taiji(light_flow, dark_flow, ring):
         yy, xx = f.j - (f.h - 1) / 2, f.i - (f.w - 1) / 2
         d, r = np.hypot(yy, xx), f.small / 2 - 1.6
         up, down = np.hypot(yy + r / 2, xx), np.hypot(yy - r / 2, xx)
+        dot = [np.maximum(abs(yy + g * np.round(r / 2)), abs(xx)) < 1 for g in (1, -1)]
         m = np.where(up < r / 2, True, np.where(down < r / 2, False, xx < 0))
-        m = np.where(up < 1.1, False, np.where(down < 1.1, True, m))
+        m = np.where(dot[0], False, np.where(dot[1], True, m))
         flat = np.full(f.shape, 3)
         c = np.where(m[..., None], light_flow(flat + 1, f), dark_flow(flat, f))
         c = np.where((d > r)[..., None], ring(np.where(xx + yy < 0, 5, 3), f), c)

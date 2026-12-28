@@ -1292,12 +1292,12 @@ class WornArmorContract(unittest.TestCase):
         for layer in (1, 2)
     ) + ("true_void_chestplate_layer_1",)
 
-    def test_worn_textures_are_png_at_four_texels_per_unit(self):
+    def test_worn_textures_are_png_at_three_texels_per_unit(self):
         for layer in self.LAYERS:
             with self.subTest(layer=layer):
                 path = resource_path(f"{NAMESPACE}:models/armor/{layer}", "textures", ".png")
                 w, h = png_dimensions(path)
-                self.assertEqual((1024, 256), (w, h), f"{path} must be the 256x64 worn atlas at density 4")
+                self.assertEqual((768, 192), (w, h), f"{path} must be the 256x64 worn atlas at density 3")
 
     def test_vanilla_layout_layers_are_64_by_32_binary_alpha(self):
         for layer in VANILLA_LAYOUT_LAYERS:
@@ -1354,8 +1354,8 @@ class WornArmorContract(unittest.TestCase):
             with self.subTest(part=part, u=u, v=v, dimensions=dimensions):
                 width, height, depth = dimensions
                 self.assertTrue(all(dimension > 0.0 for dimension in dimensions), f"{part} must have positive finite dimensions")
-                for dimension in dimensions:     # four texels per unit
-                    self.assertAlmostEqual(round(dimension * 4), dimension * 4, delta=1e-3, msg=f"{part} whole-texel faces")
+                for dimension in dimensions:     # three texels per unit
+                    self.assertAlmostEqual(round(dimension * 3), dimension * 3, delta=1e-3, msg=f"{part} whole-texel faces")
                 self.assertTrue(float(u).is_integer() and float(v).is_integer(), f"{part} texture corner")
                 self.assertGreaterEqual(u, 0.0, f"{part} texture U")
                 self.assertGreaterEqual(v, 0.0, f"{part} texture V")

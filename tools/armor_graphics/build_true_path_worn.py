@@ -31,7 +31,7 @@ JAVA_PATH = REPO_ROOT / "src/main/java/com/Momik/usless_mobs/client/WornTruePath
 ARMOR_DIR = REPO_ROOT / "src/main/resources/assets/usless_mobs/textures/models/armor"
 TEX_W, TEX_H = 256, 64                  # UV size of the Java model; the PNG has DENSITY texels per unit
 RESERVED = (0, 0, 64, 32)               # sampled by the invisible vanilla cubes, stays empty
-CELLS = 4                               # packing grid per unit
+CELLS = 3                               # packing grid per unit
 
 SLOT_METHOD = {  # method names kept stable for the Java callers and contracts
     ("void", "HELMET"): "addVoidHelmetDetails", ("void", "CHESTPLATE"): "addVoidCrystalKnightDetails",
