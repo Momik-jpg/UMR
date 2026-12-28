@@ -91,15 +91,20 @@ SIDE = {"up": "up", "down": "down", "north": "front", "south": "back", "east": "
 def paint(boxes):
     """(texture, glow) of a crown."""
     tex, glow = np.zeros((64 * D, 64 * D, 3), np.uint8), np.zeros((64 * D, 64 * D, 3), np.uint8)
+    painted = np.zeros((64 * D, 64 * D), bool)
     for b in boxes:
         shines = b.part.kind in crown_art.THEMES[b.theme].get("glow", ())
         for fname, (u, v, _, _) in face_rects(b).items():
             x, y = round(u * D), round(v * D)
             face = crown_art.paint(b.part, SIDE[fname], b.theme)
             at = np.s_[y:y + face.shape[0], x:x + face.shape[1]]
-            tex[at] = face
+            tex[at], painted[at] = face, True
             if shines:                                  # drawn additively on top: less than half keeps the cut visible
                 glow[at] = face * 0.32
+    for step, axis in ((1, 0), (-1, 0), (1, 1), (-1, 1)):  # one texel round every face in its own colour: no dark specks on edges
+        near = np.roll(painted, step, axis) & ~painted
+        tex[near] = np.roll(tex, step, axis)[near]
+        painted |= near
     return Image.fromarray(tex).convert("RGBA"), Image.fromarray(glow)
 
 

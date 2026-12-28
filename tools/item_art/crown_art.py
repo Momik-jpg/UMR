@@ -5,7 +5,8 @@ crown_parts() is the one shape, paint() the one hand; THEMES only says which met
   shape    a band between two mouldings, eight upright rectangles with a square crystal on top (those on the
            corners stand across the corner) and one square stone in front
   paint    four texels per unit, plain Minecraft pixels: a few flat tones per material, light from the top left, a dark
-           lower edge. No noise and no engraving, one motif: the round stud on the band and on the points
+           lower edge. No noise and no engraving, one motif: the square stone with bevelled edges, small on the band and
+           on the tall point, large in front
 """
 from __future__ import annotations
 
@@ -128,7 +129,6 @@ def crown_parts():
 
 # ------------------------------------------------------------------------------------------------------- paint
 OPPOSITE = {"front": "back", "back": "front", "left": "right", "right": "left"}
-STUD = np.array([[0, 6, 5, 0], [6, 5, 4, 3], [5, 4, 3, 2], [0, 3, 2, 0]])      # tones, 0 = nothing
 
 
 def material(theme, key):
@@ -154,11 +154,12 @@ class _Face:
                             "right": (x0 + 0 * x, z0 + x)}.get(face, (x0 + x, z0 + y))
         self.hy = y0 + (h if face == "up" else 0 if face == "down" else h - y) + 0 * x
         # where the texel lies in the colour run of its crown: up the points, along the sides of band and mouldings
-        if p.kind == "blade":
-            run = (self.hy - TOP) / h
+        if p.kind == "blade":                           # even steps of two texels
+            self.run = np.clip((h * D - 1 - self.row) // 2 / max(1, (round(h * D) - 1) // 2), 0, 1) if face not in ("up", "down") else np.ones(self.row.shape)
+        elif p.kind == "band":                          # two fields a side, the change lies hidden under a stone
+            self.run = np.where(np.minimum(abs(self.hx), abs(self.hz)) < 3, .5, .375)
         else:
-            run = 1 - np.maximum(0, np.minimum(abs(self.hx), abs(self.hz))) / 5
-        self.run = np.round(run * 8) / 8
+            self.run = np.full(self.row.shape, .5)
         self.rgb = np.zeros((self.ny, self.nx, 3))
 
     def _colour(self, name, key, tone):
@@ -179,12 +180,14 @@ class _Face:
             colour = np.where(np.broadcast_to(left, self.col.shape)[..., None], self._colour("balance_dark", key, tone), colour)
         self.rgb = np.where(np.broadcast_to(mask, self.col.shape)[..., None], colour, self.rgb)
 
-    def stud(self, key, col, row):
-        """The motif, four by four texels; col, row = its first texel, may lie outside the face."""
+    def inlay(self, key, col, row, w, h):
+        """The motif: a square cut stone, w by h texels, lit on top and left, shaded opposite. col, row = its first
+        texel, may lie outside the face."""
         c, r = self.col - col, self.row - row
-        inside = (c >= 0) & (c < 4) & (r >= 0) & (r < 4)
-        tone = np.where(inside, STUD[np.clip(r, 0, 3), np.clip(c, 0, 3)], 0)
-        self.lay(key, tone, tone > 0)
+        inside = (c >= 0) & (c < w) & (r >= 0) & (r < h)
+        tone = np.where((c == w - 1) | (r == h - 1), 2, 4)
+        tone = np.where((c == 0) | (r == 0), 6, tone)
+        self.lay(key, np.where(c + r == 0, 7, tone), inside)
 
 
 def _paint_edge(f):
@@ -199,7 +202,7 @@ def _paint_band(f):
     side = f.p.art["side"]
     if f.face in (OPPOSITE[side], "up"):
         return f.lay("fine", 2)
-    f.lay("fine", np.choose(f.row, (1, 3, 3, 3, 3, 2)))
+    f.lay("fine", np.choose(f.row, (2, 4, 4, 3, 3, 2)))  # shadow under the rim, then the light falls off downwards
     # texels from the middle of the crown's side, whichever box this face belongs to
     along = np.round((f.hx if f.face in ("front", "back") else f.hz) * D - .5).astype(int)
     if f.face in ("front", "left"):
@@ -207,10 +210,10 @@ def _paint_band(f):
     else:
         along = -1 - along if f.face == "back" else along
     first = along[0, 0]
-    f.lay("fine", 4, ((along - f.row) % 12 < 2) & (f.row > 0) & (f.row < 5))      # the gleam of a gold block
     for c in (-14, -2, 10):
         if f.face != "front" or c != -2:                # there the stone sits
-            f.stud("inlay", c - first, 1)
+            f.lay("fine", 2, (abs(along - c - 1.5) < 3) & (f.row > 0) & (f.row < 5))      # its dark seat
+            f.inlay("inlay", c - first, 1, 4, 4)
 
 
 def _paint_blade(f):
@@ -220,20 +223,22 @@ def _paint_blade(f):
     last = f.nx - 1
     if f.face not in broad:
         return f.lay("lip", np.where(f.col == 0, 5, np.where(f.col == last, 2, 3)))
-    f.lay("fine", np.where(f.col < f.nx / 2, 4, 3))
+    f.lay("fine", 4)
     f.lay("lip", 6, f.col == 0)
-    f.lay("lip", 4, f.col == last)
-    if f.nx >= 8:                                       # one stud on the larger points
-        f.stud("drop", f.nx // 2 - 2, f.ny - 5)
+    f.lay("fine", 2, f.col == last)
+    f.lay("lip", 6, f.row == 0)                         # a bright collar carries the crystal
+    if f.p.name == "blade_front":                       # the tall point carries one more stone
+        f.inlay("drop", 2, 4, 4, 4)
 
 
 def _paint_stone(f):
-    """Crystals too. Lit edge on top and on the left, a dark one opposite, one bright glint."""
+    """Crystals too. Lit edge on top and on the left, a shaded one on the right, the light falling in at a slant."""
     if f.face == "up":
         return f.lay("gem", 6)
-    f.lay("gem", np.where(f.col < f.nx / 2, 4, 3))
-    f.lay("gem", 2, (f.col == f.nx - 1) | (f.row == f.ny - 1))
-    f.lay("gem", 5, (f.col == 0) | (f.row == 0))
+    slant = f.col + f.row < (f.nx + f.ny) / 2 - 1
+    f.lay("gem", np.where(slant, 4, 3))
+    f.lay("gem", 2, (f.col == f.nx - 1) | ((f.row == f.ny - 1) & (f.p.kind == "stone")))
+    f.lay("gem", 6, (f.col == 0) | (f.row == 0))
     if f.p.kind == "stone" and f.face == "front":
         f.lay("gem", 7, (f.row + f.col < 4) & (f.row > 0) & (f.col > 0))
 
