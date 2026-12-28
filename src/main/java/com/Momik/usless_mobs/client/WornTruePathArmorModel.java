@@ -340,34 +340,34 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("void_snout",
                 CubeListBuilder.create().texOffs(90, 37).addBox(-3.666667F, -0.958333F, -3.05F, 7.333333F, 1.666667F, 3F, faces("nsweud")),
-                PartPose.offsetAndRotation(0F, -5.5F, -4.5F, 0.069813F, 0F, 0F));
+                PartPose.offsetAndRotation(0F, -5.5F, -4.5F, -0.15708F, 0F, 0F));
         root.getChild("head").addOrReplaceChild("void_snout_tip",
                 CubeListBuilder.create().texOffs(143, 30).addBox(-2.556667F, -0.481667F, -4.423333F, 5.333333F, 1.333333F, 1.666667F, faces("nsweud")),
-                PartPose.offsetAndRotation(0F, -5.5F, -4.5F, 0.069813F, 0F, 0F));
+                PartPose.offsetAndRotation(0F, -5.5F, -4.5F, -0.15708F, 0F, 0F));
         root.getChild("head").addOrReplaceChild("void_dragon_eye_left",
                 CubeListBuilder.create().texOffs(77, 20).addBox(3.306667F, -0.823333F, -1.956667F, 0.666667F, 0.666667F, 1.333333F, faces("nseud")),
-                PartPose.offsetAndRotation(0F, -5.5F, -4.5F, 0.069813F, 0F, 0F));
+                PartPose.offsetAndRotation(0F, -5.5F, -4.5F, -0.15708F, 0F, 0F));
         root.getChild("head").addOrReplaceChild("void_dragon_eye_right",
                 CubeListBuilder.create().texOffs(174, 28).addBox(-3.973333F, -0.823333F, -1.956667F, 0.666667F, 0.666667F, 1.333333F, faces("nswud")),
-                PartPose.offsetAndRotation(0F, -5.5F, -4.5F, 0.069813F, 0F, 0F));
+                PartPose.offsetAndRotation(0F, -5.5F, -4.5F, -0.15708F, 0F, 0F));
         root.getChild("head").addOrReplaceChild("void_fang_left",
-                CubeListBuilder.create().texOffs(222, 19).addBox(1.966667F, -4.933333F, -9.033333F, 0.666667F, 1.666667F, 0.666667F, faces("nsweud")),
-                PartPose.ZERO);
+                CubeListBuilder.create().texOffs(193, 19).addBox(1.966667F, 0.566667F, -4.533333F, 0.666667F, 1.666667F, 0.666667F, faces("nsweud")),
+                PartPose.offsetAndRotation(0F, -5.5F, -4.5F, -0.15708F, 0F, 0F));
         root.getChild("head").addOrReplaceChild("void_fang_right",
-                CubeListBuilder.create().texOffs(84, 20).addBox(-2.633333F, -4.933333F, -9.033333F, 0.666667F, 1.666667F, 0.666667F, faces("nsweud")),
-                PartPose.ZERO);
+                CubeListBuilder.create().texOffs(84, 20).addBox(-2.633333F, 0.566667F, -4.533333F, 0.666667F, 1.666667F, 0.666667F, faces("nsweud")),
+                PartPose.offsetAndRotation(0F, -5.5F, -4.5F, -0.15708F, 0F, 0F));
         root.getChild("head").addOrReplaceChild("void_fang1_left",
-                CubeListBuilder.create().texOffs(236, 29).addBox(2.866667F, -4.916667F, -7.533333F, 0.666667F, 1.333333F, 0.666667F, faces("nsweud")),
-                PartPose.ZERO);
+                CubeListBuilder.create().texOffs(76, 28).addBox(2.756667F, 0.693333F, -2.923333F, 0.666667F, 1.333333F, 0.666667F, faces("nswed")),
+                PartPose.offsetAndRotation(0F, -5.5F, -4.5F, -0.15708F, 0F, 0F));
         root.getChild("head").addOrReplaceChild("void_fang1_right",
-                CubeListBuilder.create().texOffs(251, 30).addBox(-3.533333F, -4.916667F, -7.533333F, 0.666667F, 1.333333F, 0.666667F, faces("nsweud")),
-                PartPose.ZERO);
+                CubeListBuilder.create().texOffs(253, 29).addBox(-3.423333F, 0.693333F, -2.923333F, 0.666667F, 1.333333F, 0.666667F, faces("nswed")),
+                PartPose.offsetAndRotation(0F, -5.5F, -4.5F, -0.15708F, 0F, 0F));
         root.getChild("head").addOrReplaceChild("void_fang2_left",
-                CubeListBuilder.create().texOffs(237, 0).addBox(2.906667F, -4.79F, -5.923333F, 0.666667F, 1F, 0.666667F, faces("nswed")),
-                PartPose.ZERO);
+                CubeListBuilder.create().texOffs(237, 0).addBox(2.906667F, 0.71F, -1.423333F, 0.666667F, 1F, 0.666667F, faces("nswed")),
+                PartPose.offsetAndRotation(0F, -5.5F, -4.5F, -0.15708F, 0F, 0F));
         root.getChild("head").addOrReplaceChild("void_fang2_right",
-                CubeListBuilder.create().texOffs(246, 0).addBox(-3.573333F, -4.79F, -5.923333F, 0.666667F, 1F, 0.666667F, faces("nswed")),
-                PartPose.ZERO);
+                CubeListBuilder.create().texOffs(246, 0).addBox(-3.573333F, 0.71F, -1.423333F, 0.666667F, 1F, 0.666667F, faces("nswed")),
+                PartPose.offsetAndRotation(0F, -5.5F, -4.5F, -0.15708F, 0F, 0F));
         root.getChild("head").addOrReplaceChild("void_jaw",
                 CubeListBuilder.create().texOffs(25, 40).addBox(-3.666667F, -0.983333F, -2.533333F, 7.333333F, 1.666667F, 2.666667F, faces("nsweud")),
                 PartPose.offsetAndRotation(0F, -0.5F, -4.5F, -0.087266F, 0F, 0F));
@@ -384,29 +384,29 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
                 CubeListBuilder.create().texOffs(25, 32).addBox(-3.433333F, -2.566667F, -5.533333F, 0.666667F, 1.333333F, 0.666667F, faces("nsweu")),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("void_horn_left",
-                CubeListBuilder.create().texOffs(229, 0).addBox(-1.166667F, -3.675F, -1.166667F, 2.333333F, 4F, 2.333333F, faces("nsweud")),
-                PartPose.offsetAndRotation(4.2F, -5.6F, 0.6F, -1.012291F, 0F, 0.593412F));
+                CubeListBuilder.create().texOffs(229, 0).addBox(-1.166667F, -3.775F, -1.166667F, 2.333333F, 4F, 2.333333F, faces("nsweud")),
+                PartPose.offsetAndRotation(4.2F, -5.6F, 0.6F, -0.872665F, 0F, 1.012291F));
         root.getChild("head").addOrReplaceChild("void_horn_right",
-                CubeListBuilder.create().texOffs(196, 26).addBox(-1.166667F, -3.675F, -1.166667F, 2.333333F, 4F, 2.333333F, faces("nsweud")),
-                PartPose.offsetAndRotation(-4.2F, -5.6F, 0.6F, -1.012291F, 0F, -0.593412F));
+                CubeListBuilder.create().texOffs(196, 26).addBox(-1.166667F, -3.775F, -1.166667F, 2.333333F, 4F, 2.333333F, faces("nsweud")),
+                PartPose.offsetAndRotation(-4.2F, -5.6F, 0.6F, -0.872665F, 0F, -1.012291F));
         root.getChild("head").addOrReplaceChild("void_horn1_left",
                 CubeListBuilder.create().texOffs(102, 28).addBox(-0.833333F, -3.675F, -0.833333F, 1.666667F, 4F, 1.666667F, faces("nsweu")),
-                PartPose.offsetAndRotation(5.222328F, -7.115664F, 3.525766F, -0.837758F, 0F, 0.383972F));
+                PartPose.offsetAndRotation(6.189669F, -6.843283F, 3.396062F, -0.767945F, 0F, 0.698132F));
         root.getChild("head").addOrReplaceChild("void_horn1_right",
                 CubeListBuilder.create().texOffs(0, 32).addBox(-0.833333F, -3.675F, -0.833333F, 1.666667F, 4F, 1.666667F, faces("nsweu")),
-                PartPose.offsetAndRotation(-5.222328F, -7.115664F, 3.525766F, -0.837758F, 0F, -0.383972F));
+                PartPose.offsetAndRotation(-6.189669F, -6.843283F, 3.396062F, -0.767945F, 0F, -0.698132F));
         root.getChild("head").addOrReplaceChild("void_horn2_left",
-                CubeListBuilder.create().texOffs(197, 0).addBox(-0.666667F, -3.408333F, -0.666667F, 1.333333F, 3.666667F, 1.333333F, faces("nsweu")),
-                PartPose.offsetAndRotation(6.087108F, -9.256069F, 6.089616F, -0.523599F, 0F, 0.174533F));
+                CubeListBuilder.create().texOffs(197, 0).addBox(-0.666667F, -3.408333F, -0.666667F, 1.333333F, 3.666667F, 1.333333F, faces("nsweud")),
+                PartPose.offsetAndRotation(7.784889F, -8.744393F, 5.792634F, -0.453786F, 0F, 0.279253F));
         root.getChild("head").addOrReplaceChild("void_horn2_right",
-                CubeListBuilder.create().texOffs(223, 0).addBox(-0.666667F, -3.408333F, -0.666667F, 1.333333F, 3.666667F, 1.333333F, faces("nsweu")),
-                PartPose.offsetAndRotation(-6.087108F, -9.256069F, 6.089616F, -0.523599F, 0F, -0.174533F));
+                CubeListBuilder.create().texOffs(223, 0).addBox(-0.666667F, -3.408333F, -0.666667F, 1.333333F, 3.666667F, 1.333333F, faces("nsweud")),
+                PartPose.offsetAndRotation(-7.784889F, -8.744393F, 5.792634F, -0.453786F, 0F, -0.279253F));
         root.getChild("head").addOrReplaceChild("void_horn_tip_left",
                 CubeListBuilder.create().texOffs(144, 9).addBox(-0.333333F, -1.675F, -0.333333F, 0.666667F, 2F, 0.666667F, faces("nsweu")),
-                PartPose.offsetAndRotation(6.575855F, -12.027891F, 7.714616F, -0.244346F, 0F, 0.034907F));
+                PartPose.offsetAndRotation(8.590048F, -11.552316F, 7.21734F, -0.244346F, 0F, 0.034907F));
         root.getChild("head").addOrReplaceChild("void_horn_tip_right",
                 CubeListBuilder.create().texOffs(144, 12).addBox(-0.333333F, -1.675F, -0.333333F, 0.666667F, 2F, 0.666667F, faces("nsweu")),
-                PartPose.offsetAndRotation(-6.575855F, -12.027891F, 7.714616F, -0.244346F, 0F, -0.034907F));
+                PartPose.offsetAndRotation(-8.590048F, -11.552316F, 7.21734F, -0.244346F, 0F, -0.034907F));
         root.getChild("head").addOrReplaceChild("void_low_horn_left",
                 CubeListBuilder.create().texOffs(109, 16).addBox(-0.666667F, -3.041667F, -0.666667F, 1.333333F, 3.333333F, 1.333333F, faces("nseud")),
                 PartPose.offsetAndRotation(4.4F, -2.6F, 1F, -1.361357F, 0F, 0.453786F));
@@ -453,7 +453,7 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
                 CubeListBuilder.create().texOffs(149, 35).addBox(-4.666667F, 9.283333F, -3F, 9.333333F, 1.333333F, 6F, faces("nsweud")),
                 PartPose.ZERO);
         root.getChild("body").addOrReplaceChild("void_buckle",
-                CubeListBuilder.create().texOffs(214, 19).addBox(-1F, 9F, -3.433333F, 2F, 2F, 0.666667F, faces("nweud")),
+                CubeListBuilder.create().texOffs(174, 25).addBox(-1F, 9F, -3.433333F, 2F, 2F, 0.666667F, faces("nweud")),
                 PartPose.ZERO);
         root.getChild("body").addOrReplaceChild("void_breast_left",
                 CubeListBuilder.create().texOffs(241, 33).addBox(-0.083333F, -2.541667F, -0.725F, 4.666667F, 4.333333F, 1F, faces("nweud")),
@@ -462,10 +462,10 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
                 CubeListBuilder.create().texOffs(142, 36).addBox(-4.473333F, -2.431667F, -0.615F, 4.666667F, 4.333333F, 1F, faces("nweud")),
                 PartPose.offsetAndRotation(0F, 3F, -3F, 0F, 0F, 0.20944F));
         root.getChild("body").addOrReplaceChild("void_breast_rim_left",
-                CubeListBuilder.create().texOffs(108, 37).addBox(-0.193333F, 1.651667F, -0.906667F, 4.666667F, 0.666667F, 1.333333F, faces("nweud")),
+                CubeListBuilder.create().texOffs(117, 37).addBox(-0.193333F, 1.651667F, -0.906667F, 4.666667F, 0.666667F, 1.333333F, faces("nweud")),
                 PartPose.offsetAndRotation(0F, 3F, -3F, 0F, 0F, -0.20944F));
         root.getChild("body").addOrReplaceChild("void_breast_rim_right",
-                CubeListBuilder.create().texOffs(119, 37).addBox(-4.583333F, 1.541667F, -1.016667F, 4.666667F, 0.666667F, 1.333333F, faces("nweud")),
+                CubeListBuilder.create().texOffs(115, 40).addBox(-4.583333F, 1.541667F, -1.016667F, 4.666667F, 0.666667F, 1.333333F, faces("nweud")),
                 PartPose.offsetAndRotation(0F, 3F, -3F, 0F, 0F, 0.20944F));
         root.getChild("body").addOrReplaceChild("void_heart_setting",
                 CubeListBuilder.create().texOffs(52, 32).addBox(-1.666667F, -1.666667F, -0.433333F, 3.333333F, 3.333333F, 0.666667F, faces("nweud")),
@@ -504,7 +504,7 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
                 CubeListBuilder.create().texOffs(63, 37).addBox(-0.666667F, -2.004167F, -0.666667F, 1.333333F, 2.333333F, 1.333333F, faces("nsweu")),
                 PartPose.offsetAndRotation(-1.2F, -2.75F, -1.5F, 0.349066F, 0F, -0.069813F));
         root.getChild("right_arm").addOrReplaceChild("void_crystal3",
-                CubeListBuilder.create().texOffs(187, 19).addBox(-0.5F, -1.75F, -0.5F, 1F, 2F, 1F, faces("nsweu")),
+                CubeListBuilder.create().texOffs(220, 19).addBox(-0.5F, -1.75F, -0.5F, 1F, 2F, 1F, faces("nsweu")),
                 PartPose.offsetAndRotation(-1.316351F, -4.413891F, -2.107086F, 0.349066F, 0F, -0.069813F));
         root.getChild("right_arm").addOrReplaceChild("void_crystal4",
                 CubeListBuilder.create().texOffs(69, 37).addBox(-0.666667F, -2.141667F, -0.666667F, 1.333333F, 2.333333F, 1.333333F, faces("nsweu")),
@@ -681,16 +681,16 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
                 CubeListBuilder.create().texOffs(203, 36).addBox(-1.708333F, 6.64F, -2.943333F, 4.666667F, 1F, 5.666667F, faces("nsweud")),
                 PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("void_claw_right",
-                CubeListBuilder.create().texOffs(76, 28).addBox(-2.1F, 10.825F, -5.416667F, 1F, 1F, 1.333333F, faces("nweud")),
+                CubeListBuilder.create().texOffs(111, 37).addBox(-2.1F, 10.825F, -5.55F, 1F, 1F, 2F, faces("nweud")),
                 PartPose.ZERO);
         root.getChild("left_leg").addOrReplaceChild("void_claw_left",
-                CubeListBuilder.create().texOffs(174, 25).addBox(1.1F, 10.825F, -5.416667F, 1F, 1F, 1.333333F, faces("nweud")),
+                CubeListBuilder.create().texOffs(234, 29).addBox(1.1F, 10.825F, -5.55F, 1F, 1F, 2F, faces("nweud")),
                 PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("void_claw1_right",
-                CubeListBuilder.create().texOffs(218, 19).addBox(0.3F, 10.825F, -5.416667F, 1F, 1F, 1.333333F, faces("nweud")),
+                CubeListBuilder.create().texOffs(214, 19).addBox(0.3F, 10.825F, -5.55F, 1F, 1F, 2F, faces("nweud")),
                 PartPose.ZERO);
         root.getChild("left_leg").addOrReplaceChild("void_claw1_left",
-                CubeListBuilder.create().texOffs(192, 19).addBox(-1.3F, 10.825F, -5.416667F, 1F, 1F, 1.333333F, faces("nweud")),
+                CubeListBuilder.create().texOffs(187, 19).addBox(-1.3F, 10.825F, -5.55F, 1F, 1F, 2F, faces("nweud")),
                 PartPose.ZERO);
     }
 
@@ -780,7 +780,7 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
                 CubeListBuilder.create().texOffs(211, 22).addBox(-0.333333F, 0.083333F, -1.333333F, 0.333333F, 5.333333F, 2.666667F, faces("we")),
                 PartPose.offsetAndRotation(-5.09F, -3.2F, -1.4F, 1.570796F, 0F, 0.087266F));
         root.getChild("head").addOrReplaceChild("celestial_nasal",
-                CubeListBuilder.create().texOffs(152, 0).addBox(-0.666667F, -6.233333F, -5.6F, 1.333333F, 3.666667F, 1F, faces("nweud")),
+                CubeListBuilder.create().texOffs(152, 0).addBox(-0.666667F, -5.65F, -5.6F, 1.333333F, 3F, 1F, faces("nweud")),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("celestial_cheek_plate_left",
                 CubeListBuilder.create().texOffs(110, 0).addBox(2.156667F, -2.856667F, -5.24F, 2.666667F, 3.333333F, 1F, faces("nsweud")),
@@ -1098,7 +1098,7 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
                 CubeListBuilder.create().texOffs(251, 0).addBox(-0.5F, -1.85F, -0.5F, 1F, 2F, 1F, faces("nsweud")),
                 PartPose.offsetAndRotation(-2.4F, -1.2F, -5.4F, 0F, 0F, 0.244346F));
         root.getChild("head").addOrReplaceChild("living_brow_stone_setting",
-                CubeListBuilder.create().texOffs(150, 26).addBox(-1.166667F, -1.166667F, -0.433333F, 2.333333F, 2.333333F, 0.666667F, faces("nweud")),
+                CubeListBuilder.create().texOffs(239, 30).addBox(-1.166667F, -1.166667F, -0.433333F, 2.333333F, 2.333333F, 0.666667F, faces("nweud")),
                 PartPose.offsetAndRotation(0F, -6.1F, -5F, 0F, 0F, 0.785398F));
         root.getChild("head").addOrReplaceChild("living_brow_stone_stone",
                 CubeListBuilder.create().texOffs(240, 0).addBox(-0.666667F, -0.666667F, -0.95F, 1.333333F, 1.333333F, 1F, faces("nweud")),
@@ -1377,16 +1377,16 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
                 CubeListBuilder.create().texOffs(229, 23).addBox(-1.708333F, 6.64F, -2.943333F, 4.666667F, 1F, 5.666667F, faces("nsweud")),
                 PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("living_root_toe_right",
-                CubeListBuilder.create().texOffs(181, 24).addBox(-2.1F, 10.683333F, -5.533333F, 1F, 1.333333F, 1.666667F, faces("nweud")),
+                CubeListBuilder.create().texOffs(250, 27).addBox(-2.1F, 10.683333F, -5.55F, 1F, 1.333333F, 2F, faces("nweud")),
                 PartPose.ZERO);
         root.getChild("left_leg").addOrReplaceChild("living_root_toe_left",
-                CubeListBuilder.create().texOffs(97, 15).addBox(1.1F, 10.683333F, -5.533333F, 1F, 1.333333F, 1.666667F, faces("nweud")),
+                CubeListBuilder.create().texOffs(150, 26).addBox(1.1F, 10.683333F, -5.55F, 1F, 1.333333F, 2F, faces("nweud")),
                 PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("living_root_toe1_right",
-                CubeListBuilder.create().texOffs(245, 14).addBox(0.3F, 10.683333F, -5.533333F, 1F, 1.333333F, 1.666667F, faces("nweud")),
+                CubeListBuilder.create().texOffs(181, 24).addBox(0.3F, 10.683333F, -5.55F, 1F, 1.333333F, 2F, faces("nweud")),
                 PartPose.ZERO);
         root.getChild("left_leg").addOrReplaceChild("living_root_toe1_left",
-                CubeListBuilder.create().texOffs(244, 0).addBox(-1.3F, 10.683333F, -5.533333F, 1F, 1.333333F, 1.666667F, faces("nweud")),
+                CubeListBuilder.create().texOffs(244, 0).addBox(-1.3F, 10.683333F, -5.55F, 1F, 1.333333F, 2F, faces("nweud")),
                 PartPose.ZERO);
     }
 
@@ -1419,7 +1419,7 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
                 CubeListBuilder.create().texOffs(148, 13).addBox(-4.95F, -2.75F, -5.45F, 4F, 3F, 1F, faces("nsweud")),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("balance_visor_bar",
-                CubeListBuilder.create().texOffs(168, 0).addBox(-0.666667F, -6.333333F, -5.866667F, 1.333333F, 6.666667F, 1.333333F, faces("nweud")),
+                CubeListBuilder.create().texOffs(168, 0).addBox(-0.666667F, -5.65F, -5.866667F, 1.333333F, 6F, 1.333333F, faces("nweud")),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("balance_scale_post",
                 CubeListBuilder.create().texOffs(233, 0).addBox(-0.5F, -13.55F, -0.5F, 1F, 4F, 1F, faces("nsweu")),

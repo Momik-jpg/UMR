@@ -165,16 +165,16 @@ def void() -> Smith:
     helm(s, obs, rim)
     # a dragon's head: snout over the brow, jaw under the chin, teeth between them, horns swept back
     tooth, eye = M.horn(FANG), M.ember(MAGENTA)
-    s.box("snout", "head", (-3.75, -6.5, -7.6), (3.75, -4.75, -4.5), plates["cop"], (4, 0, 0), (0, -5.5, -4.5))
-    s.box("snout_tip", "head", (-2.75, -6.1, -9.1), (2.75, -4.75, -7.3), plates["cop"], (4, 0, 0), (0, -5.5, -4.5))
-    s.box("dragon_eye", "head", (3.4, -6.5, -6.6), (4.1, -5.7, -5.2), eye, (4, 0, 0), (0, -5.5, -4.5), both=True)
+    s.box("snout", "head", (-3.75, -6.5, -7.6), (3.75, -4.75, -4.5), plates["cop"], (-9, 0, 0), (0, -5.5, -4.5))
+    s.box("snout_tip", "head", (-2.75, -6.1, -9.1), (2.75, -4.75, -7.3), plates["cop"], (-9, 0, 0), (0, -5.5, -4.5))
+    s.box("dragon_eye", "head", (3.4, -6.5, -6.6), (4.1, -5.7, -5.2), eye, (-9, 0, 0), (0, -5.5, -4.5), both=True)
     for x, z, l in ((2.3, -8.7, 1.6), (3.2, -7.2, 1.3), (3.35, -5.7, 1.0)):
-        s.box("fang", "head", (x - 0.33, -4.9, z - 0.33), (x + 0.33, -4.9 + l, z + 0.33), tooth, both=True)
+        s.box("fang", "head", (x - 0.33, -4.9, z - 0.33), (x + 0.33, -4.9 + l, z + 0.33), tooth, (-9, 0, 0), (0, -5.5, -4.5), both=True)
     s.box("jaw", "head", (-3.6, -1.5, -7.0), (3.6, 0.2, -4.4), plates["cop"], (-5, 0, 0), (0, -0.5, -4.5))
     for x, z in ((2.9, -6.5), (3.1, -5.2)):
         s.box("jaw_fang", "head", (x - 0.33, -2.6, z - 0.33), (x + 0.33, -1.2, z + 0.33), tooth, both=True)
     horn = by_part(lambda k, n: M.horn(HORN, k / n, (k + 1) / n))
-    ends = s.branch("horn", "head", (4.2, -5.6, 0.6), ((3.6, 2.4, -58, 34), (3.6, 1.75, -48, 22), (3.4, 1.25, -30, 10)), horn, both=True)
+    ends = s.branch("horn", "head", (4.2, -5.6, 0.6), ((3.8, 2.4, -50, 58), (3.6, 1.75, -44, 40), (3.4, 1.25, -26, 16)), horn, both=True)
     s.branch("horn_tip", "head", ends[-1], ((1.6, 0.75, -14, 2),), glowing, both=True)
     s.branch("low_horn", "head", (4.4, -2.6, 1.0), ((3.0, 1.5, -78, 26), (2.4, 1.0, -62, 14)), horn, both=True)
     for z, l in ((-3, 2.25), (0, 3), (3, 2.25)):
@@ -214,7 +214,7 @@ def void() -> Smith:
     # legs and boots: splinters under the belt, claws
     s.slot = "BOOTS"
     for x in (-1.6, 0.8):
-        s.box("claw", LEG, (x - 0.5, 10.75, -5.5), (x + 0.5, 11.9, -4), M.horn(HORN, 0.6, 1.0), both=True, without="s")
+        s.box("claw", LEG, (x - 0.5, 10.75, -5.5), (x + 0.5, 11.9, -3.6), M.horn(HORN, 0.6, 1.0), both=True, without="s")
     return s
 
 
@@ -237,7 +237,7 @@ def celestial() -> Smith:
     for i, (l, a, y, z) in enumerate(((10, -34, -4.6, -2.4), (9, -52, -4.2, -2.0), (7.5, -70, -3.7, -1.7), (5.5, -90, -3.2, -1.4))):
         x = 5.9 - 0.27 * i
         s.box("plume", "head", (x, y, z - 1.25), (x + THIN, y + l, z + 1.25), M.feather(PLUME, FIRE), (a + 180, 0, -5), (x, y, z), both=True, only="we", hollow=True, span=(l, 0))
-    s.box("nasal", "head", (-0.67, -6.2, -5.6), (0.67, -2.6, -4.6), gold, without="s")
+    s.box("nasal", "head", (-0.67, -5.7, -5.6), (0.67, -2.6, -4.6), gold, without="s")
     s.box("cheek_plate", "head", (2.2, -2.9, -5.3), (5.0, 0.3, -4.4), white, both=True)
     s.box("plume_boss", "head", (4.8, -5.25, -3.25), (6.2, -2.75, -0.75), gold, both=True)
     s.box("comb", "head", (-0.75, -9.75, -4.5), (0.75, -8.6, 4.5), gold, crest=True)
@@ -331,7 +331,7 @@ def living() -> Smith:
 
     s.slot = "BOOTS"
     for x in (-1.6, 0.8):
-        s.box("root_toe", LEG, (x - 0.5, 10.75, -5.5), (x + 0.5, 11.95, -3.9), old, both=True, without="s")
+        s.box("root_toe", LEG, (x - 0.5, 10.75, -5.5), (x + 0.5, 11.95, -3.6), old, both=True, without="s")
     return s
 
 
@@ -367,7 +367,7 @@ def balance() -> Smith:
     s.box("comb", "head", (-0.75, -9.75, -4.5), (0.75, -8.6, 4.5), gold, crest=True)
     # knight's visor: a cross of gold between two cheek plates leaves the eyes free
     s.box("visor", "head", (0.9, -2.8, -5.5), (5.0, 0.3, -4.4), plate, both=True)
-    s.box("visor_bar", "head", (-0.67, -6.4, -5.8), (0.67, 0.4, -4.6), gold, without="s")
+    s.box("visor_bar", "head", (-0.67, -5.7, -5.8), (0.67, 0.4, -4.6), gold, without="s")
     s.box("scale_post", "head", (-0.5, -13.5, -0.5), (0.5, -9.6, 0.5), gold, crest=True)
     s.box("scale_beam", "head", (-6, -13.75, -0.4), (6, -12.75, 0.4), gold, crest=True)
     for g in (1, -1):
