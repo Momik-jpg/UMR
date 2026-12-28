@@ -1,9 +1,8 @@
 """Materials of the worn path armour, painted texel by texel like a Minecraft texture.
 
-The hand is that of the 3D swords (tools/item_art/sword_refpack.py): texels of the same size, every texel one whole tone of
-its ramp (0 is the outline, 3 the colour itself, 6 the glint), light from the top left that falls off over the piece, tones
-that change in clusters of two by two like forged metal, a bright edge on one side and a dark one on the other. Each set has
-one motif of its sword: stars in the void, facets in the crystal. Over the whole suit the ramp changes from the sole to the
+The texels are as large as on the 3D swords (tools/item_art/sword_refpack.py), every texel one whole tone of its ramp (0 is the
+outline, 3 the colour itself, 6 the glint), light from the top left that falls off over the piece, tones that change in
+clusters of two by two like forged metal. Plates are shaded like the armour of the game, see ``steel``. Over the whole suit the ramp changes from the sole to the
 helmet in bands (``Flow``), which gives each set its run of colours.
 
 A material is a function ``surface -> (rgb or rgba floats, glow rgba or None)``; see ``Surface``.
@@ -112,35 +111,33 @@ def rim(f: Surface, tone, light=1, dark=1):
 
 
 # ------------------------------------------------------------------------------------------------- metal and stone
-def steel(flow, tone=0, facets=False, stars=None, rays=None):
-    """Forged plate. ``facets`` = the bright slanting facets of a crystal blade; ``stars`` = (body, spark, spark):
-    the inside of the plate opens on a night sky, its edge stays metal; ``rays`` = flow of the small sunrise on its lower
-    edge."""
+def steel(flow, tone=0, stars=None):
+    """Plate shaded like the armour of the game: a dark contour all round, a bright band just inside it at the top and on
+    the left with a glint in the corner, a body that darkens downwards and, on a tall plate, broad ribs across.
+    ``stars`` = (body, spark, spark): the inside opens on a night sky, only the contour and the bright band stay metal."""
 
     def paint(f):
-        t = forged(f, tone, 0.9, 0.0 if facets else 0.9)
-        if facets and f.small >= 6:
-            d = (f.i + f.j + f.seed) % 13
-            t = np.where(d < 4, t + 1, np.where(d > 10, t - 1, t))
-        t = rim(f, t, 1.3, 1.3)
-        if f.small >= 5:
-            t = np.where((f.i == 0) & (f.j == 0), 6, t)
+        if f.small < 6:
+            return flow(rim(f, forged(f, tone), 1.3, 1.3), f), None
+        t = forged(f, tone, 0.7, 0.5) + 0.7 * (0.45 - f.y)
+        if f.h >= 20 and f.upright:
+            t = t + np.where(f.j % 9 < 4, 0.5, -0.4) * (f.j > 8)
+        band = (f.edge == 1) | (f.edge == 2) & (f.small >= 10)
+        inner = band & (np.minimum(f.i, f.j) <= 2)
+        t = np.where(inner, 4.6 + tone - 1.2 * np.maximum(f.x, f.y) ** 2, t)
+        t = np.where(band & ~inner, t - 0.7, t)
+        t = np.where(inner & (f.i + f.j < 7), 6, t)
+        t = np.where(f.edge == 0, np.where(f.shady, 1.2, 2) + tone, t)
         c, glow = flow(t, f), None
-        if stars is not None and f.small >= 7:
+        if stars is not None:
             body, one, two = stars
-            inside = f.edge >= 2
+            inside = (f.edge > 0) & ~band
             n = chance(f.i, f.j, f.seed + 7)
-            c = np.where((f.edge == 1)[..., None], flow(np.where(f.i + f.j < f.w * 0.9, 1, 2), f), c)
             c = np.where(inside[..., None], body(np.where(chance(f.i // 2, f.j // 2, f.seed) > 0.7, 2, 1), f), c)
-            for at, spark in ((n < 0.045, one), ((n >= 0.045) & (n < 0.085), two)):
+            for at, spark in ((n < 0.03, one), ((n >= 0.03) & (n < 0.055), two)):
                 at = at & inside
                 c = np.where(at[..., None], spark(np.where(chance(f.j, f.i) > 0.5, 4, 3), f), c)
                 glow = cut(c, at) if glow is None else np.where(at[..., None], cut(c, at), glow)
-        if rays is not None and f.small >= 8 and f.upright:
-            up = f.h - 1 - f.j
-            long = np.array([5, 0, 3, 0, 1, 0])[np.minimum(abs(f.i - f.w // 2), 5)]
-            ray = (up > 0) & (up <= long) & (f.edge > 0)
-            c = np.where(ray[..., None], rays(np.where(up < 3, 3, 4), f), c)
         return c, glow
 
     return paint
@@ -201,20 +198,16 @@ def shard(flow):
 
 
 # ------------------------------------------------------------------------------------------------- cloth and skin
-def leather(flow, tone=0, stud=None):
-    """Quilted leather: large diamonds with a dark seam. ``stud`` = flow of the rivet on every
-    crossing, as the wire on the grip of a sword."""
+def leather(flow, tone=0):
+    """Plain cloth or leather under the plates: one calm colour with a few creases across."""
 
     def paint(f):
-        if not f.upright or f.h < 5:
-            return flow(rim(f, forged(f, tone, 0.5, 0.6), 0.7, 1), f), None
-        x, y = f.i - f.w // 2, np.round(f.P[..., 1].mean(1, keepdims=True) * DENSITY - 0.5).astype(int)
-        a, b = (x + y) % 8, (x - y) % 8
-        t = 3 + tone - ((a == 0) | (b == 0))
-        c = flow(np.where(f.j == f.h - 1, 1 + tone, t), f)
-        if stud is not None:
-            c = np.where(((a == 0) & (b == 0))[..., None], stud(np.full(f.shape, 4), f), c)
-        return c, None
+        t = forged(f, tone, 0.6, 0.5)
+        if f.upright and f.h >= 9:
+            y = np.round(f.P[..., 1].mean(1, keepdims=True) * DENSITY - 0.5).astype(int)
+            crease = (y % 7 == 0) & (chance(f.i // 4, y, f.seed) < 0.6)
+            t = np.where(crease, t - 1, t)
+        return flow(rim(f, t, 0.5, 1), f), None
 
     return paint
 

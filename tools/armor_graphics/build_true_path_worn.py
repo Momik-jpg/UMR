@@ -449,6 +449,10 @@ def main(argv: list[str] | None = None) -> int:
         with Image.open(path) as cur:
             if cur.convert("RGBA").tobytes() != img.tobytes() or cur.size != img.size:
                 stale.append(path)
+    # a layer that no longer glows must not keep its old mask: the game would lay it over the new texture
+    masks = [ARMOR_DIR / name.replace(".png", "_glow.png") for name in b.textures if not name.endswith("_glow.png")]
+    masks = [path for path in masks if path.exists() and path.name not in b.textures]
+    stale += masks
     if args.check:
         for p in stale:
             print(f"stale: {p.relative_to(REPO_ROOT)}")
@@ -456,6 +460,8 @@ def main(argv: list[str] | None = None) -> int:
     JAVA_PATH.write_text(java, encoding="utf-8", newline="\n")
     for name, img in b.textures.items():
         (ARMOR_DIR / name).write_bytes(png_bytes(img))
+    for path in masks:
+        path.unlink()
     parts = sum(len(cs) for s in b.slots.values() for cs in s.values())
     print(f"true path worn armour: {parts} cuboids, {len(b.textures)} atlases -> {JAVA_PATH.relative_to(REPO_ROOT)}")
     return 0
