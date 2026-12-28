@@ -147,7 +147,7 @@ def _cube(
 
 # one finished 14 x 14 piece per material, each in its own 16 px cell of the 64 x 64 texture
 SWATCHES = ("band", "peak", "gem", "tip", "trim", "inlay", "peak_dark", "peak_split",
-            "foot", "foot_dark", "foot_split", "top", "top_dark", "top_split")
+            "foot", "foot_dark", "foot_split", "top", "top_dark", "top_split", "velvet")
 
 
 def _uv(swatch: str) -> tuple[float, float, float, float]:
@@ -191,6 +191,10 @@ def build_model(item_id: str, family: str, form: str) -> dict:
             elements.append(_cube(f"{name}_{index:02d}", (x - half + inset, ring_top + third * part - (0.1 if part else 0.25), 1.1 + inset),
                                   (x + half - inset, ring_top + third * (part + 1), 2.9 - inset), _uv(swatch.replace("peak", tone))))
         elements.append(_cube(f"peak_{index:02d}", (x - half + 0.06, crystal - 0.1, 1.16), (x + half - 0.06, top, 2.84), _uv("tip")))
+
+    velvet = _uv("velvet")                              # the red cushion inside the band
+    elements.append(_cube("cushion_low", (2.95, 8.5, 2.95), (13.05, ring_top + 0.7, 13.05), velvet))
+    elements.append(_cube("cushion_high", (4.2, ring_top + 0.6, 4.2), (11.8, ring_top + 1.5, 11.8), velvet))
 
     middle, half = 8.0 + form_spec["ring_height"] / 2, 1.3
     elements.append(_cube("gem_mount", (8 - half - 0.45, middle - half - 0.3, 0.45), (8 + half + 0.45, middle + half + 0.3, 1.2), trim))
@@ -256,6 +260,7 @@ def build_texture(family: str, form: str) -> Image.Image:
         "band": band, "gem": cut, "peak": point(metal), "peak_dark": point(dark), "peak_split": point(metal, dark),
         "tip": lambda i, j: stone[5 if i < 3 or j < 3 else 3 if i < 11 else 1],
         "trim": lambda i, j: trim[6 if j < 5 else 4 if j < 10 else 2],
+        "velvet": lambda i, j: crown_art.VELVET[5 if j < 4 else 4 if j < 10 else 3],
         "inlay": lambda i, j: inlay[6 if i + j < 11 else 4 if i + j < 17 else 3],
     }
     for step, part in ((0, "foot"), (2, "top")):
@@ -547,6 +552,8 @@ def render_model(model: dict, family: str, form: str, size: int = 330) -> Image.
             base = palette["gem"]
         elif element["name"].startswith("peak"):
             base = palette["core"]
+        elif element["name"].startswith("cushion"):
+            base = crown_art.VELVET[4]
         elif element["name"].startswith("ornament"):
             base = palette["accent"]
         elif element["name"].startswith("trim") or element["name"] == "gem_mount":

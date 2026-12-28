@@ -4,6 +4,7 @@ crown_parts() is the one shape, paint() the one hand; THEMES only says which met
 
   shape    a band between two mouldings, eight upright rectangles with a square crystal on top (those on the
            corners stand across the corner) and one square stone in front
+           inside lies a red velvet cushion of two steps, held by a button of the crown's own metal
   paint    four texels per unit, plain Minecraft pixels: a few flat tones per material, light from the top left, a dark
            lower edge. No noise and no engraving, one motif: the square stone with bevelled edges, small on the band and
            on the tall point, large in front
@@ -46,6 +47,8 @@ FINE = {
     "leaf": ramp("04200f", "093a18", "125824", "217c2e", "3da23c", "6cc650", "aae67c", "eaffc8"),
 }
 
+
+VELVET = ramp("2e040c", "560817", "820f22", "a8182e", "c8283c", "de4350", "ef6a70", "fba6a2")    # the cushion of every crown
 
 # fine = the crown itself, rim = mouldings and setting, inlay = studs of the band, drop = studs of the
 # points (each default: the metal of the crown), gem = the stone and the crystals on the points, glow = parts that shine in the dark
@@ -124,6 +127,9 @@ def crown_parts():
         out += _point(name, CORNER, 4.25 * sx, 4.25 * sz, yaw=45 * sx * sz)
     out.append(Part("setting", "setting", (-1.25, 0, -5.5), (2.5, 2.5, .5)))
     out.append(Part("stone", "stone", (-.75, .5, -5.75), (1.5, 1.5, .5)))
+    out.append(Part("cushion_low", "cushion", (-4, 1.5, -4), (8, 1.5, 8)))
+    out.append(Part("cushion_high", "cushion", (-3, 3, -3), (6, 1.25, 6)))
+    out.append(Part("button", "button", (-.75, 4.25, -.75), (1.5, .5, 1.5)))
     return out
 
 
@@ -133,6 +139,8 @@ OPPOSITE = {"front": "back", "back": "front", "left": "right", "right": "left"}
 
 def material(theme, key):
     t = THEMES[theme]
+    if key == "velvet":
+        return VELVET
     if key == "gem":
         return GEMS[t["gem"]]
     return t.get(key) or t["fine"]
@@ -251,7 +259,26 @@ def _paint_setting(f):
     f.lay("rim", 1, (abs(f.col - 4.5) < 4) & (abs(f.row - 4.5) < 4))
 
 
-PAINTERS = {"edge": _paint_edge, "band": _paint_band, "blade": _paint_blade, "crystal": _paint_stone, "stone": _paint_stone,
+def _paint_cushion(f):
+    """Plain cloth: lit edge at the back and on the left, shaded opposite, on top two seams that meet under the button."""
+    if f.face != "up":
+        return f.lay("velvet", np.where(f.row == 0, 5, np.where(f.row < f.ny - 1, 4, 3)))
+    f.lay("velvet", 3)                                  # the game lights the top fully, so the cloth stays deep
+    if f.p.name == "cushion_high":
+        f.lay("velvet", 2, (abs(f.hx) < .25) | (abs(f.hz) < .25))
+    f.lay("velvet", 2, (f.col == f.nx - 1) | (f.row == f.ny - 1))
+    f.lay("velvet", 4, (f.col == 0) | (f.row == 0))
+
+
+def _paint_button(f):
+    if f.face != "up":
+        return f.lay("rim", np.where(f.row == 0, 4, 2))
+    f.lay("rim", 4)
+    f.lay("rim", 2, (f.col == f.nx - 1) | (f.row == f.ny - 1))
+    f.lay("rim", 6, (f.col == 0) | (f.row == 0))
+
+
+PAINTERS = {"cushion": _paint_cushion, "button": _paint_button, "edge": _paint_edge, "band": _paint_band, "blade": _paint_blade, "crystal": _paint_stone, "stone": _paint_stone,
             "setting": _paint_setting}
 
 
@@ -259,7 +286,7 @@ def paint(p, face, theme):
     """RGB texels [row, column] of one face at D per unit. face as seen by the wearer: front, back, left, right, up, down."""
     f = _Face(p, face, theme)
     if face == "down":
-        f.lay("fine" if p.kind in ("band", "blade") else "gem" if p.kind in ("crystal", "stone") else "rim", 1)
+        f.lay("fine" if p.kind in ("band", "blade") else "gem" if p.kind in ("crystal", "stone") else "velvet" if p.kind == "cushion" else "rim", 1)
     else:
         PAINTERS[p.kind](f)
     return np.clip(np.rint(f.rgb), 0, 255).astype(np.uint8)
