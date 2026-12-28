@@ -1292,12 +1292,12 @@ class WornArmorContract(unittest.TestCase):
         for layer in (1, 2)
     ) + ("true_void_chestplate_layer_1",)
 
-    def test_worn_textures_are_png_at_sixteen_texels_per_unit(self):
+    def test_worn_textures_are_png_at_four_texels_per_unit(self):
         for layer in self.LAYERS:
             with self.subTest(layer=layer):
                 path = resource_path(f"{NAMESPACE}:models/armor/{layer}", "textures", ".png")
                 w, h = png_dimensions(path)
-                self.assertEqual((4096, 1024), (w, h), f"{path} must be the 256x64 worn atlas at density 16")
+                self.assertEqual((1024, 256), (w, h), f"{path} must be the 256x64 worn atlas at density 4")
 
     def test_vanilla_layout_layers_are_64_by_32_binary_alpha(self):
         for layer in VANILLA_LAYOUT_LAYERS:
@@ -1354,8 +1354,8 @@ class WornArmorContract(unittest.TestCase):
             with self.subTest(part=part, u=u, v=v, dimensions=dimensions):
                 width, height, depth = dimensions
                 self.assertTrue(all(dimension > 0.0 for dimension in dimensions), f"{part} must have positive finite dimensions")
-                for dimension in dimensions:     # sixteen texels per unit
-                    self.assertAlmostEqual(round(dimension * 16), dimension * 16, delta=1e-3, msg=f"{part} whole-texel faces")
+                for dimension in dimensions:     # four texels per unit
+                    self.assertAlmostEqual(round(dimension * 4), dimension * 4, delta=1e-3, msg=f"{part} whole-texel faces")
                 self.assertTrue(float(u).is_integer() and float(v).is_integer(), f"{part} texture corner")
                 self.assertGreaterEqual(u, 0.0, f"{part} texture U")
                 self.assertGreaterEqual(v, 0.0, f"{part} texture V")
@@ -1408,10 +1408,8 @@ class WornArmorContract(unittest.TestCase):
                 if (module.ARMOR_DIR / f"true_{set_name}_layer_{layer}_glow.png").exists():
                     with Image.open(module.ARMOR_DIR / f"true_{set_name}_layer_{layer}_glow.png") as source:
                         glow = np.asarray(source.convert("RGBA"))[..., :3].any(axis=2)
-                    # The mask is a smaller picture: each of its texels stands for a square of the armour's.
-                    k = painted.shape[0] // glow.shape[0]
-                    self.assertEqual((glow.shape[0] * k, glow.shape[1] * k), painted.shape[:2])
-                    solid = (painted[..., 3] > 0).reshape(glow.shape[0], k, glow.shape[1], k).any(axis=(1, 3))
+                    self.assertEqual(glow.shape, painted.shape[:2])
+                    solid = painted[..., 3] > 0
                     self.assertFalse((glow & ~solid).any(), "glow where nothing is painted")
             for slot, cubes in slots.items():
                 with self.subTest(set=set_name, slot=slot):

@@ -23,7 +23,6 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw
-from scipy import ndimage
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import crown_art  # noqa: E402
@@ -53,7 +52,7 @@ KINGS = {"king_slime_krone": "gold", "netherite_kings_krone": "netherite"}
 
 
 # ----------------------------------------------------------------------------------------------- UV packing
-GAP = 1  # units between two boxes: from afar the worn textures are read in smaller sizes (client/WornArmorTexture.java)
+GAP = 1  # units between two boxes
 
 
 def uv_size(b):
@@ -89,27 +88,19 @@ def face_rects(b):
 SIDE = {"up": "up", "down": "down", "north": "front", "south": "back", "east": "left", "west": "right"}
 
 
-def _spread(tex, covered):
-    """Let the colours run into the empty texels: from afar the worn crowns are read in smaller sizes, and
-    no edge may pick up black."""
-    near = ndimage.distance_transform_edt(~covered, return_distances=False, return_indices=True)
-    return tex[tuple(near)]
-
-
 def paint(boxes):
     """(texture, glow) of a crown."""
     tex, glow = np.zeros((64 * D, 64 * D, 3), np.uint8), np.zeros((64 * D, 64 * D, 3), np.uint8)
-    covered = np.zeros((64 * D, 64 * D), bool)
     for b in boxes:
         shines = b.part.kind in crown_art.THEMES[b.theme].get("glow", ())
         for fname, (u, v, _, _) in face_rects(b).items():
             x, y = round(u * D), round(v * D)
             face = crown_art.paint(b.part, SIDE[fname], b.theme)
             at = np.s_[y:y + face.shape[0], x:x + face.shape[1]]
-            tex[at], covered[at] = face, True
+            tex[at] = face
             if shines:                                  # drawn additively on top: less than half keeps the cut visible
                 glow[at] = face * 0.32
-    return Image.fromarray(_spread(tex, covered)).convert("RGBA"), Image.fromarray(glow)
+    return Image.fromarray(tex).convert("RGBA"), Image.fromarray(glow)
 
 
 def halo():

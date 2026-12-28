@@ -58,10 +58,8 @@ public final class CrownLight {
     private CrownLight() {
     }
 
-    /** The worn picture of a crown, {@code null} for items that are no crown of this kind. */
+    /** The worn picture of a crown. */
     public static ResourceLocation texture(String id) {
-        WornArmorTexture.register(id + "_worn", false);
-        WornArmorTexture.register(id + "_worn_glow", true);
         return armour(id + "_worn");
     }
 
@@ -115,7 +113,6 @@ public final class CrownLight {
         if (ArmorShine.isRunning(wearer, partialTick)) {
             crown.draw(ArmorShine.band(buffer.getBuffer(shine), figure, wearer, partialTick), 1.0F);
         }
-        WornArmorTexture.register(HALO, true);
         lights(look, space, time, buffer.getBuffer(RenderType.eyes(HALO)));
     }
 

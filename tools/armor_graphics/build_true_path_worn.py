@@ -32,8 +32,6 @@ ARMOR_DIR = REPO_ROOT / "src/main/resources/assets/usless_mobs/textures/models/a
 TEX_W, TEX_H = 256, 64                  # UV size of the Java model; the PNG has DENSITY texels per unit
 RESERVED = (0, 0, 64, 32)               # sampled by the invisible vanilla cubes, stays empty
 CELLS = 4                               # packing grid per unit
-BLEED = 3                               # texels of its own colour round every face
-GLOW_SHARE = 2                          # the glow masks are painted that much coarser than the armour
 
 SLOT_METHOD = {  # method names kept stable for the Java callers and contracts
     ("void", "HELMET"): "addVoidHelmetDetails", ("void", "CHESTPLATE"): "addVoidCrystalKnightDetails",
@@ -99,18 +97,6 @@ def pack(cubes: list[Cube]) -> None:
             used[v * CELLS + y0:v * CELLS + y1, u * CELLS + x0:u * CELLS + x1] = True
 
 
-def bleed(a: np.ndarray) -> None:
-    """Colour under the transparent texels round everything painted (their alpha stays 0). The game smooths the texture,
-    and without it every edge would fade to black."""
-    taken = a[..., 3] > 0
-    for _ in range(BLEED):
-        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
-            near, there = np.roll(a[..., :3], (dy, dx), (0, 1)), np.roll(taken, (dy, dx), (0, 1))
-            new = there & ~taken
-            a[new, :3] = near[new]
-            taken |= new
-
-
 # ----------------------------------------------------------------------------------------- build
 @dataclass
 class Build:
@@ -137,11 +123,8 @@ def build_set(set_name: str):
             img[y:y + h, x:x + w] = colour
             if glow is not None:
                 shine[y:y + h, x:x + w] = glow
-        bleed(img)
         textures[f"true_{set_name}_layer_{layer}.png"] = Image.fromarray(img, "RGBA")
         if shine.any():
-            n = GLOW_SHARE
-            shine = shine.reshape(img.shape[0] // n, n, img.shape[1] // n, n, 3).mean((1, 3))
             shine = np.round(shine).astype(np.uint8)
             alpha = np.where(shine.any(-1), 255, 0).astype(np.uint8)
             textures[f"true_{set_name}_layer_{layer}_glow.png"] = Image.fromarray(np.dstack([shine, alpha]), "RGBA")
@@ -253,7 +236,6 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
     }
 
     public static WornTruePathArmorModel create(TruePathArmorItem.Path path, ArmorItem.Type type) {
-        WornArmorTexture.register(path.key, type);
         MeshDefinition mesh = HumanoidModel.createMesh(new CubeDeformation(0.0F), 0.0F);
         PartDefinition root = mesh.getRoot();
         if (path == TruePathArmorItem.Path.VOID) {
@@ -298,7 +280,6 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
     }
 
     public static WornTruePathArmorModel createBalanced(ArmorItem.Type type) {
-        WornArmorTexture.register("true_balance", type);
         MeshDefinition mesh = HumanoidModel.createMesh(new CubeDeformation(0.0F), 0.0F);
         PartDefinition root = mesh.getRoot();
         if (type == ArmorItem.Type.HELMET) {

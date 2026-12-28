@@ -43,7 +43,6 @@ public class KingSlimeRenderer extends DynamicGeoEntityRenderer<KingSlimeEntity>
         if (!"crown".equals(bone.getName())) {
             return null;
         }
-        WornArmorTexture.register(CROWN_TEXTURE, false);
         return CROWN_TEXTURE;
     }
 
@@ -76,7 +75,6 @@ public class KingSlimeRenderer extends DynamicGeoEntityRenderer<KingSlimeEntity>
             if (!"crown".equals(bone.getName()) || king.isInvisible()) {
                 return;
             }
-            WornArmorTexture.register(CROWN_GLOW, true);
             pose.pushPose();
             pose.translate(0.0F, CROWN_FOOT, 0.0F);
             PoseStack foot = new PoseStack();
