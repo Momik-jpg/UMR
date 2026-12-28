@@ -266,31 +266,57 @@ def ember(flow):
     return paint
 
 
-def shard(flow):
-    """Splinter: a kite, one half lit, one half dark. The rest of the face is cut out."""
+# ------------------------------------------------------------------------------------------------- cloth and skin
+def scales(flow, tone=0):
+    """Hide of overlapping scales, six texels wide, each lit from the left with a dark round edge."""
+    tile = np.array([[3, 2, 2, 2, 2, 3], [4, 3, 3, 3, 3, 3], [4, 4, 4, 3, 3, 2], [1, 4, 4, 3, 2, 1], [3, 1, 1, 1, 1, 2]])
 
     def paint(f):
-        x, y = f.x * 2 - 1, f.y
-        r = np.where(y < 0.3, 0.5 + y / 0.3 * 0.55, 1.05 - (y - 0.3) / 0.7)
-        keep = abs(x) <= np.maximum(r, 1.01 / f.w)
-        side = np.roll(keep, 1, 1) & (f.i > 0)
-        t = np.where(x < 0, np.where(keep & ~side, 5, 4), 2)
-        return cut(flow(t, f), keep), None
+        if f.small < 5:
+            return flow(rim(f, np.full(f.shape, 3.0 + tone), 1, 1), f), None
+        y = np.round(f.P[..., 1].mean(1, keepdims=True) * DENSITY - 0.5).astype(int) if f.upright else f.j
+        a = np.floor_divide(y, 5)
+        t = tile[np.mod(y, 5), (f.i - f.w // 2 + 3 * np.mod(a, 2)) % 6] + tone
+        return flow(np.where(f.edge == 0, np.minimum(t, 2), t), f), None
 
     return paint
 
 
-# ------------------------------------------------------------------------------------------------- cloth and skin
-def leather(flow, tone=0):
-    """Plain cloth or leather under the plates: one calm colour with a few creases across."""
+def mail(flow, tone=0):
+    """Chain mail: rings in staggered rows, one light and one dark texel each."""
 
     def paint(f):
-        t = forged(f, tone, 0.6, 0.5)
-        if f.upright and f.h >= 9:
-            y = np.round(f.P[..., 1].mean(1, keepdims=True) * DENSITY - 0.5).astype(int)
-            crease = (y % 7 == 0) & (chance(f.i // 4, y, f.seed) < 0.6)
-            t = np.where(crease, t - 1, t)
-        return flow(rim(f, t, 0.5, 1), f), None
+        k = (f.i + 2 * (f.j // 2 % 2)) % 4
+        t = np.where(f.j % 2 == 0, np.where(k < 2, 4, 2), np.where(k < 2, 3, 1)) + tone
+        return flow(np.where(f.edge == 0, np.minimum(t, 1.5), t), f), None
+
+    return paint
+
+
+def drape(flow, hem, style="cloth", stars=None):
+    """Panel of a skirt, cut out at the foot: folds, a border in the colour of the set and an edge in its own form.
+    ``style``: torn (long tatters), leaf (points), cloth (a shallow bow)."""
+
+    def paint(f):
+        m = abs(f.i - (f.w - 1) / 2)
+        if style == "torn":
+            up = np.floor(chance(f.i // 2, 0 * f.i, f.seed) * f.h * 0.35)
+        elif style == "leaf":
+            up = np.abs(f.i % 7 - 3) * 1.4
+        else:
+            up = np.floor(m * 0.45)
+        foot = np.floor(f.h - 1 - up)
+        keep = f.j <= foot
+        t = np.where(f.i % 5 == 0, 1.6, np.where(f.i % 5 == 2, 4, 3)) - 0.7 * (f.j < 3)
+        c, glow = flow(t, f), None
+        if hem is not None:
+            border = (foot - f.j < 2) | (style == "cloth") & ((f.i == 0) | (f.i == f.w - 1))
+            c = np.where(border[..., None], hem(np.where(foot - f.j < 1, 2, 4), f), c)
+        if stars is not None:
+            at = (chance(f.i, f.j, f.seed) < 0.03) & (foot - f.j > 3)
+            c = np.where(at[..., None], stars(np.full(f.shape, 2), f), c)
+            glow = cut(c, at)
+        return cut(c, keep), glow
 
     return paint
 

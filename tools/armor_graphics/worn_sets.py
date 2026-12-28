@@ -3,10 +3,10 @@
 Few large shapes that read at a glance: one eye-catcher, two different shoulders, one stone on the breast, and one colour
 family that runs from the boots to the helmet. Right and left are the wearer's.
 
-    Void       horns, bat wings, crystals that break out of the right shoulder
-    Celestial  halo with rays, feather wings that end in fire, feathers on the left shoulder
-    Living     antlers, leaf cloak, a tree stump with mushrooms on the right shoulder
-    Balance    ivory day and starry night in one suit, scales on the helmet, sun and moon on the shoulders
+    Void       dragon's head with teeth and swept-back horns, scales, bat wings, crystals on the right shoulder
+    Celestial  winged helmet under a halo, chain mail and blue cloth, feather wings that end in fire
+    Living     antlers and a wooden jaw, leaf cloak, a tree stump with mushrooms on the right shoulder
+    Balance    knight's visor, ivory day and starry night in one suit, sun and moon on the shoulders
 """
 from __future__ import annotations
 
@@ -29,6 +29,7 @@ AMETHYST = Flow(ramp("0c1238", "1f2c74", "3a52b4", "5e7ee2", "92b0ff", "cfdeff",
 VOID_HIDE = Flow(ramp("060612", "0e1026", "1a1c40", "2a2c5e", "404482", "646cae"),
                  ramp("0c0618", "1a0e30", "2c1a4c", "42286c", "5e3e92", "8a68c0"),
                  ramp("160618", "2c0e32", "481a50", "682a72", "904498", "c074c4"))
+FANG = Flow(ramp("6a5c78", "a498b4", "d2c8dc", "f0eaf4", "ffffff", "ffffff"))
 MAGENTA = Flow(ramp("3c0644", "7c1088", "bc24c4", "ee50ec", "ff92f8", "ffd4fc", "ffffff"))
 HORN = Flow(ramp("0a0716", "181030", "2c2050", "463676", "6a589c", "a494cc", "e8defc"),
             ramp("1e0a36", "3a1666", "5e289c", "8a46cc", "b678ee", "dcb4ff", "fbf0ff"),
@@ -43,9 +44,8 @@ PLUME = Flow(ramp("7a1c06", "b83408", "e45a0c", "fb8420", "ffb048", "ffd884", "f
              ramp("b06c28", "d69a48", "efc06c", "fbd992", "ffecb8", "fff8dc", "ffffff"),
              ramp("8c9cc0", "b4c2de", "d6e0f2", "eef3fc", "fbfdff", "ffffff", "ffffff"))
 FIRE = Flow(ramp("8a2006", "d44a0c", "fa8a1e", "ffc048", "ffe48a", "fff6cc", "ffffff"))
-CEL_HIDE = Flow(ramp("4a5878", "7484a6", "9cacc8", "c0cce0", "dce6f2", "f6faff"))
-CEL_CLOTH = Flow(ramp("7a2a08", "b04a10", "de7a20", "f6a844", "ffd080", "ffeabc"),
-                 ramp("a07830", "cca24c", "ecc874", "fbe2a2", "fff2cc", "fffbea"), lo=0.28, hi=0.56)
+CEL_MAIL = Flow(ramp("1e2840", "34415f", "4e5f82", "6e82a6", "98aecb", "cfe0f2"))
+CEL_CLOTH = Flow(ramp("0e2050", "18357e", "2450ac", "3a70d0", "68a0ec", "a8d0ff"))
 
 VERDANT = Flow(ramp("0c2412", "164020", "24602c", "36843a", "58ac4a", "92d468", "dcf8a8"),
                ramp("0a2c1a", "144e28", "207434", "329a3e", "56c04e", "94e26e", "e2ffb4"))
@@ -60,8 +60,6 @@ LEAF = Flow(ramp("3c1806", "743408", "ac5a0e", "dc8a1e", "f6ba44", "ffe290"),
             ramp("0a3a1c", "167028", "2ea634", "5cd048", "98f068", "dcffae"), lo=0.2, hi=0.98)
 MOSS = Flow(ramp("1c2a08", "38500e", "58781a", "80a02c", "acc850", "dcee94"),
             ramp("0c3010", "1c5418", "347c22", "54a432", "84cc50", "c8f494"))
-LIV_HIDE = Flow(ramp("160a06", "2c160c", "482616", "683c24", "8c5a3a", "bc8a62"),
-                ramp("20180a", "3a2e14", "5a4a22", "7c6a36", "a29054", "ccbc86"))
 LIFE = Flow(ramp("04402e", "0c7c50", "20bc78", "56eca0", "a2ffc8", "dcfff0", "ffffff"))
 CAP = Flow(ramp("4a0a08", "8a1610", "c4281a", "ea4a2e", "ff8060", "ffc4ac"))
 CREAM = Flow(ramp("6a5438", "a08a64", "ccb890", "eadcb8", "fbf4dc", "ffffff"))
@@ -76,7 +74,7 @@ DAY = Flow(ramp("8a5210", "bc7e22", "e2aa42", "f6cc70", "ffe6a4", "fff6d6"),
 NIGHT = Flow(ramp("02020a", "060818", "0c1030", "16204e", "263674", "4a60a8"),
              ramp("0a0a34", "161660", "262690", "3c3cbc", "5e5ee0", "9494ff"), lo=0.18, hi=0.75)
 STAR = Flow(ramp("4a60c0", "8ea8f4", "d6e4ff", "ffffff"))
-IV_HIDE = Flow(ramp("6e6454", "968a76", "bab09a", "d8d0bc", "ece6d6", "fbf8ee"))
+IV_MAIL = Flow(ramp("2e281e", "4a4234", "6a604c", "8e8268", "b4a88a", "dcd2b6"))
 ON_HIDE = Flow(ramp("07070f", "10101e", "1c1c32", "2c2c4a", "44446c", "70709c"))
 SKY = Flow(ramp("0e2a56", "1f5296", "2f78c0", "4a9ad8", "68b4ee", "a6dcfe", "f4fcff"))
 SUN = Flow(ramp("a04808", "e08014", "ffb834", "ffe070", "fff4b8", "ffffff"))
@@ -115,26 +113,32 @@ def armoury(flow, style, inlay, **more):
     return {part: M.harness(flow, style, inlay, part=part, **more) for part in ("chest", "lames", "panel", "cop")}
 
 
-def suit(s: Smith, hide, plates, rim):
-    """What every set has, cut like the armour of the game: one breastplate from the neck to the hips that narrows below the
-    belt, bare hands, plated legs and boots with one bright edge."""
+def suit(s: Smith, hide, plates, rim, skirt):
+    """What every set has: a broad breastplate over a narrow waist, plates on forearms, thighs, knees and feet with the dark
+    hide showing between them, and a skirt of six panels that swing with the legs."""
     s.slot = "CHESTPLATE"
-    s.box("sleeve", ARM, (-3.25, -2.25, -2.25), (1.25, 5.5, 2.25), hide, both=True)
-    s.box("bracer", ARM, (-3.5, 4.5, -2.5), (1.5, 8, 2.5), plates["lames"], both=True)
-    s.box("breastplate", "body", (-4.6, -0.25, -2.75), (4.6, 10.25, 2.75), plates["chest"])
-    s.box("waist", "body", (-4.9, 9.5, -3.05), (4.9, 10.5, 3.05), rim)
-    s.box("fauld", "body", (-3, 10, -2.95), (3, 11.75, 2.95), plates["lames"])
+    s.box("sleeve", ARM, (-3.25, -2.25, -2.25), (1.25, 7.5, 2.25), hide, both=True)
+    s.box("bracer", ARM, (-3.6, 4.25, -2.6), (1.5, 8, 2.6), plates["lames"], both=True)
+    s.box("breastplate", "body", (-4.75, -0.25, -3.1), (4.75, 6, 3.1), plates["chest"])
+    s.box("belly", "body", (-4.35, 5.5, -2.55), (4.35, 11.75, 2.55), plates["lames"])
+    s.box("waist", "body", (-4.7, 9.3, -2.95), (4.7, 10.6, 2.95), rim)
+    s.box("buckle", "body", (-1, 9, -3.4), (1, 11, -2.8), plates["cop"], without="s")
     s.slot = "LEGGINGS"
-    s.box("greave", LEG, (-2.35, -0.2, -2.35), (1.87, 9, 2.35), plates["panel"], both=True, without="d")
+    s.box("greave", LEG, (-2.35, -0.2, -2.35), (1.87, 9, 2.35), hide, both=True, without="d")
     # the wearer's own leg is wider than the shells there: covers that show while the legs are apart
     s.box("inseam", LEG, (1.5, -0.1, -2.3), (2.3, 9, 2.3), hide, both=True, without="wud")
-    s.box("belt", "body", (-4.75, 9.5, -2.85), (4.75, 12.1, 2.85), hide)
-    s.box("knee", LEG, (-2, 3.75, -3), (1.5, 6.25, -2.2), plates["cop"], both=True, without="s")
+    s.box("belt", "body", (-4.6, 9.7, -2.7), (4.6, 12.1, 2.7), hide)
+    s.box("knee", LEG, (-2.1, 4.5, -3.1), (1.6, 7, -2.2), plates["cop"], both=True, without="s")
+    for side, p, w in (("n", (-0.3, -0.9, -2.75), 4.3), ("s", (-0.3, -0.9, 2.75), 4.3), ("w", (-2.75, -0.9, 0), 5.3)):
+        s.flat("skirt", LEG, p, side, w, 6.7, skirt, 9, both=True)
     s.slot = "BOOTS"
     s.box("sabaton", LEG, (-2.6, 7, -2.6), (1.88, 12.1, 2.6), plates["lames"], both=True)
     s.box("sabaton_inside", LEG, (1.5, 7.1, -2.32), (2.32, 12, 2.32), hide, both=True, without="wud")
     s.box("toe", LEG, (-2.5, 9.75, -3.75), (1.86, 12.1, -2.4), plates["lames"], both=True, without="s")
     s.box("cuff", LEG, (-2.9, 6.75, -2.9), (1.87, 7.75, 2.9), rim, both=True)
+
+
+SHOULDER = ((4.4, 1.7, 2.75, 2.0), (4.9, -0.5, 3.1, 2.4), (5.3, -3.1, 3.4, 2.8))       # three lames, the lowest first
 
 
 def helm(s: Smith, skin, rim):
@@ -152,17 +156,27 @@ def helm(s: Smith, skin, rim):
 def void() -> Smith:
     s = Smith("void")
     plates, rim = armoury(OBSIDIAN, "shard", AMETHYST, seam=MAGENTA), M.steel(AMETHYST)
-    obs = plates["lames"]
-    hide = M.leather(VOID_HIDE)
+    plates["lames"] = obs = M.scales(OBSIDIAN, 0.4)
+    hide = M.scales(VOID_HIDE)
     gem, glowing = M.jewel(MAGENTA), M.ember(MAGENTA)
-    suit(s, hide, plates, rim)
+    suit(s, hide, plates, rim, M.drape(VOID_HIDE, AMETHYST, "torn"))
 
     # helmet: horns that curl up beside the crown, spikes on the comb
     helm(s, obs, rim)
+    # a dragon's head: snout over the brow, jaw under the chin, teeth between them, horns swept back
+    tooth, eye = M.horn(FANG), M.ember(MAGENTA)
+    s.box("snout", "head", (-3.75, -6.5, -7.6), (3.75, -4.75, -4.5), plates["cop"], (-9, 0, 0), (0, -5.5, -4.5))
+    s.box("snout_tip", "head", (-2.75, -6.1, -9.1), (2.75, -4.75, -7.3), plates["cop"], (-9, 0, 0), (0, -5.5, -4.5))
+    s.box("dragon_eye", "head", (3.4, -6.5, -6.6), (4.1, -5.7, -5.2), eye, (-9, 0, 0), (0, -5.5, -4.5), both=True)
+    for x, z, l in ((2.3, -8.7, 1.6), (3.2, -7.2, 1.3), (3.35, -5.7, 1.0)):
+        s.box("fang", "head", (x - 0.33, -4.9, z - 0.33), (x + 0.33, -4.9 + l, z + 0.33), tooth, (-9, 0, 0), (0, -5.5, -4.5), both=True)
+    s.box("jaw", "head", (-3.6, -1.5, -7.0), (3.6, 0.2, -4.4), plates["cop"], (-5, 0, 0), (0, -0.5, -4.5))
+    for x, z in ((2.9, -6.5), (3.1, -5.2)):
+        s.box("jaw_fang", "head", (x - 0.33, -2.6, z - 0.33), (x + 0.33, -1.2, z + 0.33), tooth, both=True)
     horn = by_part(lambda k, n: M.horn(HORN, k / n, (k + 1) / n))
-    s.box("horn_root", "head", (4.5, -6.5, -1.75), (5.75, -3.25, 1.75), rim, both=True)
-    ends = s.branch("horn", "head", (5.0, -4.9, 0), ((3.2, 2.5, 0, 70), (3.4, 2.0, -6, 30), (3.2, 1.5, -8, -8)), horn, both=True)
-    s.branch("horn_tip", "head", ends[-1], ((2.2, 1.0, 0, -44),), glowing, both=True)
+    ends = s.branch("horn", "head", (4.2, -5.6, 0.6), ((3.8, 2.4, -50, 58), (3.6, 1.75, -44, 40), (3.4, 1.25, -26, 16)), horn, both=True)
+    s.branch("horn_tip", "head", ends[-1], ((1.6, 0.75, -14, 2),), glowing, both=True)
+    s.branch("low_horn", "head", (4.4, -2.6, 1.0), ((3.0, 1.5, -78, 26), (2.4, 1.0, -62, 14)), horn, both=True)
     for z, l in ((-3, 2.25), (0, 3), (3, 2.25)):
         s.box("crest", "head", (-0.75, -8.6 - l, z - 0.75), (0.75, -8.5, z + 0.75), M.crystal(OBSIDIAN, MAGENTA, glow=0.6), (-18, 0, 0), (0, -8.6, z), crest=True)
 
@@ -174,12 +188,12 @@ def void() -> Smith:
     s.box("spine", "body", (-2, 1.5, 2.6), (2, 8.25, 4.4), obs)
 
     # right shoulder: crystals. left shoulder: a horn
-    s.steps("pauldron", ARM, ((4.7, 0.0, 3.0, 2.5), (5.0, -3.0, 3.25, 3.25)), obs, rim)
+    s.steps("pauldron", ARM, SHOULDER, obs, rim)
     grow = by_part(lambda k, n: M.crystal(OBSIDIAN, MAGENTA, k / n, (k + 1) / n, 0.5))
     for p, r, l, a, b in (((-2.75, -2.75, 0.2), 2.25, 6.0, 4, -22), ((-1.2, -2.75, -1.5), 1.5, 3.5, 20, -4), ((-4.2, -1.8, 1.2), 1.5, 4.0, -20, -56)):
         s.branch("crystal", ARM, p, ((l * 0.55, r, a, b), (l * 0.5, r * 0.6, a, b)), grow)
     left = "left_arm"
-    s.steps("spaulder", left, ((4.7, 0.0, 3.0, 2.5), (5.0, -3.0, 3.25, 3.25)), obs, rim)
+    s.steps("spaulder", left, SHOULDER, obs, rim)
     s.branch("spike", left, (4.0, -1.8, 0), ((2.4, 2.0, 0, 62), (2.4, 1.5, 0, 32), (2.0, 1.0, 0, 4)), horn)
 
     # bat wings: arm, claw at the wrist, three fingers and the skin between them
@@ -198,13 +212,9 @@ def void() -> Smith:
              only="ns", hollow=True, span=(1.0, -l))
 
     # legs and boots: splinters under the belt, claws
-    s.slot = "LEGGINGS"
-    for x, l in ((-2.5, 4.5), (2.5, 4.5)):
-        s.flat("tasset", "body", (x, 11, -3.1), "n", 2.75, l, M.shard(AMETHYST), 6, -x * 2)
-    s.flat("tasset", "body", (0, 11.2, -3.4), "n", 3, 6, M.shard(OBSIDIAN), 4)
     s.slot = "BOOTS"
     for x in (-1.6, 0.8):
-        s.box("claw", LEG, (x - 0.5, 10.75, -5.5), (x + 0.5, 11.9, -4), M.horn(HORN, 0.6, 1.0), both=True, without="s")
+        s.box("claw", LEG, (x - 0.5, 10.75, -5.5), (x + 0.5, 11.9, -3.6), M.horn(HORN, 0.6, 1.0), both=True, without="s")
     return s
 
 
@@ -213,9 +223,9 @@ def celestial() -> Smith:
     s = Smith("celestial")
     plates, gold = armoury(HOLY, "feather", GOLD), M.steel(GOLD)
     white = plates["lames"]
-    hide = M.leather(CEL_HIDE)
+    hide = M.mail(CEL_MAIL)
     gem, flame = M.jewel(SKY), M.ember(FIRE)
-    suit(s, hide, plates, gold)
+    suit(s, hide, plates, gold, M.drape(CEL_CLOTH, GOLD))
 
     # helmet: halo with rays behind the head, two feathers at each temple
     helm(s, white, gold)
@@ -224,9 +234,11 @@ def celestial() -> Smith:
     for a, l in ((-90, 2), (-45, 2), (0, 3.5), (45, 2), (90, 2)):
         s.box("ray", "head", (-0.5, m[1] - 6 - l, m[2] - 0.25), (0.5, m[1] - 5.9, m[2] + 0.25), flame, (0, 0, a), m)
     s.box("halo_arm", "head", (-0.5, -5.9, 4.6), (0.5, -4.9, 6.2), gold)
-    for i, (l, a, y, z) in enumerate(((7.5, -58, -4.6, -2.2), (6, -88, -3.6, -1.6))):
-        x = 5.6 - 0.3 * i
+    for i, (l, a, y, z) in enumerate(((10, -34, -4.6, -2.4), (9, -52, -4.2, -2.0), (7.5, -70, -3.7, -1.7), (5.5, -90, -3.2, -1.4))):
+        x = 5.9 - 0.27 * i
         s.box("plume", "head", (x, y, z - 1.25), (x + THIN, y + l, z + 1.25), M.feather(PLUME, FIRE), (a + 180, 0, -5), (x, y, z), both=True, only="we", hollow=True, span=(l, 0))
+    s.box("nasal", "head", (-0.67, -5.7, -5.6), (0.67, -2.6, -4.6), gold, without="s")
+    s.box("cheek_plate", "head", (2.2, -2.9, -5.3), (5.0, 0.3, -4.4), white, both=True)
     s.box("plume_boss", "head", (4.8, -5.25, -3.25), (6.2, -2.75, -0.75), gold, both=True)
     s.box("comb", "head", (-0.75, -9.75, -4.5), (0.75, -8.6, 4.5), gold, crest=True)
 
@@ -236,7 +248,7 @@ def celestial() -> Smith:
     s.stone("sun", "body", (0, 3.0, -4), 1.25, gold, gem)
 
     # right shoulder: a sun. left shoulder: feathers
-    s.steps("pauldron", ARM, ((4.7, 0.0, 3.0, 2.5), (5.0, -3.0, 3.25, 3.25)), white, gold)
+    s.steps("pauldron", ARM, SHOULDER, white, gold)
     c = (-5.4, -0.6, 0)
     for a in (0, 45):
         s.box("disc", ARM, (c[0] - 0.5 - a / 180, c[1] - 1.75, -1.75), (c[0] + 0.5, c[1] + 1.75, 1.75), gold, (a, 0, 0), c)
@@ -264,10 +276,6 @@ def celestial() -> Smith:
             wing(s, "wing_feather", (-w / 2, 0, zz), (w / 2, l, zz + THIN), M.feather(PLUME.within(-low / (1 - low), 1.0), glow), (at[0], fold), (at[1], spread),
                  only="ns", hollow=True, span=(l, 0))
 
-    # legs and boots: tabard with a golden hem
-    s.slot = "LEGGINGS"
-    s.box("tabard", "body", (-1.75, 11.1, -3.35), (1.75, 17.25, -3.0), M.cloth(CEL_CLOTH, hem=GOLD), without="u")
-    s.box("tail", "body", (-2.5, 11.0, 3.0), (2.5, 17.5, 3.35), M.cloth(CEL_CLOTH, hem=GOLD), without="u")
     return s
 
 
@@ -275,16 +283,20 @@ def celestial() -> Smith:
 def living() -> Smith:
     s = Smith("living")
     wood, old, moss = M.bark(BARK), M.bark(BARK, -1), M.moss(MOSS)
-    hide = M.leather(LIV_HIDE)
+    hide = M.bark(BARK, -1)
     pale, gem = M.bark(ANTLER), M.jewel(LIFE)
     plates = armoury(VERDANT, "leaf", ANTLER)
-    suit(s, hide, plates, wood)
+    suit(s, hide, plates, wood, M.drape(LEAF.within(0.3, 0.75), None, "leaf"))
 
     # helmet: moss, antlers with a leaf, a life crystal on the brow
     helm(s, plates["lames"], wood)
     for r, z in enumerate((2.4, 0, -2.4)):
         for x in (-3, 0, 3) if r % 2 else (-2, 2):
             s.box("cap", "head", (x - 1.75, -9.1 - 0.3 * r, z - 1.2), (x + 1.75, -9.1 - 0.3 * r + THIN, z + 2.8), M.leaf(LEAF), (-8, 0, 0), (x, -9, z), only="u", hollow=True, crest=True)
+    # wooden jaw with roots that grow over the cheeks
+    s.box("jaw", "head", (-4.9, -2.0, -5.4), (4.9, 0.3, -4.4), wood)
+    for x, l, a in ((4.2, 3.2, 8), (2.4, 1.6, -14)):
+        s.box("tusk", "head", (x - 0.5, -1.5 - l, -5.9), (x + 0.5, -1.0, -4.9), pale, (0, 0, a), (x, -1.2, -5.4), both=True)
     s.stone("brow_stone", "head", (0, -6.1, -5), 0.75, wood, gem)
     s.box("antler_root", "head", (4.5, -6.25, -1.75), (5.75, -3.75, 1.25), wood, both=True)
     ends = s.branch("antler", "head", (5.0, -5.0, -0.2), ((3.0, 1.75, 0, 66), (4.0, 1.5, -6, 22), (3.5, 1.0, 0, -12)), pale, both=True)
@@ -317,13 +329,9 @@ def living() -> Smith:
     # cloak: rows of leaves from green to autumn
     cloak(s, (M.moss(LEAF, -1),) * 2, lambda p, w, l, lean, hang: s.flat("leaf", "body", p, "s", w, l, M.leaf(LEAF), lean, hang=hang), 4.4)
 
-    # legs and boots: bark plates, leaf skirt, roots over the feet
-    s.slot = "LEGGINGS"
-    for x, l in ((-3, 4), (0, 5.5), (3, 4)):
-        s.flat("skirt", "body", (x, 11, -3.1 - 0.3 * (x == 0)), "n", 3, l, M.leaf(LEAF.within(0.3, 0.75)), 7, -x * 1.5)
     s.slot = "BOOTS"
     for x in (-1.6, 0.8):
-        s.box("root_toe", LEG, (x - 0.5, 10.75, -5.5), (x + 0.5, 11.95, -3.9), old, both=True, without="s")
+        s.box("root_toe", LEG, (x - 0.5, 10.75, -5.5), (x + 0.5, 11.95, -3.6), old, both=True, without="s")
     return s
 
 
@@ -350,13 +358,16 @@ def balance() -> Smith:
     days, nights = armoury(IVORY, "bow", GOLD), armoury(ONYX, "bow", GOLD, stars=STAR)
     plates = {part: Halves(days[part], nights[part], GOLD) for part in days}
     day, night, plate = days["lames"], nights["lames"], plates["lames"]
-    hide = Halves(M.leather(IV_HIDE), M.leather(ON_HIDE), GOLD)
+    hide = Halves(M.mail(IV_MAIL), M.mail(ON_HIDE))
     sun, moon = M.ember(SUN), M.ember(MOON)
-    suit(s, hide, plates, gold)
+    suit(s, hide, plates, gold, Halves(M.drape(DAY, GOLD), M.drape(NIGHT, GOLD, stars=STAR)))
 
     # helmet: scales on the comb, sun at the right temple, moon at the left
     helm(s, plate, gold)
     s.box("comb", "head", (-0.75, -9.75, -4.5), (0.75, -8.6, 4.5), gold, crest=True)
+    # knight's visor: a cross of gold between two cheek plates leaves the eyes free
+    s.box("visor", "head", (0.9, -2.8, -5.5), (5.0, 0.3, -4.4), plate, both=True)
+    s.box("visor_bar", "head", (-0.67, -5.7, -5.8), (0.67, 0.4, -4.6), gold, without="s")
     s.box("scale_post", "head", (-0.5, -13.5, -0.5), (0.5, -9.6, 0.5), gold, crest=True)
     s.box("scale_beam", "head", (-6, -13.75, -0.4), (6, -12.75, 0.4), gold, crest=True)
     for g in (1, -1):
@@ -377,9 +388,8 @@ def balance() -> Smith:
     s.box("collar", "body", (-4.6, -0.75, -3.4), (4.6, 0.5, 3.4), gold)
 
     # shoulders: sun wheel and moon crescent
-    layers = ((4.7, 0.0, 3.0, 2.5), (5.0, -3.0, 3.25, 3.25))
-    s.steps("pauldron", ARM, layers, day, gold)
-    s.steps("spaulder", "left_arm", layers, night, gold)
+    s.steps("pauldron", ARM, SHOULDER, day, gold)
+    s.steps("spaulder", "left_arm", SHOULDER, night, gold)
     c = (-5.4, -0.6, 0)
     for a in (0, 45):
         s.box("wheel", ARM, (c[0] - 0.5 - a / 180, c[1] - 2, -2), (c[0] + 0.5, c[1] + 2, 2), gold, (a, 0, 0), c)
@@ -393,9 +403,6 @@ def balance() -> Smith:
     cloak(s, [Halves(M.cloth(DAY, hem=hem), M.cloth(NIGHT, hem=hem, stars=STAR), GOLD) for hem in (None, GOLD)], None, 4.4)
     s.box("medallion", "body", (-2.5, 2.5, 4.3), (2.5, 7.5, 4.3 + THIN), M.taiji(IVORY.at(0.7), ONYX.at(0.5), GOLD), only="s", hollow=True, hang=("cloak", 0))
 
-    # legs and boots
-    s.slot = "LEGGINGS"
-    s.box("tabard", "body", (-2, 11.1, -3.35), (2, 17.0, -3.0), Halves(M.cloth(DAY, hem=GOLD), M.cloth(NIGHT, hem=GOLD, stars=STAR), GOLD), without="u")
     return s
 
 
