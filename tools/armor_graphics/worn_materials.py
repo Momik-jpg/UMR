@@ -138,10 +138,76 @@ def polish(c: np.ndarray) -> np.ndarray:
     return np.clip(c + 0.4 * (c - soft), 0, 255)
 
 
+def pixels(c: np.ndarray, step: float = 13.0) -> np.ndarray:
+    """Brightness in clear steps with a dithered seam between two of them, as on hand-drawn Minecraft textures. Works on
+    the texels of the atlas; the hue keeps running from sole to crown."""
+    lum = c @ np.array([0.3, 0.59, 0.11])
+    y, x = np.indices(lum.shape)
+    seam = np.array([[0.3, 0.6], [0.7, 0.4]])[y % 2, x % 2]
+    drawn = np.floor(lum / step + seam) * step
+    return np.clip(c * (np.maximum(drawn, 3) / np.maximum(lum, 3))[..., None], 0, 255)
+
+
+# ------------------------------------------------------------------------------------------------- engraving
+def stroke(u, v, *points, width=1.0) -> np.ndarray:
+    """A line through points, 1 on the line and 0 beside it."""
+    d = np.full(np.shape(u), 1e9)
+    for (ax, ay), (bx, by) in zip(points, points[1:]):
+        dx, dy = bx - ax, by - ay
+        s = np.clip(((u - ax) * dx + (v - ay) * dy) / max(dx * dx + dy * dy, 1e-9), 0, 1)
+        d = np.minimum(d, np.hypot(u - ax - s * dx, v - ay - s * dy))
+    return np.clip(width + 0.5 - d, 0, 1)
+
+
+RUNES = (
+    (((0, -1), (0, 1)), ((0, -0.7), (0.6, -0.1)), ((0, -0.1), (0.6, 0.5))),
+    (((-0.5, 1), (-0.5, -1), (0.5, 0.1), (0.5, -1)), ((0.5, 0.5), (0.5, 1))),
+    (((0, -1), (0.6, -0.3), (0, 0.4), (-0.6, -0.3), (0, -1)), ((0, 0.4), (0.5, 1)), ((0, 0.4), (-0.5, 1))),
+    (((0.5, -1), (-0.4, 0), (0.5, 1)), ((-0.05, -0.4), (0.6, 0.1))),
+    (((-0.5, -1), (0.5, 1)), ((0.5, -1), (-0.5, 1)), ((-0.6, 0), (0.6, 0))),
+)
+
+
+def ornament(kind: str, u, v, r: float, seed: int) -> np.ndarray:
+    """Sign engraved in the middle of a plate, reaching r strokes from its centre."""
+    d, a = np.hypot(u, v), np.arctan2(v, u)
+    if kind == "rune":
+        return np.max([stroke(u, v, *((x * r, y * r) for x, y in line)) for line in RUNES[seed % len(RUNES)]], 0)
+    if kind == "sun":
+        spoke = abs((a / np.pi * 8 + 0.5) % 1 - 0.5) * d * np.pi / 8
+        long = np.where(np.floor(a / np.pi * 8 + 0.5) % 2 == 0, 1.0, 0.78) * r
+        rays = np.clip(1.4 * (1 - (d - r * 0.55) / (r * 0.5)) + 0.4 - spoke, 0, 1) * (d > r * 0.55) * (d < long)
+        return np.maximum.reduce([np.clip(1.4 - abs(d - r * 0.42), 0, 1), rays, np.clip(r * 0.2 + 0.5 - (abs(u) + abs(v)), 0, 1)])
+    if kind == "moon":
+        sickle = np.clip(r * 0.8 - d + 0.5, 0, 1) * np.clip(np.hypot(u - r * 0.4, v + r * 0.12) - r * 0.62 + 0.5, 0, 1)
+        stars = [np.clip(1.6 - np.sqrt(abs(u - x * r)) * 0.9 - np.sqrt(abs(v - y * r)) * 0.9, 0, 1) for x, y in ((0.42, -0.1), (0.85, -0.55), (0.8, 0.5))]
+        return np.maximum.reduce([sickle, *stars])
+    # scrolls: two curls that grow out of one stem
+    out = stroke(u, v, (0, -r), (0, r))
+    for side in (1, -1):
+        for y, turn_ in ((-0.42 * r, 1), (0.42 * r, -1)):
+            x, z = u * side - r * 0.5, (v - y) * turn_
+            e, w = np.hypot(x, z), (np.arctan2(z, -x) / (2 * np.pi)) % 1
+            for k in range(2):
+                out = np.maximum(out, np.clip(1.3 - abs(e - r * 0.25 * (2 - k - w)), 0, 1) * (k + w < 1.8))
+    return out
+
+
+def rivets(f: Surface, places) -> tuple[np.ndarray, np.ndarray]:
+    """Round heads: their dome for the relief and the dark ring round them."""
+    dome, ring = np.zeros(f.shape), np.zeros(f.shape)
+    for x, y in places:
+        d = np.hypot(f.i - x, f.j - y)
+        dome = np.maximum(dome, np.sqrt(np.clip(1 - (d / 1.9) ** 2, 0, 1)))
+        ring = np.maximum(ring, np.clip(1 - abs(d - 2.3) / 0.8, 0, 1))
+    return dome, ring
+
+
 # ------------------------------------------------------------------------------------------------- metal and stone
-def steel(flow, tone=0.0, engrave=True, shine=1.0, scratches=1.0):
-    """Forged plate: sky, dark horizon and ground light as clear bands, a filed edge, one engraved line with cut corners,
-    a few bright scratches and a worn rim."""
+def steel(flow, tone=0.0, engrave=True, shine=1.0, scratches=1.0, sign=None, inlay=None, band=None):
+    """Forged plate: sky, dark horizon and ground light as clear bands, a filed edge, hammer marks, riveted corners,
+    bright scratches and a worn rim. Large plates carry an engraved ``sign``, laid out in ``inlay``; narrow strips a
+    ``band``: "rope" or "teeth"."""
 
     def paint(f):
         yy = f.y + 0.07 * np.sin(f.x * 3.1 + f.seed % 7) + 0.1 * (f.x - 0.5)
@@ -154,11 +220,29 @@ def steel(flow, tone=0.0, engrave=True, shine=1.0, scratches=1.0):
         d = (f.i + f.j * 0.7) / (f.w + f.h * 0.7)
         t = t + 0.13 * shine * np.exp(-((d - 0.32) / 0.055) ** 2) + 0.07 * shine * np.exp(-((d - 0.45) / 0.018) ** 2)
         relief = bevel(f, 1.5 if f.small < 9 else 2.5) * 0.17
-        if engrave and f.small > 20:
-            e = 5.0
-            relief = relief - 0.3 * np.exp(-((f.edge - e) / 0.7) ** 2)
-            a, c = np.minimum(f.i, f.w - 1 - f.i) - e, np.minimum(f.j, f.h - 1 - f.j) - e
-            relief = relief - 0.3 * np.exp(-((a + c - 5) / 0.7) ** 2) * (a > -0.5) * (c > -0.5)
+        a, c = np.minimum(f.i, f.w - 1 - f.i), np.minimum(f.j, f.h - 1 - f.j)
+        long, across = (f.i, f.j) if f.w >= f.h else (f.j, f.i)
+        mark, heads = np.zeros(f.shape), []
+        if f.small > 12:
+            relief = relief + 0.08 * noise(f.P, 0.34, 21)                        # hammer marks
+        if engrave and f.small > 28:
+            mark = np.clip(1.2 - abs(f.edge - 3.2), 0, 1) * (np.maximum(a, c) < 0.34 * f.small)
+            heads = [(x, y) for x in (6.5, f.w - 7.5) for y in (6.5, f.h - 7.5)]
+            if sign is not None:
+                cx, cy = (f.w - 1) / 2, (f.h - 1) / 2
+                mark = np.maximum(mark, ornament(sign, f.i - cx, f.j - cy, f.small / 2 - 6.5, f.seed))
+        elif engrave and f.small > 13:
+            middle, n = (f.small - 1) / 2, max(f.w, f.h)
+            mark = np.clip(1.0 - abs(f.edge - 3.0), 0, 1) * (np.minimum(long, n - 1 - long) > 7) * (n > 32)
+            # a small scale has one rivet; two and a groove below would look like a face
+            heads = [(p, middle) if f.w >= f.h else (middle, p) for p in ((3.6, n - 4.6) if n > 32 else ((n - 1) / 2,))]
+        elif band == "rope" and 3.5 < f.small <= 13:
+            relief = relief + 0.17 * abs(np.sin((long + across * 0.8) * np.pi / 6.0))
+        elif band == "teeth" and 3.5 < f.small <= 13:
+            relief = relief - 0.2 * np.clip(1.5 - abs(across / f.small * 5 - abs(long % 6 - 3) * 1.2), 0, 1)
+        dome, ring = rivets(f, heads)
+        relief = relief - 0.3 * mark + 0.55 * dome
+        t = t + 0.12 * dome - 0.2 * ring
         if scratches and f.small > 12:
             z = f.random(1)
             for _ in range(int(scratches * f.w * f.h / 700) + 1):
@@ -166,9 +250,20 @@ def steel(flow, tone=0.0, engrave=True, shine=1.0, scratches=1.0):
                 relief = relief - 0.09 * z.uniform(0.4, 1) * np.exp(-((f.j - c - s * (f.i - a)) / 0.55) ** 2) * (abs(f.i - a) < n / 2)
         t = t + light(relief, 0.95)
         t = np.where((f.edge < 0.5) & (noise(f.P, 0.42, 11) > 0.3) & (f.small > 5), t + 0.16, t)
-        return flow(t, f), None
+        chip = (f.edge < 1.6 + noise(f.P, 0.3, 17)) & (noise(f.P, 0.5, 19) > 0.42) & (f.small > 12)
+        t = np.where(chip, t - 0.16, t)
+        rgb = flow(t, f)
+        if inlay is not None:
+            m = np.maximum(mark, dome)[..., None]
+            rgb = rgb * (1 - m) + inlay(np.clip(t + 0.12, 0.3, 0.95), f) * m
+        return rgb, None
 
     return paint
+
+
+def by_width(narrow, wide, strokes):
+    """One material for the faces below that width and another for the broad ones."""
+    return lambda f: (wide if f.w >= strokes else narrow)(f)
 
 
 def jewel(flow):
@@ -261,17 +356,27 @@ def shard(flow, glow=True):
 
 
 # ------------------------------------------------------------------------------------------------- cloth and skin
-def leather(flow, tone=0.0, seam=True, thread=(196, 158, 104)):
-    """Waxed leather: grain and creases in the relief, polished edge, saddle stitch with its shadow."""
+def leather(flow, tone=0.0, seam=True, thread=(196, 158, 104), quilt=False):
+    """Waxed leather: grain and creases in the relief, polished edge, saddle stitch with its shadow. ``quilt`` sews it
+    into padded lozenges with a stud on every crossing."""
 
     def paint(f):
         relief = bevel(f, 2.5 if f.small > 8 else 1.5) * 0.15
         grain = noise(f.P, 0.2, 4) * 0.22 + noise(f.P, 0.42, 9) * 0.16
         crease = abs(noise(f.P + 7, 0.95, 6))
-        relief = relief + grain * 0.55 - 0.13 * np.exp(-(crease / 0.03) ** 2) * (f.small > 10)
+        relief = relief + grain * 0.55 - 0.07 * np.exp(-(crease / 0.03) ** 2) * (f.small > 10)
+        stud = np.zeros(f.shape)
+        if quilt and f.small > 20:
+            p, q = ((f.i - f.w / 2 + s * (f.j - f.h / 2)) / 12 for s in (1, -1))
+            dp, dq = (abs(k - np.round(k)) for k in (p, q))
+            inner = np.clip(f.edge - 5.5, 0, 1)
+            relief = relief + inner * (0.8 * np.sqrt(np.clip(np.minimum(dp, dq) * 2, 0, 1)) - 0.25 * (np.minimum(dp, dq) < 0.05))
+            stud = np.clip(1.6 - np.hypot(dp, dq) * 8.5, 0, 1) * inner
+            relief = relief + 0.5 * stud
         t = 0.5 + tone * 0.1 + 0.14 * (0.5 - f.y) + 0.15 * noise(f.P, 2.2, 3)
         t = t - 0.12 * np.exp(-((f.edge - 2.5) / 1.6) ** 2) * (f.small > 14) + light(relief, 0.85)
         c = flow(t, f)
+        c = c * (1 - stud[..., None]) + np.array(thread, float) * (0.75 + 0.3 * t)[..., None] * stud[..., None]
         if seam and f.small > 20:
             along = np.where(np.minimum(f.i, f.w - 1 - f.i) < np.minimum(f.j, f.h - 1 - f.j), f.j, f.i)
             line = abs(f.edge - 4) <= 0.5
@@ -294,6 +399,9 @@ def cloth(flow, fold=2.2, depth=0.17, hem=None, stars=None, tone=0.0):
         wave = np.sin(np.pi * np.clip(q / 0.8, 0, 1)) - 0.55 * np.exp(-((q - 0.9) / 0.08) ** 2)
         weave = 0.028 * np.sin(np.pi * f.i) * np.sin(np.pi * f.j) + 0.03 * (chance(f.i, f.j // 5, f.seed) - 0.5) + 0.03 * (chance(f.i // 5, f.j, f.seed + 2) - 0.5)
         t = 0.4 + tone * 0.1 + depth * 1.25 * wave * (1 if f.upright else 0.3) + weave + 0.07 * noise(f.P, 1.8, 4)
+        if f.small > 14:                 # damask: lozenges with a small cross, woven tone in tone
+            p, q = ((f.P[..., 0] + f.P[..., 2]) * STROKES / 7 % 2 - 1, f.P[..., 1] * STROKES / 9 % 2 - 1)
+            t = t + 0.075 * (abs(abs(p) + abs(q) - 0.98) < 0.09) + 0.075 * (np.minimum(abs(p), abs(q)) < 0.1) * (np.maximum(abs(p), abs(q)) < 0.4)
         c, glow = flow(t, f), None
         if hem is not None and f.h > 14 and f.upright:
             r = f.h - 1 - f.j
@@ -356,6 +464,11 @@ def bark(flow, tone=0.0):
         fibre = noise(np.stack([a * 0.8, b * 0.05, a * 0.0 + s], -1), 1, 8)
         plank = np.clip(abs(r) * 6, 0, 1)
         relief = 0.5 * plank + 0.14 * fibre + bevel(f, 2) * 0.1
+        if not f.upright and f.small > 20:   # sawn end: year rings round the heart, a dry crack, bark along the edge
+            d = np.hypot(f.i - f.w * 0.46, (f.j - f.h * 0.53) * f.w / f.h) + 1.4 * noise(f.P, 1.1, 12)
+            crack = abs(np.arctan2(f.j - f.h * 0.53, f.i - f.w * 0.46) - (s % 6 - 3)) * d
+            t = 0.62 + tone * 0.1 + 0.16 * np.sin(d * 1.7) + 0.05 * fibre - 0.35 * (crack < 0.7) * (d > 2) - 0.3 * (d < 1.3)
+            return flow(np.where(f.edge < 2.6, 0.3 + 0.1 * fibre + light(relief, 0.75), t), f), None
         t = 0.4 + tone * 0.1 + 0.16 * plank + 0.1 * fibre + 0.12 * (0.5 - f.y) - 0.3 * knot + light(relief, 0.75)
         return flow(t, f), None
 
@@ -363,7 +476,7 @@ def bark(flow, tone=0.0):
 
 
 def moss(flow, tone=0.0):
-    """Small dense cushions, each lit on top and dark below."""
+    """Small dense cushions, each lit on top and dark below, with a tiny blossom here and there."""
 
     def paint(f):
         s, t = f.seed % 997, np.full(f.shape, 0.2)
@@ -373,7 +486,12 @@ def moss(flow, tone=0.0):
             a = (x / 7 - k) * 2 - 1 + 0.5 * (chance(k, z + 9, s) - 0.5)
             b = (f.j - z * 4 - 3 * (chance(k, z + 9, s + 1) - 0.5)) / (3.6 + 2 * chance(k, z + 9, s + 2))
             t = np.where(a * a + b * b < 1, 0.52 - 0.3 * b - 0.12 * a + 0.22 * (chance(k, z + 9, s + 4) - 0.5) + 0.12 * (chance(f.i, f.j, s) - 0.5), t)
-        return flow(t + tone * 0.1 + 0.1 * noise(f.P, 1.6, 3), f), None
+        c, z = flow(t + tone * 0.1 + 0.1 * noise(f.P, 1.6, 3), f), f.random(8)
+        for _ in range(int(f.w * f.h / 900) if f.small > 12 else 0):
+            d = np.hypot(f.i - z.uniform(3, f.w - 4), f.j - z.uniform(3, f.h - 4))
+            c = np.where((d < 2.1)[..., None], (255, 246, 214), c)
+            c = np.where((d < 0.9)[..., None], (246, 190, 60), c)
+        return c, None
 
     return paint
 
@@ -387,6 +505,7 @@ def leaf(flow, lo=0.25, hi=0.8):
         r = np.where(y < 0.38, np.sqrt(np.clip(y / 0.38, 0, 1)) * 0.98, 1 - np.clip((y - 0.38) / 0.62, 0, 1) ** 1.6)
         r = r * (1 - 0.16 * ((y * 10.4 - 0.5) % 1)) + 0.05
         t = lo + (hi - lo) * y - 0.1 * x + 0.1 * np.sin(np.pi * vein) - 0.13 * (vein < 0.16) + 0.04 * noise(f.P, 0.3, 5)
+        t = t - 0.05 * (abs((y * 20.8 + abs(x) * 2.0) % 1 - 0.5) < 0.12)
         t = np.where(e < 1.6 / f.w, t + 0.2, np.where((e < 3.4 / f.w) & (x > 0), t - 0.14, t))
         t = np.where(e > r - 2.4 / f.w, t - 0.12 + 0.2 * (x < 0), t)
         return cut(flow(t, f), e <= r), None
@@ -402,6 +521,7 @@ def feather(flow, lo=0.2, hi=0.8, glow=None):
         e = abs(x)
         barb = f.j - e * f.w * 0.55
         t = lo + (hi - lo) * y - 0.1 * x + 0.06 * np.sin(barb * 1.55)
+        t = t - 0.07 * (barb % 3 < 0.9)
         t = t + 0.06 * (chance(np.floor(barb / 2).astype(int) + 99, (x > 0) * 1, s) - 0.5) - 0.12 * (e > 0.8)
         t = np.where((e < 1.43 / f.w) & (y < 0.92), t + 0.26, np.where((e < 3.2 / f.w) & (x > 0), t - 0.13, t))
         keep = e <= np.sqrt(np.clip(1 - (np.clip(y - 0.55, 0, 1) / 0.45) ** 2, 0, 1)) * 0.98 + 0.02

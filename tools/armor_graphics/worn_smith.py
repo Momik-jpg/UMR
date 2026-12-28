@@ -15,7 +15,7 @@ from typing import Callable
 import numpy as np
 from scipy.ndimage import map_coordinates
 
-from worn_materials import DENSITY, FINE, Halves, Surface, chance, polish
+from worn_materials import DENSITY, FINE, Halves, Surface, chance, pixels, polish
 
 FACES = ("up", "down", "west", "north", "east", "south")
 NORMAL = {"west": (-1, 0, 0), "east": (1, 0, 0), "up": (0, -1, 0), "down": (0, 1, 0), "north": (0, 0, -1), "south": (0, 0, 1)}
@@ -337,7 +337,7 @@ def paint(cubes: list[Cube]):
             share = shrink(alpha / 255)
             out = np.zeros((*share.shape, 4), np.uint8)
             mean = shrink(colour * (alpha / 255)[..., None]) / np.maximum(share, 1e-6)[..., None]
-            out[..., :3] = np.clip(np.round(mean / 2) * 2, 0, 255)
+            out[..., :3] = np.clip(np.round((mean if glow is not None else pixels(mean)) / 2) * 2, 0, 255)
             out[..., 3] = np.where(share >= 0.5, 255, 0)
             out[out[..., 3] == 0] = 0
             if glow is not None:

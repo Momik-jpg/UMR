@@ -109,10 +109,11 @@ def paint(boxes, scale=1):
             if shines:                                  # drawn additively on top: less than half keeps the cut visible
                 glow[at] = face * 0.32
         if b.part.kind in ("blade", "splinter"):        # the steps of a point are flat: their tops and undersides carry
-            u, v = (round(c * D) for c in b.uv)         # on the colours below them, or the smoothing draws a line per step
+            u, v = (round(c * D) for c in b.uv)         # on the colours below them, darker, as the game lights
+            # every top brighter than the sides: else a line shows at each step
             w, _, d = (round(c * D) for c in b.size)
             for sheet in (tex, glow) if shines else (tex,):
-                sheet[v:v + d, u + d:u + d + 2 * w] = sheet[v + d, u + d:u + d + 2 * w]
+                sheet[v:v + d, u + d:u + d + 2 * w] = sheet[v + d, u + d:u + d + 2 * w] * .55
     tex = Image.fromarray(_spread(tex, covered))
     if scale > 1:
         tex = tex.reduce(scale)
