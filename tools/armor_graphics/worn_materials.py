@@ -165,7 +165,7 @@ def harness(flow, style, inlay, seam=None, part="lames", stars=None):
     """Forged plate drawn as what it is on the body, on calm surfaces: a dark contour, a bright lip on every edge that looks
     up, the shadow of the lame above. ``style`` = form of the edges (see edge_of), ``inlay`` = flow of the drawn-in line,
     ``seam`` = flow of a glowing gap, ``stars`` = flow of single sparks.
-    ``part``: chest (two breast halves over lames), lames, panel (raised field with a tip) or cop (small boss)."""
+    ``part``: chest (two breast halves over lames), breast (one half, raised), lames, panel (shin with a keel) or cop (small boss)."""
 
     def paint(f):
         if f.small < 6:
@@ -188,15 +188,18 @@ def harness(flow, style, inlay, seam=None, part="lames", stars=None):
             t = np.where(up & (a < 1.1 / f.w), np.where(x < 0, 2, 1), t)
             t = np.where(f.j == foot + 1, 1, t)
             line = (f.j == foot) & (a > 1.1 / f.w)
+        elif part == "breast" and f.w > 8:
+            foot = f.h - 5 + np.round(edge_of(style, f.i, f.w) * 0.75)
+            t = 4.5 - 2.0 * f.y - 0.5 * a + 0.6 * (chance(f.i // 2, f.j // 2, f.seed) < 0.15) * (f.y > 0.2)
+            t = np.where(f.j > foot, 2.2, t)
+            t = np.where(f.j == foot + 1, 1, t)
+            line = f.j == foot
         elif part == "panel" and f.w >= 9:
-            foot = f.h - 4 - np.round(a * f.w * 0.28)
-            t = np.where(a < 0.62, 4.1 - 1.5 * f.y, 2.6 - 0.6 * f.y)
-            inner = (a < 0.62) & (f.j >= 2) & (f.j <= foot)
-            border = inner & ((a > 0.62 - 2.05 / f.w) | (f.j == 2) | (f.j == foot))
-            t = np.where(inner, t, 2.6 - 0.6 * f.y)
-            t = np.where(border, np.where((x < 0) | (f.j == 2), 5, 1.6), t)
-            t = np.where(inner & ~border & (a < 1.1 / f.w), np.where(x < 0, 4.6, 2.4), t)
-            line = f.j == f.h - 2
+            foot = f.h - 4 - np.round(a * f.w * 0.28)            # a keel down the middle, over a pointed foot
+            t = np.where(x < 0, 4.2, 2.9) - 1.2 * f.y + np.where((a < 1.1 / f.w) & (x < 0), 1, 0)
+            t = np.where(f.j > foot, 2.0, t)
+            t = np.where(f.j == foot + 1, 1, t)
+            line = f.j == foot
         elif part == "cop":
             t = np.where(f.edge == 1, np.where((f.i == 1) | (f.j == 1), 5, 2), 4 - 1.2 * f.y)
             d = a * f.w / 2 + abs(f.j - (f.h - 1) / 2)
@@ -206,9 +209,11 @@ def harness(flow, style, inlay, seam=None, part="lames", stars=None):
             t, lip, _, k = lames(f, style)
             t = t - 0.5 * a
             line = lip & (k == 1)
+            if k.max() == 0:                                    # a single small plate is bordered at the foot
+                line = f.j == f.h - 4 + np.round(edge_of(style, f.i, f.w) * 0.6)
         t = t + np.where(x < -0.3, 0.3, np.where(x > 0.5, -0.4, 0)) * f.upright
         t = np.where((f.i + f.j == 2) & (f.edge == 1), 6, t)
-        t = np.where(f.edge == 0, np.where(f.shady, 0.8, 1.6), t)
+        t = np.where(f.edge == 0, np.where(f.shady, 1, 4.6), t)              # bevel: bright to the light, dark away from it
         line &= f.edge > 0
         c, glow = flow(t, f), None
         if inlay is not None:
@@ -409,13 +414,14 @@ def feather(flow, glow=None):
         x, y = f.x * 2 - 1, f.y
         keep = (f.h - 1 - f.j >= 1) | (abs(x) < 0.6)
         keep &= (f.h - 1 - f.j >= 2) | (abs(x) < 0.99 - 1 / f.w)
-        t = np.where(x < 0, 4.0, 3.0)
-        t = np.where(f.i == 0, 4, np.where(f.i == f.w - 1, 1, t))
+        t = np.where(x < 0, 4.0, 2.4) - 1.0 * ((f.j + abs(f.i - f.w // 2)) % 6 == 0)          # barbs
+        t = np.where(f.i == 0, 4, np.where(f.i == f.w - 1, 0.6, t))
         t = np.where(f.i == (f.w - 1) // 2, 5, t)
         t = np.where((f.j < 3) & (f.h > 8), t - 1, t)
         c, shine = flow(t, f), None
         if glow is not None:
             tip = f.h - f.j <= max(3, f.h // 5)
+            t = np.where(f.i == 0, 4, np.where(f.i == (f.w - 1) // 2, 5, np.where(x < 0, 4, 3)))      # no barbs in the fire
             c = np.where(tip[..., None], glow(t, f), c)
             shine = cut(c * 0.6, keep & tip)
         return cut(c, keep), shine
