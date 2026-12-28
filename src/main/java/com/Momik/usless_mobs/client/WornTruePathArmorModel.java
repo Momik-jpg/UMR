@@ -1,6 +1,9 @@
 package com.Momik.usless_mobs.client;
 
 import com.Momik.usless_mobs.item.TruePathArmorItem;
+import java.util.EnumSet;
+import java.util.Set;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -9,6 +12,8 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ArmorItem;
 
@@ -62,14 +67,14 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
                 addLivingBootDetails(root);
             }
         }
-        return new WornTruePathArmorModel(LayerDefinition.create(mesh, 256, 128).bakeRoot());
+        return new WornTruePathArmorModel(LayerDefinition.create(mesh, 256, 64).bakeRoot());
     }
 
     public static WornTruePathArmorModel createBalancedCrown() {
         MeshDefinition mesh = HumanoidModel.createMesh(new CubeDeformation(0.0F), 0.0F);
         PartDefinition root = mesh.getRoot();
         addBalancedCrown(root);
-        return new WornTruePathArmorModel(LayerDefinition.create(mesh, 256, 128).bakeRoot());
+        return new WornTruePathArmorModel(LayerDefinition.create(mesh, 256, 64).bakeRoot());
     }
 
     public static WornTruePathArmorModel createBalanced(ArmorItem.Type type) {
@@ -84,7 +89,7 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
         } else {
             addBalanceBootDetails(root);
         }
-        return new WornTruePathArmorModel(LayerDefinition.create(mesh, 256, 128).bakeRoot());
+        return new WornTruePathArmorModel(LayerDefinition.create(mesh, 256, 64).bakeRoot());
     }
 
     public static void showForType(HumanoidModel<?> model, ArmorItem.Type type) {
@@ -111,597 +116,1721 @@ public class WornTruePathArmorModel extends HumanoidModel<LivingEntity> {
         }
     }
 
+    /** What depends on the wearer: the helmet's own crest (hidden under a crown), wings and cloak. Call after showForType. */
+    public static void showCrest(HumanoidModel<?> model, ArmorItem.Type type, LivingEntity wearer) {
+        if (type == ArmorItem.Type.CHESTPLATE) {
+            poseWings(model, WornWings.openness(wearer));
+            poseCloak(model, wearer);
+        }
+        if (type != ArmorItem.Type.HELMET) {
+            return;
+        }
+        boolean crest = !WornCrowns.isCrowned(wearer);
+        for (String part : CREST_PARTS) {
+            if (model.head.hasChild(part)) {
+                model.head.getChild(part).visible = crest;
+            }
+        }
+    }
+
+    /** Turns the wings between folded on the back (0) and spread for gliding (1). Does nothing on sets without wings. */
+    private static void poseWings(HumanoidModel<?> model, float open) {
+        for (int i = 0; i < WING_PARTS.length; i++) {
+            if (!model.body.hasChild(WING_PARTS[i] + "_right")) {
+                continue;
+            }
+            float[] pose = WING_POSES[i];
+            float x = Mth.lerp(open, pose[0], pose[3]);
+            float y = Mth.lerp(open, pose[1], pose[4]);
+            float angle = Mth.lerp(open, pose[2], pose[5]);
+            ModelPart right = model.body.getChild(WING_PARTS[i] + "_right");
+            ModelPart left = model.body.getChild(WING_PARTS[i] + "_left");
+            right.x = x;
+            left.x = -x;
+            right.y = left.y = y;
+            right.zRot = angle;
+            left.zRot = -angle;
+        }
+    }
+
+    /** Lets the cloak swing: away from the legs while walking, up while falling, close to the back while sneaking. */
+    private static void poseCloak(HumanoidModel<?> model, LivingEntity wearer) {
+        float frame = Minecraft.getInstance().getFrameTime();
+        float time = wearer.tickCount + frame;
+        float walk = Math.min(1.0F, wearer.walkAnimation.speed(frame));
+        boolean falling = !wearer.onGround() && !wearer.isFallFlying() && !wearer.isInWater();
+        float fall = falling ? Mth.clamp((float) -wearer.getDeltaMovement().y - 0.1F, 0.0F, 1.0F) : 0.0F;
+        float upper = 0.09F + walk * 0.55F + fall * 1.1F - (model.crouching ? 0.05F : 0.0F)
+                + Mth.sin(time * 0.07F) * (0.02F + walk * 0.05F);
+        float lower = 0.05F + walk * 0.12F + Mth.sin(time * 0.07F + 1.3F) * (0.025F + walk * 0.05F);
+        for (int i = 0; i < CLOAK_PARTS.length; i++) {
+            for (String name : CLOAK_PARTS[i]) {
+                if (!model.body.hasChild(name)) {
+                    break;   // this suit has no cloak, or another one
+                }
+                ModelPart part = model.body.getChild(name);
+                PartPose rest = part.getInitialPose();
+                float y = rest.y;
+                float z = rest.z;
+                float turn = 0.0F;
+                for (int joint = i; joint >= 0; joint--) {
+                    float angle = joint == 0 ? upper : lower;
+                    float dy = y - CLOAK_JOINTS[joint];
+                    float dz = z - CLOAK_BACK;
+                    y = CLOAK_JOINTS[joint] + dy * Mth.cos(angle) - dz * Mth.sin(angle);
+                    z = CLOAK_BACK + dy * Mth.sin(angle) + dz * Mth.cos(angle);
+                    turn += angle;
+                }
+                part.y = y;
+                part.z = z;
+                part.xRot = rest.xRot + turn;
+            }
+        }
+    }
+
+    /** Visible faces of a box, by their first letter as the wearer sees them: n is the front, u the upper side. */
+    private static Set<Direction> faces(String letters) {
+        Set<Direction> out = EnumSet.noneOf(Direction.class);
+        for (char letter : letters.toCharArray()) {
+            out.add(switch (letter) {
+                case 'n' -> Direction.NORTH;
+                case 's' -> Direction.SOUTH;
+                case 'w' -> Direction.WEST;
+                case 'e' -> Direction.EAST;
+                case 'u' -> Direction.DOWN;   // model space points down
+                default -> Direction.UP;
+            });
+        }
+        return out;
+    }
+
     public static void showCrown(HumanoidModel<?> model) {
         model.setAllVisible(false);
         model.head.visible = true;
         model.hat.visible = true;
     }
 
+    /** Parts that stand on top of a helmet; they make room while a crown is worn over it. */
+    private static final String[] CREST_PARTS = {
+            "balance_comb",
+            "balance_scale_post",
+            "balance_scale_beam",
+            "balance_scale_chain",
+            "balance_scale_pan",
+            "balance_scale_load",
+            "balance_scale_chain1",
+            "balance_scale_pan1",
+            "balance_scale_load1",
+            "celestial_comb",
+            "living_cap",
+            "living_cap1",
+            "living_cap2",
+            "living_cap3",
+            "living_cap4",
+            "living_cap5",
+            "living_cap6",
+            "void_crest",
+            "void_crest1",
+            "void_crest2",
+    };
+    /** Swinging parts of the cloaks: hanging from the shoulders, and hanging from those. */
+    private static final String[][] CLOAK_PARTS = {
+        {
+            "balance_cloak",
+            "balance_medallion",
+            "living_cloak",
+            "living_leaf",
+            "living_leaf1",
+            "living_leaf2",
+            "living_leaf3",
+            "living_leaf4",
+            "living_leaf5",
+            "living_leaf6",
+        },
+        {
+            "balance_cloak1",
+            "living_cloak1",
+            "living_leaf7",
+            "living_leaf8",
+            "living_leaf9",
+            "living_leaf10",
+            "living_leaf11",
+            "living_leaf12",
+            "living_leaf13",
+        },
+    };
+    private static final float[] CLOAK_JOINTS = {0.2F, 8.8F};
+    private static final float CLOAK_BACK = 3.6F;
+    /** Wing parts without _right/_left, and for the right one: x, y, z turn folded, then the same three open. */
+    private static final String[] WING_PARTS = {
+            "celestial_wing_arm",
+            "celestial_wing_hand",
+            "celestial_wing_feather",
+            "celestial_wing_feather1",
+            "celestial_wing_feather2",
+            "celestial_wing_feather3",
+            "celestial_wing_feather4",
+            "celestial_wing_feather5",
+            "celestial_wing_feather6",
+            "celestial_wing_feather7",
+            "celestial_wing_feather8",
+            "celestial_wing_feather9",
+            "celestial_wing_feather10",
+            "celestial_wing_feather11",
+            "void_wing_arm",
+            "void_wing_claw",
+            "void_wing_finger",
+            "void_wing_finger1",
+            "void_wing_finger2",
+            "void_wing_finger3",
+            "void_wing_finger4",
+            "void_wing_finger5",
+            "void_wing_skin",
+            "void_wing_skin1",
+            "void_wing_skin2",
+            "void_wing_skin3",
+    };
+    private static final float[][] WING_POSES = {
+            {-2F, 4F, -0.663225F, -2F, 4F, -1.012291F},
+            {-6.3096F, -1.5161F, -3.106686F, -7.9363F, 0.2906F, -1.466077F},
+            {-6.519F, 4.4803F, -0.069813F, -13.9035F, -0.3366F, 1.396263F},
+            {-6.4632F, 2.8812F, -0.10472F, -12.3122F, -0.1694F, 1.082104F},
+            {-6.4073F, 1.2822F, -0.139626F, -10.721F, -0.0021F, 0.802851F},
+            {-6.3445F, -0.5167F, -0.174533F, -8.9309F, 0.186F, 0.558505F},
+            {-5.3246F, -0.2553F, -0.191986F, -6.5795F, 1.1384F, 0.314159F},
+            {-3.847F, 1.636F, -0.15708F, -4.5441F, 2.4102F, 0.139626F},
+            {-2.3694F, 3.5272F, -0.10472F, -2.5088F, 3.682F, 0F},
+            {-6.4841F, 3.4809F, -0.087266F, -12.9089F, -0.2321F, 1.186824F},
+            {-6.4073F, 1.2822F, -0.139626F, -10.721F, -0.0021F, 0.837758F},
+            {-6.3306F, -0.9164F, -0.174533F, -8.533F, 0.2278F, 0.523599F},
+            {-4.5858F, 0.6904F, -0.15708F, -5.5618F, 1.7743F, 0.20944F},
+            {-3.1082F, 2.5816F, -0.122173F, -3.5265F, 3.0461F, 0.069813F},
+            {-2F, 4F, -0.698132F, -2F, 4F, -0.977384F},
+            {-7.1423F, -2.1284F, -0.139626F, -8.6323F, -0.4735F, -0.488692F},
+            {-7.1423F, -2.1284F, -3.385939F, -8.6323F, -0.4735F, -1.466077F},
+            {-7.1423F, -2.1284F, -3.385939F, -8.6323F, -0.4735F, -1.466077F},
+            {-7.1423F, -2.1284F, -3.298672F, -8.6323F, -0.4735F, -1.989675F},
+            {-7.1423F, -2.1284F, -3.298672F, -8.6323F, -0.4735F, -1.989675F},
+            {-7.1423F, -2.1284F, -3.211406F, -8.6323F, -0.4735F, -2.513274F},
+            {-7.1423F, -2.1284F, -3.211406F, -8.6323F, -0.4735F, -2.513274F},
+            {-7.1423F, -2.1284F, -3.385939F, -8.6323F, -0.4735F, -1.466077F},
+            {-7.1423F, -2.1284F, -3.298672F, -8.6323F, -0.4735F, -1.989675F},
+            {-7.1423F, -2.1284F, -3.211406F, -8.6323F, -0.4735F, -2.513274F},
+            {-7.1423F, -2.1284F, -3.159046F, -8.6323F, -0.4735F, -3.001966F},
+    };
+
     private static void addVoidHelmetDetails(PartDefinition root) {
         root.getChild("head").addOrReplaceChild("void_helm",
-                CubeListBuilder.create().texOffs(72, 0).addBox(-4F, -8F, -4F, 8F, 8F, 8F, new CubeDeformation(1.06F)),
+                CubeListBuilder.create().texOffs(187, 13).addBox(-4.666667F, -8.825F, -4.666667F, 9.333333F, 3F, 9.333333F, faces("nsweu")),
                 PartPose.ZERO);
-        root.getChild("head").addOrReplaceChild("void_horn_root_right",
-                CubeListBuilder.create().texOffs(106, 16).addBox(-1F, -6F, 0F, 2F, 6F, 2F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-4F, -5.5F, -0.5F, 0F, 0F, -1.22173F));
-        root.getChild("head").addOrReplaceChild("void_horn_root_left",
-                CubeListBuilder.create().texOffs(98, 16).addBox(-1F, -6F, 0F, 2F, 6F, 2F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(4F, -5.5F, -0.5F, 0F, 0F, 1.22173F));
-        root.getChild("head").addOrReplaceChild("void_horn_curve_right",
-                CubeListBuilder.create().texOffs(122, 16).addBox(-1F, -5F, 0F, 2F, 5F, 2F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-9.6381557F, -7.5521209F, -0.5F, 0F, 0F, -0.139626F));
-        root.getChild("head").addOrReplaceChild("void_horn_curve_left",
-                CubeListBuilder.create().texOffs(114, 16).addBox(-1F, -5F, 0F, 2F, 5F, 2F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(9.6381557F, -7.5521209F, -0.5F, 0F, 0F, 0.139626F));
-        root.getChild("head").addOrReplaceChild("void_horn_tip_right",
-                CubeListBuilder.create().texOffs(250, 5).addBox(-0.5F, -4F, 0.5F, 1F, 4F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-10.3340212F, -12.5034612F, -0.5F, 0F, 0F, 0.558505F));
+        root.getChild("head").addOrReplaceChild("void_helm_back",
+                CubeListBuilder.create().texOffs(214, 7).addBox(-4.666667F, -5.933333F, -1.375F, 9.333333F, 5.666667F, 6F, faces("nswed")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("void_neck_guard",
+                CubeListBuilder.create().texOffs(16, 41).addBox(-4.5F, -0.39F, 0.208333F, 9F, 1F, 4.333333F, faces("nswed")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("void_brow",
+                CubeListBuilder.create().texOffs(124, 15).addBox(-5F, -6.791667F, -5F, 10F, 1.333333F, 10F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("void_cheek_left",
+                CubeListBuilder.create().texOffs(247, 23).addBox(4.231667F, -5.573333F, -4.748333F, 0.666667F, 4.666667F, 3.666667F, faces("nswed")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("void_cheek_right",
+                CubeListBuilder.create().texOffs(94, 28).addBox(-4.898333F, -5.573333F, -4.748333F, 0.666667F, 4.666667F, 3.666667F, faces("nswed")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("void_snout",
+                CubeListBuilder.create().texOffs(220, 41).addBox(-3.666667F, -0.958333F, -3.05F, 7.333333F, 1.666667F, 3F, faces("nsweud")),
+                PartPose.offsetAndRotation(0F, -5.5F, -4.5F, -0.15708F, 0F, 0F));
+        root.getChild("head").addOrReplaceChild("void_snout_tip",
+                CubeListBuilder.create().texOffs(241, 41).addBox(-2.556667F, -0.481667F, -4.423333F, 5.333333F, 1.333333F, 1.666667F, faces("nsweud")),
+                PartPose.offsetAndRotation(0F, -5.5F, -4.5F, -0.15708F, 0F, 0F));
+        root.getChild("head").addOrReplaceChild("void_dragon_eye_left",
+                CubeListBuilder.create().texOffs(251, 23).addBox(3.306667F, -0.823333F, -1.956667F, 0.666667F, 0.666667F, 1.333333F, faces("nseud")),
+                PartPose.offsetAndRotation(0F, -5.5F, -4.5F, -0.15708F, 0F, 0F));
+        root.getChild("head").addOrReplaceChild("void_dragon_eye_right",
+                CubeListBuilder.create().texOffs(171, 25).addBox(-3.973333F, -0.823333F, -1.956667F, 0.666667F, 0.666667F, 1.333333F, faces("nswud")),
+                PartPose.offsetAndRotation(0F, -5.5F, -4.5F, -0.15708F, 0F, 0F));
+        root.getChild("head").addOrReplaceChild("void_fang_left",
+                CubeListBuilder.create().texOffs(199, 0).addBox(1.966667F, 0.566667F, -4.533333F, 0.666667F, 1.666667F, 0.666667F, faces("nsweud")),
+                PartPose.offsetAndRotation(0F, -5.5F, -4.5F, -0.15708F, 0F, 0F));
+        root.getChild("head").addOrReplaceChild("void_fang_right",
+                CubeListBuilder.create().texOffs(131, 16).addBox(-2.633333F, 0.566667F, -4.533333F, 0.666667F, 1.666667F, 0.666667F, faces("nsweud")),
+                PartPose.offsetAndRotation(0F, -5.5F, -4.5F, -0.15708F, 0F, 0F));
+        root.getChild("head").addOrReplaceChild("void_fang1_left",
+                CubeListBuilder.create().texOffs(131, 19).addBox(2.756667F, 0.693333F, -2.923333F, 0.666667F, 1.333333F, 0.666667F, faces("nswed")),
+                PartPose.offsetAndRotation(0F, -5.5F, -4.5F, -0.15708F, 0F, 0F));
+        root.getChild("head").addOrReplaceChild("void_fang1_right",
+                CubeListBuilder.create().texOffs(242, 19).addBox(-3.423333F, 0.693333F, -2.923333F, 0.666667F, 1.333333F, 0.666667F, faces("nswed")),
+                PartPose.offsetAndRotation(0F, -5.5F, -4.5F, -0.15708F, 0F, 0F));
+        root.getChild("head").addOrReplaceChild("void_fang2_left",
+                CubeListBuilder.create().texOffs(237, 0).addBox(2.906667F, 0.71F, -1.423333F, 0.666667F, 1F, 0.666667F, faces("nswed")),
+                PartPose.offsetAndRotation(0F, -5.5F, -4.5F, -0.15708F, 0F, 0F));
+        root.getChild("head").addOrReplaceChild("void_fang2_right",
+                CubeListBuilder.create().texOffs(246, 0).addBox(-3.573333F, 0.71F, -1.423333F, 0.666667F, 1F, 0.666667F, faces("nswed")),
+                PartPose.offsetAndRotation(0F, -5.5F, -4.5F, -0.15708F, 0F, 0F));
+        root.getChild("head").addOrReplaceChild("void_jaw",
+                CubeListBuilder.create().texOffs(114, 43).addBox(-3.666667F, -0.983333F, -2.533333F, 7.333333F, 1.666667F, 2.666667F, faces("nsweud")),
+                PartPose.offsetAndRotation(0F, -0.5F, -4.5F, -0.087266F, 0F, 0F));
+        root.getChild("head").addOrReplaceChild("void_jaw_fang_left",
+                CubeListBuilder.create().texOffs(94, 28).addBox(2.566667F, -2.566667F, -6.833333F, 0.666667F, 1.333333F, 0.666667F, faces("nsweu")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("void_jaw_fang_right",
+                CubeListBuilder.create().texOffs(100, 28).addBox(-3.233333F, -2.566667F, -6.833333F, 0.666667F, 1.333333F, 0.666667F, faces("nsweu")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("void_jaw_fang1_left",
+                CubeListBuilder.create().texOffs(185, 25).addBox(2.766667F, -2.566667F, -5.533333F, 0.666667F, 1.333333F, 0.666667F, faces("nsweu")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("void_jaw_fang1_right",
+                CubeListBuilder.create().texOffs(143, 27).addBox(-3.433333F, -2.566667F, -5.533333F, 0.666667F, 1.333333F, 0.666667F, faces("nsweu")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("void_horn_left",
+                CubeListBuilder.create().texOffs(229, 0).addBox(-1.166667F, -3.775F, -1.166667F, 2.333333F, 4F, 2.333333F, faces("nsweud")),
+                PartPose.offsetAndRotation(4.2F, -5.6F, 0.6F, -0.872665F, 0F, 1.012291F));
+        root.getChild("head").addOrReplaceChild("void_horn_right",
+                CubeListBuilder.create().texOffs(162, 35).addBox(-1.166667F, -3.775F, -1.166667F, 2.333333F, 4F, 2.333333F, faces("nsweud")),
+                PartPose.offsetAndRotation(-4.2F, -5.6F, 0.6F, -0.872665F, 0F, -1.012291F));
+        root.getChild("head").addOrReplaceChild("void_horn1_left",
+                CubeListBuilder.create().texOffs(0, 32).addBox(-0.833333F, -3.675F, -0.833333F, 1.666667F, 4F, 1.666667F, faces("nsweu")),
+                PartPose.offsetAndRotation(6.189669F, -6.843283F, 3.396062F, -0.767945F, 0F, 0.698132F));
+        root.getChild("head").addOrReplaceChild("void_horn1_right",
+                CubeListBuilder.create().texOffs(194, 36).addBox(-0.833333F, -3.675F, -0.833333F, 1.666667F, 4F, 1.666667F, faces("nsweu")),
+                PartPose.offsetAndRotation(-6.189669F, -6.843283F, 3.396062F, -0.767945F, 0F, -0.698132F));
+        root.getChild("head").addOrReplaceChild("void_horn2_left",
+                CubeListBuilder.create().texOffs(76, 28).addBox(-0.666667F, -3.408333F, -0.666667F, 1.333333F, 3.666667F, 1.333333F, faces("nsweud")),
+                PartPose.offsetAndRotation(7.784889F, -8.744393F, 5.792634F, -0.453786F, 0F, 0.279253F));
+        root.getChild("head").addOrReplaceChild("void_horn2_right",
+                CubeListBuilder.create().texOffs(66, 37).addBox(-0.666667F, -3.408333F, -0.666667F, 1.333333F, 3.666667F, 1.333333F, faces("nsweud")),
+                PartPose.offsetAndRotation(-7.784889F, -8.744393F, 5.792634F, -0.453786F, 0F, -0.279253F));
         root.getChild("head").addOrReplaceChild("void_horn_tip_left",
-                CubeListBuilder.create().texOffs(250, 0).addBox(-0.5F, -4F, 0.5F, 1F, 4F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(10.3340212F, -12.5034612F, -0.5F, 0F, 0F, -0.558505F));
-        root.getChild("head").addOrReplaceChild("void_brow_spike",
-                CubeListBuilder.create().texOffs(250, 10).addBox(-0.5F, -3F, -0.5F, 1F, 3F, 1F, new CubeDeformation(0F)),
-                PartPose.offset(0F, -8F, -4F));
+                CubeListBuilder.create().texOffs(144, 9).addBox(-0.333333F, -1.675F, -0.333333F, 0.666667F, 2F, 0.666667F, faces("nsweu")),
+                PartPose.offsetAndRotation(8.590048F, -11.552316F, 7.21734F, -0.244346F, 0F, 0.034907F));
+        root.getChild("head").addOrReplaceChild("void_horn_tip_right",
+                CubeListBuilder.create().texOffs(144, 12).addBox(-0.333333F, -1.675F, -0.333333F, 0.666667F, 2F, 0.666667F, faces("nsweu")),
+                PartPose.offsetAndRotation(-8.590048F, -11.552316F, 7.21734F, -0.244346F, 0F, -0.034907F));
+        root.getChild("head").addOrReplaceChild("void_low_horn_left",
+                CubeListBuilder.create().texOffs(176, 14).addBox(-0.666667F, -3.041667F, -0.666667F, 1.333333F, 3.333333F, 1.333333F, faces("nseud")),
+                PartPose.offsetAndRotation(4.4F, -2.6F, 1F, -1.361357F, 0F, 0.453786F));
+        root.getChild("head").addOrReplaceChild("void_low_horn_right",
+                CubeListBuilder.create().texOffs(111, 37).addBox(-0.666667F, -3.041667F, -0.666667F, 1.333333F, 3.333333F, 1.333333F, faces("nswud")),
+                PartPose.offsetAndRotation(-4.4F, -2.6F, 1F, -1.361357F, 0F, -0.453786F));
+        root.getChild("head").addOrReplaceChild("void_low_horn1_left",
+                CubeListBuilder.create().texOffs(164, 0).addBox(-0.5F, -2.408333F, -0.5F, 1F, 2.666667F, 1F, faces("nsweu")),
+                PartPose.offsetAndRotation(4.659756F, -3.132579F, 3.787721F, -1.082104F, 0F, 0.244346F));
+        root.getChild("head").addOrReplaceChild("void_low_horn1_right",
+                CubeListBuilder.create().texOffs(163, 15).addBox(-0.5F, -2.408333F, -0.5F, 1F, 2.666667F, 1F, faces("nsweu")),
+                PartPose.offsetAndRotation(-4.659756F, -3.132579F, 3.787721F, -1.082104F, 0F, -0.244346F));
+        root.getChild("head").addOrReplaceChild("void_crest",
+                CubeListBuilder.create().texOffs(103, 28).addBox(-0.666667F, -2.241667F, -0.666667F, 1.333333F, 2.333333F, 1.333333F, faces("nsweu")),
+                PartPose.offsetAndRotation(0F, -8.6F, -3F, -0.314159F, 0F, 0F));
+        root.getChild("head").addOrReplaceChild("void_crest1",
+                CubeListBuilder.create().texOffs(147, 0).addBox(-0.666667F, -2.95F, -0.666667F, 1.333333F, 3F, 1.333333F, faces("nsweu")),
+                PartPose.offsetAndRotation(0F, -8.6F, 0F, -0.314159F, 0F, 0F));
+        root.getChild("head").addOrReplaceChild("void_crest2",
+                CubeListBuilder.create().texOffs(109, 28).addBox(-0.666667F, -2.241667F, -0.666667F, 1.333333F, 2.333333F, 1.333333F, faces("nsweu")),
+                PartPose.offsetAndRotation(0F, -8.6F, 3F, -0.314159F, 0F, 0F));
     }
 
     private static void addVoidCrystalKnightDetails(PartDefinition root) {
-        root.getChild("body").addOrReplaceChild("void_breastplate",
-                CubeListBuilder.create().texOffs(104, 0).addBox(-4F, 0F, -2F, 8F, 12F, 4F, new CubeDeformation(1F)),
-                PartPose.ZERO);
-        root.getChild("body").addOrReplaceChild("void_gorget",
-                CubeListBuilder.create().texOffs(72, 16).addBox(-3F, -1.5F, -3.5F, 6F, 2F, 7F, new CubeDeformation(0F)),
-                PartPose.ZERO);
-        root.getChild("body").addOrReplaceChild("void_wing_mount",
-                CubeListBuilder.create().texOffs(232, 0).addBox(-2F, 3F, 3F, 4F, 6F, 5F, new CubeDeformation(0F)),
-                PartPose.ZERO);
-        root.getChild("body").addOrReplaceChild("void_spine0",
-                CubeListBuilder.create().texOffs(158, 20).addBox(-0.5F, -3F, 0F, 1F, 3F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(0F, 5.5F, 7.6F, -0.5F, 0F, 0F));
-        root.getChild("body").addOrReplaceChild("void_spine1",
-                CubeListBuilder.create().texOffs(162, 20).addBox(-0.5F, -3F, 0F, 1F, 3F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(0F, 8.5F, 7.6F, -0.5F, 0F, 0F));
         root.getChild("right_arm").addOrReplaceChild("void_sleeve_right",
-                CubeListBuilder.create().texOffs(144, 0).addBox(-3F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(1.12F)),
+                CubeListBuilder.create().texOffs(149, 0).addBox(-3.333333F, -2.208333F, -2.333333F, 4.666667F, 9.666667F, 4.666667F, faces("nseu")),
                 PartPose.ZERO);
         root.getChild("left_arm").addOrReplaceChild("void_sleeve_left",
-                CubeListBuilder.create().texOffs(128, 0).addBox(-1F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(1.12F)),
+                CubeListBuilder.create().texOffs(134, 0).addBox(-1.333333F, -2.208333F, -2.333333F, 4.666667F, 9.666667F, 4.666667F, faces("nswu")),
                 PartPose.ZERO);
-        root.getChild("right_arm").addOrReplaceChild("void_pauldron_right",
-                CubeListBuilder.create().texOffs(230, 14).addBox(-6.5F, -3.5F, -3.5F, 6F, 3F, 7F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, -0.22F));
-        root.getChild("left_arm").addOrReplaceChild("void_pauldron_left",
-                CubeListBuilder.create().texOffs(204, 14).addBox(0.5F, -3.5F, -3.5F, 6F, 3F, 7F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0.22F));
-        root.getChild("right_arm").addOrReplaceChild("void_pauldron_spike0_right",
-                CubeListBuilder.create().texOffs(130, 16).addBox(-0.5F, -4F, 0F, 1F, 4F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-3.5F, -2.63F, 0F, 0F, 0F, -0.383972F));
-        root.getChild("left_arm").addOrReplaceChild("void_pauldron_spike0_left",
-                CubeListBuilder.create().texOffs(200, 15).addBox(-0.5F, -4F, 0F, 1F, 4F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(3.5F, -2.63F, 0F, 0F, 0F, 0.383972F));
-        root.getChild("right_arm").addOrReplaceChild("void_pauldron_spike1_right",
-                CubeListBuilder.create().texOffs(154, 20).addBox(-0.5F, -3F, 0F, 1F, 3F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-5.5F, -2.19F, 0F, 0F, 0F, -1.047198F));
-        root.getChild("left_arm").addOrReplaceChild("void_pauldron_spike1_left",
-                CubeListBuilder.create().texOffs(150, 20).addBox(-0.5F, -3F, 0F, 1F, 3F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(5.5F, -2.19F, 0F, 0F, 0F, 1.047198F));
-        root.getChild("body").addOrReplaceChild("void_wing_finger0_right",
-                CubeListBuilder.create().texOffs(164, 0).addBox(-0.5F, -15F, 0F, 1F, 15F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-1.5F, 3.5F, 8F, 0F, 0F, -0.488692F));
-        root.getChild("body").addOrReplaceChild("void_wing_finger0_left",
-                CubeListBuilder.create().texOffs(160, 0).addBox(-0.5F, -15F, 0F, 1F, 15F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(1.5F, 3.5F, 8F, 0F, 0F, 0.488692F));
+        root.getChild("right_arm").addOrReplaceChild("void_bracer_right",
+                CubeListBuilder.create().texOffs(105, 27).addBox(-3.55F, 3.958333F, -2.5F, 5F, 4.333333F, 5F, faces("nswed")),
+                PartPose.ZERO);
+        root.getChild("left_arm").addOrReplaceChild("void_bracer_left",
+                CubeListBuilder.create().texOffs(208, 26).addBox(-1.45F, 3.958333F, -2.5F, 5F, 4.333333F, 5F, faces("nswed")),
+                PartPose.ZERO);
+        root.getChild("right_arm").addOrReplaceChild("void_bracer_cuff_right",
+                CubeListBuilder.create().texOffs(72, 37).addBox(-3.841667F, 3.55F, -2.833333F, 5.333333F, 1F, 5.666667F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("left_arm").addOrReplaceChild("void_bracer_cuff_left",
+                CubeListBuilder.create().texOffs(49, 37).addBox(-1.491667F, 3.55F, -2.833333F, 5.333333F, 1F, 5.666667F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("right_arm").addOrReplaceChild("void_elbow_right",
+                CubeListBuilder.create().texOffs(137, 36).addBox(-0.85F, -2.8F, -1.333333F, 1F, 3F, 2.666667F, faces("nswd")),
+                PartPose.offsetAndRotation(-3.6F, 5.4F, 0F, 0F, 0F, 0.244346F));
+        root.getChild("left_arm").addOrReplaceChild("void_elbow_left",
+                CubeListBuilder.create().texOffs(194, 0).addBox(-0.15F, -2.8F, -1.333333F, 1F, 3F, 2.666667F, faces("nsed")),
+                PartPose.offsetAndRotation(3.6F, 5.4F, 0F, 0F, 0F, -0.244346F));
+        root.getChild("right_arm").addOrReplaceChild("void_gauntlet_right",
+                CubeListBuilder.create().texOffs(243, 32).addBox(-0.275F, -0.258333F, -2.333333F, 1F, 2.666667F, 4.666667F, faces("nsweud")),
+                PartPose.offsetAndRotation(-3.5F, 8F, 0F, 0F, 0F, 0.087266F));
+        root.getChild("left_arm").addOrReplaceChild("void_gauntlet_left",
+                CubeListBuilder.create().texOffs(121, 17).addBox(-0.725F, -0.258333F, -2.333333F, 1F, 2.666667F, 4.666667F, faces("nsweud")),
+                PartPose.offsetAndRotation(3.5F, 8F, 0F, 0F, 0F, -0.087266F));
+        root.getChild("body").addOrReplaceChild("void_breastplate",
+                CubeListBuilder.create().texOffs(197, 0).addBox(-4.666667F, -0.291667F, -3.166667F, 9.333333F, 6.333333F, 6.333333F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("body").addOrReplaceChild("void_breast_left",
+                CubeListBuilder.create().texOffs(148, 27).addBox(0.143333F, -2.733333F, -0.875F, 4.333333F, 4.666667F, 1F, faces("nweud")),
+                PartPose.offsetAndRotation(0F, 3F, -3F, 0F, 0F, -0.122173F));
+        root.getChild("body").addOrReplaceChild("void_breast_right",
+                CubeListBuilder.create().texOffs(47, 32).addBox(-4.366667F, -2.623333F, -0.765F, 4.333333F, 4.666667F, 1F, faces("nweud")),
+                PartPose.offsetAndRotation(0F, 3F, -3F, 0F, 0F, 0.122173F));
+        root.getChild("body").addOrReplaceChild("void_belly",
+                CubeListBuilder.create().texOffs(87, 16).addBox(-4.443333F, 5.348333F, -2.61F, 8.666667F, 6.333333F, 5F, faces("nswed")),
+                PartPose.ZERO);
+        root.getChild("body").addOrReplaceChild("void_waist",
+                CubeListBuilder.create().texOffs(169, 36).addBox(-4.666667F, 9.283333F, -3F, 9.333333F, 1.333333F, 6F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("body").addOrReplaceChild("void_buckle",
+                CubeListBuilder.create().texOffs(202, 29).addBox(-1F, 9F, -3.433333F, 2F, 2F, 0.666667F, faces("nweud")),
+                PartPose.ZERO);
+        root.getChild("body").addOrReplaceChild("void_heart_setting",
+                CubeListBuilder.create().texOffs(217, 36).addBox(-1.666667F, -1.666667F, -0.433333F, 3.333333F, 3.333333F, 0.666667F, faces("nweud")),
+                PartPose.offsetAndRotation(0F, 3F, -4F, 0F, 0F, 0.785398F));
+        root.getChild("body").addOrReplaceChild("void_heart_stone",
+                CubeListBuilder.create().texOffs(158, 27).addBox(-1.333333F, -1.333333F, -0.95F, 2.666667F, 2.666667F, 1F, faces("nweud")),
+                PartPose.offsetAndRotation(0F, 3F, -4F, 0F, 0F, 0.785398F));
+        root.getChild("body").addOrReplaceChild("void_spine",
+                CubeListBuilder.create().texOffs(82, 28).addBox(-2F, 1.541667F, 2.666667F, 4F, 6.666667F, 1.666667F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("right_arm").addOrReplaceChild("void_pauldron",
+                CubeListBuilder.create().texOffs(78, 12).addBox(-3.333333F, 2.7F, -2.666667F, 4.666667F, 2F, 5.333333F, faces("nswe")),
+                PartPose.offsetAndRotation(-1F, -1F, 0F, 0F, 0F, -0.226893F));
+        root.getChild("right_arm").addOrReplaceChild("void_pauldron_rim",
+                CubeListBuilder.create().texOffs(120, 36).addBox(-3.781667F, 4.081667F, -3F, 5.333333F, 0.666667F, 6F, faces("nsweud")),
+                PartPose.offsetAndRotation(-1F, -1F, 0F, 0F, 0F, -0.226893F));
+        root.getChild("right_arm").addOrReplaceChild("void_pauldron1",
+                CubeListBuilder.create().texOffs(126, 27).addBox(-3.806667F, 0.643333F, -3.056667F, 5.333333F, 2.333333F, 6.333333F, faces("nsweu")),
+                PartPose.offsetAndRotation(-1F, -1F, 0F, 0F, 0F, -0.226893F));
+        root.getChild("right_arm").addOrReplaceChild("void_pauldron_rim1",
+                CubeListBuilder.create().texOffs(222, 33).addBox(-4.088333F, 2.391667F, -3.39F, 5.666667F, 0.666667F, 7F, faces("nsweud")),
+                PartPose.offsetAndRotation(-1F, -1F, 0F, 0F, 0F, -0.226893F));
+        root.getChild("right_arm").addOrReplaceChild("void_pauldron2",
+                CubeListBuilder.create().texOffs(158, 25).addBox(-4.283333F, -2.033333F, -3.333333F, 5.666667F, 2.666667F, 6.666667F, faces("nsweu")),
+                PartPose.offsetAndRotation(-1F, -1F, 0F, 0F, 0F, -0.226893F));
+        root.getChild("right_arm").addOrReplaceChild("void_pauldron_rim2",
+                CubeListBuilder.create().texOffs(0, 32).addBox(-4.565F, 0.081667F, -3.666667F, 6F, 0.666667F, 7.333333F, faces("nsweud")),
+                PartPose.offsetAndRotation(-1F, -1F, 0F, 0F, 0F, -0.226893F));
+        root.getChild("right_arm").addOrReplaceChild("void_crystal",
+                CubeListBuilder.create().texOffs(138, 27).addBox(-1.166667F, -3.358333F, -1.166667F, 2.333333F, 3.666667F, 2.333333F, faces("nsweu")),
+                PartPose.offsetAndRotation(-2.75F, -2.75F, 0.2F, 0.069813F, 0F, -0.383972F));
+        root.getChild("right_arm").addOrReplaceChild("void_crystal1",
+                CubeListBuilder.create().texOffs(72, 37).addBox(-0.666667F, -3.041667F, -0.666667F, 1.333333F, 3.333333F, 1.333333F, faces("nsweu")),
+                PartPose.offsetAndRotation(-3.927136F, -5.663515F, -0.019733F, 0.069813F, 0F, -0.383972F));
+        root.getChild("right_arm").addOrReplaceChild("void_crystal2",
+                CubeListBuilder.create().texOffs(229, 29).addBox(-0.666667F, -2.004167F, -0.666667F, 1.333333F, 2.333333F, 1.333333F, faces("nsweu")),
+                PartPose.offsetAndRotation(-1.2F, -2.75F, -1.5F, 0.349066F, 0F, -0.069813F));
+        root.getChild("right_arm").addOrReplaceChild("void_crystal3",
+                CubeListBuilder.create().texOffs(247, 23).addBox(-0.5F, -1.75F, -0.5F, 1F, 2F, 1F, faces("nsweu")),
+                PartPose.offsetAndRotation(-1.316351F, -4.413891F, -2.107086F, 0.349066F, 0F, -0.069813F));
+        root.getChild("right_arm").addOrReplaceChild("void_crystal4",
+                CubeListBuilder.create().texOffs(250, 32).addBox(-0.666667F, -2.141667F, -0.666667F, 1.333333F, 2.333333F, 1.333333F, faces("nsweu")),
+                PartPose.offsetAndRotation(-4.2F, -1.8F, 1.2F, -0.349066F, 0F, -0.977384F));
+        root.getChild("right_arm").addOrReplaceChild("void_crystal5",
+                CubeListBuilder.create().texOffs(110, 16).addBox(-0.5F, -2.041667F, -0.5F, 1F, 2.333333F, 1F, faces("nsweu")),
+                PartPose.offsetAndRotation(-5.797033F, -2.877212F, 1.901141F, -0.349066F, 0F, -0.977384F));
+        root.getChild("left_arm").addOrReplaceChild("void_spaulder",
+                CubeListBuilder.create().texOffs(196, 21).addBox(-1.333333F, 2.7F, -2.666667F, 4.666667F, 2F, 5.333333F, faces("nswe")),
+                PartPose.offsetAndRotation(1F, -1F, 0F, 0F, 0F, 0.226893F));
+        root.getChild("left_arm").addOrReplaceChild("void_spaulder_rim",
+                CubeListBuilder.create().texOffs(200, 36).addBox(-1.551667F, 4.081667F, -3F, 5.333333F, 0.666667F, 6F, faces("nsweud")),
+                PartPose.offsetAndRotation(1F, -1F, 0F, 0F, 0F, 0.226893F));
+        root.getChild("left_arm").addOrReplaceChild("void_spaulder1",
+                CubeListBuilder.create().texOffs(58, 28).addBox(-1.526667F, 0.423333F, -3.276667F, 5.333333F, 2.333333F, 6.333333F, faces("nsweud")),
+                PartPose.offsetAndRotation(1F, -1F, 0F, 0F, 0F, 0.226893F));
+        root.getChild("left_arm").addOrReplaceChild("void_spaulder_rim1",
+                CubeListBuilder.create().texOffs(143, 35).addBox(-1.468333F, 2.281667F, -3.5F, 5.666667F, 0.666667F, 7F, faces("nsweud")),
+                PartPose.offsetAndRotation(1F, -1F, 0F, 0F, 0F, 0.226893F));
+        root.getChild("left_arm").addOrReplaceChild("void_spaulder2",
+                CubeListBuilder.create().texOffs(183, 26).addBox(-1.383333F, -2.033333F, -3.333333F, 5.666667F, 2.666667F, 6.666667F, faces("nsweu")),
+                PartPose.offsetAndRotation(1F, -1F, 0F, 0F, 0F, 0.226893F));
+        root.getChild("left_arm").addOrReplaceChild("void_spaulder_rim2",
+                CubeListBuilder.create().texOffs(27, 32).addBox(-1.435F, 0.081667F, -3.666667F, 6F, 0.666667F, 7.333333F, faces("nsweud")),
+                PartPose.offsetAndRotation(1F, -1F, 0F, 0F, 0F, 0.226893F));
+        root.getChild("left_arm").addOrReplaceChild("void_spike",
+                CubeListBuilder.create().texOffs(89, 37).addBox(-1F, -2.408333F, -1F, 2F, 2.666667F, 2F, faces("nsweu")),
+                PartPose.offsetAndRotation(4F, -1.8F, 0F, 0F, 0F, 1.082104F));
+        root.getChild("left_arm").addOrReplaceChild("void_spike1",
+                CubeListBuilder.create().texOffs(236, 19).addBox(-0.666667F, -2.408333F, -0.666667F, 1.333333F, 2.666667F, 1.333333F, faces("nsweu")),
+                PartPose.offsetAndRotation(5.986632F, -2.856311F, 0F, 0F, 0F, 0.558505F));
+        root.getChild("left_arm").addOrReplaceChild("void_spike2",
+                CubeListBuilder.create().texOffs(64, 17).addBox(-0.5F, -2.041667F, -0.5F, 1F, 2.333333F, 1F, faces("nsweu")),
+                PartPose.offsetAndRotation(7.17895F, -4.764419F, 0F, 0F, 0F, 0.069813F));
+        root.getChild("body").addOrReplaceChild("void_wing_arm_right",
+                CubeListBuilder.create().texOffs(248, 0).addBox(-1F, -8.5F, 5.2F, 2F, 9F, 2F, faces("nsweud")),
+                PartPose.offsetAndRotation(-2F, 4F, 0F, 0F, 0F, -0.698132F));
+        root.getChild("body").addOrReplaceChild("void_wing_arm_left",
+                CubeListBuilder.create().texOffs(239, 0).addBox(-1F, -8.5F, 5.2F, 2F, 9F, 2F, faces("nsweud")),
+                PartPose.offsetAndRotation(2F, 4F, 0F, 0F, 0F, 0.698132F));
+        root.getChild("body").addOrReplaceChild("void_wing_claw_right",
+                CubeListBuilder.create().texOffs(159, 0).addBox(-0.5F, -3.916667F, 5.7F, 1F, 3.333333F, 1F, faces("nsweud")),
+                PartPose.offsetAndRotation(-7.142301F, -2.128356F, 0F, 0F, 0F, -0.139626F));
+        root.getChild("body").addOrReplaceChild("void_wing_claw_left",
+                CubeListBuilder.create().texOffs(134, 0).addBox(-0.5F, -3.916667F, 5.7F, 1F, 3.333333F, 1F, faces("nsweud")),
+                PartPose.offsetAndRotation(7.142301F, -2.128356F, 0F, 0F, 0F, 0.139626F));
+        root.getChild("body").addOrReplaceChild("void_wing_finger_right",
+                CubeListBuilder.create().texOffs(250, 12).addBox(-0.5F, -9.633333F, 5.5F, 1F, 9.666667F, 1F, faces("nsweud")),
+                PartPose.offsetAndRotation(-7.142301F, -2.128356F, 0F, 0F, 0F, -3.385939F));
+        root.getChild("body").addOrReplaceChild("void_wing_finger_left",
+                CubeListBuilder.create().texOffs(245, 12).addBox(-0.5F, -9.633333F, 5.5F, 1F, 9.666667F, 1F, faces("nsweud")),
+                PartPose.offsetAndRotation(7.142301F, -2.128356F, 0F, 0F, 0F, 3.385939F));
         root.getChild("body").addOrReplaceChild("void_wing_finger1_right",
-                CubeListBuilder.create().texOffs(68, 0).addBox(-0.5F, -17F, 0.12F, 1F, 17F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-1.5F, 3.5F, 8F, 0F, 0F, -0.907571F));
+                CubeListBuilder.create().texOffs(211, 13).addBox(-0.333333F, -16.066667F, 5.666667F, 0.666667F, 7.333333F, 0.666667F, faces("nsweud")),
+                PartPose.offsetAndRotation(-7.142301F, -2.128356F, 0F, 0F, 0F, -3.385939F));
         root.getChild("body").addOrReplaceChild("void_wing_finger1_left",
-                CubeListBuilder.create().texOffs(64, 0).addBox(-0.5F, -17F, 0.12F, 1F, 17F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(1.5F, 3.5F, 8F, 0F, 0F, 0.907571F));
+                CubeListBuilder.create().texOffs(144, 0).addBox(-0.333333F, -16.066667F, 5.666667F, 0.666667F, 7.333333F, 0.666667F, faces("nsweud")),
+                PartPose.offsetAndRotation(7.142301F, -2.128356F, 0F, 0F, 0F, 3.385939F));
         root.getChild("body").addOrReplaceChild("void_wing_finger2_right",
-                CubeListBuilder.create().texOffs(200, 0).addBox(-0.5F, -14F, 0.24F, 1F, 14F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-1.5F, 3.5F, 8F, 0F, 0F, -1.256637F));
+                CubeListBuilder.create().texOffs(115, 16).addBox(-0.5F, -9F, 5.8F, 1F, 9F, 1F, faces("nsweud")),
+                PartPose.offsetAndRotation(-7.142301F, -2.128356F, 0F, 0F, 0F, -3.298672F));
         root.getChild("body").addOrReplaceChild("void_wing_finger2_left",
-                CubeListBuilder.create().texOffs(196, 0).addBox(-0.5F, -14F, 0.24F, 1F, 14F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(1.5F, 3.5F, 8F, 0F, 0F, 1.256637F));
-        root.getChild("body").addOrReplaceChild("void_wing_membrane0_right",
-                CubeListBuilder.create().texOffs(182, 0).addBox(-3F, -14F, -0.2F, 6F, 14F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-1.5F, 3.5F, 8F, 0F, 0F, -0.698132F));
-        root.getChild("body").addOrReplaceChild("void_wing_membrane0_left",
-                CubeListBuilder.create().texOffs(168, 0).addBox(-3F, -14F, -0.2F, 6F, 14F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(1.5F, 3.5F, 8F, 0F, 0F, 0.698132F));
-        root.getChild("body").addOrReplaceChild("void_wing_membrane1_right",
-                CubeListBuilder.create().texOffs(218, 0).addBox(-3F, -13F, -0.32F, 6F, 13F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-1.5F, 3.5F, 8F, 0F, 0F, -1.082104F));
-        root.getChild("body").addOrReplaceChild("void_wing_membrane1_left",
-                CubeListBuilder.create().texOffs(204, 0).addBox(-3F, -13F, -0.32F, 6F, 13F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(1.5F, 3.5F, 8F, 0F, 0F, 1.082104F));
+                CubeListBuilder.create().texOffs(182, 14).addBox(-0.5F, -9F, 5.8F, 1F, 9F, 1F, faces("nsweud")),
+                PartPose.offsetAndRotation(7.142301F, -2.128356F, 0F, 0F, 0F, 3.298672F));
+        root.getChild("body").addOrReplaceChild("void_wing_finger3_right",
+                CubeListBuilder.create().texOffs(160, 15).addBox(-0.333333F, -14.958333F, 5.966667F, 0.666667F, 6.666667F, 0.666667F, faces("nsweud")),
+                PartPose.offsetAndRotation(-7.142301F, -2.128356F, 0F, 0F, 0F, -3.298672F));
+        root.getChild("body").addOrReplaceChild("void_wing_finger3_left",
+                CubeListBuilder.create().texOffs(193, 14).addBox(-0.333333F, -14.958333F, 5.966667F, 0.666667F, 6.666667F, 0.666667F, faces("nsweud")),
+                PartPose.offsetAndRotation(7.142301F, -2.128356F, 0F, 0F, 0F, 3.298672F));
+        root.getChild("body").addOrReplaceChild("void_wing_finger4_right",
+                CubeListBuilder.create().texOffs(155, 15).addBox(-0.5F, -7.416667F, 6.1F, 1F, 7.333333F, 1F, faces("nsweud")),
+                PartPose.offsetAndRotation(-7.142301F, -2.128356F, 0F, 0F, 0F, -3.211406F));
+        root.getChild("body").addOrReplaceChild("void_wing_finger4_left",
+                CubeListBuilder.create().texOffs(206, 13).addBox(-0.5F, -7.416667F, 6.1F, 1F, 7.333333F, 1F, faces("nsweud")),
+                PartPose.offsetAndRotation(7.142301F, -2.128356F, 0F, 0F, 0F, 3.211406F));
+        root.getChild("body").addOrReplaceChild("void_wing_finger5_right",
+                CubeListBuilder.create().texOffs(121, 25).addBox(-0.333333F, -12.520833F, 6.266667F, 0.666667F, 5.666667F, 0.666667F, faces("nsweud")),
+                PartPose.offsetAndRotation(-7.142301F, -2.128356F, 0F, 0F, 0F, -3.211406F));
+        root.getChild("body").addOrReplaceChild("void_wing_finger5_left",
+                CubeListBuilder.create().texOffs(83, 20).addBox(-0.333333F, -12.520833F, 6.266667F, 0.666667F, 5.666667F, 0.666667F, faces("nsweud")),
+                PartPose.offsetAndRotation(7.142301F, -2.128356F, 0F, 0F, 0F, 3.211406F));
+        root.getChild("body").addOrReplaceChild("void_wing_skin_right",
+                CubeListBuilder.create().texOffs(82, 0).addBox(-8.603638F, -16F, 5.4F, 8.666667F, 16F, 0.333333F, faces("ns")),
+                PartPose.offsetAndRotation(-7.142301F, -2.128356F, 0F, 0F, 0F, -3.385939F));
+        root.getChild("body").addOrReplaceChild("void_wing_skin_left",
+                CubeListBuilder.create().texOffs(64, 0).addBox(-0.063029F, -16F, 5.29F, 8.666667F, 16F, 0.333333F, faces("ns")),
+                PartPose.offsetAndRotation(7.142301F, -2.128356F, 0F, 0F, 0F, 3.385939F));
+        root.getChild("body").addOrReplaceChild("void_wing_skin1_right",
+                CubeListBuilder.create().texOffs(117, 0).addBox(-8.012786F, -15F, 5.59F, 8F, 15F, 0.333333F, faces("ns")),
+                PartPose.offsetAndRotation(-7.142301F, -2.128356F, 0F, 0F, 0F, -3.298672F));
+        root.getChild("body").addOrReplaceChild("void_wing_skin1_left",
+                CubeListBuilder.create().texOffs(100, 0).addBox(-0.207214F, -14.78F, 5.92F, 8F, 15F, 0.333333F, faces("ns")),
+                PartPose.offsetAndRotation(7.142301F, -2.128356F, 0F, 0F, 0F, 3.298672F));
+        root.getChild("body").addOrReplaceChild("void_wing_skin2_right",
+                CubeListBuilder.create().texOffs(182, 0).addBox(-6.482321F, -12.363333F, 6.22F, 6.666667F, 12.666667F, 0.333333F, faces("ns")),
+                PartPose.offsetAndRotation(-7.142301F, -2.128356F, 0F, 0F, 0F, -3.211406F));
+        root.getChild("body").addOrReplaceChild("void_wing_skin2_left",
+                CubeListBuilder.create().texOffs(168, 0).addBox(0.035655F, -12.583333F, 5.45F, 6.666667F, 12.666667F, 0.333333F, faces("ns")),
+                PartPose.offsetAndRotation(7.142301F, -2.128356F, 0F, 0F, 0F, 3.211406F));
+        root.getChild("body").addOrReplaceChild("void_wing_skin3_right",
+                CubeListBuilder.create().texOffs(236, 23).addBox(-4.915F, -9.306667F, 6.41F, 5F, 9.333333F, 0.333333F, faces("ns")),
+                PartPose.offsetAndRotation(-7.142301F, -2.128356F, 0F, 0F, 0F, -3.159046F));
+        root.getChild("body").addOrReplaceChild("void_wing_skin3_left",
+                CubeListBuilder.create().texOffs(225, 19).addBox(-0.085F, -9.306667F, 6.41F, 5F, 9.333333F, 0.333333F, faces("ns")),
+                PartPose.offsetAndRotation(7.142301F, -2.128356F, 0F, 0F, 0F, 3.159046F));
     }
 
     private static void addVoidLegDetails(PartDefinition root) {
-        root.getChild("body").addOrReplaceChild("void_belt",
-                CubeListBuilder.create().texOffs(96, 0).addBox(-4F, 8F, -2F, 8F, 4F, 4F, new CubeDeformation(0.6F)),
-                PartPose.ZERO);
-        root.getChild("body").addOrReplaceChild("void_belt_maw",
-                CubeListBuilder.create().texOffs(120, 0).addBox(-2F, 8.6F, -3.4F, 4F, 3F, 1F, new CubeDeformation(0F)),
-                PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("void_greave_right",
-                CubeListBuilder.create().texOffs(80, 0).addBox(-2F, 0F, -2F, 4F, 12F, 4F, new CubeDeformation(0.5F)),
+                CubeListBuilder.create().texOffs(83, 0).addBox(-2.406667F, -0.266667F, -2.333333F, 4.333333F, 9.333333F, 4.666667F, faces("nsweu")),
                 PartPose.ZERO);
         root.getChild("left_leg").addOrReplaceChild("void_greave_left",
-                CubeListBuilder.create().texOffs(64, 0).addBox(-2F, 0F, -2F, 4F, 12F, 4F, new CubeDeformation(0.8F)),
+                CubeListBuilder.create().texOffs(64, 0).addBox(-1.926667F, -0.266667F, -2.333333F, 4.333333F, 9.333333F, 4.666667F, faces("nsweu")),
                 PartPose.ZERO);
-        root.getChild("right_leg").addOrReplaceChild("void_knee_spike_right",
-                CubeListBuilder.create().texOffs(134, 0).addBox(-0.5F, -2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-0.6F, 4.6F, -3.4F, -0.6F, 0F, 0F));
-        root.getChild("left_leg").addOrReplaceChild("void_knee_spike_left",
-                CubeListBuilder.create().texOffs(130, 0).addBox(-0.5F, -2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(0.6F, 4.6F, -3.4F, -0.6F, 0F, 0F));
+        root.getChild("right_leg").addOrReplaceChild("void_inseam_right",
+                CubeListBuilder.create().texOffs(109, 0).addBox(1.676667F, 0.06F, -2.223333F, 0.666667F, 9F, 4.666667F, faces("nse")),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("void_inseam_left",
+                CubeListBuilder.create().texOffs(102, 0).addBox(-2.123333F, -0.16F, -2.443333F, 0.666667F, 9F, 4.666667F, faces("nsw")),
+                PartPose.ZERO);
+        root.getChild("body").addOrReplaceChild("void_belt",
+                CubeListBuilder.create().texOffs(151, 0).addBox(-4.556667F, 9.843333F, -2.556667F, 9.333333F, 2.333333F, 5.333333F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("right_leg").addOrReplaceChild("void_knee_right",
+                CubeListBuilder.create().texOffs(93, 0).addBox(-2.083333F, 4.416667F, -3.15F, 3.666667F, 2.666667F, 1F, faces("nweud")),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("void_knee_left",
+                CubeListBuilder.create().texOffs(74, 0).addBox(-1.583333F, 4.416667F, -3.15F, 3.666667F, 2.666667F, 1F, faces("nweud")),
+                PartPose.ZERO);
+        root.getChild("right_leg").addOrReplaceChild("void_skirt_right",
+                CubeListBuilder.create().texOffs(196, 0).addBox(-2.166667F, 0.016667F, -0.333333F, 4.333333F, 6.666667F, 0.333333F, faces("n")),
+                PartPose.offsetAndRotation(-0.3F, -0.9F, -2.75F, -0.15708F, 0F, 0F));
+        root.getChild("left_leg").addOrReplaceChild("void_skirt_left",
+                CubeListBuilder.create().texOffs(191, 0).addBox(-2.166667F, 0.016667F, -0.333333F, 4.333333F, 6.666667F, 0.333333F, faces("n")),
+                PartPose.offsetAndRotation(0.3F, -0.9F, -2.75F, -0.15708F, 0F, 0F));
+        root.getChild("right_leg").addOrReplaceChild("void_skirt1_right",
+                CubeListBuilder.create().texOffs(181, 0).addBox(-2.166667F, 0.016667F, 0F, 4.333333F, 6.666667F, 0.333333F, faces("s")),
+                PartPose.offsetAndRotation(-0.3F, -0.9F, 2.75F, 0.15708F, 0F, 0F));
+        root.getChild("left_leg").addOrReplaceChild("void_skirt1_left",
+                CubeListBuilder.create().texOffs(176, 0).addBox(-2.166667F, 0.016667F, 0F, 4.333333F, 6.666667F, 0.333333F, faces("s")),
+                PartPose.offsetAndRotation(0.3F, -0.9F, 2.75F, 0.15708F, 0F, 0F));
+        root.getChild("right_leg").addOrReplaceChild("void_skirt2_right",
+                CubeListBuilder.create().texOffs(127, 0).addBox(-0.333333F, 0.016667F, -2.666667F, 0.333333F, 6.666667F, 5.333333F, faces("w")),
+                PartPose.offsetAndRotation(-2.75F, -0.9F, 0F, 0F, 0F, 0.15708F));
+        root.getChild("left_leg").addOrReplaceChild("void_skirt2_left",
+                CubeListBuilder.create().texOffs(115, 0).addBox(0F, 0.016667F, -2.666667F, 0.333333F, 6.666667F, 5.333333F, faces("e")),
+                PartPose.offsetAndRotation(2.75F, -0.9F, 0F, 0F, 0F, -0.15708F));
+        root.getChild("right_leg").addOrReplaceChild("void_tasset_right",
+                CubeListBuilder.create().texOffs(140, 0).addBox(-0.65F, -0.116667F, -2.166667F, 1F, 4.333333F, 4.333333F, faces("nswud")),
+                PartPose.offsetAndRotation(-2.6F, -0.6F, 0F, 0F, 0F, 0.15708F));
+        root.getChild("left_leg").addOrReplaceChild("void_tasset_left",
+                CubeListBuilder.create().texOffs(129, 0).addBox(-0.35F, -0.116667F, -2.166667F, 1F, 4.333333F, 4.333333F, faces("nseud")),
+                PartPose.offsetAndRotation(2.6F, -0.6F, 0F, 0F, 0F, -0.15708F));
     }
 
     private static void addVoidBootDetails(PartDefinition root) {
         root.getChild("right_leg").addOrReplaceChild("void_sabaton_right",
-                CubeListBuilder.create().texOffs(184, 15).addBox(-2F, 6F, -2F, 4F, 6F, 4F, new CubeDeformation(1F)),
+                CubeListBuilder.create().texOffs(64, 17).addBox(-2.476667F, 7.05F, -2.5F, 4.333333F, 5F, 5F, faces("nsweud")),
                 PartPose.ZERO);
         root.getChild("left_leg").addOrReplaceChild("void_sabaton_left",
-                CubeListBuilder.create().texOffs(168, 15).addBox(-2F, 6F, -2F, 4F, 6F, 4F, new CubeDeformation(1.1F)),
+                CubeListBuilder.create().texOffs(163, 14).addBox(-1.856667F, 7.05F, -2.5F, 4.333333F, 5F, 5F, faces("nsweud")),
                 PartPose.ZERO);
-        root.getChild("right_leg").addOrReplaceChild("void_claw0_right",
-                CubeListBuilder.create().texOffs(142, 16).addBox(-0.5F, 0F, -3F, 1F, 1F, 3F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-1.6F, 11F, -3F, -0.35F, 0F, 0F));
-        root.getChild("left_leg").addOrReplaceChild("void_claw0_left",
-                CubeListBuilder.create().texOffs(134, 16).addBox(-0.5F, 0F, -3F, 1F, 1F, 3F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(1.6F, 11F, -3F, -0.35F, 0F, 0F));
+        root.getChild("right_leg").addOrReplaceChild("void_shin_right",
+                CubeListBuilder.create().texOffs(126, 27).addBox(-1.891667F, 6.35F, -3.35F, 3.333333F, 4F, 1F, faces("nweu")),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("void_shin_left",
+                CubeListBuilder.create().texOffs(223, 0).addBox(-1.441667F, 6.35F, -3.35F, 3.333333F, 4F, 1F, faces("nweu")),
+                PartPose.ZERO);
+        root.getChild("right_leg").addOrReplaceChild("void_sabaton_inside_right",
+                CubeListBuilder.create().texOffs(182, 9).addBox(1.796667F, 7.27F, -2.113333F, 0.666667F, 5F, 4.666667F, faces("nse")),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("void_sabaton_inside_left",
+                CubeListBuilder.create().texOffs(120, 11).addBox(-2.023333F, 6.83F, -2.553333F, 0.666667F, 5F, 4.666667F, faces("nsw")),
+                PartPose.ZERO);
+        root.getChild("right_leg").addOrReplaceChild("void_toe_right",
+                CubeListBuilder.create().texOffs(20, 32).addBox(-2.753333F, 10.15F, -3.916667F, 4.666667F, 2F, 4.333333F, faces("nweud")),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("void_toe_left",
+                CubeListBuilder.create().texOffs(171, 25).addBox(-1.913333F, 10.15F, -3.916667F, 4.666667F, 2F, 4.333333F, faces("nweud")),
+                PartPose.ZERO);
+        root.getChild("right_leg").addOrReplaceChild("void_toe_cap_right",
+                CubeListBuilder.create().texOffs(16, 41).addBox(-2.183333F, 11.025F, -4.75F, 3.666667F, 1F, 1F, faces("nweud")),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("void_toe_cap_left",
+                CubeListBuilder.create().texOffs(117, 37).addBox(-1.483333F, 11.025F, -4.75F, 3.666667F, 1F, 1F, faces("nweud")),
+                PartPose.ZERO);
+        root.getChild("right_leg").addOrReplaceChild("void_cuff_right",
+                CubeListBuilder.create().texOffs(0, 41).addBox(-2.933333F, 6.64F, -2.943333F, 4.666667F, 1F, 5.666667F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("void_cuff_left",
+                CubeListBuilder.create().texOffs(95, 37).addBox(-1.733333F, 6.64F, -2.943333F, 4.666667F, 1F, 5.666667F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("right_leg").addOrReplaceChild("void_claw_right",
+                CubeListBuilder.create().texOffs(196, 29).addBox(-2.1F, 10.825F, -5.55F, 1F, 1F, 2F, faces("nweud")),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("void_claw_left",
+                CubeListBuilder.create().texOffs(220, 19).addBox(1.1F, 10.825F, -5.55F, 1F, 1F, 2F, faces("nweud")),
+                PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("void_claw1_right",
-                CubeListBuilder.create().texOffs(158, 16).addBox(-0.5F, 0F, -3F, 1F, 1F, 3F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-0.1F, 11F, -3F, -0.35F, 0F, 0F));
+                CubeListBuilder.create().texOffs(214, 19).addBox(0.3F, 10.825F, -5.55F, 1F, 1F, 2F, faces("nweud")),
+                PartPose.ZERO);
         root.getChild("left_leg").addOrReplaceChild("void_claw1_left",
-                CubeListBuilder.create().texOffs(150, 16).addBox(-0.5F, 0F, -3F, 1F, 1F, 3F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(0.1F, 11F, -3F, -0.35F, 0F, 0F));
-        root.getChild("right_leg").addOrReplaceChild("void_claw2_right",
-                CubeListBuilder.create().texOffs(134, 20).addBox(-0.5F, 0F, -3F, 1F, 1F, 3F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(1.4F, 11F, -3F, -0.35F, 0F, 0F));
-        root.getChild("left_leg").addOrReplaceChild("void_claw2_left",
-                CubeListBuilder.create().texOffs(64, 18).addBox(-0.5F, 0F, -3F, 1F, 1F, 3F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-1.4F, 11F, -3F, -0.35F, 0F, 0F));
-        root.getChild("right_leg").addOrReplaceChild("void_heel_spike_right",
-                CubeListBuilder.create().texOffs(146, 20).addBox(-0.5F, -3F, 0F, 1F, 3F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-0.1F, 10F, 3F, -1F, 0F, 0F));
-        root.getChild("left_leg").addOrReplaceChild("void_heel_spike_left",
-                CubeListBuilder.create().texOffs(142, 20).addBox(-0.5F, -3F, 0F, 1F, 3F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(0.1F, 10F, 3F, -1F, 0F, 0F));
+                CubeListBuilder.create().texOffs(187, 19).addBox(-1.3F, 10.825F, -5.55F, 1F, 1F, 2F, faces("nweud")),
+                PartPose.ZERO);
     }
 
     private static void addCelestialHelmetDetails(PartDefinition root) {
         root.getChild("head").addOrReplaceChild("celestial_helm",
-                CubeListBuilder.create().texOffs(76, 0).addBox(-4F, -8F, -4F, 8F, 8F, 8F, new CubeDeformation(1.06F)),
+                CubeListBuilder.create().texOffs(214, 0).addBox(-4.666667F, -8.825F, -4.666667F, 9.333333F, 3F, 9.333333F, faces("nsweu")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("celestial_helm_back",
+                CubeListBuilder.create().texOffs(137, 13).addBox(-4.666667F, -5.933333F, -1.375F, 9.333333F, 5.666667F, 6F, faces("nswed")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("celestial_neck_guard",
+                CubeListBuilder.create().texOffs(221, 42).addBox(-4.5F, -0.39F, 0.208333F, 9F, 1F, 4.333333F, faces("nswed")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("celestial_brow",
+                CubeListBuilder.create().texOffs(198, 13).addBox(-5F, -6.791667F, -5F, 10F, 1.333333F, 10F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("celestial_cheek_left",
+                CubeListBuilder.create().texOffs(240, 0).addBox(4.231667F, -5.573333F, -4.748333F, 0.666667F, 4.666667F, 3.666667F, faces("nswed")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("celestial_cheek_right",
+                CubeListBuilder.create().texOffs(64, 27).addBox(-4.898333F, -5.573333F, -4.748333F, 0.666667F, 4.666667F, 3.666667F, faces("nswed")),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("celestial_halo",
-                CubeListBuilder.create().texOffs(220, 22).addBox(-4F, -9.6F, -4F, 8F, 1F, 8F, new CubeDeformation(0.6F)),
+                CubeListBuilder.create().texOffs(184, 0).addBox(-2.666667F, -14.366667F, 5.916667F, 5.333333F, 1.333333F, 0.666667F, faces("nsweud")),
                 PartPose.ZERO);
-        root.getChild("head").addOrReplaceChild("celestial_flame",
-                CubeListBuilder.create().texOffs(144, 25).addBox(-1F, -14F, -1F, 2F, 4F, 2F, new CubeDeformation(0F)),
+        root.getChild("head").addOrReplaceChild("celestial_halo1",
+                CubeListBuilder.create().texOffs(155, 43).addBox(-2.666667F, -6.166667F, -0.5F, 5.333333F, 1.333333F, 1F, faces("nsweud")),
+                PartPose.offsetAndRotation(0F, -8.2F, 6.25F, 0F, 0F, 0.785398F));
+        root.getChild("head").addOrReplaceChild("celestial_halo2",
+                CubeListBuilder.create().texOffs(122, 44).addBox(-2.666667F, -6.166667F, -0.333333F, 5.333333F, 1.333333F, 0.666667F, faces("nsweud")),
+                PartPose.offsetAndRotation(0F, -8.2F, 6.25F, 0F, 0F, 1.570796F));
+        root.getChild("head").addOrReplaceChild("celestial_halo3",
+                CubeListBuilder.create().texOffs(63, 44).addBox(-2.666667F, -6.166667F, -0.5F, 5.333333F, 1.333333F, 1F, faces("nsweud")),
+                PartPose.offsetAndRotation(0F, -8.2F, 6.25F, 0F, 0F, 2.356194F));
+        root.getChild("head").addOrReplaceChild("celestial_halo4",
+                CubeListBuilder.create().texOffs(135, 44).addBox(-2.666667F, -6.166667F, -0.333333F, 5.333333F, 1.333333F, 0.666667F, faces("nsweud")),
+                PartPose.offsetAndRotation(0F, -8.2F, 6.25F, 0F, 0F, 3.141593F));
+        root.getChild("head").addOrReplaceChild("celestial_halo5",
+                CubeListBuilder.create().texOffs(96, 44).addBox(-2.666667F, -6.166667F, -0.5F, 5.333333F, 1.333333F, 1F, faces("nsweud")),
+                PartPose.offsetAndRotation(0F, -8.2F, 6.25F, 0F, 0F, 3.926991F));
+        root.getChild("head").addOrReplaceChild("celestial_halo6",
+                CubeListBuilder.create().texOffs(201, 44).addBox(-2.666667F, -6.166667F, -0.333333F, 5.333333F, 1.333333F, 0.666667F, faces("nsweud")),
+                PartPose.offsetAndRotation(0F, -8.2F, 6.25F, 0F, 0F, 4.712389F));
+        root.getChild("head").addOrReplaceChild("celestial_halo7",
+                CubeListBuilder.create().texOffs(109, 44).addBox(-2.666667F, -6.166667F, -0.5F, 5.333333F, 1.333333F, 1F, faces("nsweud")),
+                PartPose.offsetAndRotation(0F, -8.2F, 6.25F, 0F, 0F, 5.497787F));
+        root.getChild("head").addOrReplaceChild("celestial_ray",
+                CubeListBuilder.create().texOffs(240, 0).addBox(-0.39F, -7.84F, -0.223333F, 1F, 2F, 0.666667F, faces("nsweud")),
+                PartPose.offsetAndRotation(0F, -8.2F, 6.25F, 0F, 0F, -1.570796F));
+        root.getChild("head").addOrReplaceChild("celestial_ray1",
+                CubeListBuilder.create().texOffs(252, 9).addBox(-0.5F, -7.95F, -0.333333F, 1F, 2F, 0.666667F, faces("nsweu")),
+                PartPose.offsetAndRotation(0F, -8.2F, 6.25F, 0F, 0F, -0.785398F));
+        root.getChild("head").addOrReplaceChild("celestial_ray2",
+                CubeListBuilder.create().texOffs(100, 0).addBox(-0.39F, -17.623333F, 6.026667F, 1F, 3.666667F, 0.666667F, faces("nsweud")),
                 PartPose.ZERO);
-        root.getChild("head").addOrReplaceChild("celestial_veil_wing_right",
-                CubeListBuilder.create().texOffs(138, 25).addBox(-1F, 0F, -0.5F, 2F, 6F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-4.6F, -9.5F, -5.3F, 0F, 0F, -0.18F));
-        root.getChild("head").addOrReplaceChild("celestial_veil_wing_left",
-                CubeListBuilder.create().texOffs(212, 23).addBox(-1F, 0F, -0.5F, 2F, 6F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(4.6F, -9.5F, -5.3F, 0F, 0F, 0.18F));
-        root.getChild("head").addOrReplaceChild("celestial_temple_feather_right",
-                CubeListBuilder.create().texOffs(180, 23).addBox(-0.5F, -6F, 0F, 1F, 6F, 2F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-5.2F, -4F, 0F, 0F, 0F, -0.35F));
-        root.getChild("head").addOrReplaceChild("celestial_temple_feather_left",
-                CubeListBuilder.create().texOffs(174, 23).addBox(-0.5F, -6F, 0F, 1F, 6F, 2F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(5.2F, -4F, 0F, 0F, 0F, 0.35F));
+        root.getChild("head").addOrReplaceChild("celestial_ray3",
+                CubeListBuilder.create().texOffs(77, 16).addBox(-0.5F, -7.95F, -0.333333F, 1F, 2F, 0.666667F, faces("nsweu")),
+                PartPose.offsetAndRotation(0F, -8.2F, 6.25F, 0F, 0F, 0.785398F));
+        root.getChild("head").addOrReplaceChild("celestial_ray4",
+                CubeListBuilder.create().texOffs(235, 18).addBox(-0.39F, -7.84F, -0.223333F, 1F, 2F, 0.666667F, faces("nsweud")),
+                PartPose.offsetAndRotation(0F, -8.2F, 6.25F, 0F, 0F, 1.570796F));
+        root.getChild("head").addOrReplaceChild("celestial_halo_arm",
+                CubeListBuilder.create().texOffs(71, 16).addBox(-0.5F, -5.9F, 4.566667F, 1F, 1F, 1.666667F, faces("sweud")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("celestial_plume_left",
+                CubeListBuilder.create().texOffs(184, 0).addBox(0F, 0F, -1.333333F, 0.333333F, 10F, 2.666667F, faces("we")),
+                PartPose.offsetAndRotation(5.9F, -4.6F, -2.4F, 2.548181F, 0F, -0.087266F));
+        root.getChild("head").addOrReplaceChild("celestial_plume_right",
+                CubeListBuilder.create().texOffs(190, 0).addBox(-0.333333F, 0F, -1.333333F, 0.333333F, 10F, 2.666667F, faces("we")),
+                PartPose.offsetAndRotation(-5.9F, -4.6F, -2.4F, 2.548181F, 0F, 0.087266F));
+        root.getChild("head").addOrReplaceChild("celestial_plume1_left",
+                CubeListBuilder.create().texOffs(196, 10).addBox(0F, 0F, -1.333333F, 0.333333F, 9F, 2.666667F, faces("we")),
+                PartPose.offsetAndRotation(5.63F, -4.2F, -2F, 2.234021F, 0F, -0.087266F));
+        root.getChild("head").addOrReplaceChild("celestial_plume1_right",
+                CubeListBuilder.create().texOffs(202, 10).addBox(-0.333333F, 0F, -1.333333F, 0.333333F, 9F, 2.666667F, faces("we")),
+                PartPose.offsetAndRotation(-5.63F, -4.2F, -2F, 2.234021F, 0F, 0.087266F));
+        root.getChild("head").addOrReplaceChild("celestial_plume2_left",
+                CubeListBuilder.create().texOffs(229, 10).addBox(0F, 0.083333F, -1.333333F, 0.333333F, 7.333333F, 2.666667F, faces("we")),
+                PartPose.offsetAndRotation(5.36F, -3.7F, -1.7F, 1.919862F, 0F, -0.087266F));
+        root.getChild("head").addOrReplaceChild("celestial_plume2_right",
+                CubeListBuilder.create().texOffs(248, 10).addBox(-0.333333F, 0.083333F, -1.333333F, 0.333333F, 7.333333F, 2.666667F, faces("we")),
+                PartPose.offsetAndRotation(-5.36F, -3.7F, -1.7F, 1.919862F, 0F, 0.087266F));
+        root.getChild("head").addOrReplaceChild("celestial_plume3_left",
+                CubeListBuilder.create().texOffs(97, 12).addBox(0F, 0.083333F, -1.333333F, 0.333333F, 5.333333F, 2.666667F, faces("we")),
+                PartPose.offsetAndRotation(5.09F, -3.2F, -1.4F, 1.570796F, 0F, -0.087266F));
+        root.getChild("head").addOrReplaceChild("celestial_plume3_right",
+                CubeListBuilder.create().texOffs(115, 12).addBox(-0.333333F, 0.083333F, -1.333333F, 0.333333F, 5.333333F, 2.666667F, faces("we")),
+                PartPose.offsetAndRotation(-5.09F, -3.2F, -1.4F, 1.570796F, 0F, 0.087266F));
+        root.getChild("head").addOrReplaceChild("celestial_nasal",
+                CubeListBuilder.create().texOffs(133, 14).addBox(-0.666667F, -5.65F, -5.6F, 1.333333F, 3F, 1F, faces("nweud")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("celestial_cheek_plate_left",
+                CubeListBuilder.create().texOffs(110, 0).addBox(2.156667F, -2.856667F, -5.24F, 2.666667F, 3.333333F, 1F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("celestial_cheek_plate_right",
+                CubeListBuilder.create().texOffs(125, 0).addBox(-4.823333F, -2.856667F, -5.24F, 2.666667F, 3.333333F, 1F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("celestial_plume_boss_left",
+                CubeListBuilder.create().texOffs(119, 37).addBox(4.833333F, -5.333333F, -3.333333F, 1.333333F, 2.666667F, 2.666667F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("celestial_plume_boss_right",
+                CubeListBuilder.create().texOffs(54, 42).addBox(-6.166667F, -5.333333F, -3.333333F, 1.333333F, 2.666667F, 2.666667F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("celestial_comb",
+                CubeListBuilder.create().texOffs(122, 16).addBox(-0.666667F, -9.675F, -4.5F, 1.333333F, 1F, 9F, faces("nsweu")),
+                PartPose.ZERO);
     }
 
     private static void addCelestialChestDetails(PartDefinition root) {
-        root.getChild("body").addOrReplaceChild("celestial_breastplate",
-                CubeListBuilder.create().texOffs(108, 0).addBox(-4F, 0F, -2F, 8F, 12F, 4F, new CubeDeformation(1F)),
-                PartPose.ZERO);
-        root.getChild("body").addOrReplaceChild("celestial_coal",
-                CubeListBuilder.create().texOffs(152, 25).addBox(-2F, 2F, -4F, 4F, 4F, 1F, new CubeDeformation(0F)),
-                PartPose.ZERO);
-        root.getChild("body").addOrReplaceChild("celestial_gorget",
-                CubeListBuilder.create().texOffs(138, 16).addBox(-3F, -1.5F, -3.5F, 6F, 2F, 7F, new CubeDeformation(0F)),
-                PartPose.ZERO);
-        root.getChild("body").addOrReplaceChild("celestial_wing_mount",
-                CubeListBuilder.create().texOffs(102, 16).addBox(-3F, 3F, 3F, 6F, 6F, 4F, new CubeDeformation(0F)),
-                PartPose.ZERO);
-        root.getChild("body").addOrReplaceChild("celestial_wing_upper_edge_right",
-                CubeListBuilder.create().texOffs(206, 23).addBox(-1F, -7F, 0F, 2F, 7F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-2.5F, 3.5F, 7F, 0F, 0F, -0.907571F));
-        root.getChild("body").addOrReplaceChild("celestial_wing_upper_edge_left",
-                CubeListBuilder.create().texOffs(200, 23).addBox(-1F, -7F, 0F, 2F, 7F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(2.5F, 3.5F, 7F, 0F, 0F, 0.907571F));
-        root.getChild("body").addOrReplaceChild("celestial_wing_upper_f0_right",
-                CubeListBuilder.create().texOffs(228, 0).addBox(-1.5F, 0F, 0F, 3F, 11F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-5.2580376F, 1.3451848F, 7.25F, 0F, 0F, 2.827433F));
-        root.getChild("body").addOrReplaceChild("celestial_wing_upper_f0_left",
-                CubeListBuilder.create().texOffs(220, 0).addBox(-1.5F, 0F, 0F, 3F, 11F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(5.2580376F, 1.3451848F, 7.25F, 0F, 0F, -2.827433F));
-        root.getChild("body").addOrReplaceChild("celestial_wing_upper_f1_right",
-                CubeListBuilder.create().texOffs(192, 0).addBox(-1.5F, 0F, 0F, 3F, 12F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-8.0160753F, -0.8096303F, 7.5F, 0F, 0F, 2.617994F));
-        root.getChild("body").addOrReplaceChild("celestial_wing_upper_f1_left",
-                CubeListBuilder.create().texOffs(184, 0).addBox(-1.5F, 0F, 0F, 3F, 12F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(8.0160753F, -0.8096303F, 7.5F, 0F, 0F, -2.617994F));
-        root.getChild("body").addOrReplaceChild("celestial_wing_great_edge_right",
-                CubeListBuilder.create().texOffs(70, 0).addBox(-1F, -17F, 0F, 2F, 17F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-2.5F, 4F, 7.2F, 0F, 0F, -1.32645F));
-        root.getChild("body").addOrReplaceChild("celestial_wing_great_edge_left",
-                CubeListBuilder.create().texOffs(64, 0).addBox(-1F, -17F, 0F, 2F, 17F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(2.5F, 4F, 7.2F, 0F, 0F, 1.32645F));
-        root.getChild("body").addOrReplaceChild("celestial_wing_great_f0_right",
-                CubeListBuilder.create().texOffs(164, 23).addBox(-2F, 0F, 0F, 4F, 8F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-9.7772179F, 2.1855858F, 7.45F, 0F, 0F, 0.10472F));
-        root.getChild("body").addOrReplaceChild("celestial_wing_great_f0_left",
-                CubeListBuilder.create().texOffs(190, 22).addBox(-2F, 0F, 0F, 4F, 8F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(9.7772179F, 2.1855858F, 7.45F, 0F, 0F, -0.10472F));
-        root.getChild("body").addOrReplaceChild("celestial_wing_great_f1_right",
-                CubeListBuilder.create().texOffs(210, 0).addBox(-2F, 0F, 0F, 4F, 11F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-12.6881051F, 1.4598201F, 7.7F, 0F, 0F, 0.20944F));
-        root.getChild("body").addOrReplaceChild("celestial_wing_great_f1_left",
-                CubeListBuilder.create().texOffs(200, 0).addBox(-2F, 0F, 0F, 4F, 11F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(12.6881051F, 1.4598201F, 7.7F, 0F, 0F, -0.20944F));
-        root.getChild("body").addOrReplaceChild("celestial_wing_great_f2_right",
-                CubeListBuilder.create().texOffs(174, 0).addBox(-2F, 0F, 0F, 4F, 12F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-15.5989923F, 0.7340544F, 7.95F, 0F, 0F, 0.314159F));
-        root.getChild("body").addOrReplaceChild("celestial_wing_great_f2_left",
-                CubeListBuilder.create().texOffs(164, 0).addBox(-2F, 0F, 0F, 4F, 12F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(15.5989923F, 0.7340544F, 7.95F, 0F, 0F, -0.314159F));
-        root.getChild("body").addOrReplaceChild("celestial_wing_great_f3_right",
-                CubeListBuilder.create().texOffs(210, 12).addBox(-2F, 0F, 0F, 4F, 10F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-18.5098795F, 0.0082887F, 8.2F, 0F, 0F, 0.453786F));
-        root.getChild("body").addOrReplaceChild("celestial_wing_great_f3_left",
-                CubeListBuilder.create().texOffs(200, 12).addBox(-2F, 0F, 0F, 4F, 10F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(18.5098795F, 0.0082887F, 8.2F, 0F, 0F, -0.453786F));
-        root.getChild("body").addOrReplaceChild("celestial_wing_lower_edge_right",
-                CubeListBuilder.create().texOffs(124, 26).addBox(-1F, -2F, 0F, 2F, 2F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-1F, 5.5F, 6.8F, 0F, 0F, -2.932153F));
-        root.getChild("body").addOrReplaceChild("celestial_wing_lower_edge_left",
-                CubeListBuilder.create().texOffs(118, 26).addBox(-1F, -2F, 0F, 2F, 2F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(1F, 5.5F, 6.8F, 0F, 0F, 2.932153F));
-        root.getChild("body").addOrReplaceChild("celestial_wing_lower_f0_right",
-                CubeListBuilder.create().texOffs(100, 26).addBox(-1F, 0F, 0F, 2F, 3F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-1.2079117F, 6.4781476F, 7.05F, 0F, 0F, 0.10472F));
-        root.getChild("body").addOrReplaceChild("celestial_wing_lower_f0_left",
-                CubeListBuilder.create().texOffs(94, 26).addBox(-1F, 0F, 0F, 2F, 3F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(1.2079117F, 6.4781476F, 7.05F, 0F, 0F, -0.10472F));
-        root.getChild("body").addOrReplaceChild("celestial_wing_lower_f1_right",
-                CubeListBuilder.create().texOffs(112, 26).addBox(-1F, 0F, 0F, 2F, 3F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-1.4158234F, 7.4562952F, 7.3F, 0F, 0F, 0.314159F));
-        root.getChild("body").addOrReplaceChild("celestial_wing_lower_f1_left",
-                CubeListBuilder.create().texOffs(106, 26).addBox(-1F, 0F, 0F, 2F, 3F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(1.4158234F, 7.4562952F, 7.3F, 0F, 0F, -0.314159F));
         root.getChild("right_arm").addOrReplaceChild("celestial_sleeve_right",
-                CubeListBuilder.create().texOffs(148, 0).addBox(-3F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(1.12F)),
+                CubeListBuilder.create().texOffs(115, 0).addBox(-3.333333F, -2.208333F, -2.333333F, 4.666667F, 9.666667F, 4.666667F, faces("nseu")),
                 PartPose.ZERO);
         root.getChild("left_arm").addOrReplaceChild("celestial_sleeve_left",
-                CubeListBuilder.create().texOffs(132, 0).addBox(-1F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(1.12F)),
+                CubeListBuilder.create().texOffs(100, 0).addBox(-1.333333F, -2.208333F, -2.333333F, 4.666667F, 9.666667F, 4.666667F, faces("nsweu")),
                 PartPose.ZERO);
-        root.getChild("right_arm").addOrReplaceChild("celestial_pauldron_right",
-                CubeListBuilder.create().texOffs(76, 16).addBox(-6.5F, -3.5F, -3.5F, 6F, 3F, 7F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, -0.22F));
-        root.getChild("left_arm").addOrReplaceChild("celestial_pauldron_left",
-                CubeListBuilder.create().texOffs(164, 13).addBox(0.5F, -3.5F, -3.5F, 6F, 3F, 7F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0.22F));
-        root.getChild("right_arm").addOrReplaceChild("celestial_pauldron_feather_right",
-                CubeListBuilder.create().texOffs(236, 11).addBox(-7.4F, -1F, -3F, 2F, 5F, 6F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, -0.22F));
-        root.getChild("left_arm").addOrReplaceChild("celestial_pauldron_feather_left",
-                CubeListBuilder.create().texOffs(236, 0).addBox(5.4F, -1F, -3F, 2F, 5F, 6F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0.22F));
+        root.getChild("right_arm").addOrReplaceChild("celestial_bracer_right",
+                CubeListBuilder.create().texOffs(106, 26).addBox(-3.55F, 3.958333F, -2.5F, 5F, 4.333333F, 5F, faces("nswed")),
+                PartPose.ZERO);
+        root.getChild("left_arm").addOrReplaceChild("celestial_bracer_left",
+                CubeListBuilder.create().texOffs(200, 25).addBox(-1.45F, 3.958333F, -2.5F, 5F, 4.333333F, 5F, faces("nswed")),
+                PartPose.ZERO);
+        root.getChild("right_arm").addOrReplaceChild("celestial_bracer_cuff_right",
+                CubeListBuilder.create().texOffs(212, 37).addBox(-3.841667F, 3.55F, -2.833333F, 5.333333F, 1F, 5.666667F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("left_arm").addOrReplaceChild("celestial_bracer_cuff_left",
+                CubeListBuilder.create().texOffs(125, 37).addBox(-1.491667F, 3.55F, -2.833333F, 5.333333F, 1F, 5.666667F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("right_arm").addOrReplaceChild("celestial_elbow_right",
+                CubeListBuilder.create().texOffs(64, 24).addBox(-0.85F, -2.8F, -1.333333F, 1F, 3F, 2.666667F, faces("nswd")),
+                PartPose.offsetAndRotation(-3.6F, 5.4F, 0F, 0F, 0F, 0.244346F));
+        root.getChild("left_arm").addOrReplaceChild("celestial_elbow_left",
+                CubeListBuilder.create().texOffs(150, 0).addBox(-0.15F, -2.8F, -1.333333F, 1F, 3F, 2.666667F, faces("nseud")),
+                PartPose.offsetAndRotation(3.6F, 5.4F, 0F, 0F, 0F, -0.244346F));
+        root.getChild("right_arm").addOrReplaceChild("celestial_gauntlet_right",
+                CubeListBuilder.create().texOffs(96, 35).addBox(-0.275F, -0.258333F, -2.333333F, 1F, 2.666667F, 4.666667F, faces("nsweud")),
+                PartPose.offsetAndRotation(-3.5F, 8F, 0F, 0F, 0F, 0.087266F));
+        root.getChild("left_arm").addOrReplaceChild("celestial_gauntlet_left",
+                CubeListBuilder.create().texOffs(237, 34).addBox(-0.725F, -0.258333F, -2.333333F, 1F, 2.666667F, 4.666667F, faces("nsweud")),
+                PartPose.offsetAndRotation(3.5F, 8F, 0F, 0F, 0F, -0.087266F));
+        root.getChild("body").addOrReplaceChild("celestial_breastplate",
+                CubeListBuilder.create().texOffs(152, 0).addBox(-4.666667F, -0.291667F, -3.166667F, 9.333333F, 6.333333F, 6.333333F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("body").addOrReplaceChild("celestial_breast_left",
+                CubeListBuilder.create().texOffs(36, 42).addBox(0.143333F, -2.733333F, -0.875F, 4.333333F, 4.666667F, 1F, faces("nweud")),
+                PartPose.offsetAndRotation(0F, 3F, -3F, 0F, 0F, -0.122173F));
+        root.getChild("body").addOrReplaceChild("celestial_breast_right",
+                CubeListBuilder.create().texOffs(46, 42).addBox(-4.366667F, -2.623333F, -0.765F, 4.333333F, 4.666667F, 1F, faces("nweud")),
+                PartPose.offsetAndRotation(0F, 3F, -3F, 0F, 0F, 0.122173F));
+        root.getChild("body").addOrReplaceChild("celestial_belly",
+                CubeListBuilder.create().texOffs(69, 15).addBox(-4.443333F, 5.348333F, -2.61F, 8.666667F, 6.333333F, 5F, faces("nswed")),
+                PartPose.ZERO);
+        root.getChild("body").addOrReplaceChild("celestial_waist",
+                CubeListBuilder.create().texOffs(35, 34).addBox(-4.666667F, 9.283333F, -3F, 9.333333F, 1.333333F, 6F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("body").addOrReplaceChild("celestial_buckle",
+                CubeListBuilder.create().texOffs(92, 15).addBox(-1F, 9F, -3.433333F, 2F, 2F, 0.666667F, faces("nweud")),
+                PartPose.ZERO);
+        root.getChild("body").addOrReplaceChild("celestial_collar",
+                CubeListBuilder.create().texOffs(0, 32).addBox(-4.556667F, -0.681667F, -3.223333F, 9.333333F, 1.333333F, 6.666667F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("body").addOrReplaceChild("celestial_sun_setting",
+                CubeListBuilder.create().texOffs(137, 14).addBox(-1.666667F, -1.666667F, -0.433333F, 3.333333F, 3.333333F, 0.666667F, faces("nweud")),
+                PartPose.offsetAndRotation(0F, 3F, -4F, 0F, 0F, 0.785398F));
+        root.getChild("body").addOrReplaceChild("celestial_sun_stone",
+                CubeListBuilder.create().texOffs(144, 14).addBox(-1.333333F, -1.333333F, -0.95F, 2.666667F, 2.666667F, 1F, faces("nweud")),
+                PartPose.offsetAndRotation(0F, 3F, -4F, 0F, 0F, 0.785398F));
+        root.getChild("right_arm").addOrReplaceChild("celestial_pauldron",
+                CubeListBuilder.create().texOffs(221, 29).addBox(-3.333333F, 2.7F, -2.666667F, 4.666667F, 2F, 5.333333F, faces("nswe")),
+                PartPose.offsetAndRotation(-1F, -1F, 0F, 0F, 0F, -0.226893F));
+        root.getChild("right_arm").addOrReplaceChild("celestial_pauldron_rim",
+                CubeListBuilder.create().texOffs(102, 37).addBox(-3.781667F, 4.081667F, -3F, 5.333333F, 0.666667F, 6F, faces("nsweud")),
+                PartPose.offsetAndRotation(-1F, -1F, 0F, 0F, 0F, -0.226893F));
+        root.getChild("right_arm").addOrReplaceChild("celestial_pauldron1",
+                CubeListBuilder.create().texOffs(221, 25).addBox(-3.806667F, 0.643333F, -3.056667F, 5.333333F, 2.333333F, 6.333333F, faces("nsweu")),
+                PartPose.offsetAndRotation(-1F, -1F, 0F, 0F, 0F, -0.226893F));
+        root.getChild("right_arm").addOrReplaceChild("celestial_pauldron_rim1",
+                CubeListBuilder.create().texOffs(120, 29).addBox(-4.088333F, 2.391667F, -3.39F, 5.666667F, 0.666667F, 7F, faces("nsweud")),
+                PartPose.offsetAndRotation(-1F, -1F, 0F, 0F, 0F, -0.226893F));
+        root.getChild("right_arm").addOrReplaceChild("celestial_pauldron2",
+                CubeListBuilder.create().texOffs(158, 25).addBox(-4.283333F, -2.033333F, -3.333333F, 5.666667F, 2.666667F, 6.666667F, faces("nsweu")),
+                PartPose.offsetAndRotation(-1F, -1F, 0F, 0F, 0F, -0.226893F));
+        root.getChild("right_arm").addOrReplaceChild("celestial_pauldron_rim2",
+                CubeListBuilder.create().texOffs(73, 28).addBox(-4.565F, 0.081667F, -3.666667F, 6F, 0.666667F, 7.333333F, faces("nsweud")),
+                PartPose.offsetAndRotation(-1F, -1F, 0F, 0F, 0F, -0.226893F));
+        root.getChild("right_arm").addOrReplaceChild("celestial_disc",
+                CubeListBuilder.create().texOffs(246, 39).addBox(-5.9F, -2.266667F, -1.666667F, 1F, 3.333333F, 3.333333F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("right_arm").addOrReplaceChild("celestial_disc1",
+                CubeListBuilder.create().texOffs(191, 39).addBox(-0.791667F, -1.666667F, -1.666667F, 1.333333F, 3.333333F, 3.333333F, faces("nsweud")),
+                PartPose.offsetAndRotation(-5.4F, -0.6F, 0F, 0.785398F, 0F, 0F));
+        root.getChild("right_arm").addOrReplaceChild("celestial_disc_core",
+                CubeListBuilder.create().texOffs(64, 16).addBox(-1.208333F, -0.666667F, -0.666667F, 1.666667F, 1.333333F, 1.333333F, faces("nswud")),
+                PartPose.offsetAndRotation(-5.4F, -0.6F, 0F, 0.785398F, 0F, 0F));
+        root.getChild("left_arm").addOrReplaceChild("celestial_spaulder",
+                CubeListBuilder.create().texOffs(97, 15).addBox(-1.366667F, -2.041667F, -3.333333F, 5.333333F, 3.333333F, 6.666667F, faces("nsweud")),
+                PartPose.offsetAndRotation(1F, -1F, 0F, 0F, 0F, 0.226893F));
+        root.getChild("left_arm").addOrReplaceChild("celestial_spaulder_rim",
+                CubeListBuilder.create().texOffs(176, 31).addBox(-1.308333F, 0.741667F, -3.39F, 5.666667F, 0.666667F, 7F, faces("nsweud")),
+                PartPose.offsetAndRotation(1F, -1F, 0F, 0F, 0F, 0.226893F));
+        root.getChild("left_arm").addOrReplaceChild("celestial_fan",
+                CubeListBuilder.create().texOffs(159, 11).addBox(0F, 0F, -1.333333F, 0.333333F, 5F, 2.666667F, faces("e")),
+                PartPose.offsetAndRotation(4.9F, -2F, -2.1F, 0.18326F, 0F, -0.383972F));
+        root.getChild("left_arm").addOrReplaceChild("celestial_fan1",
+                CubeListBuilder.create().texOffs(162, 11).addBox(0.11F, 0F, -1.333333F, 0.333333F, 5F, 2.666667F, faces("e")),
+                PartPose.offsetAndRotation(4.9F, -2F, 0F, 0F, 0F, -0.383972F));
+        root.getChild("left_arm").addOrReplaceChild("celestial_fan2",
+                CubeListBuilder.create().texOffs(190, 11).addBox(0.22F, 0F, -1.333333F, 0.333333F, 5F, 2.666667F, faces("e")),
+                PartPose.offsetAndRotation(4.9F, -2F, 2.1F, -0.18326F, 0F, -0.383972F));
+        root.getChild("left_arm").addOrReplaceChild("celestial_fan3",
+                CubeListBuilder.create().texOffs(246, 0).addBox(0F, -0.041667F, -1.333333F, 0.333333F, 5.333333F, 2.666667F, faces("e")),
+                PartPose.offsetAndRotation(4.5F, -0.25F, -2.1F, 0.18326F, 0F, -0.226893F));
+        root.getChild("left_arm").addOrReplaceChild("celestial_fan4",
+                CubeListBuilder.create().texOffs(249, 0).addBox(0.11F, -0.041667F, -1.333333F, 0.333333F, 5.333333F, 2.666667F, faces("e")),
+                PartPose.offsetAndRotation(4.5F, -0.25F, 0F, 0F, 0F, -0.226893F));
+        root.getChild("left_arm").addOrReplaceChild("celestial_fan5",
+                CubeListBuilder.create().texOffs(238, 10).addBox(0.22F, -0.041667F, -1.333333F, 0.333333F, 5.333333F, 2.666667F, faces("e")),
+                PartPose.offsetAndRotation(4.5F, -0.25F, 2.1F, -0.18326F, 0F, -0.226893F));
+        root.getChild("body").addOrReplaceChild("celestial_wing_mount",
+                CubeListBuilder.create().texOffs(144, 35).addBox(-3F, 2.583333F, 2.675F, 6F, 5.333333F, 2F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("body").addOrReplaceChild("celestial_wing_arm_right",
+                CubeListBuilder.create().texOffs(150, 25).addBox(-1F, -7.5F, 5.266667F, 2F, 8F, 1.666667F, faces("nsweud")),
+                PartPose.offsetAndRotation(-2F, 4F, 0F, 0F, 0F, -0.663225F));
+        root.getChild("body").addOrReplaceChild("celestial_wing_arm_left",
+                CubeListBuilder.create().texOffs(142, 25).addBox(-1F, -7.5F, 5.266667F, 2F, 8F, 1.666667F, faces("nsweud")),
+                PartPose.offsetAndRotation(2F, 4F, 0F, 0F, 0F, 0.663225F));
+        root.getChild("body").addOrReplaceChild("celestial_wing_hand_right",
+                CubeListBuilder.create().texOffs(233, 0).addBox(-0.723333F, -6.44F, 5.376667F, 1.666667F, 7F, 1.666667F, faces("nsweud")),
+                PartPose.offsetAndRotation(-6.30963F, -1.516075F, 0F, 0F, 0F, -3.106686F));
+        root.getChild("body").addOrReplaceChild("celestial_wing_hand_left",
+                CubeListBuilder.create().texOffs(214, 0).addBox(-0.943333F, -6.44F, 5.376667F, 1.666667F, 7F, 1.666667F, faces("nsweud")),
+                PartPose.offsetAndRotation(6.30963F, -1.516075F, 0F, 0F, 0F, 3.106686F));
+        root.getChild("body").addOrReplaceChild("celestial_wing_feather_right",
+                CubeListBuilder.create().texOffs(205, 0).addBox(-2F, 0F, 5F, 4F, 12F, 0.333333F, faces("ns")),
+                PartPose.offsetAndRotation(-6.519027F, 4.48027F, 0F, 0F, 0F, -0.069813F));
+        root.getChild("body").addOrReplaceChild("celestial_wing_feather_left",
+                CubeListBuilder.create().texOffs(196, 0).addBox(-2F, 0F, 5F, 4F, 12F, 0.333333F, faces("ns")),
+                PartPose.offsetAndRotation(6.519027F, 4.48027F, 0F, 0F, 0F, 0.069813F));
+        root.getChild("body").addOrReplaceChild("celestial_wing_feather1_right",
+                CubeListBuilder.create().texOffs(91, 0).addBox(-2F, 0F, 5.27F, 4F, 14F, 0.333333F, faces("ns")),
+                PartPose.offsetAndRotation(-6.463188F, 2.881244F, 0F, 0F, 0F, -0.10472F));
+        root.getChild("body").addOrReplaceChild("celestial_wing_feather1_left",
+                CubeListBuilder.create().texOffs(82, 0).addBox(-2F, 0F, 5.27F, 4F, 14F, 0.333333F, faces("ns")),
+                PartPose.offsetAndRotation(6.463188F, 2.881244F, 0F, 0F, 0F, 0.10472F));
+        root.getChild("body").addOrReplaceChild("celestial_wing_feather2_right",
+                CubeListBuilder.create().texOffs(73, 0).addBox(-2F, -0.083333F, 5.54F, 4F, 14.666667F, 0.333333F, faces("ns")),
+                PartPose.offsetAndRotation(-6.407349F, 1.282219F, 0F, 0F, 0F, -0.139626F));
+        root.getChild("body").addOrReplaceChild("celestial_wing_feather2_left",
+                CubeListBuilder.create().texOffs(64, 0).addBox(-2F, -0.083333F, 5.54F, 4F, 14.666667F, 0.333333F, faces("ns")),
+                PartPose.offsetAndRotation(6.407349F, 1.282219F, 0F, 0F, 0F, 0.139626F));
+        root.getChild("body").addOrReplaceChild("celestial_wing_feather3_right",
+                CubeListBuilder.create().texOffs(143, 0).addBox(-2F, 0.083333F, 5.81F, 4F, 13.333333F, 0.333333F, faces("ns")),
+                PartPose.offsetAndRotation(-6.34453F, -0.516684F, 0F, 0F, 0F, -0.174533F));
+        root.getChild("body").addOrReplaceChild("celestial_wing_feather3_left",
+                CubeListBuilder.create().texOffs(134, 0).addBox(-2F, 0.083333F, 5.81F, 4F, 13.333333F, 0.333333F, faces("ns")),
+                PartPose.offsetAndRotation(6.34453F, -0.516684F, 0F, 0F, 0F, 0.174533F));
+        root.getChild("body").addOrReplaceChild("celestial_wing_feather4_right",
+                CubeListBuilder.create().texOffs(177, 13).addBox(-2F, 0.083333F, 6.08F, 4F, 11.333333F, 0.333333F, faces("ns")),
+                PartPose.offsetAndRotation(-5.324572F, -0.255258F, 0F, 0F, 0F, -0.191986F));
+        root.getChild("body").addOrReplaceChild("celestial_wing_feather4_left",
+                CubeListBuilder.create().texOffs(168, 13).addBox(-2F, 0.083333F, 6.08F, 4F, 11.333333F, 0.333333F, faces("ns")),
+                PartPose.offsetAndRotation(5.324572F, -0.255258F, 0F, 0F, 0F, 0.191986F));
+        root.getChild("body").addOrReplaceChild("celestial_wing_feather5_right",
+                CubeListBuilder.create().texOffs(97, 25).addBox(-2F, 0.083333F, 6.35F, 4F, 9.333333F, 0.333333F, faces("ns")),
+                PartPose.offsetAndRotation(-3.846984F, 1.635968F, 0F, 0F, 0F, -0.15708F));
+        root.getChild("body").addOrReplaceChild("celestial_wing_feather5_left",
+                CubeListBuilder.create().texOffs(121, 15).addBox(-2F, 0.083333F, 6.35F, 4F, 9.333333F, 0.333333F, faces("ns")),
+                PartPose.offsetAndRotation(3.846984F, 1.635968F, 0F, 0F, 0F, 0.15708F));
+        root.getChild("body").addOrReplaceChild("celestial_wing_feather6_right",
+                CubeListBuilder.create().texOffs(32, 32).addBox(-2F, 0.083333F, 6.51F, 4F, 7.333333F, 0.333333F, faces("ns")),
+                PartPose.offsetAndRotation(-2.369397F, 3.527194F, 0F, 0F, 0F, -0.10472F));
+        root.getChild("body").addOrReplaceChild("celestial_wing_feather6_left",
+                CubeListBuilder.create().texOffs(245, 30).addBox(-2.11F, 0.193333F, 6.73F, 4F, 7.333333F, 0.333333F, faces("ns")),
+                PartPose.offsetAndRotation(2.369397F, 3.527194F, 0F, 0F, 0F, 0.10472F));
+        root.getChild("body").addOrReplaceChild("celestial_wing_feather7_right",
+                CubeListBuilder.create().texOffs(210, 35).addBox(-1.666667F, 0F, 7.1F, 3.333333F, 7F, 0.333333F, faces("ns")),
+                PartPose.offsetAndRotation(-6.484128F, 3.480879F, 0F, 0F, 0F, -0.087266F));
+        root.getChild("body").addOrReplaceChild("celestial_wing_feather7_left",
+                CubeListBuilder.create().texOffs(168, 35).addBox(-1.666667F, 0F, 7.1F, 3.333333F, 7F, 0.333333F, faces("ns")),
+                PartPose.offsetAndRotation(6.484128F, 3.480879F, 0F, 0F, 0F, 0.087266F));
+        root.getChild("body").addOrReplaceChild("celestial_wing_feather8_right",
+                CubeListBuilder.create().texOffs(202, 35).addBox(-1.833333F, 0F, 7.37F, 3.666667F, 7F, 0.333333F, faces("ns")),
+                PartPose.offsetAndRotation(-6.407349F, 1.282219F, 0F, 0F, 0F, -0.139626F));
+        root.getChild("body").addOrReplaceChild("celestial_wing_feather8_left",
+                CubeListBuilder.create().texOffs(160, 35).addBox(-1.833333F, 0F, 7.37F, 3.666667F, 7F, 0.333333F, faces("ns")),
+                PartPose.offsetAndRotation(6.407349F, 1.282219F, 0F, 0F, 0F, 0.139626F));
+        root.getChild("body").addOrReplaceChild("celestial_wing_feather9_right",
+                CubeListBuilder.create().texOffs(74, 36).addBox(-1.666667F, 0F, 7.64F, 3.333333F, 7F, 0.333333F, faces("ns")),
+                PartPose.offsetAndRotation(-6.33057F, -0.916441F, 0F, 0F, 0F, -0.174533F));
+        root.getChild("body").addOrReplaceChild("celestial_wing_feather9_left",
+                CubeListBuilder.create().texOffs(66, 36).addBox(-1.666667F, 0F, 7.64F, 3.333333F, 7F, 0.333333F, faces("ns")),
+                PartPose.offsetAndRotation(6.33057F, -0.916441F, 0F, 0F, 0F, 0.174533F));
+        root.getChild("body").addOrReplaceChild("celestial_wing_feather10_right",
+                CubeListBuilder.create().texOffs(28, 42).addBox(-1.666667F, 0F, 7.91F, 3.333333F, 6F, 0.333333F, faces("ns")),
+                PartPose.offsetAndRotation(-4.585778F, 0.690355F, 0F, 0F, 0F, -0.15708F));
+        root.getChild("body").addOrReplaceChild("celestial_wing_feather10_left",
+                CubeListBuilder.create().texOffs(171, 25).addBox(-1.666667F, 0F, 7.91F, 3.333333F, 6F, 0.333333F, faces("ns")),
+                PartPose.offsetAndRotation(4.585778F, 0.690355F, 0F, 0F, 0F, 0.15708F));
+        root.getChild("body").addOrReplaceChild("celestial_wing_feather11_right",
+                CubeListBuilder.create().texOffs(147, 43).addBox(-1.666667F, 0F, 8.18F, 3.333333F, 5F, 0.333333F, faces("ns")),
+                PartPose.offsetAndRotation(-3.108191F, 2.581581F, 0F, 0F, 0F, -0.122173F));
+        root.getChild("body").addOrReplaceChild("celestial_wing_feather11_left",
+                CubeListBuilder.create().texOffs(106, 25).addBox(-1.666667F, 0F, 8.18F, 3.333333F, 5F, 0.333333F, faces("ns")),
+                PartPose.offsetAndRotation(3.108191F, 2.581581F, 0F, 0F, 0F, 0.122173F));
     }
 
     private static void addCelestialLegDetails(PartDefinition root) {
-        root.getChild("body").addOrReplaceChild("celestial_belt",
-                CubeListBuilder.create().texOffs(96, 0).addBox(-4F, 8F, -2F, 8F, 4F, 4F, new CubeDeformation(0.6F)),
-                PartPose.ZERO);
-        root.getChild("body").addOrReplaceChild("celestial_buckle",
-                CubeListBuilder.create().texOffs(136, 0).addBox(-1.5F, 8.8F, -3.3F, 3F, 3F, 1F, new CubeDeformation(0F)),
-                PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("celestial_greave_right",
-                CubeListBuilder.create().texOffs(80, 0).addBox(-2F, 0F, -2F, 4F, 12F, 4F, new CubeDeformation(0.5F)),
+                CubeListBuilder.create().texOffs(83, 0).addBox(-2.406667F, -0.266667F, -2.333333F, 4.333333F, 9.333333F, 4.666667F, faces("nsweu")),
                 PartPose.ZERO);
         root.getChild("left_leg").addOrReplaceChild("celestial_greave_left",
-                CubeListBuilder.create().texOffs(64, 0).addBox(-2F, 0F, -2F, 4F, 12F, 4F, new CubeDeformation(0.8F)),
+                CubeListBuilder.create().texOffs(64, 0).addBox(-1.926667F, -0.266667F, -2.333333F, 4.333333F, 9.333333F, 4.666667F, faces("nsweu")),
                 PartPose.ZERO);
-        root.getChild("right_leg").addOrReplaceChild("celestial_calf_feather_right",
-                CubeListBuilder.create().texOffs(128, 0).addBox(-0.5F, 0F, -1.5F, 1F, 5F, 3F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-3.1F, 2.2F, 0.2F, 0F, 0F, 0.18F));
-        root.getChild("left_leg").addOrReplaceChild("celestial_calf_feather_left",
-                CubeListBuilder.create().texOffs(120, 0).addBox(-0.5F, 0F, -1.5F, 1F, 5F, 3F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(3.1F, 2.2F, 0.2F, 0F, 0F, -0.18F));
+        root.getChild("right_leg").addOrReplaceChild("celestial_inseam_right",
+                CubeListBuilder.create().texOffs(109, 0).addBox(1.676667F, 0.06F, -2.223333F, 0.666667F, 9F, 4.666667F, faces("nse")),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("celestial_inseam_left",
+                CubeListBuilder.create().texOffs(102, 0).addBox(-2.123333F, -0.16F, -2.443333F, 0.666667F, 9F, 4.666667F, faces("nsw")),
+                PartPose.ZERO);
+        root.getChild("body").addOrReplaceChild("celestial_belt",
+                CubeListBuilder.create().texOffs(151, 0).addBox(-4.556667F, 9.843333F, -2.556667F, 9.333333F, 2.333333F, 5.333333F, faces("nsweud")),
+                PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("celestial_knee_right",
-                CubeListBuilder.create().texOffs(152, 0).addBox(-2.5F, 4.6F, -3.3F, 3F, 3F, 1F, new CubeDeformation(0.1F)),
+                CubeListBuilder.create().texOffs(93, 0).addBox(-2.083333F, 4.416667F, -3.15F, 3.666667F, 2.666667F, 1F, faces("nweud")),
                 PartPose.ZERO);
         root.getChild("left_leg").addOrReplaceChild("celestial_knee_left",
-                CubeListBuilder.create().texOffs(144, 0).addBox(-0.5F, 4.6F, -3.3F, 3F, 3F, 1F, new CubeDeformation(0.1F)),
+                CubeListBuilder.create().texOffs(74, 0).addBox(-1.583333F, 4.416667F, -3.15F, 3.666667F, 2.666667F, 1F, faces("nweud")),
                 PartPose.ZERO);
+        root.getChild("right_leg").addOrReplaceChild("celestial_skirt_right",
+                CubeListBuilder.create().texOffs(196, 0).addBox(-2.166667F, 0.016667F, -0.333333F, 4.333333F, 6.666667F, 0.333333F, faces("n")),
+                PartPose.offsetAndRotation(-0.3F, -0.9F, -2.75F, -0.15708F, 0F, 0F));
+        root.getChild("left_leg").addOrReplaceChild("celestial_skirt_left",
+                CubeListBuilder.create().texOffs(191, 0).addBox(-2.166667F, 0.016667F, -0.333333F, 4.333333F, 6.666667F, 0.333333F, faces("n")),
+                PartPose.offsetAndRotation(0.3F, -0.9F, -2.75F, -0.15708F, 0F, 0F));
+        root.getChild("right_leg").addOrReplaceChild("celestial_skirt1_right",
+                CubeListBuilder.create().texOffs(181, 0).addBox(-2.166667F, 0.016667F, 0F, 4.333333F, 6.666667F, 0.333333F, faces("s")),
+                PartPose.offsetAndRotation(-0.3F, -0.9F, 2.75F, 0.15708F, 0F, 0F));
+        root.getChild("left_leg").addOrReplaceChild("celestial_skirt1_left",
+                CubeListBuilder.create().texOffs(176, 0).addBox(-2.166667F, 0.016667F, 0F, 4.333333F, 6.666667F, 0.333333F, faces("s")),
+                PartPose.offsetAndRotation(0.3F, -0.9F, 2.75F, 0.15708F, 0F, 0F));
+        root.getChild("right_leg").addOrReplaceChild("celestial_skirt2_right",
+                CubeListBuilder.create().texOffs(127, 0).addBox(-0.333333F, 0.016667F, -2.666667F, 0.333333F, 6.666667F, 5.333333F, faces("w")),
+                PartPose.offsetAndRotation(-2.75F, -0.9F, 0F, 0F, 0F, 0.15708F));
+        root.getChild("left_leg").addOrReplaceChild("celestial_skirt2_left",
+                CubeListBuilder.create().texOffs(115, 0).addBox(0F, 0.016667F, -2.666667F, 0.333333F, 6.666667F, 5.333333F, faces("e")),
+                PartPose.offsetAndRotation(2.75F, -0.9F, 0F, 0F, 0F, -0.15708F));
+        root.getChild("right_leg").addOrReplaceChild("celestial_tasset_right",
+                CubeListBuilder.create().texOffs(140, 0).addBox(-0.65F, -0.116667F, -2.166667F, 1F, 4.333333F, 4.333333F, faces("nswud")),
+                PartPose.offsetAndRotation(-2.6F, -0.6F, 0F, 0F, 0F, 0.15708F));
+        root.getChild("left_leg").addOrReplaceChild("celestial_tasset_left",
+                CubeListBuilder.create().texOffs(129, 0).addBox(-0.35F, -0.116667F, -2.166667F, 1F, 4.333333F, 4.333333F, faces("nseud")),
+                PartPose.offsetAndRotation(2.6F, -0.6F, 0F, 0F, 0F, -0.15708F));
     }
 
     private static void addCelestialBootDetails(PartDefinition root) {
         root.getChild("right_leg").addOrReplaceChild("celestial_sabaton_right",
-                CubeListBuilder.create().texOffs(122, 16).addBox(-2F, 6F, -2F, 4F, 6F, 4F, new CubeDeformation(1F)),
+                CubeListBuilder.create().texOffs(234, 20).addBox(-2.476667F, 7.05F, -2.5F, 4.333333F, 5F, 5F, faces("nsweud")),
                 PartPose.ZERO);
         root.getChild("left_leg").addOrReplaceChild("celestial_sabaton_left",
-                CubeListBuilder.create().texOffs(220, 12).addBox(-2F, 6F, -2F, 4F, 6F, 4F, new CubeDeformation(1.1F)),
+                CubeListBuilder.create().texOffs(181, 20).addBox(-1.856667F, 7.05F, -2.5F, 4.333333F, 5F, 5F, faces("nsweud")),
                 PartPose.ZERO);
-        root.getChild("right_leg").addOrReplaceChild("celestial_foot_wing_right",
-                CubeListBuilder.create().texOffs(84, 26).addBox(-2F, 0F, -0.5F, 4F, 4F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-0.3F, 7.6F, -3.8F, 0.25F, 0F, 0F));
-        root.getChild("left_leg").addOrReplaceChild("celestial_foot_wing_left",
-                CubeListBuilder.create().texOffs(74, 26).addBox(-2F, 0F, -0.5F, 4F, 4F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(0.3F, 7.6F, -3.8F, 0.25F, 0F, 0F));
-        root.getChild("right_leg").addOrReplaceChild("celestial_ankle_wing_right",
-                CubeListBuilder.create().texOffs(64, 18).addBox(-0.5F, -5F, 0F, 1F, 5F, 4F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-3.6F, 8F, -0.5F, 0F, 0F, -0.45F));
-        root.getChild("left_leg").addOrReplaceChild("celestial_ankle_wing_left",
-                CubeListBuilder.create().texOffs(190, 13).addBox(-0.5F, -5F, 0F, 1F, 5F, 4F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(3.6F, 8F, -0.5F, 0F, 0F, 0.45F));
+        root.getChild("right_leg").addOrReplaceChild("celestial_shin_right",
+                CubeListBuilder.create().texOffs(158, 25).addBox(-1.891667F, 6.35F, -3.35F, 3.333333F, 4F, 1F, faces("nweu")),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("celestial_shin_left",
+                CubeListBuilder.create().texOffs(178, 0).addBox(-1.441667F, 6.35F, -3.35F, 3.333333F, 4F, 1F, faces("nweu")),
+                PartPose.ZERO);
+        root.getChild("right_leg").addOrReplaceChild("celestial_sabaton_inside_right",
+                CubeListBuilder.create().texOffs(182, 9).addBox(1.796667F, 7.27F, -2.113333F, 0.666667F, 5F, 4.666667F, faces("nse")),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("celestial_sabaton_inside_left",
+                CubeListBuilder.create().texOffs(235, 8).addBox(-2.023333F, 6.83F, -2.553333F, 0.666667F, 5F, 4.666667F, faces("nsw")),
+                PartPose.ZERO);
+        root.getChild("right_leg").addOrReplaceChild("celestial_toe_right",
+                CubeListBuilder.create().texOffs(14, 41).addBox(-2.753333F, 10.15F, -3.916667F, 4.666667F, 2F, 4.333333F, faces("nweud")),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("celestial_toe_left",
+                CubeListBuilder.create().texOffs(0, 41).addBox(-1.913333F, 10.15F, -3.916667F, 4.666667F, 2F, 4.333333F, faces("nweud")),
+                PartPose.ZERO);
+        root.getChild("right_leg").addOrReplaceChild("celestial_toe_cap_right",
+                CubeListBuilder.create().texOffs(200, 25).addBox(-2.183333F, 11.025F, -4.75F, 3.666667F, 1F, 1F, faces("nweud")),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("celestial_toe_cap_left",
+                CubeListBuilder.create().texOffs(246, 0).addBox(-1.483333F, 11.025F, -4.75F, 3.666667F, 1F, 1F, faces("nweud")),
+                PartPose.ZERO);
+        root.getChild("right_leg").addOrReplaceChild("celestial_cuff_right",
+                CubeListBuilder.create().texOffs(170, 39).addBox(-2.933333F, 6.64F, -2.943333F, 4.666667F, 1F, 5.666667F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("celestial_cuff_left",
+                CubeListBuilder.create().texOffs(76, 38).addBox(-1.733333F, 6.64F, -2.943333F, 4.666667F, 1F, 5.666667F, faces("nsweud")),
+                PartPose.ZERO);
     }
 
     private static void addLivingHelmetDetails(PartDefinition root) {
         root.getChild("head").addOrReplaceChild("living_helm",
-                CubeListBuilder.create().texOffs(64, 0).addBox(-4F, -8F, -4F, 8F, 8F, 8F, new CubeDeformation(1.06F)),
+                CubeListBuilder.create().texOffs(134, 0).addBox(-4.666667F, -8.825F, -4.666667F, 9.333333F, 3F, 9.333333F, faces("nsweu")),
                 PartPose.ZERO);
-        root.getChild("head").addOrReplaceChild("living_trunk",
-                CubeListBuilder.create().texOffs(204, 20).addBox(-1.5F, -11F, -1.5F, 3F, 3F, 3F, new CubeDeformation(0F)),
+        root.getChild("head").addOrReplaceChild("living_helm_back",
+                CubeListBuilder.create().texOffs(172, 0).addBox(-4.666667F, -5.933333F, -1.375F, 9.333333F, 5.666667F, 6F, faces("nswed")),
                 PartPose.ZERO);
-        root.getChild("head").addOrReplaceChild("living_canopy",
-                CubeListBuilder.create().texOffs(152, 0).addBox(-5F, -15F, -4.5F, 10F, 4F, 9F, new CubeDeformation(0F)),
+        root.getChild("head").addOrReplaceChild("living_neck_guard",
+                CubeListBuilder.create().texOffs(169, 31).addBox(-4.5F, -0.39F, 0.208333F, 9F, 1F, 4.333333F, faces("nswed")),
                 PartPose.ZERO);
-        root.getChild("head").addOrReplaceChild("living_canopy_top",
-                CubeListBuilder.create().texOffs(86, 16).addBox(-3F, -17F, -2.5F, 6F, 2F, 6F, new CubeDeformation(0F)),
+        root.getChild("head").addOrReplaceChild("living_brow",
+                CubeListBuilder.create().texOffs(203, 0).addBox(-5F, -6.791667F, -5F, 10F, 1.333333F, 10F, faces("nsweud")),
                 PartPose.ZERO);
-        root.getChild("head").addOrReplaceChild("living_twig_right",
-                CubeListBuilder.create().texOffs(146, 16).addBox(-0.5F, -3F, -0.5F, 1F, 3F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-4F, -9F, 0F, 0F, 0F, -0.7F));
-        root.getChild("head").addOrReplaceChild("living_twig_left",
-                CubeListBuilder.create().texOffs(142, 16).addBox(-0.5F, -3F, -0.5F, 1F, 3F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(4F, -9F, 0F, 0F, 0F, 0.7F));
+        root.getChild("head").addOrReplaceChild("living_cheek_left",
+                CubeListBuilder.create().texOffs(134, 0).addBox(4.231667F, -5.573333F, -4.748333F, 0.666667F, 4.666667F, 3.666667F, faces("nswed")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("living_cheek_right",
+                CubeListBuilder.create().texOffs(245, 0).addBox(-4.898333F, -5.573333F, -4.748333F, 0.666667F, 4.666667F, 3.666667F, faces("nswed")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("living_cap",
+                CubeListBuilder.create().texOffs(60, 0).addBox(-1.666667F, -0.1F, -1.2F, 3.333333F, 0.333333F, 4F, faces("u")),
+                PartPose.offsetAndRotation(-2F, -9F, 2.4F, -0.139626F, 0F, 0F));
+        root.getChild("head").addOrReplaceChild("living_cap1",
+                CubeListBuilder.create().texOffs(70, 0).addBox(-1.666667F, -0.1F, -1.2F, 3.333333F, 0.333333F, 4F, faces("u")),
+                PartPose.offsetAndRotation(2F, -9F, 2.4F, -0.139626F, 0F, 0F));
+        root.getChild("head").addOrReplaceChild("living_cap2",
+                CubeListBuilder.create().texOffs(74, 0).addBox(-1.666667F, -0.51F, -1.2F, 3.333333F, 0.333333F, 4F, faces("u")),
+                PartPose.offsetAndRotation(-3F, -9F, 0F, -0.139626F, 0F, 0F));
+        root.getChild("head").addOrReplaceChild("living_cap3",
+                CubeListBuilder.create().texOffs(78, 0).addBox(-1.556667F, -0.29F, -1.09F, 3.333333F, 0.333333F, 4F, faces("u")),
+                PartPose.offsetAndRotation(0F, -9F, 0F, -0.139626F, 0F, 0F));
+        root.getChild("head").addOrReplaceChild("living_cap4",
+                CubeListBuilder.create().texOffs(89, 0).addBox(-1.666667F, -0.51F, -1.2F, 3.333333F, 0.333333F, 4F, faces("u")),
+                PartPose.offsetAndRotation(3F, -9F, 0F, -0.139626F, 0F, 0F));
+        root.getChild("head").addOrReplaceChild("living_cap5",
+                CubeListBuilder.create().texOffs(93, 0).addBox(-1.666667F, -0.7F, -1.2F, 3.333333F, 0.333333F, 4F, faces("u")),
+                PartPose.offsetAndRotation(-2F, -9F, -2.4F, -0.139626F, 0F, 0F));
+        root.getChild("head").addOrReplaceChild("living_cap6",
+                CubeListBuilder.create().texOffs(203, 0).addBox(-1.666667F, -0.7F, -1.2F, 3.333333F, 0.333333F, 4F, faces("u")),
+                PartPose.offsetAndRotation(2F, -9F, -2.4F, -0.139626F, 0F, 0F));
+        root.getChild("head").addOrReplaceChild("living_jaw",
+                CubeListBuilder.create().texOffs(0, 32).addBox(-4.833333F, -2.016667F, -5.4F, 9.666667F, 2.333333F, 1F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("living_tusk_left",
+                CubeListBuilder.create().texOffs(108, 13).addBox(-0.5F, -3.483333F, -0.5F, 1F, 3.666667F, 1F, faces("nsweud")),
+                PartPose.offsetAndRotation(4.2F, -1.2F, -5.4F, 0F, 0F, 0.139626F));
+        root.getChild("head").addOrReplaceChild("living_tusk_right",
+                CubeListBuilder.create().texOffs(113, 13).addBox(-0.5F, -3.483333F, -0.5F, 1F, 3.666667F, 1F, faces("nsweud")),
+                PartPose.offsetAndRotation(-4.2F, -1.2F, -5.4F, 0F, 0F, -0.139626F));
+        root.getChild("head").addOrReplaceChild("living_tusk1_left",
+                CubeListBuilder.create().texOffs(134, 0).addBox(-0.5F, -1.85F, -0.5F, 1F, 2F, 1F, faces("nsweud")),
+                PartPose.offsetAndRotation(2.4F, -1.2F, -5.4F, 0F, 0F, -0.244346F));
+        root.getChild("head").addOrReplaceChild("living_tusk1_right",
+                CubeListBuilder.create().texOffs(251, 0).addBox(-0.5F, -1.85F, -0.5F, 1F, 2F, 1F, faces("nsweud")),
+                PartPose.offsetAndRotation(-2.4F, -1.2F, -5.4F, 0F, 0F, 0.244346F));
+        root.getChild("head").addOrReplaceChild("living_brow_stone_setting",
+                CubeListBuilder.create().texOffs(192, 31).addBox(-1.166667F, -1.166667F, -0.433333F, 2.333333F, 2.333333F, 0.666667F, faces("nweud")),
+                PartPose.offsetAndRotation(0F, -6.1F, -5F, 0F, 0F, 0.785398F));
+        root.getChild("head").addOrReplaceChild("living_brow_stone_stone",
+                CubeListBuilder.create().texOffs(92, 15).addBox(-0.666667F, -0.666667F, -0.95F, 1.333333F, 1.333333F, 1F, faces("nweud")),
+                PartPose.offsetAndRotation(0F, -6.1F, -5F, 0F, 0F, 0.785398F));
+        root.getChild("head").addOrReplaceChild("living_antler_root_left",
+                CubeListBuilder.create().texOffs(195, 12).addBox(4.458333F, -6.333333F, -1.75F, 1.333333F, 2.666667F, 3F, faces("nseud")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("living_antler_root_right",
+                CubeListBuilder.create().texOffs(100, 31).addBox(-5.791667F, -6.333333F, -1.75F, 1.333333F, 2.666667F, 3F, faces("nswud")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("living_antler_left",
+                CubeListBuilder.create().texOffs(74, 24).addBox(-0.833333F, -3.041667F, -0.833333F, 1.666667F, 3.333333F, 1.666667F, faces("nsweu")),
+                PartPose.offsetAndRotation(5F, -5F, -0.2F, 0F, 0F, 1.151917F));
+        root.getChild("head").addOrReplaceChild("living_antler_right",
+                CubeListBuilder.create().texOffs(177, 24).addBox(-0.833333F, -3.041667F, -0.833333F, 1.666667F, 3.333333F, 1.666667F, faces("nsweu")),
+                PartPose.offsetAndRotation(-5F, -5F, -0.2F, 0F, 0F, -1.151917F));
+        root.getChild("head").addOrReplaceChild("living_antler1_left",
+                CubeListBuilder.create().texOffs(157, 31).addBox(-0.666667F, -4.041667F, -0.666667F, 1.333333F, 4.333333F, 1.333333F, faces("nsweud")),
+                PartPose.offsetAndRotation(7.603605F, -6.159199F, -0.2F, -0.10472F, 0F, 0.383972F));
+        root.getChild("head").addOrReplaceChild("living_antler1_right",
+                CubeListBuilder.create().texOffs(163, 31).addBox(-0.666667F, -4.041667F, -0.666667F, 1.333333F, 4.333333F, 1.333333F, faces("nsweud")),
+                PartPose.offsetAndRotation(-7.603605F, -6.159199F, -0.2F, -0.10472F, 0F, -0.383972F));
+        root.getChild("head").addOrReplaceChild("living_antler2_left",
+                CubeListBuilder.create().texOffs(224, 12).addBox(-0.5F, -3.458333F, -0.5F, 1F, 3.666667F, 1F, faces("nsweu")),
+                PartPose.offsetAndRotation(9.037939F, -9.709302F, 0.202435F, 0F, 0F, -0.20944F));
+        root.getChild("head").addOrReplaceChild("living_antler2_right",
+                CubeListBuilder.create().texOffs(229, 12).addBox(-0.5F, -3.458333F, -0.5F, 1F, 3.666667F, 1F, faces("nsweu")),
+                PartPose.offsetAndRotation(-9.037939F, -9.709302F, 0.202435F, 0F, 0F, 0.20944F));
+        root.getChild("head").addOrReplaceChild("living_tine_left",
+                CubeListBuilder.create().texOffs(110, 23).addBox(-0.5F, -3.041667F, -0.5F, 1F, 3.333333F, 1F, faces("nsweu")),
+                PartPose.offsetAndRotation(7.603605F, -6.159199F, -0.2F, 0.698132F, 0F, 0.453786F));
+        root.getChild("head").addOrReplaceChild("living_tine_right",
+                CubeListBuilder.create().texOffs(157, 24).addBox(-0.5F, -3.041667F, -0.5F, 1F, 3.333333F, 1F, faces("nsweu")),
+                PartPose.offsetAndRotation(-7.603605F, -6.159199F, -0.2F, 0.698132F, 0F, -0.453786F));
+        root.getChild("head").addOrReplaceChild("living_tine1_left",
+                CubeListBuilder.create().texOffs(129, 13).addBox(-0.5F, -3.041667F, -0.5F, 1F, 3.333333F, 1F, faces("nsweu")),
+                PartPose.offsetAndRotation(9.037939F, -9.709302F, 0.202435F, -0.523599F, 0F, 0.698132F));
+        root.getChild("head").addOrReplaceChild("living_tine1_right",
+                CubeListBuilder.create().texOffs(100, 23).addBox(-0.5F, -3.041667F, -0.5F, 1F, 3.333333F, 1F, faces("nsweu")),
+                PartPose.offsetAndRotation(-9.037939F, -9.709302F, 0.202435F, -0.523599F, 0F, -0.698132F));
+        root.getChild("head").addOrReplaceChild("living_sprig_left",
+                CubeListBuilder.create().texOffs(105, 0).addBox(-1.166667F, 0F, -0.333333F, 2.333333F, 3F, 0.333333F, faces("n")),
+                PartPose.offsetAndRotation(9.037939F, -9.309302F, -0.697565F, -0.20944F, 0F, 0.20944F));
+        root.getChild("head").addOrReplaceChild("living_sprig_right",
+                CubeListBuilder.create().texOffs(131, 0).addBox(-1.166667F, 0F, -0.333333F, 2.333333F, 3F, 0.333333F, faces("n")),
+                PartPose.offsetAndRotation(-9.037939F, -9.309302F, -0.697565F, -0.20944F, 0F, -0.20944F));
     }
 
     private static void addLivingChestDetails(PartDefinition root) {
-        root.getChild("body").addOrReplaceChild("living_breastplate",
-                CubeListBuilder.create().texOffs(96, 0).addBox(-4F, 0F, -2F, 8F, 12F, 4F, new CubeDeformation(1F)),
-                PartPose.ZERO);
-        root.getChild("body").addOrReplaceChild("living_moss_collar",
-                CubeListBuilder.create().texOffs(222, 10).addBox(-3.5F, -1.5F, -3.5F, 7F, 2F, 7F, new CubeDeformation(0F)),
-                PartPose.ZERO);
-        root.getChild("body").addOrReplaceChild("living_back_trunk",
-                CubeListBuilder.create().texOffs(242, 0).addBox(-2.5F, 2F, 3F, 5F, 8F, 2F, new CubeDeformation(0F)),
-                PartPose.ZERO);
-        root.getChild("body").addOrReplaceChild("living_bracket0",
-                CubeListBuilder.create().texOffs(166, 22).addBox(-2.8F, 3.5F, 4.8F, 3F, 1F, 3F, new CubeDeformation(0F)),
-                PartPose.ZERO);
-        root.getChild("body").addOrReplaceChild("living_bracket1",
-                CubeListBuilder.create().texOffs(110, 23).addBox(0F, 6F, 4.8F, 3F, 1F, 3F, new CubeDeformation(0F)),
-                PartPose.ZERO);
-        root.getChild("body").addOrReplaceChild("living_bracket2",
-                CubeListBuilder.create().texOffs(180, 13).addBox(-2.5F, 9F, 4.8F, 2F, 1F, 3F, new CubeDeformation(0F)),
-                PartPose.ZERO);
         root.getChild("right_arm").addOrReplaceChild("living_sleeve_right",
-                CubeListBuilder.create().texOffs(136, 0).addBox(-3F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(1.12F)),
+                CubeListBuilder.create().texOffs(83, 0).addBox(-3.333333F, -2.208333F, -2.333333F, 4.666667F, 9.666667F, 4.666667F, faces("nsweu")),
                 PartPose.ZERO);
         root.getChild("left_arm").addOrReplaceChild("living_sleeve_left",
-                CubeListBuilder.create().texOffs(120, 0).addBox(-1F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(1.12F)),
+                CubeListBuilder.create().texOffs(64, 0).addBox(-1.333333F, -2.208333F, -2.333333F, 4.666667F, 9.666667F, 4.666667F, faces("nsweu")),
                 PartPose.ZERO);
-        root.getChild("right_arm").addOrReplaceChild("living_stump_right",
-                CubeListBuilder.create().texOffs(216, 0).addBox(-6.5F, -3.5F, -3.5F, 6F, 3F, 7F, new CubeDeformation(0F)),
+        root.getChild("right_arm").addOrReplaceChild("living_bracer_right",
+                CubeListBuilder.create().texOffs(113, 13).addBox(-3.55F, 3.958333F, -2.5F, 5F, 4.333333F, 5F, faces("nswed")),
                 PartPose.ZERO);
-        root.getChild("left_arm").addOrReplaceChild("living_stump_left",
-                CubeListBuilder.create().texOffs(190, 0).addBox(0.5F, -3.5F, -3.5F, 6F, 3F, 7F, new CubeDeformation(0F)),
+        root.getChild("left_arm").addOrReplaceChild("living_bracer_left",
+                CubeListBuilder.create().texOffs(92, 13).addBox(-1.45F, 3.958333F, -2.5F, 5F, 4.333333F, 5F, faces("nswed")),
                 PartPose.ZERO);
-        root.getChild("right_arm").addOrReplaceChild("living_branch_right",
-                CubeListBuilder.create().texOffs(174, 13).addBox(-1F, -8F, 0F, 2F, 8F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-4.5F, -3.5F, 0F, 0F, 0F, -0.453786F));
-        root.getChild("left_arm").addOrReplaceChild("living_branch_left",
-                CubeListBuilder.create().texOffs(250, 10).addBox(-1F, -8F, 0F, 2F, 8F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(4.5F, -3.5F, 0F, 0F, 0F, 0.453786F));
-        root.getChild("right_arm").addOrReplaceChild("living_branch_leaves_right",
-                CubeListBuilder.create().texOffs(64, 16).addBox(-11F, -14.5F, -2.5F, 6F, 4F, 5F, new CubeDeformation(0F)),
+        root.getChild("right_arm").addOrReplaceChild("living_bracer_cuff_right",
+                CubeListBuilder.create().texOffs(109, 25).addBox(-3.841667F, 3.55F, -2.833333F, 5.333333F, 1F, 5.666667F, faces("nsweud")),
                 PartPose.ZERO);
-        root.getChild("left_arm").addOrReplaceChild("living_branch_leaves_left",
-                CubeListBuilder.create().texOffs(152, 13).addBox(5F, -14.5F, -2.5F, 6F, 4F, 5F, new CubeDeformation(0F)),
+        root.getChild("left_arm").addOrReplaceChild("living_bracer_cuff_left",
+                CubeListBuilder.create().texOffs(160, 24).addBox(-1.491667F, 3.55F, -2.833333F, 5.333333F, 1F, 5.666667F, faces("nsweud")),
                 PartPose.ZERO);
-        root.getChild("right_arm").addOrReplaceChild("living_branch_leaves_low_right",
-                CubeListBuilder.create().texOffs(126, 16).addBox(-14F, -10F, -1.5F, 4F, 3F, 4F, new CubeDeformation(0F)),
+        root.getChild("right_arm").addOrReplaceChild("living_elbow_right",
+                CubeListBuilder.create().texOffs(179, 0).addBox(-0.85F, -2.8F, -1.333333F, 1F, 3F, 2.666667F, faces("nswd")),
+                PartPose.offsetAndRotation(-3.6F, 5.4F, 0F, 0F, 0F, 0.244346F));
+        root.getChild("left_arm").addOrReplaceChild("living_elbow_left",
+                CubeListBuilder.create().texOffs(202, 12).addBox(-0.15F, -2.8F, -1.333333F, 1F, 3F, 2.666667F, faces("nseud")),
+                PartPose.offsetAndRotation(3.6F, 5.4F, 0F, 0F, 0F, -0.244346F));
+        root.getChild("right_arm").addOrReplaceChild("living_gauntlet_right",
+                CubeListBuilder.create().texOffs(103, 23).addBox(-0.275F, -0.258333F, -2.333333F, 1F, 2.666667F, 4.666667F, faces("nsweud")),
+                PartPose.offsetAndRotation(-3.5F, 8F, 0F, 0F, 0F, 0.087266F));
+        root.getChild("left_arm").addOrReplaceChild("living_gauntlet_left",
+                CubeListBuilder.create().texOffs(244, 18).addBox(-0.725F, -0.258333F, -2.333333F, 1F, 2.666667F, 4.666667F, faces("nsweud")),
+                PartPose.offsetAndRotation(3.5F, 8F, 0F, 0F, 0F, -0.087266F));
+        root.getChild("body").addOrReplaceChild("living_breastplate",
+                CubeListBuilder.create().texOffs(102, 0).addBox(-4.666667F, -0.291667F, -3.166667F, 9.333333F, 6.333333F, 6.333333F, faces("nsweud")),
                 PartPose.ZERO);
-        root.getChild("left_arm").addOrReplaceChild("living_branch_leaves_low_left",
-                CubeListBuilder.create().texOffs(110, 16).addBox(10F, -10F, -1.5F, 4F, 3F, 4F, new CubeDeformation(0F)),
+        root.getChild("body").addOrReplaceChild("living_breast_left",
+                CubeListBuilder.create().texOffs(172, 0).addBox(0.143333F, -2.733333F, -0.875F, 4.333333F, 4.666667F, 1F, faces("nweud")),
+                PartPose.offsetAndRotation(0F, 3F, -3F, 0F, 0F, -0.122173F));
+        root.getChild("body").addOrReplaceChild("living_breast_right",
+                CubeListBuilder.create().texOffs(197, 0).addBox(-4.366667F, -2.623333F, -0.765F, 4.333333F, 4.666667F, 1F, faces("nweud")),
+                PartPose.offsetAndRotation(0F, 3F, -3F, 0F, 0F, 0.122173F));
+        root.getChild("body").addOrReplaceChild("living_belly",
+                CubeListBuilder.create().texOffs(158, 12).addBox(-4.443333F, 5.348333F, -2.61F, 8.666667F, 6.333333F, 5F, faces("nswed")),
                 PartPose.ZERO);
-        root.getChild("right_arm").addOrReplaceChild("living_mushroom_right",
-                CubeListBuilder.create().texOffs(154, 22).addBox(-6F, -5.5F, -0.2F, 3F, 2F, 3F, new CubeDeformation(0F)),
+        root.getChild("body").addOrReplaceChild("living_waist",
+                CubeListBuilder.create().texOffs(204, 23).addBox(-4.666667F, 9.283333F, -3F, 9.333333F, 1.333333F, 6F, faces("nsweud")),
                 PartPose.ZERO);
-        root.getChild("left_arm").addOrReplaceChild("living_mushroom_left",
-                CubeListBuilder.create().texOffs(142, 22).addBox(3F, -5.5F, -0.2F, 3F, 2F, 3F, new CubeDeformation(0F)),
+        root.getChild("body").addOrReplaceChild("living_buckle",
+                CubeListBuilder.create().texOffs(240, 0).addBox(-1F, 9F, -3.433333F, 2F, 2F, 0.666667F, faces("nweud")),
                 PartPose.ZERO);
+        root.getChild("body").addOrReplaceChild("living_root",
+                CubeListBuilder.create().texOffs(251, 14).addBox(-0.5F, -5F, -0.766667F, 1F, 5F, 1.333333F, faces("nweud")),
+                PartPose.offsetAndRotation(4.4F, 0.5F, -3.6F, 0F, 0F, -2.181662F));
+        root.getChild("body").addOrReplaceChild("living_root1",
+                CubeListBuilder.create().texOffs(84, 15).addBox(-0.39F, -4.89F, -0.656667F, 1F, 5F, 1.333333F, faces("nwed")),
+                PartPose.offsetAndRotation(4.4F, 5.2F, -3.6F, 0F, 0F, -1.047198F));
+        root.getChild("body").addOrReplaceChild("living_root2",
+                CubeListBuilder.create().texOffs(102, 0).addBox(-0.5F, -5F, -0.45F, 1F, 5F, 1F, faces("nweud")),
+                PartPose.offsetAndRotation(-4.4F, 0.5F, -3.6F, 0F, 0F, 2.181662F));
+        root.getChild("body").addOrReplaceChild("living_root3",
+                CubeListBuilder.create().texOffs(128, 0).addBox(-0.39F, -4.89F, -0.34F, 1F, 5F, 1F, faces("nweud")),
+                PartPose.offsetAndRotation(-4.4F, 5.2F, -3.6F, 0F, 0F, 1.047198F));
+        root.getChild("body").addOrReplaceChild("living_heart_setting",
+                CubeListBuilder.create().texOffs(169, 31).addBox(-1.666667F, -1.666667F, -0.433333F, 3.333333F, 3.333333F, 0.666667F, faces("nweud")),
+                PartPose.offsetAndRotation(0F, 2.9F, -4.4F, 0F, 0F, 0.785398F));
+        root.getChild("body").addOrReplaceChild("living_heart_stone",
+                CubeListBuilder.create().texOffs(156, 13).addBox(-1.333333F, -1.333333F, -0.95F, 2.666667F, 2.666667F, 1F, faces("nweud")),
+                PartPose.offsetAndRotation(0F, 2.9F, -4.4F, 0F, 0F, 0.785398F));
+        root.getChild("body").addOrReplaceChild("living_collar",
+                CubeListBuilder.create().texOffs(127, 22).addBox(-4.556667F, -0.556667F, -3.323333F, 9.333333F, 1.333333F, 6.666667F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("right_arm").addOrReplaceChild("living_stump",
+                CubeListBuilder.create().texOffs(186, 12).addBox(-4.308333F, -2.25F, -3F, 5.666667F, 5F, 6F, faces("nsweu")),
+                PartPose.offsetAndRotation(-1F, -1F, 0F, 0F, 0F, -0.174533F));
+        root.getChild("right_arm").addOrReplaceChild("living_stump_moss",
+                CubeListBuilder.create().texOffs(77, 23).addBox(-4.55F, 1.958333F, -3.333333F, 6F, 1.333333F, 6.666667F, faces("nsweud")),
+                PartPose.offsetAndRotation(-1F, -1F, 0F, 0F, 0F, -0.174533F));
+        root.getChild("right_arm").addOrReplaceChild("living_stalk",
+                CubeListBuilder.create().texOffs(243, 13).addBox(-3F, -4.808333F, -1F, 1F, 2.666667F, 1F, faces("nswe")),
+                PartPose.offsetAndRotation(-1F, -1F, 0F, 0F, 0F, -0.174533F));
+        root.getChild("right_arm").addOrReplaceChild("living_mushroom",
+                CubeListBuilder.create().texOffs(196, 31).addBox(-4F, -5.766667F, -2F, 3F, 1.333333F, 3F, faces("nsweud")),
+                PartPose.offsetAndRotation(-1F, -1F, 0F, 0F, 0F, -0.174533F));
+        root.getChild("right_arm").addOrReplaceChild("living_stalk1",
+                CubeListBuilder.create().texOffs(96, 14).addBox(-1F, -3.516667F, 1F, 1F, 1.333333F, 1F, faces("nswe")),
+                PartPose.offsetAndRotation(-1F, -1F, 0F, 0F, 0F, -0.174533F));
+        root.getChild("right_arm").addOrReplaceChild("living_mushroom1",
+                CubeListBuilder.create().texOffs(64, 24).addBox(-1.5F, -4.516667F, 0.5F, 2F, 1.333333F, 2F, faces("nsweud")),
+                PartPose.offsetAndRotation(-1F, -1F, 0F, 0F, 0F, -0.174533F));
+        root.getChild("left_arm").addOrReplaceChild("living_bough",
+                CubeListBuilder.create().texOffs(134, 13).addBox(-1.675F, -1.916667F, -2.666667F, 5F, 3.333333F, 5.333333F, faces("nsweud")),
+                PartPose.offsetAndRotation(1F, -1F, 0F, 0F, 0F, 0.139626F));
+        root.getChild("left_arm").addOrReplaceChild("living_shoulder",
+                CubeListBuilder.create().texOffs(233, 0).addBox(-1.5F, 0.070318F, -0.333333F, 3F, 4F, 0.333333F, faces("n")),
+                PartPose.offsetAndRotation(0.632895F, -2.7F, -3.12F, -0.424908F, 0F, 0.038581F));
+        root.getChild("left_arm").addOrReplaceChild("living_shoulder1",
+                CubeListBuilder.create().texOffs(133, 13).addBox(-1.5F, 0.07427F, -0.333333F, 3F, 4.666667F, 0.333333F, faces("n")),
+                PartPose.offsetAndRotation(2.958682F, -2.7F, -3.2F, -0.482038F, 0F, -0.042502F));
+        root.getChild("left_arm").addOrReplaceChild("living_shoulder2",
+                CubeListBuilder.create().texOffs(159, 13).addBox(-1.5F, -0.01102F, 0F, 3F, 3.333333F, 0.333333F, faces("s")),
+                PartPose.offsetAndRotation(0.456883F, -2.7F, 3.12F, 0.386685F, 0F, -0.043339F));
+        root.getChild("left_arm").addOrReplaceChild("living_shoulder3",
+                CubeListBuilder.create().texOffs(185, 12).addBox(-1.5F, 0.040679F, 0.11F, 3F, 4.666667F, 0.333333F, faces("s")),
+                PartPose.offsetAndRotation(3.008336F, -2.7F, 3.2F, 0.358898F, 0F, -0.019391F));
+        root.getChild("left_arm").addOrReplaceChild("living_shoulder4",
+                CubeListBuilder.create().texOffs(242, 6).addBox(0F, -0.02399F, -1.5F, 0.333333F, 4.666667F, 3F, faces("e")),
+                PartPose.offsetAndRotation(4.52F, -2.7F, -1.477514F, -0.012806F, 0F, -0.375424F));
+        root.getChild("left_arm").addOrReplaceChild("living_shoulder5",
+                CubeListBuilder.create().texOffs(246, 6).addBox(0F, 0.066113F, -1.5F, 0.333333F, 4.666667F, 3F, faces("e")),
+                PartPose.offsetAndRotation(4.6F, -2.7F, 1.459057F, 0.004215F, 0F, -0.403291F));
+        root.getChild("left_arm").addOrReplaceChild("living_shoulder6",
+                CubeListBuilder.create().texOffs(210, 12).addBox(-1.5F, -0.041018F, -0.333333F, 3F, 4.333333F, 0.333333F, faces("n")),
+                PartPose.offsetAndRotation(-0.4F, -0.5F, -2.9F, -0.406673F, 0F, -0.055411F));
+        root.getChild("left_arm").addOrReplaceChild("living_shoulder7",
+                CubeListBuilder.create().texOffs(104, 23).addBox(-1.5F, 0.029244F, -0.333333F, 3F, 3.666667F, 0.333333F, faces("n")),
+                PartPose.offsetAndRotation(1.765221F, -0.5F, -2.98F, -0.501165F, 0F, -0.016187F));
+        root.getChild("left_arm").addOrReplaceChild("living_shoulder8",
+                CubeListBuilder.create().texOffs(117, 13).addBox(-1.5F, -0.034836F, -0.333333F, 3F, 4F, 0.333333F, faces("n")),
+                PartPose.offsetAndRotation(4F, -0.5F, -2.9F, -0.361278F, 0F, -0.017653F));
+        root.getChild("left_arm").addOrReplaceChild("living_shoulder9",
+                CubeListBuilder.create().texOffs(163, 13).addBox(-1.5F, -0.022267F, 0F, 3F, 3.333333F, 0.333333F, faces("s")),
+                PartPose.offsetAndRotation(-0.4F, -0.5F, 2.9F, 0.486513F, 0F, 0.02375F));
+        root.getChild("left_arm").addOrReplaceChild("living_shoulder10",
+                CubeListBuilder.create().texOffs(249, 9).addBox(-1.5F, 0.06083F, 0F, 3F, 3.666667F, 0.333333F, faces("s")),
+                PartPose.offsetAndRotation(1.842346F, -0.5F, 2.98F, 0.377292F, 0F, 0.019709F));
+        root.getChild("left_arm").addOrReplaceChild("living_shoulder11",
+                CubeListBuilder.create().texOffs(233, 0).addBox(-1.5F, 0.00341F, 0F, 3F, 4F, 0.333333F, faces("s")),
+                PartPose.offsetAndRotation(4F, -0.5F, 2.9F, 0.470854F, 0F, -0.046754F));
+        root.getChild("left_arm").addOrReplaceChild("living_shoulder12",
+                CubeListBuilder.create().texOffs(237, 0).addBox(0F, -0.07575F, -1.5F, 0.333333F, 4.666667F, 3F, faces("e")),
+                PartPose.offsetAndRotation(4.3F, -0.5F, -2.6F, 0.047792F, 0F, -0.449816F));
+        root.getChild("left_arm").addOrReplaceChild("living_shoulder13",
+                CubeListBuilder.create().texOffs(182, 9).addBox(0F, -0.019342F, -1.5F, 0.333333F, 3.333333F, 3F, faces("e")),
+                PartPose.offsetAndRotation(4.38F, -0.5F, 0.11677F, 0.054347F, 0F, -0.369154F));
+        root.getChild("left_arm").addOrReplaceChild("living_shoulder14",
+                CubeListBuilder.create().texOffs(178, 9).addBox(0F, 0.07897F, -1.5F, 0.333333F, 4F, 3F, faces("e")),
+                PartPose.offsetAndRotation(4.3F, -0.5F, 2.6F, -0.049079F, 0F, -0.423633F));
+        root.getChild("body").addOrReplaceChild("living_cloak",
+                CubeListBuilder.create().texOffs(153, 0).addBox(-4.333333F, 0.266667F, 3.633333F, 8.666667F, 8.666667F, 0.333333F, faces("nswe")),
+                PartPose.ZERO);
+        root.getChild("body").addOrReplaceChild("living_leaf",
+                CubeListBuilder.create().texOffs(199, 23).addBox(-1.666667F, 0.083333F, 0F, 3.333333F, 5.333333F, 0.333333F, faces("s")),
+                PartPose.offsetAndRotation(-2.588235F, 0F, 4.85F, 0.087266F, 0F, 0F));
+        root.getChild("body").addOrReplaceChild("living_leaf1",
+                CubeListBuilder.create().texOffs(145, 30).addBox(-1.666667F, 0.083333F, 0F, 3.333333F, 5.333333F, 0.333333F, faces("s")),
+                PartPose.offsetAndRotation(0F, 0F, 5.15F, 0.087266F, 0F, 0F));
+        root.getChild("body").addOrReplaceChild("living_leaf2",
+                CubeListBuilder.create().texOffs(149, 30).addBox(-1.666667F, 0.083333F, 0F, 3.333333F, 5.333333F, 0.333333F, faces("s")),
+                PartPose.offsetAndRotation(2.588235F, 0F, 4.85F, 0.087266F, 0F, 0F));
+        root.getChild("body").addOrReplaceChild("living_leaf3",
+                CubeListBuilder.create().texOffs(195, 23).addBox(-1.666667F, -0.083333F, 0F, 3.333333F, 5.666667F, 0.333333F, faces("s")),
+                PartPose.offsetAndRotation(-3.5F, 4.3F, 4.25F, 0.087266F, 0F, 0F));
+        root.getChild("body").addOrReplaceChild("living_leaf4",
+                CubeListBuilder.create().texOffs(247, 26).addBox(-1.666667F, -0.083333F, 0F, 3.333333F, 5.666667F, 0.333333F, faces("s")),
+                PartPose.offsetAndRotation(-1.294118F, 4.3F, 4.55F, 0.087266F, 0F, 0F));
+        root.getChild("body").addOrReplaceChild("living_leaf5",
+                CubeListBuilder.create().texOffs(137, 30).addBox(-1.666667F, -0.083333F, 0F, 3.333333F, 5.666667F, 0.333333F, faces("s")),
+                PartPose.offsetAndRotation(1.294118F, 4.3F, 4.25F, 0.087266F, 0F, 0F));
+        root.getChild("body").addOrReplaceChild("living_leaf6",
+                CubeListBuilder.create().texOffs(141, 30).addBox(-1.666667F, -0.083333F, 0F, 3.333333F, 5.666667F, 0.333333F, faces("s")),
+                PartPose.offsetAndRotation(3.5F, 4.3F, 4.55F, 0.087266F, 0F, 0F));
+        root.getChild("body").addOrReplaceChild("living_cloak1",
+                CubeListBuilder.create().texOffs(64, 15).addBox(-4.666667F, 8.833333F, 3.633333F, 9.333333F, 8.333333F, 0.333333F, faces("nswed")),
+                PartPose.ZERO);
+        root.getChild("body").addOrReplaceChild("living_leaf7",
+                CubeListBuilder.create().texOffs(70, 31).addBox(-1.666667F, 0.083333F, 0F, 3.333333F, 5.333333F, 0.333333F, faces("s")),
+                PartPose.offsetAndRotation(-2.764706F, 8.6F, 4.85F, 0.087266F, 0F, 0F));
+        root.getChild("body").addOrReplaceChild("living_leaf8",
+                CubeListBuilder.create().texOffs(74, 31).addBox(-1.666667F, 0.083333F, 0F, 3.333333F, 5.333333F, 0.333333F, faces("s")),
+                PartPose.offsetAndRotation(0F, 8.6F, 5.15F, 0.087266F, 0F, 0F));
+        root.getChild("body").addOrReplaceChild("living_leaf9",
+                CubeListBuilder.create().texOffs(78, 31).addBox(-1.666667F, 0.083333F, 0F, 3.333333F, 5.333333F, 0.333333F, faces("s")),
+                PartPose.offsetAndRotation(2.764706F, 8.6F, 4.85F, 0.087266F, 0F, 0F));
+        root.getChild("body").addOrReplaceChild("living_leaf10",
+                CubeListBuilder.create().texOffs(84, 15).addBox(-1.666667F, -0.083333F, 0F, 3.333333F, 5.666667F, 0.333333F, faces("s")),
+                PartPose.offsetAndRotation(-3.8F, 12.7F, 4.25F, 0.087266F, 0F, 0F));
+        root.getChild("body").addOrReplaceChild("living_leaf11",
+                CubeListBuilder.create().texOffs(149, 22).addBox(-1.666667F, -0.083333F, 0F, 3.333333F, 5.666667F, 0.333333F, faces("s")),
+                PartPose.offsetAndRotation(-1.382353F, 12.7F, 4.55F, 0.087266F, 0F, 0F));
+        root.getChild("body").addOrReplaceChild("living_leaf12",
+                CubeListBuilder.create().texOffs(225, 22).addBox(-1.666667F, -0.083333F, 0F, 3.333333F, 5.666667F, 0.333333F, faces("s")),
+                PartPose.offsetAndRotation(1.382353F, 12.7F, 4.25F, 0.087266F, 0F, 0F));
+        root.getChild("body").addOrReplaceChild("living_leaf13",
+                CubeListBuilder.create().texOffs(92, 23).addBox(-1.666667F, -0.083333F, 0F, 3.333333F, 5.666667F, 0.333333F, faces("s")),
+                PartPose.offsetAndRotation(3.8F, 12.7F, 4.55F, 0.087266F, 0F, 0F));
     }
 
     private static void addLivingLegDetails(PartDefinition root) {
-        root.getChild("body").addOrReplaceChild("living_belt",
-                CubeListBuilder.create().texOffs(96, 0).addBox(-4F, 8F, -2F, 8F, 4F, 4F, new CubeDeformation(0.6F)),
-                PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("living_greave_right",
-                CubeListBuilder.create().texOffs(80, 0).addBox(-2F, 0F, -2F, 4F, 12F, 4F, new CubeDeformation(0.5F)),
+                CubeListBuilder.create().texOffs(83, 0).addBox(-2.406667F, -0.266667F, -2.333333F, 4.333333F, 9.333333F, 4.666667F, faces("nsweu")),
                 PartPose.ZERO);
         root.getChild("left_leg").addOrReplaceChild("living_greave_left",
-                CubeListBuilder.create().texOffs(64, 0).addBox(-2F, 0F, -2F, 4F, 12F, 4F, new CubeDeformation(0.8F)),
+                CubeListBuilder.create().texOffs(64, 0).addBox(-1.926667F, -0.266667F, -2.333333F, 4.333333F, 9.333333F, 4.666667F, faces("nsweu")),
                 PartPose.ZERO);
-        root.getChild("right_leg").addOrReplaceChild("living_calf_root_right",
-                CubeListBuilder.create().texOffs(124, 0).addBox(-0.5F, 0F, -0.5F, 1F, 6F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-3F, 3F, 0.8F, 0F, 0F, 0.12F));
-        root.getChild("left_leg").addOrReplaceChild("living_calf_root_left",
-                CubeListBuilder.create().texOffs(120, 0).addBox(-0.5F, 0F, -0.5F, 1F, 6F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(3F, 3F, 0.8F, 0F, 0F, -0.12F));
-        root.getChild("right_leg").addOrReplaceChild("living_knee_mushroom_right",
-                CubeListBuilder.create().texOffs(140, 0).addBox(-2.4F, 3.6F, -4.6F, 3F, 2F, 3F, new CubeDeformation(0F)),
+        root.getChild("right_leg").addOrReplaceChild("living_inseam_right",
+                CubeListBuilder.create().texOffs(109, 0).addBox(1.676667F, 0.06F, -2.223333F, 0.666667F, 9F, 4.666667F, faces("nse")),
                 PartPose.ZERO);
-        root.getChild("left_leg").addOrReplaceChild("living_knee_mushroom_left",
-                CubeListBuilder.create().texOffs(128, 0).addBox(-0.6F, 3.6F, -4.6F, 3F, 2F, 3F, new CubeDeformation(0F)),
+        root.getChild("left_leg").addOrReplaceChild("living_inseam_left",
+                CubeListBuilder.create().texOffs(102, 0).addBox(-2.123333F, -0.16F, -2.443333F, 0.666667F, 9F, 4.666667F, faces("nsw")),
                 PartPose.ZERO);
+        root.getChild("body").addOrReplaceChild("living_belt",
+                CubeListBuilder.create().texOffs(151, 0).addBox(-4.556667F, 9.843333F, -2.556667F, 9.333333F, 2.333333F, 5.333333F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("right_leg").addOrReplaceChild("living_knee_right",
+                CubeListBuilder.create().texOffs(93, 0).addBox(-2.083333F, 4.416667F, -3.15F, 3.666667F, 2.666667F, 1F, faces("nweud")),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("living_knee_left",
+                CubeListBuilder.create().texOffs(74, 0).addBox(-1.583333F, 4.416667F, -3.15F, 3.666667F, 2.666667F, 1F, faces("nweud")),
+                PartPose.ZERO);
+        root.getChild("right_leg").addOrReplaceChild("living_skirt_right",
+                CubeListBuilder.create().texOffs(196, 0).addBox(-2.166667F, 0.016667F, -0.333333F, 4.333333F, 6.666667F, 0.333333F, faces("n")),
+                PartPose.offsetAndRotation(-0.3F, -0.9F, -2.75F, -0.15708F, 0F, 0F));
+        root.getChild("left_leg").addOrReplaceChild("living_skirt_left",
+                CubeListBuilder.create().texOffs(191, 0).addBox(-2.166667F, 0.016667F, -0.333333F, 4.333333F, 6.666667F, 0.333333F, faces("n")),
+                PartPose.offsetAndRotation(0.3F, -0.9F, -2.75F, -0.15708F, 0F, 0F));
+        root.getChild("right_leg").addOrReplaceChild("living_skirt1_right",
+                CubeListBuilder.create().texOffs(181, 0).addBox(-2.166667F, 0.016667F, 0F, 4.333333F, 6.666667F, 0.333333F, faces("s")),
+                PartPose.offsetAndRotation(-0.3F, -0.9F, 2.75F, 0.15708F, 0F, 0F));
+        root.getChild("left_leg").addOrReplaceChild("living_skirt1_left",
+                CubeListBuilder.create().texOffs(176, 0).addBox(-2.166667F, 0.016667F, 0F, 4.333333F, 6.666667F, 0.333333F, faces("s")),
+                PartPose.offsetAndRotation(0.3F, -0.9F, 2.75F, 0.15708F, 0F, 0F));
+        root.getChild("right_leg").addOrReplaceChild("living_skirt2_right",
+                CubeListBuilder.create().texOffs(127, 0).addBox(-0.333333F, 0.016667F, -2.666667F, 0.333333F, 6.666667F, 5.333333F, faces("w")),
+                PartPose.offsetAndRotation(-2.75F, -0.9F, 0F, 0F, 0F, 0.15708F));
+        root.getChild("left_leg").addOrReplaceChild("living_skirt2_left",
+                CubeListBuilder.create().texOffs(115, 0).addBox(0F, 0.016667F, -2.666667F, 0.333333F, 6.666667F, 5.333333F, faces("e")),
+                PartPose.offsetAndRotation(2.75F, -0.9F, 0F, 0F, 0F, -0.15708F));
+        root.getChild("right_leg").addOrReplaceChild("living_tasset_right",
+                CubeListBuilder.create().texOffs(140, 0).addBox(-0.65F, -0.116667F, -2.166667F, 1F, 4.333333F, 4.333333F, faces("nswud")),
+                PartPose.offsetAndRotation(-2.6F, -0.6F, 0F, 0F, 0F, 0.15708F));
+        root.getChild("left_leg").addOrReplaceChild("living_tasset_left",
+                CubeListBuilder.create().texOffs(129, 0).addBox(-0.35F, -0.116667F, -2.166667F, 1F, 4.333333F, 4.333333F, faces("nseud")),
+                PartPose.offsetAndRotation(2.6F, -0.6F, 0F, 0F, 0F, -0.15708F));
     }
 
     private static void addLivingBootDetails(PartDefinition root) {
         root.getChild("right_leg").addOrReplaceChild("living_sabaton_right",
-                CubeListBuilder.create().texOffs(206, 10).addBox(-2F, 6F, -2F, 4F, 6F, 4F, new CubeDeformation(1F)),
+                CubeListBuilder.create().texOffs(229, 12).addBox(-2.476667F, 7.05F, -2.5F, 4.333333F, 5F, 5F, faces("nsweud")),
                 PartPose.ZERO);
         root.getChild("left_leg").addOrReplaceChild("living_sabaton_left",
-                CubeListBuilder.create().texOffs(190, 10).addBox(-2F, 6F, -2F, 4F, 6F, 4F, new CubeDeformation(1.1F)),
+                CubeListBuilder.create().texOffs(210, 12).addBox(-1.856667F, 7.05F, -2.5F, 4.333333F, 5F, 5F, faces("nsweud")),
                 PartPose.ZERO);
-        root.getChild("right_leg").addOrReplaceChild("living_root_front_right",
-                CubeListBuilder.create().texOffs(236, 19).addBox(-0.5F, 0F, -6F, 1F, 1F, 6F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-1F, 11F, -1F, 0F, 0.5F, 0F));
-        root.getChild("left_leg").addOrReplaceChild("living_root_front_left",
-                CubeListBuilder.create().texOffs(222, 19).addBox(-0.5F, 0F, -6F, 1F, 1F, 6F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(1F, 11F, -1F, 0F, -0.5F, 0F));
-        root.getChild("right_leg").addOrReplaceChild("living_root_side_right",
-                CubeListBuilder.create().texOffs(86, 24).addBox(-6F, 0F, -0.5F, 6F, 1F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-1.5F, 11F, 1F, 0F, -0.4F, 0F));
-        root.getChild("left_leg").addOrReplaceChild("living_root_side_left",
-                CubeListBuilder.create().texOffs(122, 23).addBox(0F, 0F, -0.5F, 6F, 1F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(1.5F, 11F, 1F, 0F, 0.4F, 0F));
-        root.getChild("right_leg").addOrReplaceChild("living_root_back_right",
-                CubeListBuilder.create().texOffs(192, 20).addBox(-0.5F, 0F, 0F, 1F, 1F, 5F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-0.5F, 11F, 1.5F, 0F, 0.3F, 0F));
-        root.getChild("left_leg").addOrReplaceChild("living_root_back_left",
-                CubeListBuilder.create().texOffs(180, 20).addBox(-0.5F, 0F, 0F, 1F, 1F, 5F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(0.5F, 11F, 1.5F, 0F, -0.3F, 0F));
+        root.getChild("right_leg").addOrReplaceChild("living_shin_right",
+                CubeListBuilder.create().texOffs(126, 23).addBox(-1.891667F, 6.35F, -3.35F, 3.333333F, 4F, 1F, faces("nweu")),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("living_shin_left",
+                CubeListBuilder.create().texOffs(150, 13).addBox(-1.441667F, 6.35F, -3.35F, 3.333333F, 4F, 1F, faces("nweu")),
+                PartPose.ZERO);
+        root.getChild("right_leg").addOrReplaceChild("living_sabaton_inside_right",
+                CubeListBuilder.create().texOffs(199, 0).addBox(1.796667F, 7.27F, -2.113333F, 0.666667F, 5F, 4.666667F, faces("nse")),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("living_sabaton_inside_left",
+                CubeListBuilder.create().texOffs(234, 0).addBox(-2.023333F, 6.83F, -2.553333F, 0.666667F, 5F, 4.666667F, faces("nsw")),
+                PartPose.ZERO);
+        root.getChild("right_leg").addOrReplaceChild("living_toe_right",
+                CubeListBuilder.create().texOffs(127, 31).addBox(-2.753333F, 10.15F, -3.916667F, 4.666667F, 2F, 4.333333F, faces("nweud")),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("living_toe_left",
+                CubeListBuilder.create().texOffs(60, 28).addBox(-1.913333F, 10.15F, -3.916667F, 4.666667F, 2F, 4.333333F, faces("nweud")),
+                PartPose.ZERO);
+        root.getChild("right_leg").addOrReplaceChild("living_toe_cap_right",
+                CubeListBuilder.create().texOffs(221, 31).addBox(-2.183333F, 11.025F, -4.75F, 3.666667F, 1F, 1F, faces("nweud")),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("living_toe_cap_left",
+                CubeListBuilder.create().texOffs(233, 23).addBox(-1.483333F, 11.025F, -4.75F, 3.666667F, 1F, 1F, faces("nweud")),
+                PartPose.ZERO);
+        root.getChild("right_leg").addOrReplaceChild("living_cuff_right",
+                CubeListBuilder.create().texOffs(230, 26).addBox(-2.933333F, 6.64F, -2.943333F, 4.666667F, 1F, 5.666667F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("living_cuff_left",
+                CubeListBuilder.create().texOffs(183, 24).addBox(-1.733333F, 6.64F, -2.943333F, 4.666667F, 1F, 5.666667F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("right_leg").addOrReplaceChild("living_root_toe_right",
+                CubeListBuilder.create().texOffs(215, 31).addBox(-1.88F, 10.903333F, -5.33F, 1F, 1.333333F, 2F, faces("nweud")),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("living_root_toe_left",
+                CubeListBuilder.create().texOffs(209, 31).addBox(0.88F, 10.903333F, -5.33F, 1F, 1.333333F, 2F, faces("nweud")),
+                PartPose.ZERO);
+        root.getChild("right_leg").addOrReplaceChild("living_root_toe1_right",
+                CubeListBuilder.create().texOffs(175, 31).addBox(0.19F, 10.573333F, -5.66F, 1F, 1.333333F, 2F, faces("nweud")),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("living_root_toe1_left",
+                CubeListBuilder.create().texOffs(244, 0).addBox(-1.19F, 10.573333F, -5.66F, 1F, 1.333333F, 2F, faces("nweud")),
+                PartPose.ZERO);
     }
 
     private static void addBalanceHelmetDetails(PartDefinition root) {
         root.getChild("head").addOrReplaceChild("balance_helm",
-                CubeListBuilder.create().texOffs(64, 0).addBox(-4F, -8F, -4F, 8F, 8F, 8F, new CubeDeformation(1.06F)),
+                CubeListBuilder.create().texOffs(130, 0).addBox(-4.666667F, -8.825F, -4.666667F, 9.333333F, 3F, 9.333333F, faces("nsweu")),
                 PartPose.ZERO);
-        root.getChild("head").addOrReplaceChild("balance_blindfold",
-                CubeListBuilder.create().texOffs(152, 0).addBox(-5F, -5.6F, -5F, 10F, 1F, 10F, new CubeDeformation(0.21F)),
+        root.getChild("head").addOrReplaceChild("balance_helm_back",
+                CubeListBuilder.create().texOffs(203, 0).addBox(-4.666667F, -5.933333F, -1.375F, 9.333333F, 5.666667F, 6F, faces("nswed")),
                 PartPose.ZERO);
-        root.getChild("head").addOrReplaceChild("balance_blindfold_tail_right",
-                CubeListBuilder.create().texOffs(216, 18).addBox(-0.5F, 0F, 0F, 1F, 3F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(-1F, -5F, 5.2F, 0.3F, 0F, 0.3F));
-        root.getChild("head").addOrReplaceChild("balance_blindfold_tail_left",
-                CubeListBuilder.create().texOffs(148, 16).addBox(-0.5F, 0F, 0F, 1F, 3F, 1F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(1F, -5F, 5.2F, 0.3F, 0F, -0.3F));
+        root.getChild("head").addOrReplaceChild("balance_neck_guard",
+                CubeListBuilder.create().texOffs(140, 37).addBox(-4.5F, -0.39F, 0.208333F, 9F, 1F, 4.333333F, faces("nswed")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("balance_brow",
+                CubeListBuilder.create().texOffs(193, 12).addBox(-5F, -6.791667F, -5F, 10F, 1.333333F, 10F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("balance_cheek_left",
+                CubeListBuilder.create().texOffs(130, 0).addBox(4.231667F, -5.573333F, -4.748333F, 0.666667F, 4.666667F, 3.666667F, faces("nswed")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("balance_cheek_right",
+                CubeListBuilder.create().texOffs(191, 13).addBox(-4.898333F, -5.573333F, -4.748333F, 0.666667F, 4.666667F, 3.666667F, faces("nswed")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("balance_comb",
+                CubeListBuilder.create().texOffs(65, 6).addBox(-0.666667F, -9.675F, -4.5F, 1.333333F, 1F, 9F, faces("nsweu")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("balance_visor_left",
+                CubeListBuilder.create().texOffs(245, 28).addBox(0.95F, -2.75F, -5.45F, 4F, 3F, 1F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("balance_visor_right",
+                CubeListBuilder.create().texOffs(25, 32).addBox(-4.95F, -2.75F, -5.45F, 4F, 3F, 1F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("balance_visor_bar",
+                CubeListBuilder.create().texOffs(168, 0).addBox(-0.666667F, -5.65F, -5.866667F, 1.333333F, 6F, 1.333333F, faces("nweud")),
+                PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("balance_scale_post",
-                CubeListBuilder.create().texOffs(250, 0).addBox(-0.5F, -15F, -0.5F, 1F, 6F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(242, 0).addBox(-0.5F, -13.55F, -0.5F, 1F, 4F, 1F, faces("nsweu")),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("balance_scale_beam",
-                CubeListBuilder.create().texOffs(202, 22).addBox(-11F, -15.5F, -0.5F, 22F, 1F, 1F, new CubeDeformation(0.05F)),
+                CubeListBuilder.create().texOffs(219, 37).addBox(-6F, -13.75F, -0.333333F, 12F, 1F, 0.666667F, faces("nsweud")),
                 PartPose.ZERO);
-        root.getChild("head").addOrReplaceChild("balance_scale_finial",
-                CubeListBuilder.create().texOffs(140, 16).addBox(-1F, -18F, -1F, 2F, 2F, 2F, new CubeDeformation(0F)),
+        root.getChild("head").addOrReplaceChild("balance_scale_chain",
+                CubeListBuilder.create().texOffs(136, 0).addBox(5.276667F, -12.706667F, -0.223333F, 0.666667F, 2.333333F, 0.666667F, faces("nsweu")),
                 PartPose.ZERO);
-        root.getChild("head").addOrReplaceChild("balance_scale_chain_right",
-                CubeListBuilder.create().texOffs(250, 13).addBox(-10.5F, -14.5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0F)),
+        root.getChild("head").addOrReplaceChild("balance_scale_pan",
+                CubeListBuilder.create().texOffs(147, 32).addBox(4F, -10.708333F, -1.5F, 3F, 0.666667F, 3F, faces("nsweud")),
                 PartPose.ZERO);
-        root.getChild("head").addOrReplaceChild("balance_scale_chain_left",
-                CubeListBuilder.create().texOffs(250, 7).addBox(9.5F, -14.5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0F)),
+        root.getChild("head").addOrReplaceChild("balance_scale_load",
+                CubeListBuilder.create().texOffs(197, 13).addBox(4.833333F, -11.966667F, -0.666667F, 1.333333F, 1.333333F, 1.333333F, faces("nsweu")),
                 PartPose.ZERO);
-        root.getChild("head").addOrReplaceChild("balance_scale_pan_light",
-                CubeListBuilder.create().texOffs(124, 16).addBox(-12F, -9.5F, -2F, 4F, 1F, 4F, new CubeDeformation(0F)),
+        root.getChild("head").addOrReplaceChild("balance_scale_chain1",
+                CubeListBuilder.create().texOffs(173, 0).addBox(-5.723333F, -12.706667F, -0.223333F, 0.666667F, 2.333333F, 0.666667F, faces("nsweu")),
                 PartPose.ZERO);
-        root.getChild("head").addOrReplaceChild("balance_scale_pan_dark",
-                CubeListBuilder.create().texOffs(108, 16).addBox(8F, -9.5F, -2F, 4F, 1F, 4F, new CubeDeformation(0F)),
+        root.getChild("head").addOrReplaceChild("balance_scale_pan1",
+                CubeListBuilder.create().texOffs(163, 37).addBox(-7F, -10.708333F, -1.5F, 3F, 0.666667F, 3F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("balance_scale_load1",
+                CubeListBuilder.create().texOffs(92, 15).addBox(-6.166667F, -11.966667F, -0.666667F, 1.333333F, 1.333333F, 1.333333F, faces("nsweu")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("balance_sun_ray",
+                CubeListBuilder.create().texOffs(64, 0).addBox(-0.333333F, -3.416667F, -0.5F, 0.666667F, 3.333333F, 1F, faces("nsweu")),
+                PartPose.offsetAndRotation(-5.5F, -4.2F, -1.75F, -0.349066F, 0F, 0F));
+        root.getChild("head").addOrReplaceChild("balance_sun_ray1",
+                CubeListBuilder.create().texOffs(74, 0).addBox(-0.223333F, -4.306667F, -0.39F, 0.666667F, 4.333333F, 1F, faces("nsweu")),
+                PartPose.offsetAndRotation(-5.5F, -4.2F, -1.75F, -0.959931F, 0F, 0F));
+        root.getChild("head").addOrReplaceChild("balance_sun_ray2",
+                CubeListBuilder.create().texOffs(78, 0).addBox(-0.443333F, -3.526667F, -0.61F, 0.666667F, 3.333333F, 1F, faces("nsweu")),
+                PartPose.offsetAndRotation(-5.5F, -4.2F, -1.75F, -1.570796F, 0F, 0F));
+        root.getChild("head").addOrReplaceChild("balance_sun_boss",
+                CubeListBuilder.create().texOffs(248, 19).addBox(-6.166667F, -5.483333F, -3.083333F, 1.333333F, 2.666667F, 2.666667F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("balance_moon",
+                CubeListBuilder.create().texOffs(98, 0).addBox(5.241667F, -8.708333F, 1.833333F, 0.666667F, 4.666667F, 1.333333F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("balance_moon_low",
+                CubeListBuilder.create().texOffs(89, 0).addBox(5.05F, -4.416667F, -0.5F, 1F, 1.333333F, 3F, faces("sweud")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("balance_moon_high",
+                CubeListBuilder.create().texOffs(134, 16).addBox(5.05F, -9.666667F, 0.5F, 1F, 1.333333F, 2F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("balance_moon_boss",
+                CubeListBuilder.create().texOffs(239, 19).addBox(4.833333F, -5.483333F, -3.083333F, 1.333333F, 2.666667F, 2.666667F, faces("nsweud")),
                 PartPose.ZERO);
     }
 
     private static void addBalanceChestDetails(PartDefinition root) {
+        root.getChild("right_arm").addOrReplaceChild("balance_sleeve_right",
+                CubeListBuilder.create().texOffs(79, 0).addBox(-3.333333F, -2.208333F, -2.333333F, 4.666667F, 9.666667F, 4.666667F, faces("nseu")),
+                PartPose.ZERO);
+        root.getChild("left_arm").addOrReplaceChild("balance_sleeve_left",
+                CubeListBuilder.create().texOffs(64, 0).addBox(-1.333333F, -2.208333F, -2.333333F, 4.666667F, 9.666667F, 4.666667F, faces("nswu")),
+                PartPose.ZERO);
+        root.getChild("right_arm").addOrReplaceChild("balance_bracer_right",
+                CubeListBuilder.create().texOffs(175, 19).addBox(-3.55F, 3.958333F, -2.5F, 5F, 4.333333F, 5F, faces("nswed")),
+                PartPose.ZERO);
+        root.getChild("left_arm").addOrReplaceChild("balance_bracer_left",
+                CubeListBuilder.create().texOffs(64, 17).addBox(-1.45F, 3.958333F, -2.5F, 5F, 4.333333F, 5F, faces("nswed")),
+                PartPose.ZERO);
+        root.getChild("right_arm").addOrReplaceChild("balance_bracer_cuff_right",
+                CubeListBuilder.create().texOffs(182, 33).addBox(-3.841667F, 3.55F, -2.833333F, 5.333333F, 1F, 5.666667F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("left_arm").addOrReplaceChild("balance_bracer_cuff_left",
+                CubeListBuilder.create().texOffs(77, 33).addBox(-1.491667F, 3.55F, -2.833333F, 5.333333F, 1F, 5.666667F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("right_arm").addOrReplaceChild("balance_elbow_right",
+                CubeListBuilder.create().texOffs(228, 0).addBox(-0.85F, -2.8F, -1.333333F, 1F, 3F, 2.666667F, faces("nswd")),
+                PartPose.offsetAndRotation(-3.6F, 5.4F, 0F, 0F, 0F, 0.244346F));
+        root.getChild("left_arm").addOrReplaceChild("balance_elbow_left",
+                CubeListBuilder.create().texOffs(121, 0).addBox(-0.15F, -2.8F, -1.333333F, 1F, 3F, 2.666667F, faces("nsed")),
+                PartPose.offsetAndRotation(3.6F, 5.4F, 0F, 0F, 0F, -0.244346F));
+        root.getChild("right_arm").addOrReplaceChild("balance_gauntlet_right",
+                CubeListBuilder.create().texOffs(118, 31).addBox(-0.275F, -0.258333F, -2.333333F, 1F, 2.666667F, 4.666667F, faces("nsweud")),
+                PartPose.offsetAndRotation(-3.5F, 8F, 0F, 0F, 0F, 0.087266F));
+        root.getChild("left_arm").addOrReplaceChild("balance_gauntlet_left",
+                CubeListBuilder.create().texOffs(111, 28).addBox(-0.725F, -0.258333F, -2.333333F, 1F, 2.666667F, 4.666667F, faces("nsweud")),
+                PartPose.offsetAndRotation(3.5F, 8F, 0F, 0F, 0F, -0.087266F));
         root.getChild("body").addOrReplaceChild("balance_breastplate",
-                CubeListBuilder.create().texOffs(96, 0).addBox(-4F, 0F, -2F, 8F, 12F, 4F, new CubeDeformation(1F)),
+                CubeListBuilder.create().texOffs(98, 0).addBox(-4.666667F, -0.291667F, -3.166667F, 9.333333F, 6.333333F, 6.333333F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("body").addOrReplaceChild("balance_breast_left",
+                CubeListBuilder.create().texOffs(195, 0).addBox(0.143333F, -2.733333F, -0.875F, 4.333333F, 4.666667F, 1F, faces("nweud")),
+                PartPose.offsetAndRotation(0F, 3F, -3F, 0F, 0F, -0.122173F));
+        root.getChild("body").addOrReplaceChild("balance_breast_right",
+                CubeListBuilder.create().texOffs(205, 0).addBox(-4.366667F, -2.623333F, -0.765F, 4.333333F, 4.666667F, 1F, faces("nweud")),
+                PartPose.offsetAndRotation(0F, 3F, -3F, 0F, 0F, 0.122173F));
+        root.getChild("body").addOrReplaceChild("balance_belly",
+                CubeListBuilder.create().texOffs(224, 7).addBox(-4.443333F, 5.348333F, -2.61F, 8.666667F, 6.333333F, 5F, faces("nswed")),
+                PartPose.ZERO);
+        root.getChild("body").addOrReplaceChild("balance_waist",
+                CubeListBuilder.create().texOffs(0, 32).addBox(-4.666667F, 9.283333F, -3F, 9.333333F, 1.333333F, 6F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("body").addOrReplaceChild("balance_buckle",
+                CubeListBuilder.create().texOffs(234, 6).addBox(-1F, 9F, -3.433333F, 2F, 2F, 0.666667F, faces("nweud")),
                 PartPose.ZERO);
         root.getChild("body").addOrReplaceChild("balance_emblem",
-                CubeListBuilder.create().texOffs(210, 11).addBox(-3F, 1.5F, -4.1F, 6F, 6F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(236, 0).addBox(-2.5F, 0.4F, -4.3F, 5F, 5F, 0.333333F, faces("n")),
                 PartPose.ZERO);
-        root.getChild("body").addOrReplaceChild("balance_gorget",
-                CubeListBuilder.create().texOffs(184, 11).addBox(-3F, -1.5F, -3.5F, 6F, 2F, 7F, new CubeDeformation(0F)),
+        root.getChild("body").addOrReplaceChild("balance_collar",
+                CubeListBuilder.create().texOffs(219, 28).addBox(-4.556667F, -0.681667F, -3.223333F, 9.333333F, 1.333333F, 6.666667F, faces("nsweud")),
                 PartPose.ZERO);
-        root.getChild("right_arm").addOrReplaceChild("balance_sleeve_light",
-                CubeListBuilder.create().texOffs(136, 0).addBox(-3F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(1.12F)),
+        root.getChild("right_arm").addOrReplaceChild("balance_pauldron",
+                CubeListBuilder.create().texOffs(173, 8).addBox(-3.333333F, 2.7F, -2.666667F, 4.666667F, 2F, 5.333333F, faces("nswe")),
+                PartPose.offsetAndRotation(-1F, -1F, 0F, 0F, 0F, -0.226893F));
+        root.getChild("right_arm").addOrReplaceChild("balance_pauldron_rim",
+                CubeListBuilder.create().texOffs(31, 32).addBox(-3.781667F, 4.081667F, -3F, 5.333333F, 0.666667F, 6F, faces("nsweud")),
+                PartPose.offsetAndRotation(-1F, -1F, 0F, 0F, 0F, -0.226893F));
+        root.getChild("right_arm").addOrReplaceChild("balance_pauldron1",
+                CubeListBuilder.create().texOffs(227, 19).addBox(-3.806667F, 0.643333F, -3.056667F, 5.333333F, 2.333333F, 6.333333F, faces("nsweu")),
+                PartPose.offsetAndRotation(-1F, -1F, 0F, 0F, 0F, -0.226893F));
+        root.getChild("right_arm").addOrReplaceChild("balance_pauldron_rim1",
+                CubeListBuilder.create().texOffs(57, 27).addBox(-4.088333F, 2.391667F, -3.39F, 5.666667F, 0.666667F, 7F, faces("nsweud")),
+                PartPose.offsetAndRotation(-1F, -1F, 0F, 0F, 0F, -0.226893F));
+        root.getChild("right_arm").addOrReplaceChild("balance_pauldron2",
+                CubeListBuilder.create().texOffs(135, 13).addBox(-4.283333F, -2.033333F, -3.333333F, 5.666667F, 2.666667F, 6.666667F, faces("nsweu")),
+                PartPose.offsetAndRotation(-1F, -1F, 0F, 0F, 0F, -0.226893F));
+        root.getChild("right_arm").addOrReplaceChild("balance_pauldron_rim2",
+                CubeListBuilder.create().texOffs(77, 24).addBox(-4.565F, 0.081667F, -3.666667F, 6F, 0.666667F, 7.333333F, faces("nsweud")),
+                PartPose.offsetAndRotation(-1F, -1F, 0F, 0F, 0F, -0.226893F));
+        root.getChild("left_arm").addOrReplaceChild("balance_spaulder",
+                CubeListBuilder.create().texOffs(111, 18).addBox(-1.333333F, 2.7F, -2.666667F, 4.666667F, 2F, 5.333333F, faces("nswe")),
+                PartPose.offsetAndRotation(1F, -1F, 0F, 0F, 0F, 0.226893F));
+        root.getChild("left_arm").addOrReplaceChild("balance_spaulder_rim",
+                CubeListBuilder.create().texOffs(130, 32).addBox(-1.551667F, 4.081667F, -3F, 5.333333F, 0.666667F, 6F, faces("nsweud")),
+                PartPose.offsetAndRotation(1F, -1F, 0F, 0F, 0F, 0.226893F));
+        root.getChild("left_arm").addOrReplaceChild("balance_spaulder1",
+                CubeListBuilder.create().texOffs(125, 23).addBox(-1.526667F, 0.423333F, -3.276667F, 5.333333F, 2.333333F, 6.333333F, faces("nsweud")),
+                PartPose.offsetAndRotation(1F, -1F, 0F, 0F, 0F, 0.226893F));
+        root.getChild("left_arm").addOrReplaceChild("balance_spaulder_rim1",
+                CubeListBuilder.create().texOffs(162, 29).addBox(-1.468333F, 2.281667F, -3.5F, 5.666667F, 0.666667F, 7F, faces("nsweud")),
+                PartPose.offsetAndRotation(1F, -1F, 0F, 0F, 0F, 0.226893F));
+        root.getChild("left_arm").addOrReplaceChild("balance_spaulder2",
+                CubeListBuilder.create().texOffs(160, 13).addBox(-1.383333F, -2.033333F, -3.333333F, 5.666667F, 2.666667F, 6.666667F, faces("nsweu")),
+                PartPose.offsetAndRotation(1F, -1F, 0F, 0F, 0F, 0.226893F));
+        root.getChild("left_arm").addOrReplaceChild("balance_spaulder_rim2",
+                CubeListBuilder.create().texOffs(188, 24).addBox(-1.435F, 0.081667F, -3.666667F, 6F, 0.666667F, 7.333333F, faces("nsweud")),
+                PartPose.offsetAndRotation(1F, -1F, 0F, 0F, 0F, 0.226893F));
+        root.getChild("right_arm").addOrReplaceChild("balance_wheel",
+                CubeListBuilder.create().texOffs(215, 24).addBox(-5.9F, -2.6F, -2F, 1F, 4F, 4F, faces("nsweud")),
                 PartPose.ZERO);
-        root.getChild("left_arm").addOrReplaceChild("balance_sleeve_dark",
-                CubeListBuilder.create().texOffs(120, 0).addBox(-1F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(1.12F)),
+        root.getChild("right_arm").addOrReplaceChild("balance_wheel1",
+                CubeListBuilder.create().texOffs(104, 24).addBox(-0.791667F, -2F, -2F, 1.333333F, 4F, 4F, faces("nsweud")),
+                PartPose.offsetAndRotation(-5.4F, -0.6F, 0F, 0.785398F, 0F, 0F));
+        root.getChild("right_arm").addOrReplaceChild("balance_wheel_core",
+                CubeListBuilder.create().texOffs(247, 0).addBox(-1.208333F, -1F, -1F, 1.666667F, 2F, 2F, faces("nswud")),
+                PartPose.offsetAndRotation(-5.4F, -0.6F, 0F, 0.785398F, 0F, 0F));
+        root.getChild("left_arm").addOrReplaceChild("balance_crescent",
+                CubeListBuilder.create().texOffs(97, 24).addBox(4.85F, -2.433333F, 1.083333F, 1F, 3.666667F, 1.333333F, faces("nsweud")),
                 PartPose.ZERO);
-        root.getChild("right_arm").addOrReplaceChild("balance_pauldron_light",
-                CubeListBuilder.create().texOffs(224, 10).addBox(-6.5F, -3.5F, -3.5F, 6F, 3F, 7F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, -0.22F));
-        root.getChild("left_arm").addOrReplaceChild("balance_pauldron_dark",
-                CubeListBuilder.create().texOffs(224, 0).addBox(0.5F, -3.5F, -3.5F, 6F, 3F, 7F, new CubeDeformation(0F)),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0.22F));
-        root.getChild("right_arm").addOrReplaceChild("balance_pauldron_light_rim",
-                CubeListBuilder.create().texOffs(86, 16).addBox(-6.6F, -4.5F, -3F, 5F, 1F, 6F, new CubeDeformation(0.25F)),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, -0.22F));
-        root.getChild("left_arm").addOrReplaceChild("balance_pauldron_dark_rim",
-                CubeListBuilder.create().texOffs(64, 16).addBox(1.6F, -4.5F, -3F, 5F, 1F, 6F, new CubeDeformation(0.25F)),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0.22F));
+        root.getChild("left_arm").addOrReplaceChild("balance_crescent_low",
+                CubeListBuilder.create().texOffs(64, 17).addBox(4.683333F, 0.683333F, -1.541667F, 1.333333F, 1.333333F, 3.333333F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("left_arm").addOrReplaceChild("balance_crescent_high",
+                CubeListBuilder.create().texOffs(107, 13).addBox(4.683333F, -3.216667F, -1.541667F, 1.333333F, 1.333333F, 3.333333F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("left_arm").addOrReplaceChild("balance_star",
+                CubeListBuilder.create().texOffs(227, 0).addBox(-0.5F, -0.5F, -0.5F, 1F, 1F, 1F, faces("nseud")),
+                PartPose.offsetAndRotation(5.4F, -0.6F, -0.9F, 0.785398F, 0F, 0F));
+        root.getChild("body").addOrReplaceChild("balance_cloak",
+                CubeListBuilder.create().texOffs(149, 0).addBox(-4.333333F, 0.266667F, 3.633333F, 8.666667F, 8.666667F, 0.333333F, faces("nswe")),
+                PartPose.ZERO);
+        root.getChild("body").addOrReplaceChild("balance_cloak1",
+                CubeListBuilder.create().texOffs(149, 23).addBox(-4.666667F, 8.833333F, 3.633333F, 9.333333F, 8.333333F, 0.333333F, faces("nswed")),
+                PartPose.ZERO);
+        root.getChild("body").addOrReplaceChild("balance_medallion",
+                CubeListBuilder.create().texOffs(81, 15).addBox(-2.5F, 2.5F, 4.3F, 5F, 5F, 0.333333F, faces("s")),
+                PartPose.ZERO);
     }
 
     private static void addBalanceLegDetails(PartDefinition root) {
+        root.getChild("right_leg").addOrReplaceChild("balance_greave_right",
+                CubeListBuilder.create().texOffs(83, 0).addBox(-2.406667F, -0.266667F, -2.333333F, 4.333333F, 9.333333F, 4.666667F, faces("nsweu")),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("balance_greave_left",
+                CubeListBuilder.create().texOffs(64, 0).addBox(-1.926667F, -0.266667F, -2.333333F, 4.333333F, 9.333333F, 4.666667F, faces("nsweu")),
+                PartPose.ZERO);
+        root.getChild("right_leg").addOrReplaceChild("balance_inseam_right",
+                CubeListBuilder.create().texOffs(109, 0).addBox(1.676667F, 0.06F, -2.223333F, 0.666667F, 9F, 4.666667F, faces("nse")),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("balance_inseam_left",
+                CubeListBuilder.create().texOffs(102, 0).addBox(-2.123333F, -0.16F, -2.443333F, 0.666667F, 9F, 4.666667F, faces("nsw")),
+                PartPose.ZERO);
         root.getChild("body").addOrReplaceChild("balance_belt",
-                CubeListBuilder.create().texOffs(96, 0).addBox(-4F, 8F, -2F, 8F, 4F, 4F, new CubeDeformation(0.6F)),
-                PartPose.ZERO);
-        root.getChild("body").addOrReplaceChild("balance_buckle",
-                CubeListBuilder.create().texOffs(120, 0).addBox(-1.5F, 8.8F, -3.3F, 3F, 3F, 1F, new CubeDeformation(0F)),
-                PartPose.ZERO);
-        root.getChild("right_leg").addOrReplaceChild("balance_greave_light",
-                CubeListBuilder.create().texOffs(80, 0).addBox(-2F, 0F, -2F, 4F, 12F, 4F, new CubeDeformation(0.5F)),
-                PartPose.ZERO);
-        root.getChild("left_leg").addOrReplaceChild("balance_greave_dark",
-                CubeListBuilder.create().texOffs(64, 0).addBox(-2F, 0F, -2F, 4F, 12F, 4F, new CubeDeformation(0.8F)),
+                CubeListBuilder.create().texOffs(151, 0).addBox(-4.556667F, 9.843333F, -2.556667F, 9.333333F, 2.333333F, 5.333333F, faces("nsweud")),
                 PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("balance_knee_right",
-                CubeListBuilder.create().texOffs(136, 0).addBox(-2.5F, 4.6F, -3.3F, 3F, 3F, 1F, new CubeDeformation(0.1F)),
+                CubeListBuilder.create().texOffs(93, 0).addBox(-2.083333F, 4.416667F, -3.15F, 3.666667F, 2.666667F, 1F, faces("nweud")),
                 PartPose.ZERO);
         root.getChild("left_leg").addOrReplaceChild("balance_knee_left",
-                CubeListBuilder.create().texOffs(128, 0).addBox(-0.5F, 4.6F, -3.3F, 3F, 3F, 1F, new CubeDeformation(0.1F)),
+                CubeListBuilder.create().texOffs(74, 0).addBox(-1.583333F, 4.416667F, -3.15F, 3.666667F, 2.666667F, 1F, faces("nweud")),
                 PartPose.ZERO);
+        root.getChild("right_leg").addOrReplaceChild("balance_skirt_right",
+                CubeListBuilder.create().texOffs(196, 0).addBox(-2.166667F, 0.016667F, -0.333333F, 4.333333F, 6.666667F, 0.333333F, faces("n")),
+                PartPose.offsetAndRotation(-0.3F, -0.9F, -2.75F, -0.15708F, 0F, 0F));
+        root.getChild("left_leg").addOrReplaceChild("balance_skirt_left",
+                CubeListBuilder.create().texOffs(191, 0).addBox(-2.166667F, 0.016667F, -0.333333F, 4.333333F, 6.666667F, 0.333333F, faces("n")),
+                PartPose.offsetAndRotation(0.3F, -0.9F, -2.75F, -0.15708F, 0F, 0F));
+        root.getChild("right_leg").addOrReplaceChild("balance_skirt1_right",
+                CubeListBuilder.create().texOffs(181, 0).addBox(-2.166667F, 0.016667F, 0F, 4.333333F, 6.666667F, 0.333333F, faces("s")),
+                PartPose.offsetAndRotation(-0.3F, -0.9F, 2.75F, 0.15708F, 0F, 0F));
+        root.getChild("left_leg").addOrReplaceChild("balance_skirt1_left",
+                CubeListBuilder.create().texOffs(176, 0).addBox(-2.166667F, 0.016667F, 0F, 4.333333F, 6.666667F, 0.333333F, faces("s")),
+                PartPose.offsetAndRotation(0.3F, -0.9F, 2.75F, 0.15708F, 0F, 0F));
+        root.getChild("right_leg").addOrReplaceChild("balance_skirt2_right",
+                CubeListBuilder.create().texOffs(127, 0).addBox(-0.333333F, 0.016667F, -2.666667F, 0.333333F, 6.666667F, 5.333333F, faces("w")),
+                PartPose.offsetAndRotation(-2.75F, -0.9F, 0F, 0F, 0F, 0.15708F));
+        root.getChild("left_leg").addOrReplaceChild("balance_skirt2_left",
+                CubeListBuilder.create().texOffs(115, 0).addBox(0F, 0.016667F, -2.666667F, 0.333333F, 6.666667F, 5.333333F, faces("e")),
+                PartPose.offsetAndRotation(2.75F, -0.9F, 0F, 0F, 0F, -0.15708F));
+        root.getChild("right_leg").addOrReplaceChild("balance_tasset_right",
+                CubeListBuilder.create().texOffs(140, 0).addBox(-0.65F, -0.116667F, -2.166667F, 1F, 4.333333F, 4.333333F, faces("nswud")),
+                PartPose.offsetAndRotation(-2.6F, -0.6F, 0F, 0F, 0F, 0.15708F));
+        root.getChild("left_leg").addOrReplaceChild("balance_tasset_left",
+                CubeListBuilder.create().texOffs(129, 0).addBox(-0.35F, -0.116667F, -2.166667F, 1F, 4.333333F, 4.333333F, faces("nseud")),
+                PartPose.offsetAndRotation(2.6F, -0.6F, 0F, 0F, 0F, -0.15708F));
     }
 
     private static void addBalanceBootDetails(PartDefinition root) {
-        root.getChild("right_leg").addOrReplaceChild("balance_sabaton_light",
-                CubeListBuilder.create().texOffs(168, 11).addBox(-2F, 6F, -2F, 4F, 6F, 4F, new CubeDeformation(1F)),
+        root.getChild("right_leg").addOrReplaceChild("balance_sabaton_right",
+                CubeListBuilder.create().texOffs(112, 13).addBox(-2.476667F, 7.05F, -2.5F, 4.333333F, 5F, 5F, faces("nsweud")),
                 PartPose.ZERO);
-        root.getChild("left_leg").addOrReplaceChild("balance_sabaton_dark",
-                CubeListBuilder.create().texOffs(152, 11).addBox(-2F, 6F, -2F, 4F, 6F, 4F, new CubeDeformation(1.1F)),
+        root.getChild("left_leg").addOrReplaceChild("balance_sabaton_left",
+                CubeListBuilder.create().texOffs(93, 13).addBox(-1.856667F, 7.05F, -2.5F, 4.333333F, 5F, 5F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("right_leg").addOrReplaceChild("balance_shin_right",
+                CubeListBuilder.create().texOffs(169, 23).addBox(-1.891667F, 6.35F, -3.35F, 3.333333F, 4F, 1F, faces("nweu")),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("balance_shin_left",
+                CubeListBuilder.create().texOffs(143, 23).addBox(-1.441667F, 6.35F, -3.35F, 3.333333F, 4F, 1F, faces("nweu")),
+                PartPose.ZERO);
+        root.getChild("right_leg").addOrReplaceChild("balance_sabaton_inside_right",
+                CubeListBuilder.create().texOffs(242, 0).addBox(1.796667F, 7.27F, -2.113333F, 0.666667F, 5F, 4.666667F, faces("nse")),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("balance_sabaton_inside_left",
+                CubeListBuilder.create().texOffs(130, 8).addBox(-2.023333F, 6.83F, -2.553333F, 0.666667F, 5F, 4.666667F, faces("nsw")),
                 PartPose.ZERO);
         root.getChild("right_leg").addOrReplaceChild("balance_toe_right",
-                CubeListBuilder.create().texOffs(184, 20).addBox(-1.8F, 10F, -4.3F, 3F, 2F, 1F, new CubeDeformation(0.2F)),
+                CubeListBuilder.create().texOffs(205, 33).addBox(-2.753333F, 10.15F, -3.916667F, 4.666667F, 2F, 4.333333F, faces("nweud")),
                 PartPose.ZERO);
         root.getChild("left_leg").addOrReplaceChild("balance_toe_left",
-                CubeListBuilder.create().texOffs(140, 20).addBox(-1.2F, 10F, -4.3F, 3F, 2F, 1F, new CubeDeformation(0.2F)),
+                CubeListBuilder.create().texOffs(148, 13).addBox(-1.913333F, 10.15F, -3.916667F, 4.666667F, 2F, 4.333333F, faces("nweud")),
+                PartPose.ZERO);
+        root.getChild("right_leg").addOrReplaceChild("balance_toe_cap_right",
+                CubeListBuilder.create().texOffs(224, 19).addBox(-2.183333F, 11.025F, -4.75F, 3.666667F, 1F, 1F, faces("nweud")),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("balance_toe_cap_left",
+                CubeListBuilder.create().texOffs(179, 16).addBox(-1.483333F, 11.025F, -4.75F, 3.666667F, 1F, 1F, faces("nweud")),
+                PartPose.ZERO);
+        root.getChild("right_leg").addOrReplaceChild("balance_cuff_right",
+                CubeListBuilder.create().texOffs(94, 35).addBox(-2.933333F, 6.64F, -2.943333F, 4.666667F, 1F, 5.666667F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("left_leg").addOrReplaceChild("balance_cuff_left",
+                CubeListBuilder.create().texOffs(49, 35).addBox(-1.733333F, 6.64F, -2.943333F, 4.666667F, 1F, 5.666667F, faces("nsweud")),
                 PartPose.ZERO);
     }
 
     private static void addBalancedCrown(PartDefinition root) {
         root.getChild("head").addOrReplaceChild("crown_band",
-                CubeListBuilder.create().texOffs(192, 0).addBox(-4F, -10F, -4F, 8F, 3F, 8F, new CubeDeformation(0.3F)),
+                CubeListBuilder.create().texOffs(168, 0).addBox(-4.333333F, -10.333333F, -4.333333F, 8.666667F, 3.666667F, 8.666667F, faces("nsweud")),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("crown_point_front",
-                CubeListBuilder.create().texOffs(210, 18).addBox(-1F, -13.2F, -4.3F, 2F, 3F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(80, 17).addBox(-0.89F, -13.09F, -4.19F, 2F, 3F, 1F, faces("nsweu")),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("crown_point_front_tip",
-                CubeListBuilder.create().texOffs(224, 20).addBox(-0.5F, -14.2F, -4.3F, 1F, 1F, 1F, new CubeDeformation(0F)),
-                PartPose.ZERO);
-        root.getChild("head").addOrReplaceChild("crown_point_corner_right",
-                CubeListBuilder.create().texOffs(198, 20).addBox(-4.3F, -12.2F, -4.3F, 1F, 2F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(162, 16).addBox(-0.5F, -14.2F, -4.3F, 1F, 1F, 1F, faces("nsweud")),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("crown_point_corner_left",
-                CubeListBuilder.create().texOffs(148, 20).addBox(3.3F, -12.2F, -4.3F, 1F, 2F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(129, 0).addBox(3.19F, -12.09F, -4.19F, 1F, 2F, 1F, faces("nsweu")),
                 PartPose.ZERO);
-        root.getChild("head").addOrReplaceChild("crown_point_side_right",
-                CubeListBuilder.create().texOffs(250, 19).addBox(-4.3F, -12.7F, -0.5F, 1F, 3F, 1F, new CubeDeformation(0F)),
+        root.getChild("head").addOrReplaceChild("crown_point_corner_right",
+                CubeListBuilder.create().texOffs(148, 13).addBox(-4.19F, -12.09F, -4.19F, 1F, 2F, 1F, faces("nsweu")),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("crown_point_side_left",
-                CubeListBuilder.create().texOffs(220, 18).addBox(3.3F, -12.7F, -0.5F, 1F, 3F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(214, 1).addBox(3.19F, -12.673333F, -0.39F, 1F, 2.666667F, 1F, faces("nsweu")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("crown_point_side_right",
+                CubeListBuilder.create().texOffs(252, 9).addBox(-4.19F, -12.673333F, -0.39F, 1F, 2.666667F, 1F, faces("nsweu")),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("crown_point_back",
-                CubeListBuilder.create().texOffs(192, 20).addBox(-1F, -12.2F, 3.3F, 2F, 2F, 1F, new CubeDeformation(0F)),
-                PartPose.ZERO);
-        root.getChild("head").addOrReplaceChild("crown_point_back_corner_right",
-                CubeListBuilder.create().texOffs(206, 20).addBox(-4.3F, -11.2F, 3.3F, 1F, 1F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(208, 24).addBox(-0.89F, -12.09F, 3.41F, 2F, 2F, 1F, faces("nsweud")),
                 PartPose.ZERO);
         root.getChild("head").addOrReplaceChild("crown_point_back_corner_left",
-                CubeListBuilder.create().texOffs(202, 20).addBox(3.3F, -11.2F, 3.3F, 1F, 1F, 1F, new CubeDeformation(0F)),
+                CubeListBuilder.create().texOffs(162, 13).addBox(3.19F, -11.09F, 3.41F, 1F, 1F, 1F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("crown_point_back_corner_right",
+                CubeListBuilder.create().texOffs(252, 13).addBox(-4.19F, -11.09F, 3.41F, 1F, 1F, 1F, faces("nsweud")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("crown_gem_setting",
+                CubeListBuilder.create().texOffs(173, 16).addBox(-1.333333F, -9.833333F, -4.583333F, 2.666667F, 2.666667F, 0.666667F, faces("nweud")),
+                PartPose.ZERO);
+        root.getChild("head").addOrReplaceChild("crown_gem_stone",
+                CubeListBuilder.create().texOffs(195, 6).addBox(-0.833333F, -9.333333F, -4.933333F, 1.666667F, 1.666667F, 0.666667F, faces("nweud")),
                 PartPose.ZERO);
     }
 }

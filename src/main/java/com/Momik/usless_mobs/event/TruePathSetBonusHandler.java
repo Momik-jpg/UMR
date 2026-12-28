@@ -3,8 +3,6 @@ package com.Momik.usless_mobs.event;
 import com.Momik.usless_mobs.Usless_mobs;
 import com.Momik.usless_mobs.item.TruePathArmorItem;
 import net.minecraft.world.damagesource.DamageTypes;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
@@ -53,9 +51,6 @@ public final class TruePathSetBonusHandler {
                     float reflect = event.getAmount() * LIVING_THORNS_FRACTION;
                     if (reflect > 0.0F) {
                         attacker.hurt(player.damageSources().thorns(player), reflect);
-                    }
-                    if (player.getHealth() <= player.getMaxHealth() * 0.5F) {
-                        player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100, 0, true, false, true));
                     }
                 }
             }

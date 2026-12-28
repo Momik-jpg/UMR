@@ -2,6 +2,22 @@
 
 Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Das Projekt verwendet Semantic Versioning, solange dies mit den Minecraft-/Forge-Kompatibilitätsgrenzen vereinbar ist.
 
+## [1.0.0] – Nachtrag 2026-12-27 (Rüstung, nur UMR Complete)
+
+- **Eigene Herzen statt Health Boost:** Rüstung macht aus normalen Herzen besondere, die doppelt so viel aushalten, in derselben Reihe. Ein volles True-Set gibt 40 Leben in zehn Herzen: 2 Schaden kosten ein halbes Herz. Void, Himmel, Leben, Balance und Schleim haben je eigene Herzen.
+- **Eine Fähigkeit je Set** (Taste V, einstellbar): Leerenschritt, Sternensprung, Wurzelgriff, Waagschlag und Königlicher Aufprall. Das Symbol neben der Schnellleiste zeigt die Abklingzeit.
+- **Kein Effekt-Spam mehr:** Resistenz, Absorption, Tempo, Sprungkraft, Eile, Stärke und Leuchten kommen nicht mehr von Rüstung und Kronen. Dafür gibt es drei eigene Notfall-Effekte bei wenig Leben (Schattenform, Sternenschild, Rindenhaut) und kurz Regeneration I oder II.
+- **Jeder fünfte Treffer** eines vollen Sets ist ein besonderer Schlag.
+- **Höhere Werte:** True-Rüstung hält dreimal, Kristall- und Balance-Rüstung doppelt so lange wie Netherit. Void schlägt härter, Himmel ist schneller und steigt ganze Blöcke, Leben hat am meisten Rüstung und Härte.
+- **Flügel:** Mit vollem Void- oder Celestial-Set gleitet man wie mit Elytren, für 1 Haltbarkeit pro Sekunde. Am Boden liegen die Flügel an, in der Luft klappen sie auf. Der Sternensprung schiebt im Flug an.
+- **True- und Balance-Rüstung ganz neu gestaltet:** Jedes Set hat eine eigene Form und Farbverläufe von den Schuhen bis zum Helm. Void trägt einen Drachenkopf mit Zähnen, Schuppen, Kristallsplitter und Schwingen, Himmel einen Flügelhelm mit Strahlenkranz, Kettenhemd und Schwingen, Leben ein Geweih, einen Holzkiefer, grünen Blattstahl, Pilze und einen Umhang aus Blättern, Balance ein Rittervisier, ein Sonnenrad, eine Mondsichel und einen zweifarbigen Umhang. Die Formen sind gross und klar, aufgebaut wie die normale Minecraft-Rüstung: freie Hände, ein Rock aus Stoffbahnen, der mit den Beinen schwingt, geteilte Brustplatten, Armschienen mit Handschutz, Hüftplatten und Stiefel mit Schienbeinplatte, deren Kanten in jedem Set anders geformt sind. Die Pixel sind so gross wie bei den 3D-Schwertern. Die Steine pulsieren langsam, und alle sechs Sekunden läuft ein Lichtschimmer über die Rüstung.
+- **Pfadkronen neu geformt:** schlichte Form mit acht klaren Zacken und einem gefassten Stein, dazu fein gemaltes Metall mit Blattkranz auf dem Band. Void hat Kristallspitzen, Himmel reines Gold, Leben grüne Spitzen, Balance goldene. Alle Kronen liegen als Reif um den Helm, der Schmuck oben auf dem Helm macht ihnen Platz.
+- **Neue Helme und Schultern** für Void, Celestial, Living und Balance: Stirnplatte, Wangen- und Nackenschutz, flache Schulterplatten.
+- **Pfadkronen** geben keine Effekte mehr, sondern machen Fähigkeit und Schutz ihrer Rüstung ein Viertel schneller bereit.
+- Waffen der Himmels- und Balance-Linie lassen Gegner nicht mehr leuchten und geben keine Absorption mehr.
+- Weniger Partikel um den Kopf, keine mehr vor der eigenen Kamera.
+- Leben über 20 bleibt beim Neueinloggen erhalten.
+
 ## [1.0.0] – Nachtrag 2026-12-27 (Modelle)
 
 - **Wurzelgeist und Hexenhund** haben eigene Modelle und Animationen statt der Formen von Plagegeist und Wolf.

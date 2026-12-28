@@ -382,6 +382,8 @@ def render_cubes(cubes: Iterable[Tuple[Mapping[str, Any], Matrix]], texture: Ima
         if not isinstance(uv_faces, dict):
             _fail(f"cube {cube.get('name', '<unnamed>')} must use explicit face UVs")
         for face_name in FACE_NAMES:
+            if face_name in cube.get("hidden_faces", ()):
+                continue
             if face_name not in uv_faces:
                 _fail(f"cube {cube.get('name', '<unnamed>')} is missing {face_name} UV")
             points = tuple(vertices[index] for index in _FACE_VERTICES[face_name])

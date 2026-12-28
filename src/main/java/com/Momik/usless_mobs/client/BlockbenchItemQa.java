@@ -50,6 +50,9 @@ import java.util.Map;
  * ({@code head, chest, legs, feet, mainhand, offhand}) or a Curios slot id (player only), and the
  * flags {@code block} (hold use: shield raised), {@code charge} (hold use about 3 s: scythe charge), {@code hit}
  * (hit a still husk in front: impact flash) and {@code walk} (walking pose, player only).
+ * {@code look=<yaw>/<pitch>} turns the player's head against the body, to find parts that cut into each other.
+ * {@code health=<n>} plays the case in survival with the HUD on and n health and takes one shot of the screen
+ * ({@code --hud}); {@code effect=<ns>:<id>} adds an effect to it, {@code ability} presses the armour ability key first.
  *
  * <p>{@code armor_stand}: a stand with arms wears the case; the camera orbits it.
  * {@code player}: the local QA player (creative) wears/holds the case; first-person shots use the
@@ -93,7 +96,11 @@ public final class BlockbenchItemQa {
     private static final boolean SLIMES = Boolean.getBoolean("umr.qa.bbslimes");
     private static final List<View> ROW_VIEWS = List.of(new View("row", 0, 9.4, 2.4, 1.6));
 
-    private record Case(String name, List<String> items, boolean block, boolean walk, boolean charge, boolean hit) {
+    private record Case(String name, List<String> items, boolean block, boolean walk, boolean charge, boolean hit, Hud hud) {
+    }
+
+    /** HUD case: health to show (0 = no HUD case), effects to add, use the armour ability first. */
+    private record Hud(float health, List<String> effects, boolean ability) {
     }
 
     private static int ticks;
@@ -108,6 +115,8 @@ public final class BlockbenchItemQa {
     private static boolean holdPlayer;
     private static boolean walking;
     private static boolean blocking;
+    /** A HUD case is on: the overlays draw. */
+    private static boolean hudVisible;
     private static final Map<Integer, List<Runnable>> schedule = new HashMap<>();
     private static final List<String> captures = new ArrayList<>();
     private static final List<String> failures = new ArrayList<>();
@@ -191,12 +200,19 @@ public final class BlockbenchItemQa {
             var player = minecraft.player;
             player.setYRot(180F);
             player.yRotO = 180F;
-            player.setXRot(0F);
-            player.xRotO = 0F;
-            player.setYHeadRot(180F);
-            player.yHeadRotO = 180F;
+            player.setXRot(headTurn[1]);
+            player.xRotO = headTurn[1];
+            player.setYHeadRot(180F + headTurn[0]);
+            player.yHeadRotO = 180F + headTurn[0];
             player.yBodyRot = 180F;
             player.yBodyRotO = 180F;
+            if (flying) {
+                player.startFallFlying();
+                player.setDeltaMovement(Vec3.ZERO);
+                player.setPos(stage.x, stage.y + 1.0D, stage.z);
+            } else if (player.isFallFlying()) {
+                player.stopFallFlying();
+            }
             if (walking) {
                 player.walkAnimation.setSpeed(0.9F);
                 player.walkAnimation.update(0.9F, 1.0F);
@@ -217,7 +233,7 @@ public final class BlockbenchItemQa {
     /** First-person shots draw the hand (needs hideGui off); the HUD itself stays hidden. */
     @SubscribeEvent
     public static void onRenderGuiOverlay(RenderGuiOverlayEvent.Pre event) {
-        if (enabled() && setupTick >= 0) event.setCanceled(true);
+        if (enabled() && setupTick >= 0 && !hudVisible) event.setCanceled(true);
     }
 
     /** Third-person shots look through the camera stand; the player's first-person hand must not draw there. */
@@ -310,6 +326,16 @@ public final class BlockbenchItemQa {
     /** Cases whose scythe gets an awake eye (flag {@code eyeopen}: kill counter already full). */
     private static final java.util.Set<String> EYE_OPEN_CASES = new java.util.HashSet<>();
 
+    private static final float[] STRAIGHT = {0F, 0F};
+    /** Head yaw against the body and pitch per case (token {@code look=}), and the one held right now. */
+    private static final Map<String, float[]> HEAD_TURNS = new HashMap<>();
+    private static float[] headTurn = STRAIGHT;
+    /** Token {@code fly}: the player lies in the air as when really gliding (client side only). */
+    private static final java.util.Set<String> FLY_CASES = new java.util.HashSet<>();
+    private static boolean flying;
+    /** Token {@code glide}: armour wings spread as in flight, while the player stands still for the pictures. */
+    private static final java.util.Set<String> GLIDE_CASES = new java.util.HashSet<>();
+
     private static List<Case> readCases() {
         String fileName = System.getProperty("umr.qa.bbcasesfile", "umr-bbqa-cases.txt");
         Path file = Minecraft.getInstance().gameDirectory.toPath().resolve(fileName);
@@ -324,6 +350,9 @@ public final class BlockbenchItemQa {
                 boolean walk = false;
                 boolean charge = false;
                 boolean hit = false;
+                float health = 0F;
+                List<String> effects = new ArrayList<>();
+                boolean ability = false;
                 for (String token : line.substring(line.indexOf('=') + 1).split(",")) {
                     token = token.trim();
                     if (token.isEmpty()) continue;
@@ -331,10 +360,18 @@ public final class BlockbenchItemQa {
                     else if ("walk".equals(token)) walk = true;
                     else if ("charge".equals(token)) charge = true;
                     else if ("hit".equals(token)) hit = true;
+                    else if (token.startsWith("look=")) {
+                        String[] turn = token.substring(5).split("/");
+                        HEAD_TURNS.put(name, new float[] {Float.parseFloat(turn[0]), Float.parseFloat(turn[1])});
+                    } else if (token.startsWith("health=")) health = Float.parseFloat(token.substring(7));
+                    else if (token.startsWith("effect=")) effects.add(token.substring(7));
+                    else if ("ability".equals(token)) ability = true;
+                    else if ("glide".equals(token)) GLIDE_CASES.add(name);
+                    else if ("fly".equals(token)) FLY_CASES.add(name);
                     else if ("eyeopen".equals(token)) EYE_OPEN_CASES.add(name);
                     else items.add(token);
                 }
-                cases.add(new Case(name, items, block, walk, charge, hit));
+                cases.add(new Case(name, items, block, walk, charge, hit, new Hud(health, effects, ability)));
             }
         } catch (IOException exception) {
             LOGGER.error("BBQA_FAILED mob={} cases={}", MODE, file, exception);
@@ -366,12 +403,16 @@ public final class BlockbenchItemQa {
             at(start, () -> {
                 blocking = false;
                 walking = false;
+                headTurn = HEAD_TURNS.getOrDefault(c.name(), STRAIGHT);
+                flying = FLY_CASES.contains(c.name());
+                WornWings.forceOpen = GLIDE_CASES.contains(c.name());
                 minecraft.options.keyUse.setDown(false);
                 server.execute(() -> equip(c));
             });
             t = start + 10;
             boolean hand = playerMode() && c.items().stream().anyMatch(BlockbenchItemQa::isHandToken);
-            if (hand) t = scheduleHandCase(minecraft, c, t);
+            if (playerMode() && c.hud().health() > 0F) t = scheduleHudCase(minecraft, server, c, t);
+            else if (hand) t = scheduleHandCase(minecraft, c, t);
             else t = scheduleBodyCase(minecraft, c, t);
             t += 4;
         }
@@ -391,6 +432,48 @@ public final class BlockbenchItemQa {
         if (parts.length != 2) return false;
         var item = ForgeRegistries.ITEMS.getValue(ResourceLocation.tryParse(token));
         return item != null && LivingEntity.getEquipmentSlotForItem(new ItemStack(item)).getType() == EquipmentSlot.Type.HAND;
+    }
+
+    /** Survival player with the HUD on: health and effects are set once the armour counts, then one shot. */
+    private static int scheduleHudCase(Minecraft minecraft, MinecraftServer server, Case c, int t) {
+        ServerPlayer player = (ServerPlayer) serverSubject;
+        at(t, () -> {
+            usePlayerCamera(minecraft);
+            server.execute(() -> {
+                player.setGameMode(GameType.SURVIVAL);
+                player.getPersistentData().remove("UslessMobs_FinalAllegiance");   // the cases wear sets of every path
+                player.removeAllEffects();
+                player.getFoodData().setFoodLevel(17);   // below 18: no natural regeneration while the shot is taken
+                for (String id : c.hud().effects()) {
+                    var effect = ForgeRegistries.MOB_EFFECTS.getValue(ResourceLocation.tryParse(id));
+                    if (effect != null) player.addEffect(new net.minecraft.world.effect.MobEffectInstance(effect, 400, 0));
+                    else failures.add(c.name() + ":missing_effect:" + id);
+                }
+            });
+        });
+        if (c.hud().ability()) {   // the real way: the key, its packet, the server's answer
+            at(t + 24, () -> {
+                LOGGER.info("BBQA_ABILITY case={} before={}", c.name(), minecraft.player.position());
+                net.minecraft.client.KeyMapping.click(ModKeyMappings.ARMOR_ABILITY.getKey());
+            });
+            at(t + 34, () -> LOGGER.info("BBQA_ABILITY case={} after={} cooldown={}", c.name(), minecraft.player.position(),
+                    minecraft.player.getCooldowns().getCooldownPercent(minecraft.player.getItemBySlot(EquipmentSlot.CHEST).getItem(), 0F)));
+        }
+        at(t + 30, () -> server.execute(() -> player.setHealth(c.hud().health())));
+        at(t + 33, () -> hudVisible = true);
+        at(t + 60, () -> {   // after the blink of the lost health
+            LOGGER.info("BBQA_HUD case={} health={} max={}", c.name(), minecraft.player.getHealth(), minecraft.player.getMaxHealth());
+            capture(c.name() + "--hud");
+        });
+        at(t + 63, () -> {
+            hudVisible = false;
+            server.execute(() -> {
+                player.removeAllEffects();
+                player.setGameMode(GameType.CREATIVE);
+                player.connection.teleport(stage.x, stage.y, stage.z, 180F, 0F);
+            });
+        });
+        return t + 70;
     }
 
     private static int scheduleBodyCase(Minecraft minecraft, Case c, int t) {

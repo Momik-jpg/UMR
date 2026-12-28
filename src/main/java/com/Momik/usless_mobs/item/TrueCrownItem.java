@@ -1,6 +1,16 @@
 package com.Momik.usless_mobs.item;
 
-import com.Momik.usless_mobs.effect.GuardCooldown;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import com.google.common.collect.Multimap;
+import com.google.common.collect.ImmutableMultimap;
+import com.Momik.usless_mobs.allegiance.AllegiancePath;
+import com.Momik.usless_mobs.armor.HeartTheme;
+import com.Momik.usless_mobs.armor.HeartArmor;
+import com.Momik.usless_mobs.armor.ArmorStats;
+import com.Momik.usless_mobs.armor.ArmorSet;
+import com.Momik.usless_mobs.armor.ArmorGuards;
 import com.Momik.usless_mobs.client.WornTruePathArmorModel;
 import com.Momik.usless_mobs.effect.SlimePowerToggle;
 import com.Momik.usless_mobs.Usless_mobs;
@@ -8,10 +18,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -25,10 +32,11 @@ import net.minecraft.world.level.Level;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import org.jetbrains.annotations.Nullable;
 
-public class TrueCrownItem extends ArmorItem {
+public class TrueCrownItem extends ArmorItem implements HeartArmor {
     private static final String NEXT_GUARD_KEY = "UslessMobs_TrueCrown_NextGuard";
     private final Path path;
     private final CrownForm form;
+    private static final Multimap<Attribute, AttributeModifier> ATTRIBUTES = createAttributes();
 
     public enum Path {
         BALANCED("item.usless_mobs.true_crown.tooltip.path", "item.usless_mobs.true_crown.tooltip.guard", ChatFormatting.LIGHT_PURPLE);
@@ -53,9 +61,30 @@ public class TrueCrownItem extends ArmorItem {
     }
 
     public TrueCrownItem(Path path, CrownForm form, Properties properties) {
-        super(ArmorMaterials.NETHERITE, Type.HELMET, properties);
+        super(ArmorMaterials.NETHERITE, Type.HELMET, properties.durability(ArmorStats.durability(Type.HELMET, ArmorStats.CRYSTAL)));
         this.path = path;
         this.form = form;
+    }
+
+    /** The crown replaces the balanced helmet: same protection, two more hearts of health. */
+    private static Multimap<Attribute, AttributeModifier> createAttributes() {
+        ImmutableMultimap.Builder<Attribute, AttributeModifier> builder = ImmutableMultimap.builder();
+        EquipmentSlot slot = EquipmentSlot.HEAD;
+        builder.put(Attributes.ARMOR,                UmrAttributes.addition("true_crown", slot, "armor",     "Balanced crown armor",     ArmorOfBalanceItem.armorValue(Type.HELMET)));
+        builder.put(Attributes.ARMOR_TOUGHNESS,      UmrAttributes.addition("true_crown", slot, "tough",     "Balanced crown toughness", ArmorOfBalanceItem.toughnessValue(Type.HELMET)));
+        builder.put(Attributes.KNOCKBACK_RESISTANCE, UmrAttributes.addition("true_crown", slot, "knockback", "Balanced crown poise",     ArmorOfBalanceItem.knockbackValue(Type.HELMET)));
+        builder.put(Attributes.MAX_HEALTH,           UmrAttributes.addition("true_crown", slot, "health",    "Balanced crown vitality",  6.0D));
+        return builder.build();
+    }
+
+    @Override
+    public Multimap<Attribute, AttributeModifier> getDefaultAttributeModifiers(EquipmentSlot slot) {
+        return slot == EquipmentSlot.HEAD ? ATTRIBUTES : super.getDefaultAttributeModifiers(slot);
+    }
+
+    @Override
+    public HeartTheme heartTheme() {
+        return HeartTheme.BALANCE;
     }
 
     public CrownForm getForm() {
@@ -78,53 +107,17 @@ public class TrueCrownItem extends ArmorItem {
             return;
         }
 
-        applyPathAura(player);
-        sendAuraParticles(level, player);
-
-        if (!level.isClientSide && player.tickCount % 60 == 0) {
+        if (level.isClientSide) {
+            return;
+        }
+        if (player.tickCount % 60 == 0) {
             player.removeEffect(MobEffects.DARKNESS);
             player.removeEffect(MobEffects.WITHER);
         }
-
-        String cooldown = NEXT_GUARD_KEY + "_" + path.name();
-        if (!level.isClientSide && player.getHealth() <= player.getMaxHealth() * 0.35F && GuardCooldown.isReady(player, cooldown)) {
-            applyPathGuard(player);
-            GuardCooldown.start(player, cooldown, 1200);
-        }
-    }
-
-    private void applyPathAura(Player player) {
-        SlimePowerToggle.applyFiltered(player, MobEffects.DAMAGE_RESISTANCE, 80, 1);
-        SlimePowerToggle.applyFiltered(player, MobEffects.MOVEMENT_SPEED, 80, 1);
-        SlimePowerToggle.applyFiltered(player, MobEffects.DIG_SPEED, 80, 1);
-        SlimePowerToggle.applyFiltered(player, MobEffects.NIGHT_VISION, 260, 0);
-    }
-
-    private void applyPathGuard(Player player) {
-        SlimePowerToggle.applyFiltered(player, MobEffects.ABSORPTION, 260, 2);
-        SlimePowerToggle.applyFiltered(player, MobEffects.REGENERATION, 140, 1);
-        SlimePowerToggle.applyFiltered(player, MobEffects.FIRE_RESISTANCE, 260, 0);
-    }
-
-    private void sendAuraParticles(Level level, Player player) {
-        if (!(level instanceof ServerLevel serverLevel) || player.tickCount % 14 != 0) {
-            return;
-        }
-        ParticleOptions[] particles = {
-                ParticleTypes.SCULK_SOUL,
-                ParticleTypes.END_ROD,
-                ParticleTypes.COMPOSTER
-        };
-        for (int i = 0; i < particles.length; i++) {
-            double angle = (player.tickCount * 0.18D) + i * (Math.PI * 2.0D / particles.length);
-            double x = player.getX() + Math.cos(angle) * 0.42D;
-            double z = player.getZ() + Math.sin(angle) * 0.42D;
-            serverLevel.sendParticles(particles[i], x, player.getY(1.15D), z,
-                    2, 0.08D, 0.20D, 0.08D, 0.015D);
-        }
-        if (player.tickCount % 42 == 0) {
-            serverLevel.sendParticles(ParticleTypes.WAX_ON, player.getX(), player.getY(1.35D), player.getZ(),
-                    3, 0.30D, 0.20D, 0.30D, 0.02D);
+        // Emergency recovery: the scales swing back, once a minute.
+        if (ArmorGuards.trigger(player, NEXT_GUARD_KEY + "_" + path.name(), 0.35F, 1200, AllegiancePath.NONE)) {
+            player.heal(6.0F);
+            SlimePowerToggle.applyFiltered(player, MobEffects.REGENERATION, 140, 1);
         }
     }
 
@@ -158,6 +151,7 @@ public class TrueCrownItem extends ArmorItem {
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable(path.pathTooltipKey).withStyle(path.color));
         tooltip.add(Component.translatable(path.guardTooltipKey).withStyle(ChatFormatting.GOLD));
+        tooltip.add(ArmorSet.BALANCE.abilityTooltip());
         tooltip.add(Component.translatable("item.usless_mobs.true_crown.tooltip.unique").withStyle(ChatFormatting.DARK_RED));
     }
 }

@@ -9,6 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import numpy as np
 from PIL import Image
 
 
@@ -495,6 +496,28 @@ def worn_model_child_owners(source: str) -> dict[str, str]:
     return owners
 
 
+WORN_FACES = re.compile(r'faces\("(?=[nsweud]{1,6}"\))(?!\w*(\w)\w*\1)([nsweud]+)"\)')
+FACE_OF_LETTER = {"n": "north", "s": "south", "w": "west", "e": "east", "u": "down", "d": "up"}   # model y points down
+
+
+def worn_method_faces(source: str, method_name: str) -> dict[str, frozenset]:
+    """Which faces of each part of a generated method are drawn, named as Minecraft's Direction names them."""
+    parts = set(worn_method_geometry(source, method_name))
+    code = mask_java_non_code(source)
+    start = code.index("{", re.search(rf"\bvoid\s+{re.escape(method_name)}\s*\(", code).start())
+    end = matching_java_delimiter(code, start, "{", "}")
+    calls = [start + m.end() for m in re.finditer(r"\.addOrReplaceChild\(", code[start:end])]
+    body = strip_java_comments(source)
+    found = {}
+    for chunk in (body[a:b] for a, b in zip(calls, [*calls[1:], end])):
+        name = re.match(r'\s*"([^"\\]+)"', chunk).group(1)
+        faces = WORN_FACES.search(chunk)
+        found[name] = frozenset(FACE_OF_LETTER[k] for k in faces.group(2)) if faces else frozenset(FACE_OF_LETTER.values())
+    if set(found) != parts:
+        raise AssertionError(f"{method_name}: faces and geometry disagree about the parts")
+    return found
+
+
 def worn_method_geometry(source: str, method_name: str) -> dict[str, tuple]:
     searchable_source = mask_java_non_code(source)
     declaration = re.compile(
@@ -564,12 +587,15 @@ def worn_method_geometry(source: str, method_name: str) -> dict[str, tuple]:
         origin = tuple(java_number(value, f"{part} box origin") for value in box_args[:3])
         dimensions = tuple(java_number(value, f"{part} box dimension") for value in box_args[3:6])
         deformation_match = re.fullmatch(r"new\s+CubeDeformation\s*\((.*)\)", box_args[6], re.DOTALL)
-        if not deformation_match:
-            raise AssertionError(f"{part} must use one literal CubeDeformation")
-        deformation_args = split_java_arguments(deformation_match.group(1))
-        if len(deformation_args) != 1:
-            raise AssertionError(f"{part} CubeDeformation must have one argument")
-        deformation = java_number(deformation_args[0], f"{part} deformation")
+        if WORN_FACES.fullmatch(box_args[6]):    # the generated armour lists the faces it draws and never inflates
+            deformation = 0.0
+        elif deformation_match:
+            deformation_args = split_java_arguments(deformation_match.group(1))
+            if len(deformation_args) != 1:
+                raise AssertionError(f"{part} CubeDeformation must have one argument")
+            deformation = java_number(deformation_args[0], f"{part} deformation")
+        else:
+            raise AssertionError(f"{part} must use one literal CubeDeformation or one literal list of faces")
 
         pose = normalize_java(child_arguments[2])
         if pose == "PartPose.ZERO":
@@ -731,8 +757,11 @@ def assert_custom_armor_model_contract(source: str, factory_call: str) -> None:
     show_slot = normalize_java("WornTruePathArmorModel.showForType(model, getType());")
     factory_call = normalize_java(factory_call)
     factory_block = normalize_java(f"if (model == null) {{ {factory_call} }}")
+    show_crest = normalize_java("WornTruePathArmorModel.showCrest(model, getType(), entity);")
     expected_flow = [guard, factory_block, copy_pose, show_slot, "return model;"]
     actual_flow = [normalize_java(unit) for unit in java_top_level_units(body)]
+    if show_crest in actual_flow and actual_flow.index(show_crest) == len(actual_flow) - 2:
+        actual_flow.remove(show_crest)  # the helmet crest makes room for a worn crown, right before the return
     if actual_flow != expected_flow:
         raise AssertionError(
             "getHumanoidArmorModel must create, pose, select, then return the custom model in the exact top-level flow"
@@ -1003,10 +1032,19 @@ class ContractHelperTests(unittest.TestCase):
             valid.replace('root.getChild("body")', 'body'),
             valid.replace("PartPose.offsetAndRotation", "PartPose.offset"),
             valid.replace("new CubeDeformation(0.04F)", "CubeDeformation.NONE"),
+            valid.replace("new CubeDeformation(0.04F)", 'faces("")'),
+            valid.replace("new CubeDeformation(0.04F)", 'faces("nn")'),
+            valid.replace("new CubeDeformation(0.04F)", 'faces("nx")'),
+            valid.replace("new CubeDeformation(0.04F)", "faces(letters)"),
         )
         for mutation in mutations:
             with self.subTest(mutation=mutation), self.assertRaises(AssertionError):
                 worn_method_geometry(mutation, "build")
+
+        some = valid.replace("new CubeDeformation(0.04F)", 'faces("nu")')
+        self.assertEqual(0.0, worn_method_geometry(some, "build")["plate"][4])
+        self.assertEqual({"plate": {"north", "down"}}, worn_method_faces(some, "build"))
+        self.assertEqual(6, len(worn_method_faces(valid, "build")["plate"]))
 
     def test_balance_crown_points_sit_on_the_band(self):
         source = (REPO_ROOT / "src/main/java/com/Momik/usless_mobs/client/WornTruePathArmorModel.java").read_text(
@@ -1254,13 +1292,12 @@ class WornArmorContract(unittest.TestCase):
         for layer in (1, 2)
     ) + ("true_void_chestplate_layer_1",)
 
-    def test_worn_textures_are_png_256_by_128(self):
+    def test_worn_textures_are_png_at_three_texels_per_unit(self):
         for layer in self.LAYERS:
             with self.subTest(layer=layer):
                 path = resource_path(f"{NAMESPACE}:models/armor/{layer}", "textures", ".png")
-                # Alpha 1: painted at density 2 (512 x 256) on the 256 x 128 UV atlas, like the boss textures
                 w, h = png_dimensions(path)
-                self.assertIn((w, h), ((256, 128), (512, 256)), f"{path} must be the 256x128 worn atlas or its HD x2")
+                self.assertEqual((768, 192), (w, h), f"{path} must be the 256x64 worn atlas at density 3")
 
     def test_vanilla_layout_layers_are_64_by_32_binary_alpha(self):
         for layer in VANILLA_LAYOUT_LAYERS:
@@ -1304,12 +1341,11 @@ class WornArmorContract(unittest.TestCase):
                 committed.load()
                 self.assertEqual(expected.convert("RGBA").tobytes(), committed.convert("RGBA").tobytes())
 
-    def test_worn_java_cuboids_fit_the_declared_256_by_128_atlas(self):
-        # 01.12.2026: the redesigned sets (seraph wings, tree canopy, bat wings, scales) need a 256 x 128 atlas.
+    def test_worn_java_cuboids_fit_the_declared_256_by_64_atlas(self):
         path = REPO_ROOT / "src/main/java/com/Momik/usless_mobs/client/WornTruePathArmorModel.java"
         source = path.read_text(encoding="utf-8")
         sizes = set(re.findall(r"LayerDefinition\.create\(mesh, (\d+), (\d+)\)", source))
-        self.assertEqual({("256", "128")}, sizes, "every worn model must declare the same 256 x 128 atlas")
+        self.assertEqual({("256", "64")}, sizes, "every worn model must declare the same 256 x 64 atlas")
         cuboids = worn_model_cuboids(source)
         self.assertGreaterEqual(len(cuboids), 100, "worn model parsing must be non-vacuous")
         names = {part for part, _, _, _ in cuboids}
@@ -1318,11 +1354,13 @@ class WornArmorContract(unittest.TestCase):
             with self.subTest(part=part, u=u, v=v, dimensions=dimensions):
                 width, height, depth = dimensions
                 self.assertTrue(all(dimension > 0.0 for dimension in dimensions), f"{part} must have positive finite dimensions")
-                self.assertTrue(all(float(dimension).is_integer() for dimension in dimensions), f"{part} whole-texel faces")
+                for dimension in dimensions:     # three texels per unit
+                    self.assertAlmostEqual(round(dimension * 3), dimension * 3, delta=1e-3, msg=f"{part} whole-texel faces")
+                self.assertTrue(float(u).is_integer() and float(v).is_integer(), f"{part} texture corner")
                 self.assertGreaterEqual(u, 0.0, f"{part} texture U")
                 self.assertGreaterEqual(v, 0.0, f"{part} texture V")
                 self.assertLessEqual(u + 2.0 * (width + depth), 256.0, f"{part} cuboid UV width exceeds the atlas")
-                self.assertLessEqual(v + depth + height, 128.0, f"{part} cuboid UV height exceeds the atlas")
+                self.assertLessEqual(v + depth + height, 64.0, f"{part} cuboid UV height exceeds the atlas")
 
     def test_generated_worn_model_and_atlases_are_current_and_consistent(self):
         """Java cubes and painted atlas areas come from one spec (build_true_path_worn.py)."""
@@ -1341,33 +1379,38 @@ class WornArmorContract(unittest.TestCase):
                 with Image.open(module.ARMOR_DIR / name) as committed:
                     actual = committed.convert("RGBA")
                 self.assertEqual(expected.tobytes(), actual.tobytes(), f"{name} is stale")
-                pixels = list(actual.getdata())
-                self.assertTrue(all(pixel[3] in (0, 255) for pixel in pixels), "no soft alpha")
-                self.assertLessEqual(len({pixel for pixel in pixels if pixel[3]}), module.MAX_COLOURS, "limited palette")
+                pixels = np.asarray(actual)
+                self.assertEqual({0, 255}, set(np.unique(pixels[..., 3])), "no soft alpha")
                 # The uninflated vanilla humanoid cubes sample the 64 x 32 corner: it must stay empty.
                 k = actual.width // 256
-                self.assertFalse(any(actual.getpixel((x, y))[3] for y in range(32 * k) for x in range(64 * k)))
+                self.assertFalse(pixels[: 32 * k, : 64 * k, 3].any())
         owners = {"HELMET": {"head"}, "CROWN": {"head"}, "CHESTPLATE": {"body", "right_arm", "left_arm"},
                   "LEGGINGS": {"body", "right_leg", "left_leg"}, "BOOTS": {"right_leg", "left_leg"}}
         for set_name, slots in build.slots.items():
             for layer in (1, 2):
                 cubes = [c for slot, cs in slots.items() if module.LAYER_OF_SLOT[slot] == layer for c in cs]
                 with Image.open(module.ARMOR_DIR / f"true_{set_name}_layer_{layer}.png") as source:
-                    atlas = source.convert("RGBA")
-                if atlas.width != 256:   # HD (density 2): check coverage on the 256 x 128 UV grid
-                    atlas = atlas.resize((256, 128), Image.NEAREST)
-                claimed = {}
-                for cube in cubes:
+                    painted = np.asarray(source.convert("RGBA"))
+                claimed = np.zeros(painted.shape[:2], int)
+                for number, cube in enumerate(cubes, 1):
                     with self.subTest(set=set_name, part=cube.name):
-                        for face, (x, y, w, h) in module.face_rects(*cube.tex, *cube.dims).items():
-                            texels = [atlas.getpixel((x + i, y + j))[3] for j in range(h) for i in range(w)]
-                            if face not in ("up", "down"):
-                                self.assertGreaterEqual(sum(1 for a in texels if a) * 2, len(texels),
-                                                        f"{cube.name} {face} points at an empty atlas area")
-                            for j in range(h):
-                                for i in range(w):
-                                    owner = claimed.setdefault((x + i, y + j), cube.key)
-                                    self.assertEqual(cube.key, owner, f"{cube.name} overlaps {owner} in the atlas")
+                        self.assertTrue(cube.skin, "a part without a drawn face")
+                        for face, (x, y, w, h) in module.visible_rects(cube).items():
+                            area = np.s_[y : y + h, x : x + w]
+                            # Leaves, feathers, splinters and wing skin are cut out of a single face; the rest is solid.
+                            share = (painted[area][..., 3] > 0).mean()
+                            self.assertGreaterEqual(share, 1 / 3 if cube.hollow else 1 / 2,
+                                                    f"{cube.name} {face} points at an empty atlas area")
+                            self.assertEqual({0}, set(np.unique(claimed[area])) - {number},
+                                             f"{cube.name} overlaps another part in the atlas")
+                            claimed[area] = number
+                self.assertFalse(((painted[..., 3] > 0) & (claimed == 0)).any(), "paint outside every face")
+                if (module.ARMOR_DIR / f"true_{set_name}_layer_{layer}_glow.png").exists():
+                    with Image.open(module.ARMOR_DIR / f"true_{set_name}_layer_{layer}_glow.png") as source:
+                        glow = np.asarray(source.convert("RGBA"))[..., :3].any(axis=2)
+                    self.assertEqual(glow.shape, painted.shape[:2])
+                    solid = painted[..., 3] > 0
+                    self.assertFalse((glow & ~solid).any(), "glow where nothing is painted")
             for slot, cubes in slots.items():
                 with self.subTest(set=set_name, slot=slot):
                     self.assertTrue({cube.bone for cube in cubes} <= owners[slot])
@@ -1428,16 +1471,17 @@ class VisualBaselineContract(unittest.TestCase):
 
 
 class TripoWornArmorContract(unittest.TestCase):
+    # Leggings are a belt and two greaves, boots two sabatons: plain shapes on purpose.
     DETAIL_METHODS = {
         "addVoidHelmetDetails": ("head", 6),
         "addCelestialHelmetDetails": ("head", 6),
         "addLivingHelmetDetails": ("head", 6),
-        "addVoidLegDetails": ("right_leg", 6),
-        "addCelestialLegDetails": ("right_leg", 6),
-        "addLivingLegDetails": ("right_leg", 6),
-        "addVoidBootDetails": ("right_leg", 6),
-        "addCelestialBootDetails": ("right_leg", 6),
-        "addLivingBootDetails": ("right_leg", 6),
+        "addVoidLegDetails": ("right_leg", 3),
+        "addCelestialLegDetails": ("right_leg", 3),
+        "addLivingLegDetails": ("right_leg", 3),
+        "addVoidBootDetails": ("right_leg", 2),
+        "addCelestialBootDetails": ("right_leg", 2),
+        "addLivingBootDetails": ("right_leg", 2),
         "addCelestialChestDetails": ("body", 8),
         "addLivingChestDetails": ("body", 8),
     }
@@ -1448,7 +1492,7 @@ class TripoWornArmorContract(unittest.TestCase):
         for method, (primary_owner, minimum) in self.DETAIL_METHODS.items():
             with self.subTest(method=method):
                 geometry = worn_method_geometry(source, method)
-                self.assertGreaterEqual(len(geometry), minimum, f"{method} needs Tripo-level detail")
+                self.assertGreaterEqual(len(geometry), minimum, f"{method} lost a part")
                 owners = {entry[0] for entry in geometry.values()}
                 if "Chest" in method:
                     self.assertTrue(owners <= {"body", "right_arm", "left_arm"})

@@ -38,6 +38,16 @@ final class TestPlayers {
         return setUp(helper, player);
     }
 
+    /** A player whose teleports arrive: the fake connection swallows the ones ServerPlayer sends through it. */
+    static ServerPlayer teleporting(GameTestHelper helper) {
+        return setUp(helper, new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "umr_test_teleport")) {
+            @Override
+            public void teleportTo(double x, double y, double z) {
+                moveTo(x, y, z, getYRot(), getXRot());
+            }
+        });
+    }
+
     private static ServerPlayer setUp(GameTestHelper helper, FakePlayer player) {
         player.setGameMode(GameType.SURVIVAL);
         player.setHealth(player.getMaxHealth());

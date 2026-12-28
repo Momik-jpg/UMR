@@ -895,7 +895,7 @@ class CurioCrownContract(unittest.TestCase):
             )
         )
         source = TRUE_CROWN_ITEM.read_text(encoding="utf-8")
-        for method_name in ("inventoryTick", "applyPathAura", "applyPathGuard", "sendAuraParticles"):
+        for method_name in ("inventoryTick", "createAttributes"):
             with self.subTest(method_name=method_name):
                 body = method_body_tokens(source, method_name)
                 self.assertTrue(body, f"missing TrueCrownItem.{method_name}")
@@ -1171,13 +1171,12 @@ class CrownAssetGeneratorContract(unittest.TestCase):
                 self.assertGreater(tops[2], tops[1])
                 self.assertGreater(tops[1], tops[0])
 
-    def test_balance_assets_independently_combine_three_paths_symmetrically(self):
+    def test_balance_assets_join_ivory_and_onyx_with_gold_symmetrically(self):
         expected_colours = {
-            "void_purple": (162, 83, 213, 255),
-            "celestial_cyan": (44, 189, 219, 255),
-            "celestial_gold": (218, 167, 47, 255),
-            "living_moss": (54, 111, 42, 255),
-            "living_lime": (213, 255, 112, 255),
+            "ivory": (238, 232, 221, 255),
+            "onyx": (59, 50, 80, 255),
+            "gold": (245, 196, 50, 255),
+            "stone": (63, 178, 220, 255),
         }
         texture = self.generator.build_texture("balance", "royal")
         colours = Counter(texture.getdata())
@@ -1187,8 +1186,8 @@ class CrownAssetGeneratorContract(unittest.TestCase):
         model = self.generator.build_model("royal_balance_crown", "balance", "royal")
         by_name = {element["name"]: element for element in model["elements"]}
         semantic_pairs = (
-            ("ornament_balance_left", "ornament_balance_right"),
-            ("ornament_balance_left_prism", "ornament_balance_right_prism"),
+            ("ornament_balance_right", "ornament_balance_left"),
+            ("shoulder_05", "shoulder_01"),
         )
         for left_name, right_name in semantic_pairs:
             left, right = by_name[left_name], by_name[right_name]
@@ -1198,14 +1197,9 @@ class CrownAssetGeneratorContract(unittest.TestCase):
             self.assertAlmostEqual(16.0 - left["from"][0], right["to"][0])
 
         preview_colours = set(self.generator.render_model(model, "balance", "royal").getdata())
-        expected_rendered_colours = {
-            (123, 63, 162, 255),
-            (37, 159, 184, 255),
-            (183, 140, 39, 255),
-            (45, 93, 35, 255),
-            (179, 214, 94, 255),
-        }
-        self.assertTrue(expected_rendered_colours.issubset(preview_colours))
+        lit = lambda colour, shade: tuple(min(255, round(c * shade)) for c in colour[:3]) + (255,)  # noqa: E731
+        fronts = {role: lit(colour, 0.7) for role, colour in expected_colours.items() if role != "gold"}
+        self.assertTrue(set(fronts.values()).issubset(preview_colours), fronts)
 
     def test_generator_specs_are_recursively_immutable(self):
         mutations = (

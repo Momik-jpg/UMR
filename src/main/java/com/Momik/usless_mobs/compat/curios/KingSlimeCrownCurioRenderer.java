@@ -1,9 +1,13 @@
 package com.Momik.usless_mobs.compat.curios;
 
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.renderer.RenderType;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.Momik.usless_mobs.client.KingCrownWornModel;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import com.Momik.usless_mobs.registry.EditionRegister;
-import com.Momik.usless_mobs.registry.ModItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
@@ -17,7 +21,12 @@ import net.minecraft.world.item.ItemStack;
 import top.theillusivec4.curios.api.client.ICurioRenderer;
 import top.theillusivec4.curios.api.SlotContext;
 
+/**
+ * King crowns in the Curios crown slot. The King Slime crown and its netherite form are the same worn model as in the
+ * helmet slot; the crowns of the three path kings are still drawn as items.
+ */
 public class KingSlimeCrownCurioRenderer implements ICurioRenderer {
+    private KingCrownWornModel model;
 
     @Override
     public <T extends LivingEntity, M extends EntityModel<T>> void render(
@@ -27,6 +36,10 @@ public class KingSlimeCrownCurioRenderer implements ICurioRenderer {
             float ageInTicks, float netHeadYaw, float headPitch) {
 
         LivingEntity entity = slotContext.entity();
+        if (renderLayerParent.getModel() instanceof HumanoidModel<?> parent && stack.getItem() instanceof ArmorItem crown) {
+            renderWorn(stack, crown, entity, parent, matrixStack, renderTypeBuffer, light);
+            return;
+        }
         matrixStack.pushPose();
 
         // Align with head bone so the crown follows head rotation (look up/down/around).
@@ -38,14 +51,8 @@ public class KingSlimeCrownCurioRenderer implements ICurioRenderer {
         // The 3D model's display.head transform handles positioning/scale from here.
         matrixStack.mulPose(Axis.ZP.rotationDegrees(180.0F));
 
-        ItemStack helmet = entity.getItemBySlot(EquipmentSlot.HEAD);
-        boolean hasHelmetUnderCrown = !helmet.isEmpty()
-                && !EditionRegister.is(helmet, ModItems.KING_SLIME_KRONE)
-                && !EditionRegister.is(helmet, ModItems.NETHERITE_KINGS_KRONE);
-        // -0.385 sits directly on the head. With a helmet underneath, lift by ~2 px (-0.25).
-        double yOffset = hasHelmetUnderCrown ? -0.25D : -0.385D;
-        // the living helm's leaf canopy (up to 17 px) would swallow the crown: it sits on top of the canopy
-        if (CrownFit.of(entity) == CrownFit.Helm.LIVING) yOffset = 0.12D;
+        // -0.385 sits directly on the head; over a helmet the ring lies on its upper edge, 2 px higher.
+        double yOffset = CrownFit.overHelmet(entity) ? -0.25D : -0.385D;
         matrixStack.translate(0.0D, yOffset, 0.0D);
 
         Minecraft.getInstance().getItemRenderer().renderStatic(
@@ -53,5 +60,24 @@ public class KingSlimeCrownCurioRenderer implements ICurioRenderer {
                 matrixStack, renderTypeBuffer, entity.level(), entity.getId());
 
         matrixStack.popPose();
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private void renderWorn(ItemStack stack, ArmorItem crown, LivingEntity entity, HumanoidModel<?> parent,
+                            PoseStack matrixStack, MultiBufferSource buffer, int light) {
+        String texture = crown.getArmorTexture(stack, entity, EquipmentSlot.HEAD, null);
+        if (texture == null) {
+            return;
+        }
+        if (model == null) {
+            model = KingCrownWornModel.create();
+        }
+        ((HumanoidModel) parent).copyPropertiesTo((HumanoidModel) model);
+        KingCrownWornModel.showCrown(model);
+        // every cube is a direct child of the head
+        CrownFit.place(model, entity, model.head.getAllParts().filter(part -> part != model.head).toList());
+        VertexConsumer consumer = ItemRenderer.getArmorFoilBuffer(buffer,
+                RenderType.armorCutoutNoCull(ResourceLocation.tryParse(texture)), false, stack.hasFoil());
+        model.renderToBuffer(matrixStack, consumer, light, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
     }
 }

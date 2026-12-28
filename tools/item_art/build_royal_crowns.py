@@ -1,10 +1,8 @@
 """Worn crowns and the king's crown items: every crown built from boxes and painted by crown_art.py.
 
   king_slime_krone, netherite_kings_krone   the King Slime's own crown (crown_art.king_boxes), helmet slot
-  royal_void_crown       obsidian shards of uneven height with glowing tips
-  royal_celestial_crown  white gold rays, a small sun in front
-  royal_living_crown     grown wood with moss, twigs with leaves, an emerald in front
-  royal_balance_crown    half ivory, half onyx, golden scales in front (true_crown wears the same crown)
+  royal_*_crown          one simple shape (simple_crown): smooth band, one stone, eight points; the paths differ in
+                         material and tip: violet crystal, gold, leaf, gold on ivory | onyx (also worn as true_crown)
 
 A crown stays a closed ring of even points; what tells the paths apart is material, tips and the front piece.
 
@@ -45,93 +43,71 @@ class Box:
         self.name, self.kind, self.group, self.theme = name, kind, group, theme
         self.pos, self.size = (x, base - y - size[1], z), size
         self.uv = None
+        self.whole = None       # (left edge, width) of the part this box was cut from; it is painted in one piece
 
 
 def king(theme, tall=False, base=BASE):
     return [Box(n, k, p, s, theme=theme, base=base) for n, k, p, s in crown_art.king_boxes(tall)]
 
 
-def royal_base(theme, foot="lip"):
-    """Foot ring, enamel band, rim and stones as on the king's crown; everything above the rim is the path's own."""
-    keep = ("lip", "band", "rim", "bezel", "jewel", "stone")
-    out = [Box(n, k, p, s, theme=theme) for n, k, p, s in crown_art.king_boxes(False) if n.startswith(keep)]
-    out.append(Box("cap", "velvet", (-4, 3, -4), (8, 1.5, 8), "cap", theme))
-    out.append(Box("cap_top", "velvet", (-3, 4.5, -3), (6, 0.75, 6), "cap", theme))
-    out.append(Box("orb", "orb", (-1, 5.25, -1), (2, 2, 2), "orb", theme))
-    return out
+def simple_crown(theme, tip="plain_point"):
+    """Path crown: a smooth band, one stone in front, one point in the middle of each side and one on each corner.
 
-
-def ring_points(theme, centre, corner, side, kind="point", tip="tip"):
-    """Closed ring of points: tall centre in front and back, corners, two on each side, glowing tips."""
+    The points are plain steps of whole pixels (3, 2, 1 wide on the sides, 2, 1 on the corners); tip = the kind of the
+    last step. Material and tip are all that tells the paths apart. The detail is in the paint
+    (crown_art.forged), not in extra parts; open on top."""
     out = []
 
-    def point(name, x, z, w, d, h, group="crown"):
-        out.append(Box(name, kind, (x, 4, z), (w, h, d), group, theme))
-        t, p = (0.75, 0.5) if min(w, d) <= 1 else (1.25, 0.75)  # a standing crystal: shaft and a narrower point
-        out.append(Box(name + "_tip", tip, (x + (w - t) / 2, 4 + h, z + (d - t) / 2), (t, 1.5 * t, t), group, theme))
-        out.append(Box(name + "_top", tip, (x + (w - p) / 2, 4 + h + 1.5 * t, z + (d - p) / 2), (p, p, p), group, theme))
+    def add(name, kind, pos, size):
+        out.append(Box(name, kind, pos, size, theme=theme))
 
-    point("pt_front", -1, -5, 2, 1, centre)
-    point("pt_back", -1, 4, 2, 1, centre - 0.5)
-    for s, sx in (("l", 1), ("r", -1)):
-        g = "point_left" if sx > 0 else "point_right"
-        x = 4 if sx > 0 else -5
-        k = 0 if sx > 0 else 1                       # uneven heights: left and right swap
-        point(f"pt_front_{s}", x, -5, 1, 1, corner[k])
-        point(f"pt_back_{s}", x, 4, 1, 1, corner[1 - k])
-        point(f"pt_mid_{s}", 2 if sx > 0 else -3, -5, 1, 1, corner[1 - k] - 1.25)
-        point(f"pt_side_front_{s}", x, -2.5, 1, 1, side[k], g)
-        point(f"pt_side_back_{s}", x, 1.5, 1, 1, side[1 - k], g)
+    for part, kind, y, h, r in (("foot", "plain_edge", 0, 0.5, 5.25), ("band", "plain_band", 0.5, 1.5, 5), ("rim", "plain_edge", 2, 0.5, 5.25)):
+        t = r - 4
+        add(f"{part}_front", kind, (-r, y, -r), (2 * r, h, t))
+        add(f"{part}_back", kind, (-r, y, r - t), (2 * r, h, t))
+        add(f"{part}_left", kind, (r - t, y, -r + t), (t, h, 2 * r - 2 * t))
+        add(f"{part}_right", kind, (-r, y, -r + t), (t, h, 2 * r - 2 * t))
+    add("stone", "stone", (-1, 0.25, -5.75), (2, 2, 1))
+    for name, x, z in (("front", 0, -4.5), ("back", 0, 4.5), ("left", 4.5, 0), ("right", -4.5, 0)):
+        y = 2.5
+        for i, w in enumerate((3, 2, 1)):
+            up = 1.5 if name == "front" and w > 1 else 1
+            size = (w, up, 1) if z else (1, up, w)
+            add(f"point{i}_{name}", tip if w == 1 else "plain_point", (x - size[0] / 2, y, z - size[2] / 2), size)
+            y += up
+    for name, sx, sz in (("lf", 1, -1), ("rf", -1, -1), ("lb", 1, 1), ("rb", -1, 1)):
+        add(f"point0_{name}", "plain_point", (4 * sx - 1, 2.5, 4 * sz - 1), (2, 1, 2))
+        add(f"point1_{name}", tip, (4.5 * sx - 0.5, 3.5, 4.5 * sz - 0.5), (1, 1.5, 1))
     return out
 
 
 def design_void():
-    t = "void"
-    return royal_base(t) + ring_points(t, 3.5, (2.5, 1.75), (1.5, 2.5)) + [
-        Box("shard_l", "point", (1, 4, -4.75), (0.75, 2.5, 0.75), theme=t),
-        Box("shard_r", "point", (-1.75, 4, -4.75), (0.75, 1.75, 0.75), theme=t),
-        Box("eye", "heart", (-0.75, 4.75, -5.25), (1.5, 1.5, 0.5), theme=t)]
+    return simple_crown("void", "tip")
 
 
 def design_celestial():
-    t = "celestial"
-    return royal_base(t) + ring_points(t, 2.5, (2, 2), (2, 2), kind="gold") + [
-        Box("sun", "gold", (-2, 4.75, -5.5), (4, 2, 0.75), theme=t),
-        Box("sun_tall", "gold", (-1, 3.75, -5.5), (2, 4, 0.75), theme=t),
-        Box("sun_disc", "gold", (-1.5, 4.25, -5.75), (3, 3, 0.5), theme=t),
-        Box("sun_gem", "heart", (-0.75, 5, -6), (1.5, 1.5, 0.5), theme=t)]
+    return simple_crown("celestial")
 
 
 def design_living():
-    t = "living"
-    out = royal_base(t) + ring_points(t, 2.5, (2, 1.5), (1.5, 2)) + [
-        Box("bud", "heart", (-0.75, 4.5, -5.5), (1.5, 1.75, 0.75), theme=t),
-        Box("bud_leaf_l", "leaf", (0.75, 4.25, -5.25), (1.25, 0.75, 0.5), theme=t),
-        Box("bud_leaf_r", "leaf", (-2, 4.25, -5.25), (1.25, 0.75, 0.5), theme=t)]
-    for s, sx in (("l", 1), ("r", -1)):
-        g = "point_left" if sx > 0 else "point_right"
-        out += [Box(f"twig_{s}", "point", (4.25 if sx > 0 else -5, 4, -0.5), (0.75, 3.5, 0.75), g, t),
-                Box(f"twig_arm_{s}", "point", (5 if sx > 0 else -6.5, 6, -0.5), (1.5, 0.75, 0.75), g, t),
-                Box(f"twig_leaf_{s}", "leaf", (6 if sx > 0 else -7.25, 6.5, -1), (1.25, 0.5, 1.75), g, t),
-                Box(f"twig_top_{s}", "leaf", (4 if sx > 0 else -5.25, 7.5, -1), (1.25, 0.75, 1.75), g, t)]
-    return out
+    return simple_crown("living", "leaf")
 
 
 def design_balance():
-    """Ivory on one side, onyx on the other, a pair of golden scales in front."""
-    t = "balance"
-    out = royal_base(t) + ring_points(t, 3, (2, 1.75), (2, 1.75)) + [
-        Box("scale_post", "gold", (-0.5, 4, -5.5), (1, 4, 0.5), theme=t),
-        Box("scale_beam", "gold", (-3.5, 7, -5.75), (7, 0.75, 0.75), theme=t),
-        Box("scale_gem", "heart", (-0.75, 6.75, -6), (1.5, 1.5, 0.75), theme=t)]
-    for s, x in (("l", 2), ("r", -4)):
-        out += [Box(f"scale_cord_{s}", "gold", (x + 0.75, 5.75, -5.5), (0.5, 1.25, 0.5), theme=t),
-                Box(f"scale_pan_{s}", "gold", (x, 5.25, -6), (2, 0.5, 1.25), theme=t),
-                Box(f"scale_load_{s}", "point", (x + 0.5, 5.75, -5.75), (1, 0.75, 0.75), theme=t)]
-    for b in out:                                       # the wearer's right half is onyx
-        if b.kind in ("point", "tip") and b.pos[0] + b.size[0] / 2 < 0:
-            b.theme = "balance_dark"
-    return out
+    """Ivory on the wearer's right, onyx on the left like the armour, gold tips."""
+    split = []
+    for b in simple_crown("balance", "gold"):
+        x, y, z = b.pos
+        w, h, d = b.size
+        if b.kind in ("stone", "gold"):
+            split.append(b)
+            continue
+        for side, x0, x1 in (("light", x, min(0, x + w)), ("dark", max(0, x), x + w)):
+            if x1 - x0 > 0:
+                part = Box(f"{side}_{b.name}", b.kind, (x0, 0, z), (x1 - x0, h, d), theme="balance" if side == "light" else "balance_dark")
+                part.pos, part.whole = (x0, y, z), (x, w)
+                split.append(part)
+    return split
 
 
 DESIGNS = {"royal_void_crown": design_void, "royal_celestial_crown": design_celestial,
@@ -181,10 +157,18 @@ def paint(boxes):
         shines = b.kind in crown_art.THEMES[b.theme].get("glow", ())
         for fname, (u, v, w, h) in face_rects(b).items():
             x0, y0 = round(u * D), round(v * D)
-            for (i, j), c in crown_art.king_face(b.name, b.kind, SIDE[fname], round(w * D), round(h * D), b.theme).items():
+            full, off = w, 0
+            if b.whole and fname not in ("east", "west"):
+                left, full = b.whole
+                off = left + full - b.pos[0] - b.size[0] if fname == "south" else b.pos[0] - left
+            art = crown_art.king_face(b.name, b.kind, SIDE[fname], round(full * D), round(h * D), b.theme)
+            for (i, j), c in art.items():
+                i -= round(off * D)
+                if not 0 <= i < round(w * D):
+                    continue
                 tp[x0 + i, y0 + j] = (*c, 255)
                 if shines:                              # drawn additively on top: half strength keeps the cut visible
-                    gp[x0 + i, y0 + j] = (*(int(k * 0.55) for k in c), 255)
+                    gp[x0 + i, y0 + j] = (*(int(k * 0.4) for k in c), 255)
     return tex, glow
 
 
@@ -201,10 +185,9 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
- * Worn royal path crowns (Curios crown slot), one silhouette per path: void shards, celestial sun, living
- * wood. GENERATED by tools/item_art/build_royal_crowns.py (do not edit by hand). Texture 64 x 64 box UV at
- * density 4 (textures/models/armor/&lt;id&gt;_worn.png, glow in &lt;id&gt;_worn_glow.png). The groups cap, orb,
- * point_left and point_right are children of the head so PathCrownCurioRenderer can hide them over path helms.
+ * Worn royal path crowns (Curios crown slot), a smooth band with eight points and one stone in front. GENERATED by tools/item_art/build_royal_crowns.py (do not edit by hand). Texture 64 x 64 box UV at
+ * density 4 (textures/models/armor/&lt;id&gt;_worn.png, glow in &lt;id&gt;_worn_glow.png). All boxes are in the
+ * group crown, a child of the head that CrownFit lifts.
  */
 public class RoyalCrownWornModel extends HumanoidModel<LivingEntity> {
     private RoyalCrownWornModel(ModelPart root) {
@@ -223,10 +206,6 @@ public class RoyalCrownWornModel extends HumanoidModel<LivingEntity> {
         root.addOrReplaceChild("right_leg", CubeListBuilder.create(), PartPose.offset(-1.9F, 12.0F, 0.0F));
         root.addOrReplaceChild("left_leg", CubeListBuilder.create(), PartPose.offset(1.9F, 12.0F, 0.0F));
         PartDefinition crown = head.addOrReplaceChild("crown", CubeListBuilder.create(), PartPose.ZERO);
-        PartDefinition cap = head.addOrReplaceChild("cap", CubeListBuilder.create(), PartPose.ZERO);
-        PartDefinition orb = head.addOrReplaceChild("orb", CubeListBuilder.create(), PartPose.ZERO);
-        PartDefinition pointLeft = head.addOrReplaceChild("point_left", CubeListBuilder.create(), PartPose.ZERO);
-        PartDefinition pointRight = head.addOrReplaceChild("point_right", CubeListBuilder.create(), PartPose.ZERO);
         switch (id) {
 '''
 
@@ -242,7 +221,7 @@ JAVA_TAIL = '''        }
 }
 '''
 
-GROUP_VAR = {"crown": "crown", "cap": "cap", "orb": "orb", "point_left": "pointLeft", "point_right": "pointRight"}
+GROUP_VAR = {"crown": "crown"}
 
 
 def f(v):

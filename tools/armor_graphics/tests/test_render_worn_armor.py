@@ -1,8 +1,8 @@
 import hashlib
-import math
 import unittest
 from pathlib import Path
 
+import numpy as np
 from PIL import Image
 
 from tools.armor_graphics import render_worn_armor
@@ -16,8 +16,8 @@ class WornArmorOfflineRenderContract(unittest.TestCase):
         expected_minimums = {
             "helmet": 6,
             "chestplate": 8,
-            "leggings": 6,
-            "boots": 4,
+            "leggings": 3,
+            "boots": 2,
         }
         for family in render_worn_armor.FAMILIES:
             for slot, minimum in expected_minimums.items():
@@ -55,23 +55,23 @@ class WornArmorOfflineRenderContract(unittest.TestCase):
         transparent_faces = []
         for family in render_worn_armor.FAMILIES:
             for slot in render_worn_armor.SLOTS:
-                texture = render_worn_armor.load_atlas(render_worn_armor._texture_path(ROOT, family, slot))
+                with Image.open(render_worn_armor._texture_path(ROOT, family, slot)) as source:
+                    alpha = np.asarray(source.convert("RGBA"))[..., 3]
+                density = alpha.shape[1] // render_worn_armor.ATLAS[0]
                 for cube in render_worn_armor.assemble_piece(ROOT, family, slot):
                     for face, uv in render_worn_armor.box_uv_faces(cube["uv_origin"], cube["source_size"]).items():
-                        u, v = uv["uv"]
-                        width, height = uv["uv_size"]
-                        pixels = [
-                            texture.getpixel((x, y))[3]
-                            for y in range(int(v), min(texture.height, math.ceil(v + height)))
-                            for x in range(int(u), min(texture.width, math.ceil(u + width)))
-                        ]
-                        # Like vanilla armour, the top/bottom of a shell that encloses a bone may stay
-                        # open (and the helmet keeps its face opening); every side face must still be
-                        # mostly painted, so no cube can point at an empty atlas area.
-                        opaque = sum(1 for alpha in pixels if alpha == 255)
-                        if any(alpha not in (0, 255) for alpha in pixels):
+                        if face in cube["hidden_faces"]:
+                            continue
+                        u, v = (round(value * density) for value in uv["uv"])
+                        width, height = (round(value * density) for value in uv["uv_size"])
+                        pixels = alpha[v : v + height, u : u + width]
+                        # Every face that is drawn must be painted, so no cube can point at an empty atlas
+                        # area. Leaves, feathers, splinters and wing skin are cut out of one or two faces: they fill
+                        # at least a third of their rectangle, everything else at least half.
+                        opaque = (pixels == 255).sum()
+                        if not np.isin(pixels, (0, 255)).all():
                             transparent_faces.append(f"{family}/{slot}/{cube['name']}/{face}: soft alpha")
-                        elif face not in ("up", "down") and (not pixels or opaque * 2 < len(pixels)):
+                        elif not pixels.size or opaque * (3 if len(cube["hidden_faces"]) >= 4 else 2) < pixels.size:
                             transparent_faces.append(f"{family}/{slot}/{cube['name']}/{face}")
         self.assertEqual([], transparent_faces, f"runtime faces with missing texels: {transparent_faces[:12]}")
 
@@ -94,7 +94,7 @@ class WornArmorOfflineRenderContract(unittest.TestCase):
             for slot in render_worn_armor.SLOTS
         )
         self.assertEqual(expected_count, len(cubes))
-        aw, ah = render_worn_armor.ATLAS
+        aw, ah = (value * render_worn_armor.DETAIL for value in render_worn_armor.ATLAS)
         self.assertEqual((aw, ah * len(render_worn_armor.SLOTS)), atlas.size)
         for slot_index, slot in enumerate(render_worn_armor.SLOTS):
             names = {cube["name"] for cube, _matrix in render_worn_armor._render_inputs(ROOT, "void", slot)}

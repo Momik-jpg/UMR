@@ -31,7 +31,8 @@ public final class RepathContent {
             "corrupted_shard", "corrupted_crystal", "corrupted_crystal_leggings", "king_schleim_spawn_egg",
             "corrupted_lure", "corrupted_silverfish_queen_spawn_egg",
             "netherite_kings_krone", "god_king", "living_king", "void_reaper_king", "lore_tome", "nature_crystal",
-            "living_boss_spawn_egg", "witch_boss_spawn_egg", "void_reaper_spawn_egg", "true_crown");
+            "living_boss_spawn_egg", "witch_boss_spawn_egg", "void_reaper_spawn_egg", "true_crown",
+            "shadow_form", "star_shield", "bark_skin");
 
     /**
      * Not Repath, but left out of UMR Core as well: Core only keeps improved replacements of vanilla mobs, so the

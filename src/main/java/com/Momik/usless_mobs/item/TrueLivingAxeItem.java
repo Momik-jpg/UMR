@@ -43,9 +43,6 @@ public class TrueLivingAxeItem extends AxeItem implements UmrWeapon {
 
         int regenAmp = hasFullSet ? 1 : 0;
         attacker.addEffect(new MobEffectInstance(MobEffects.REGENERATION, hasFullSet ? 100 : 40, regenAmp, false, false, true));
-        if (hasFullSet) {
-            attacker.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 120, 1, false, false, true));
-        }
 
         if (attacker.level() instanceof ServerLevel srv) {
             srv.sendParticles(ParticleTypes.HAPPY_VILLAGER, attacker.getX(), attacker.getY(0.3), attacker.getZ(), 8, 0.3, 0.12, 0.3, 0.0); // low: not in front of the camera

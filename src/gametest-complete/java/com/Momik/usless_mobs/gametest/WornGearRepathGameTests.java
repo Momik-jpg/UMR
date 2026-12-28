@@ -1,5 +1,8 @@
 package com.Momik.usless_mobs.gametest;
 
+import com.Momik.usless_mobs.armor.ArmorSet;
+import com.Momik.usless_mobs.armor.ArmorSetHandler;
+import com.Momik.usless_mobs.effect.KingSlimeCrownEffects;
 import com.Momik.usless_mobs.event.AllegianceQuestHandler;
 import com.Momik.usless_mobs.event.RabbitTransformationHandler;
 import com.Momik.usless_mobs.item.PathTalismanItem;
@@ -16,6 +19,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.monster.Silverfish;
 import net.minecraft.world.entity.monster.Slime;
@@ -28,6 +32,7 @@ import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.brewing.BrewingRecipeRegistry;
 import net.minecraftforge.event.TickEvent;
@@ -75,6 +80,15 @@ public final class WornGearRepathGameTests {
         player.setHealth(player.getMaxHealth() * fraction);
     }
 
+    /** Resistance, Absorption, Speed, Jump Boost, Haste, Strength: none of the armour hands them out any more. */
+    private static void noPotionPowers(GameTestHelper helper, LivingEntity entity, String what) {
+        for (MobEffect effect : new MobEffect[]{MobEffects.DAMAGE_RESISTANCE, MobEffects.ABSORPTION, MobEffects.MOVEMENT_SPEED,
+                MobEffects.JUMP, MobEffects.DIG_SPEED, MobEffects.DAMAGE_BOOST, MobEffects.GLOWING, MobEffects.SLOW_FALLING,
+                MobEffects.FIRE_RESISTANCE, MobEffects.HEALTH_BOOST}) {
+            helper.assertFalse(entity.hasEffect(effect), what + " must not give " + effect.getDescriptionId());
+        }
+    }
+
     // ---- crystal helmets and Rootstorm Boots -------------------------------------------------------------------
 
     @GameTest(template = "umr_combat_empty", timeoutTicks = 20)
@@ -83,17 +97,21 @@ public final class WornGearRepathGameTests {
         ServerPlayer healthy = player(helper);
         wear(healthy, EquipmentSlot.HEAD, ModItems.VOID_CRYSTAL_HELMET.get());
         tick(healthy, EquipmentSlot.HEAD);
-        helper.assertFalse(healthy.hasEffect(MobEffects.ABSORPTION), "no guard at full health");
+        helper.assertFalse(healthy.hasEffect(ModEffects.SHADOW_FORM.get()), "no guard at full health");
 
         ServerPlayer hurt = player(helper);
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new Vec3(3.5, 1, 3.5));
+        zombie.setNoAi(true);
+        zombie.setTarget(hurt);
         wear(hurt, EquipmentSlot.HEAD, ModItems.VOID_CRYSTAL_HELMET.get());
         health(hurt, 0.30F);
         tick(hurt, EquipmentSlot.HEAD);
-        effect(helper, hurt, MobEffects.ABSORPTION, 1, "void guard");
-        effect(helper, hurt, MobEffects.DAMAGE_RESISTANCE, 0, "void guard");
+        effect(helper, hurt, ModEffects.SHADOW_FORM.get(), 0, "void guard");
+        helper.assertTrue(zombie.getTarget() == null, "Shadow Form shakes off the hunter");
+        noPotionPowers(helper, hurt, "void guard");
         hurt.removeAllEffects();
         tick(hurt, EquipmentSlot.HEAD);
-        helper.assertFalse(hurt.hasEffect(MobEffects.ABSORPTION), "the void guard has a cooldown");
+        helper.assertFalse(hurt.hasEffect(ModEffects.SHADOW_FORM.get()), "the void guard has a cooldown");
         helper.succeed();
     }
 
@@ -105,26 +123,21 @@ public final class WornGearRepathGameTests {
         health(alone, 0.35F);
         tick(alone, EquipmentSlot.HEAD);
         effect(helper, alone, MobEffects.REGENERATION, 0, "living guard");
-        effect(helper, alone, MobEffects.ABSORPTION, 0, "living guard");
-        helper.assertFalse(alone.hasEffect(MobEffects.DAMAGE_RESISTANCE), "Resistance only with the Rootstorm Boots");
+        helper.assertFalse(alone.hasEffect(ModEffects.BARK_SKIN.get()), "Bark Skin only with the Rootstorm Boots");
 
         ServerPlayer paired = player(helper);
         wear(paired, EquipmentSlot.HEAD, ModItems.LIVING_CRYSTAL_HELMET.get());
         wear(paired, EquipmentSlot.FEET, ModItems.LIVING_ROOT_BOOTS.get());
         health(paired, 0.35F);
         tick(paired, EquipmentSlot.HEAD);
-        effect(helper, paired, MobEffects.DAMAGE_RESISTANCE, 0, "set bonus with the boots");
+        effect(helper, paired, ModEffects.BARK_SKIN.get(), 0, "set bonus with the boots");
+        noPotionPowers(helper, paired, "living guard");
         helper.succeed();
     }
 
     @GameTest(template = "umr_combat_empty", timeoutTicks = 20)
     public static void rootBootsOnNaturalBlocksFallsAndFrost(GameTestHelper helper) {
         floor(helper);
-        ServerPlayer onStone = player(helper);
-        wear(onStone, EquipmentSlot.FEET, ModItems.LIVING_ROOT_BOOTS.get());
-        tick(onStone, EquipmentSlot.FEET);
-        helper.assertFalse(onStone.hasEffect(MobEffects.JUMP), "no root bonus on stone");
-
         helper.setBlock(1, 0, 1, Blocks.GRASS_BLOCK);   // under the test player
         ServerPlayer onGrass = player(helper);
         wear(onGrass, EquipmentSlot.FEET, ModItems.LIVING_ROOT_BOOTS.get());
@@ -135,12 +148,13 @@ public final class WornGearRepathGameTests {
         onGrass.setDeltaMovement(0.0D, -0.6D, 0.0D);
         onGrass.fallDistance = 12.0F;
         tick(onGrass, EquipmentSlot.FEET);
-        effect(helper, onGrass, MobEffects.MOVEMENT_SPEED, 0, "natural blocks");
-        effect(helper, onGrass, MobEffects.JUMP, 0, "natural blocks");
         effect(helper, onGrass, MobEffects.REGENERATION, 0, "root mending with the helmet");
-        effect(helper, onGrass, MobEffects.SLOW_FALLING, 0, "falling");
+        noPotionPowers(helper, onGrass, "root boots");
         helper.assertTrue(onGrass.fallDistance <= 1.5F, "fall distance must be capped, is " + onGrass.fallDistance);
         helper.assertTrue(onGrass.getTicksFrozen() == 96, "frost must thaw, frozen " + onGrass.getTicksFrozen());
+        var boots = new ItemStack(ModItems.LIVING_ROOT_BOOTS.get()).getAttributeModifiers(EquipmentSlot.FEET);
+        helper.assertTrue(boots.containsKey(Attributes.MOVEMENT_SPEED), "the boots walk faster by themselves");
+        helper.assertTrue(boots.containsKey(ForgeMod.STEP_HEIGHT_ADDITION.get()), "the boots step up a full block");
         helper.succeed();
     }
 
@@ -152,31 +166,29 @@ public final class WornGearRepathGameTests {
         ServerPlayer player = player(helper);
         wear(player, EquipmentSlot.CHEST, ModItems.SCHLEIMREAKTOR_BRUSTPANZER.get());
         player.fallDistance = 10.0F;
-        player.setSecondsOnFire(5);
-        health(player, 0.35F);
-        player.tickCount = 160;
         tick(player, EquipmentSlot.CHEST);
         effect(helper, player, ModEffects.ELASTICITY.get(), 0, "reactor");
         effect(helper, player, ModEffects.GOLDEN_FLOW.get(), 0, "reactor");
-        effect(helper, player, MobEffects.FIRE_RESISTANCE, 0, "reactor on fire");
-        effect(helper, player, MobEffects.ABSORPTION, 0, "reactor guard");
-        effect(helper, player, MobEffects.REGENERATION, 0, "reactor guard");
         helper.assertTrue(player.fallDistance <= 1.0F, "reactor caps the fall, is " + player.fallDistance);
-        helper.assertFalse(player.hasEffect(MobEffects.DIG_SPEED), "Haste only with a crown");
+        health(player, 0.35F);
+        tick(player, EquipmentSlot.CHEST);
+        effect(helper, player, ModEffects.GOLDEN_FLOW.get(), 1, "reactor guard");
+        noPotionPowers(helper, player, "reactor");
+        helper.assertTrue(ArmorSet.worn(player) == null, "no set without a crown");
+        helper.assertTrue(ArmorSetHandler.diggingBonus(player) == 0.0F, "faster digging only with a crown");
 
         ServerPlayer crowned = player(helper);
         wear(crowned, EquipmentSlot.CHEST, ModItems.SCHLEIMREAKTOR_BRUSTPANZER.get());
         wear(crowned, EquipmentSlot.HEAD, ModItems.KING_SLIME_KRONE.get());
-        crowned.tickCount = 120;
         tick(crowned, EquipmentSlot.CHEST);
-        effect(helper, crowned, MobEffects.DIG_SPEED, 0, "crown set");
-        effect(helper, crowned, MobEffects.DAMAGE_RESISTANCE, 0, "crown set");
-        effect(helper, crowned, MobEffects.DAMAGE_BOOST, 0, "crown set strength pulse");
+        helper.assertTrue(ArmorSet.worn(crowned) == ArmorSet.SLIME, "reactor and King crown are a set");
+        helper.assertTrue(ArmorSetHandler.diggingBonus(crowned) == 0.2F, "crown set digs 20 % faster");
+        noPotionPowers(helper, crowned, "crown set");
         helper.succeed();
     }
 
     @GameTest(template = "umr_combat_empty", timeoutTicks = 20)
-    public static void corruptedLeggingsUndergroundGuardAndSwarmAura(GameTestHelper helper) {
+    public static void corruptedLeggingsUndergroundGuardAndSwarm(GameTestHelper helper) {
         floor(helper);
         helper.setBlock(1, 4, 1, Blocks.STONE);   // roof over the test player: "underground"
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new Vec3(3.5, 1, 3.5));
@@ -187,20 +199,18 @@ public final class WornGearRepathGameTests {
         ServerPlayer player = player(helper);
         silverfish.setTarget(player);
         wear(player, EquipmentSlot.LEGS, ModItems.CORRUPTED_CRYSTAL_LEGGINGS.get());
-        health(player, 0.35F);
-        player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 200, 0));
         player.tickCount = 120;
         tick(player, EquipmentSlot.LEGS);
-        effect(helper, player, MobEffects.MOVEMENT_SPEED, 0, "underground");
-        effect(helper, player, MobEffects.DIG_SPEED, 0, "underground");
-        effect(helper, player, MobEffects.ABSORPTION, 0, "crystal guard");
-        effect(helper, player, MobEffects.REGENERATION, 0, "crystal guard");
-        effect(helper, player, MobEffects.DAMAGE_RESISTANCE, 0, "crystal guard");
-        helper.assertFalse(player.hasEffect(MobEffects.DARKNESS), "the guard clears Darkness");
-        effect(helper, zombie, MobEffects.WEAKNESS, 0, "swarm aura on monsters");
-        effect(helper, zombie, MobEffects.MOVEMENT_SLOWDOWN, 0, "swarm aura underground");
-        effect(helper, silverfish, MobEffects.GLOWING, 0, "silverfish in the aura");
         helper.assertTrue(silverfish.getTarget() == null, "silverfish must lose the wearer");
+        helper.assertTrue(ArmorSetHandler.diggingBonus(player) == 0.2F, "20 % faster digging underground");
+        health(player, 0.35F);
+        player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 200, 0));
+        tick(player, EquipmentSlot.LEGS);
+        effect(helper, player, ModEffects.SHADOW_FORM.get(), 0, "crystal guard");
+        helper.assertFalse(player.hasEffect(MobEffects.DARKNESS), "the guard clears Darkness");
+        noPotionPowers(helper, player, "crystal leggings");
+        helper.assertTrue(zombie.getActiveEffects().isEmpty(), "no effect aura on monsters");
+        helper.assertTrue(silverfish.getActiveEffects().isEmpty(), "no Glowing on silverfish");
         helper.succeed();
     }
 
@@ -214,9 +224,9 @@ public final class WornGearRepathGameTests {
         health(player, 0.35F);
         player.tickCount = 120;
         tick(player, EquipmentSlot.LEGS);
-        effect(helper, player, MobEffects.DIG_SPEED, 1, "set bonus Haste II");
-        effect(helper, player, MobEffects.DAMAGE_RESISTANCE, 0, "set bonus Resistance I");
-        effect(helper, player, MobEffects.ABSORPTION, 1, "stronger crystal guard");
+        helper.assertTrue(ArmorSetHandler.diggingBonus(player) == 0.4F, "set bonus: 40 % faster digging");
+        effect(helper, player, ModEffects.SHADOW_FORM.get(), 0, "crystal guard");
+        helper.assertTrue(player.getEffect(ModEffects.SHADOW_FORM.get()).getDuration() > 80, "longer Shadow Form with the reactor");
         helper.assertTrue(player.getHealth() > player.getMaxHealth() * 0.35F, "set bonus healing pulse");
         helper.succeed();
     }
@@ -224,27 +234,27 @@ public final class WornGearRepathGameTests {
     // ---- King crowns ------------------------------------------------------------------------------------------
 
     @GameTest(template = "umr_combat_empty", timeoutTicks = 20)
-    public static void kingSlimeCrownAuraGuardAndObedientSlimes(GameTestHelper helper) {
+    public static void kingSlimeCrownGuardPushAndObedientSlimes(GameTestHelper helper) {
         floor(helper);
-        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new Vec3(3.5, 1, 3.5));
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new Vec3(3.5, 1, 1.5));
         zombie.setNoAi(true);
         Slime slime = helper.spawn(EntityType.SLIME, new Vec3(1.5, 1, 3.5));
         slime.setNoAi(true);
         ServerPlayer player = player(helper);
         slime.setTarget(player);
         wear(player, EquipmentSlot.HEAD, ModItems.KING_SLIME_KRONE.get());
-        health(player, 0.25F);
         player.tickCount = 60;
         tick(player, EquipmentSlot.HEAD);
         effect(helper, player, ModEffects.GOLDEN_FLOW.get(), 0, "crown");
-        effect(helper, player, MobEffects.MOVEMENT_SPEED, 0, "crown");
-        effect(helper, player, MobEffects.JUMP, 0, "crown");
-        helper.assertFalse(player.hasEffect(MobEffects.DAMAGE_RESISTANCE), "Resistance is the netherite crown's");
-        effect(helper, player, MobEffects.ABSORPTION, 0, "crown guard at 30 %");
-        effect(helper, player, MobEffects.REGENERATION, 0, "crown guard");
-        effect(helper, zombie, MobEffects.MOVEMENT_SLOWDOWN, 1, "royal aura");
-        effect(helper, zombie, MobEffects.WEAKNESS, 0, "royal aura");
         helper.assertTrue(slime.getTarget() == null, "slimes obey the crown");
+        health(player, 0.25F);
+        player.tickCount = 61;
+        tick(player, EquipmentSlot.HEAD);
+        effect(helper, player, ModEffects.GOLDEN_FLOW.get(), 1, "crown guard at 30 %");
+        noPotionPowers(helper, player, "King crown");
+        helper.assertTrue(zombie.getActiveEffects().isEmpty(), "no effect aura on monsters");
+        KingSlimeCrownEffects.answerHit(player, zombie);
+        helper.assertTrue(zombie.getDeltaMovement().x > 0.2D, "whoever hits the bearer flies away, got " + zombie.getDeltaMovement());
         helper.succeed();
     }
 
@@ -258,10 +268,8 @@ public final class WornGearRepathGameTests {
         player.addEffect(new MobEffectInstance(MobEffects.WITHER, 200, 0));
         player.tickCount = 240;
         tick(player, EquipmentSlot.HEAD);
-        effect(helper, player, MobEffects.DAMAGE_RESISTANCE, 0, "netherite crown");
-        effect(helper, player, MobEffects.MOVEMENT_SPEED, 0, "netherite crown");
-        effect(helper, player, MobEffects.JUMP, 1, "netherite crown Jump II");
-        effect(helper, player, MobEffects.ABSORPTION, 1, "netherite guard at 40 %");
+        effect(helper, player, ModEffects.GOLDEN_FLOW.get(), 2, "netherite guard at 40 %");
+        noPotionPowers(helper, player, "netherite crown");
         helper.assertFalse(player.isOnFire(), "fire safety");
         helper.assertFalse(player.hasEffect(MobEffects.WITHER), "periodic Wither cleansing");
         helper.succeed();
@@ -270,7 +278,7 @@ public final class WornGearRepathGameTests {
     // ---- Balance ----------------------------------------------------------------------------------------------
 
     @GameTest(template = "umr_combat_empty", timeoutTicks = 20)
-    public static void balancedCrownAuraAndGuard(GameTestHelper helper) {
+    public static void balancedCrownRecoversAndCleanses(GameTestHelper helper) {
         floor(helper);
         ServerPlayer player = player(helper);
         wear(player, EquipmentSlot.HEAD, ModItems.TRUE_CROWN.get());
@@ -278,14 +286,10 @@ public final class WornGearRepathGameTests {
         player.addEffect(new MobEffectInstance(MobEffects.WITHER, 200, 0));
         player.tickCount = 60;
         tick(player, EquipmentSlot.HEAD);
-        effect(helper, player, MobEffects.DAMAGE_RESISTANCE, 1, "balanced aura");
-        effect(helper, player, MobEffects.MOVEMENT_SPEED, 1, "balanced aura");
-        effect(helper, player, MobEffects.DIG_SPEED, 1, "balanced aura");
-        effect(helper, player, MobEffects.NIGHT_VISION, 0, "balanced aura");
-        effect(helper, player, MobEffects.ABSORPTION, 2, "emergency recovery");
+        helper.assertTrue(player.getHealth() == 12.0F, "emergency recovery gives 6 health, is " + player.getHealth());
         effect(helper, player, MobEffects.REGENERATION, 1, "emergency recovery");
-        effect(helper, player, MobEffects.FIRE_RESISTANCE, 0, "emergency recovery");
         helper.assertFalse(player.hasEffect(MobEffects.WITHER), "the crown cleanses Wither");
+        noPotionPowers(helper, player, "balanced crown");
         helper.succeed();
     }
 
@@ -294,21 +298,22 @@ public final class WornGearRepathGameTests {
         floor(helper);
         ServerPlayer partial = player(helper);
         wear(partial, EquipmentSlot.CHEST, ModItems.ARMOR_OF_BALANCE_CHESTPLATE.get());
-        tick(partial, EquipmentSlot.CHEST);
-        helper.assertFalse(partial.hasEffect(MobEffects.DIG_SPEED), "no set bonus with one piece");
+        helper.assertTrue(ArmorSetHandler.diggingBonus(partial) == 0.0F, "no set bonus with one piece");
 
-        ServerPlayer full = player(helper);
-        wear(full, EquipmentSlot.HEAD, ModItems.ARMOR_OF_BALANCE_HELMET.get());
-        wear(full, EquipmentSlot.CHEST, ModItems.ARMOR_OF_BALANCE_CHESTPLATE.get());
-        wear(full, EquipmentSlot.LEGS, ModItems.ARMOR_OF_BALANCE_LEGGINGS.get());
-        wear(full, EquipmentSlot.FEET, ModItems.ARMOR_OF_BALANCE_BOOTS.get());
-        full.setHealth(10.0F);
-        full.tickCount = 120;
-        tick(full, EquipmentSlot.CHEST);
-        effect(helper, full, MobEffects.DAMAGE_RESISTANCE, 0, "balance set");
-        effect(helper, full, MobEffects.DIG_SPEED, 1, "balance set");
-        effect(helper, full, MobEffects.MOVEMENT_SPEED, 0, "balance set");
-        helper.assertTrue(Math.abs(full.getHealth() - 12.0F) < 0.01F, "1 heart every 6 s, health " + full.getHealth());
+        for (Item helmet : new Item[]{ModItems.ARMOR_OF_BALANCE_HELMET.get(), ModItems.TRUE_CROWN.get()}) {
+            ServerPlayer full = player(helper);
+            wear(full, EquipmentSlot.HEAD, helmet);
+            wear(full, EquipmentSlot.CHEST, ModItems.ARMOR_OF_BALANCE_CHESTPLATE.get());
+            wear(full, EquipmentSlot.LEGS, ModItems.ARMOR_OF_BALANCE_LEGGINGS.get());
+            wear(full, EquipmentSlot.FEET, ModItems.ARMOR_OF_BALANCE_BOOTS.get());
+            full.setHealth(10.0F);
+            full.tickCount = 120;
+            tick(full, EquipmentSlot.CHEST);
+            helper.assertTrue(ArmorSet.worn(full) == ArmorSet.BALANCE, helmet + " completes the balance set");
+            helper.assertTrue(ArmorSetHandler.diggingBonus(full) == 0.4F, "balance set digs 40 % faster");
+            helper.assertTrue(full.getHealth() == 11.0F, "half a heart every 6 s, health " + full.getHealth());
+            noPotionPowers(helper, full, "balance set");
+        }
         helper.succeed();
     }
 

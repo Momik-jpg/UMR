@@ -67,10 +67,7 @@ public class TruePathSwordItem extends SwordItem implements UmrWeapon {
             if (attacker instanceof Player p) p.heal(healAmount);
         } else {
             // CELESTIAL
-            target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 120, 0, false, true, true));
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 0, false, true, true));
-            int speedAmp = hasFullSet ? 1 : 0;
-            attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 80, speedAmp, false, false, true));
             if (hasFullSet) {
                 target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 1, false, true, true));
             }

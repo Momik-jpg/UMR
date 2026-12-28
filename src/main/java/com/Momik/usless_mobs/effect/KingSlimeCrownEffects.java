@@ -1,26 +1,31 @@
 package com.Momik.usless_mobs.effect;
 
+import com.Momik.usless_mobs.allegiance.AllegiancePath;
+import com.Momik.usless_mobs.armor.ArmorGuards;
 import com.Momik.usless_mobs.entity.KingSlimeEntity;
 import com.Momik.usless_mobs.registry.ModEffects;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffect;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+/**
+ * The King crowns: Golden Flow, item magnetism, obedient slimes and a push for whoever hits the wearer. No Speed, Jump
+ * Boost or Resistance: the strength of the slime set is its ability (ArmorAbilities) and its armour.
+ */
 public final class KingSlimeCrownEffects {
 
     // Per-tick dedup marker so wearing the crown in both helmet AND curio slot
     // doesn't apply the heal twice or stack buffs.
     private static final String LAST_TICK_KEY = "UslessMobs_KingCrown_LastTick";
+    private static final String NEXT_PUSH_TICK_KEY = "UslessMobs_KingCrown_NextPushTick";
     private static final String NEXT_GUARD_TICK_KEY = "UslessMobs_KingCrown_NextGuardTick";
 
     /**
@@ -28,9 +33,6 @@ public final class KingSlimeCrownEffects {
      * can reuse the same apply() logic with stronger values.
      */
     public static final class Tier {
-        public final int amp_resist;
-        public final int amp_speed;
-        public final int amp_jump;
         public final int healInterval;
         public final float healAmount;
         public final float guardThreshold;
@@ -41,14 +43,10 @@ public final class KingSlimeCrownEffects {
         public final boolean lavaImmunity;
         public final boolean witherImmunity;
 
-        public Tier(int amp_resist, int amp_speed, int amp_jump,
-                    int healInterval, float healAmount,
+        public Tier(int healInterval, float healAmount,
                     float guardThreshold, int guardCooldown,
                     double auraRadius, double magnetRadius, double magnetPullStrength,
                     boolean lavaImmunity, boolean witherImmunity) {
-            this.amp_resist = amp_resist;
-            this.amp_speed = amp_speed;
-            this.amp_jump = amp_jump;
             this.healInterval = healInterval;
             this.healAmount = healAmount;
             this.guardThreshold = guardThreshold;
@@ -62,9 +60,6 @@ public final class KingSlimeCrownEffects {
     }
 
     public static final Tier STANDARD = new Tier(
-            -1,  // no permanent Resistance
-            0,   // Speed I
-            0,   // Jump I
             120, // heal every 6s, only when wounded
             0.5F,
             0.30F,  // guard at 30% HP
@@ -75,9 +70,6 @@ public final class KingSlimeCrownEffects {
     );
 
     public static final Tier NETHERITE = new Tier(
-            0,   // Resistance I
-            0,   // Speed I
-            1,   // Jump II
             100, // heal every 5s, only when wounded
             0.75F,
             0.40F,  // guard at 40% HP
@@ -124,22 +116,7 @@ public final class KingSlimeCrownEffects {
         }
 
         applyFiltered(player, ModEffects.GOLDEN_FLOW.get(), 60, 0);
-        if (tier.amp_jump >= 0) {
-            applyFiltered(player, MobEffects.JUMP, 60, tier.amp_jump);
-        }
-        if (tier.amp_resist >= 0) {
-            applyFiltered(player, MobEffects.DAMAGE_RESISTANCE, 60, tier.amp_resist);
-        }
-        if (tier.amp_speed >= 0) {
-            applyFiltered(player, MobEffects.MOVEMENT_SPEED, 60, tier.amp_speed);
-        }
-
-        // Netherite tier: fire safety is reactive; wither cleanse has a short rhythm instead of full immunity.
-        if (tier.lavaImmunity) {
-            if (player.isInLava() || player.isOnFire()) {
-                applyFiltered(player, MobEffects.FIRE_RESISTANCE, 100, 0);
-            }
-        }
+        // Netherite tier: the crown shakes off Wither now and then instead of being immune to it.
         if (tier.witherImmunity && now % 80 == 0 && player.hasEffect(MobEffects.WITHER)) {
             player.removeEffect(MobEffects.WITHER);
         }
@@ -155,10 +132,9 @@ public final class KingSlimeCrownEffects {
             player.heal(tier.healAmount);
         }
 
-        if (player.getHealth() <= player.getMaxHealth() * tier.guardThreshold && GuardCooldown.isReady(player, NEXT_GUARD_TICK_KEY)) {
-            player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 220, tier == NETHERITE ? 1 : 0, true, false, true));
-            player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, tier == NETHERITE ? 110 : 80, 0, true, false, true));
-            GuardCooldown.start(player, NEXT_GUARD_TICK_KEY, tier.guardCooldown);
+        // Emergency guard: Golden Flow II (III with the netherite crown) for eight seconds.
+        if (ArmorGuards.trigger(player, NEXT_GUARD_TICK_KEY, tier.guardThreshold, tier.guardCooldown, AllegiancePath.NONE)) {
+            applyFiltered(player, ModEffects.GOLDEN_FLOW.get(), 160, tier == NETHERITE ? 2 : 1);
         }
 
         // Royal comfort: trims exhaustion occasionally, instead of deleting all hunger cost every tick.
@@ -208,50 +184,28 @@ public final class KingSlimeCrownEffects {
                 }
             }
         }
-
-        if (tick % 60 != 0) {
-            return;
-        }
-
-        for (LivingEntity target : serverLevel.getEntitiesOfClass(LivingEntity.class, aura, target -> target.isAlive() && target != player)) {
-            if (!(target instanceof Monster)) {
-                continue;
-            }
-
-            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 1));
-            target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 0));
-            Vec3 push = target.position().subtract(player.position());
-            if (push.lengthSqr() < 1.0E-4D) {
-                push = new Vec3(0.0D, 0.0D, 1.0D);
-            }
-            push = push.normalize();
-            target.push(push.x * 0.45D, 0.15D, push.z * 0.45D);
-            target.hurtMarked = true;
-        }
-
-        serverLevel.sendParticles(ParticleTypes.FALLING_NECTAR,
-                player.getX(), player.getY(0.8D), player.getZ(),
-                18, tier.auraRadius * 0.35D, 0.45D, tier.auraRadius * 0.35D, 0.02D);
     }
 
-    private static void emitCrownParticles(Player player, int tick) {
-        if (!(player.level() instanceof ServerLevel serverLevel)) {
+    /** Whoever strikes the crown bearer in melee is thrown back, at most once every three seconds. */
+    public static void answerHit(Player player, LivingEntity attacker) {
+        if (attacker instanceof KingSlimeEntity || !GuardCooldown.isReady(player, NEXT_PUSH_TICK_KEY)) {
             return;
         }
-        if (tick % 4 != 0) {
-            return;
+        GuardCooldown.start(player, NEXT_PUSH_TICK_KEY, 60);
+        Vec3 away = attacker.position().subtract(player.position()).multiply(1.0D, 0.0D, 1.0D);
+        away = away.lengthSqr() < 1.0E-4D ? new Vec3(0.0D, 0.0D, 1.0D) : away.normalize();
+        attacker.knockback(0.9D, -away.x, -away.z);
+        if (player.level() instanceof ServerLevel serverLevel) {
+            serverLevel.sendParticles(ParticleTypes.ITEM_SLIME, attacker.getX(), attacker.getY(0.5D), attacker.getZ(),
+                    8, 0.3D, 0.3D, 0.3D, 0.02D);
         }
-        double rx = (player.getRandom().nextDouble() - 0.5D) * 0.6D;
-        double rz = (player.getRandom().nextDouble() - 0.5D) * 0.6D;
-        double y = player.getEyeY() + 0.4D + player.getRandom().nextDouble() * 0.25D;
-        serverLevel.sendParticles(ParticleTypes.ENCHANT,
-                player.getX() + rx, y, player.getZ() + rz,
-                1, 0.0D, 0.0D, 0.0D, 0.05D);
+    }
 
-        if (tick % 16 == 0) {
+    /** A drop of nectar now and then; it falls at shoulder height, never in front of the eyes. */
+    private static void emitCrownParticles(Player player, int tick) {
+        if (tick % 40 == 0 && player.level() instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(ParticleTypes.FALLING_NECTAR,
-                    player.getX() + rx, y, player.getZ() + rz,
-                    1, 0.0D, 0.0D, 0.0D, 0.0D);
+                    player.getX(), player.getY(0.75D), player.getZ(), 1, 0.35D, 0.05D, 0.35D, 0.0D);
         }
     }
 }

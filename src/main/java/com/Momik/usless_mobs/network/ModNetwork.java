@@ -7,7 +7,7 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class ModNetwork {
-    private static final String PROTOCOL_VERSION = "2";
+    private static final String PROTOCOL_VERSION = "4";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ResourceLocation.tryBuild(Usless_mobs.MODID, "main"),
@@ -28,6 +28,11 @@ public final class ModNetwork {
                 .encoder(PlayerProgressPacket::encode)
                 .decoder(PlayerProgressPacket::decode)
                 .consumerMainThread(PlayerProgressPacket::handle)
+                .add();
+        CHANNEL.messageBuilder(ArmorAbilityPacket.class, 4, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(ArmorAbilityPacket::encode)
+                .decoder(ArmorAbilityPacket::decode)
+                .consumerMainThread(ArmorAbilityPacket::handle)
                 .add();
     }
 }

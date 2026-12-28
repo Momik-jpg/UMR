@@ -1,5 +1,10 @@
 package com.Momik.usless_mobs.item;
 
+import com.Momik.usless_mobs.armor.HeartTheme;
+import com.Momik.usless_mobs.armor.HeartArmor;
+import com.Momik.usless_mobs.armor.ArmorStats;
+import com.Momik.usless_mobs.allegiance.AllegiancePath;
+import com.Momik.usless_mobs.armor.ArmorGuards;
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 import com.Momik.usless_mobs.effect.SlimePowerToggle;
@@ -21,22 +26,27 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
-public class VoidCrystalHelmetItem extends ArmorItem {
+public class VoidCrystalHelmetItem extends ArmorItem implements HeartArmor {
     private static final String NEXT_VOID_GUARD_KEY = "UslessMobsVoidHelmetNextGuard";
     private static final Multimap<Attribute, AttributeModifier> ATTRIBUTES = createAttributes();
 
     public VoidCrystalHelmetItem(Properties properties) {
-        super(ArmorMaterials.NETHERITE, Type.HELMET, properties);
+        super(ArmorMaterials.NETHERITE, Type.HELMET, properties.durability(ArmorStats.durability(Type.HELMET, ArmorStats.CRYSTAL)));
     }
 
     private static Multimap<Attribute, AttributeModifier> createAttributes() {
         ImmutableMultimap.Builder<Attribute, AttributeModifier> builder = ImmutableMultimap.builder();
         EquipmentSlot slot = EquipmentSlot.HEAD;
-        builder.put(Attributes.ARMOR,                UmrAttributes.addition("void_crystal_helmet", slot, "armor",     "Void crystal helmet armor",     7.0D));
-        builder.put(Attributes.ARMOR_TOUGHNESS,      UmrAttributes.addition("void_crystal_helmet", slot, "tough",     "Void crystal helmet toughness", 5.0D));
+        builder.put(Attributes.ARMOR,                UmrAttributes.addition("void_crystal_helmet", slot, "armor",     "Void crystal helmet armor",     4.0D));
+        builder.put(Attributes.ARMOR_TOUGHNESS,      UmrAttributes.addition("void_crystal_helmet", slot, "tough",     "Void crystal helmet toughness", 4.0D));
         builder.put(Attributes.KNOCKBACK_RESISTANCE, UmrAttributes.addition("void_crystal_helmet", slot, "knockback", "Void crystal helmet anchor",    0.18D));
         builder.put(Attributes.MAX_HEALTH,           UmrAttributes.addition("void_crystal_helmet", slot, "health",    "Void crystal helmet vitality",  6.0D));
         return builder.build();
+    }
+
+    @Override
+    public HeartTheme heartTheme() {
+        return HeartTheme.VOID;
     }
 
     @Override
@@ -46,7 +56,8 @@ public class VoidCrystalHelmetItem extends ArmorItem {
 
     @Override
     public boolean isFoil(ItemStack stack) {
-        return true;
+        // Glint only when really enchanted: a forced glint smeared purple over the painted armour.
+        return super.isFoil(stack);
     }
 
     @Override
@@ -61,14 +72,8 @@ public class VoidCrystalHelmetItem extends ArmorItem {
         if (level.getMaxLocalRawBrightness(player.blockPosition()) < 8) {
             SlimePowerToggle.applyFiltered(player, MobEffects.NIGHT_VISION, 260, 0);
         }
-        if (!level.isClientSide && player.getHealth() <= player.getMaxHealth() * 0.35F) {
-            long now = level.getGameTime();
-            long nextGuard = player.getPersistentData().getLong(NEXT_VOID_GUARD_KEY);
-            if (now >= nextGuard) {
-                SlimePowerToggle.applyFiltered(player, MobEffects.ABSORPTION, 200, 1);
-                SlimePowerToggle.applyFiltered(player, MobEffects.DAMAGE_RESISTANCE, 100, 0);
-                player.getPersistentData().putLong(NEXT_VOID_GUARD_KEY, now + 20L * 28L);
-            }
+        if (ArmorGuards.trigger(player, NEXT_VOID_GUARD_KEY, 0.35F, 20 * 45, AllegiancePath.VOID)) {
+            ArmorGuards.shadowForm(player, 80);
         }
     }
 

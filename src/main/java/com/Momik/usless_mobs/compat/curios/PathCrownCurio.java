@@ -1,7 +1,15 @@
 package com.Momik.usless_mobs.compat.curios;
 
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.server.level.ServerPlayer;
+import java.util.UUID;
+import com.google.common.collect.Multimap;
+import com.google.common.collect.LinkedHashMultimap;
+import com.Momik.usless_mobs.item.UmrAttributes;
+import com.Momik.usless_mobs.armor.PathCrownPower;
 import com.Momik.usless_mobs.allegiance.AllegianceUtil;
-import com.Momik.usless_mobs.effect.GuardCooldown;
 import com.Momik.usless_mobs.effect.SlimePowerToggle;
 import com.Momik.usless_mobs.item.PathCrownItem;
 import net.minecraft.core.particles.ParticleOptions;
@@ -15,8 +23,6 @@ import top.theillusivec4.curios.api.SlotContext;
 import top.theillusivec4.curios.api.type.capability.ICurio;
 
 public class PathCrownCurio implements ICurio {
-    private static final String NEXT_GUARD_KEY = "UmrPathCrownNextGuard";
-
     private final ItemStack stack;
     private final PathCrownItem.Path path;
 
@@ -43,9 +49,7 @@ public class PathCrownCurio implements ICurio {
             return;
         }
 
-        applyAura(player);
-        sendCrownParticles(player);
-
+        PathCrownPower.mark(player, path.allegiance);
         if (player.level().isClientSide) {
             return;
         }
@@ -56,61 +60,41 @@ public class PathCrownCurio implements ICurio {
                 player.removeEffect(MobEffects.POISON);
             }
         }
-
-        String cooldown = NEXT_GUARD_KEY + "_" + path.name();
-        if (player.getHealth() <= player.getMaxHealth() * 0.30F && GuardCooldown.isReady(player, cooldown)) {
-            applyGuard(player);
-            GuardCooldown.start(player, cooldown, 1400);
+        if (path == PathCrownItem.Path.LIVING && player.tickCount % 80 == 0 && player.getHealth() < player.getMaxHealth()) {
+            player.heal(1.0F);
         }
+        sendCrownParticles(player);
     }
 
+    /** What the crown gives besides faster armour: Void hits 10 % harder, Celestial walks 10 % faster. */
+    @Override
+    public Multimap<Attribute, AttributeModifier> getAttributeModifiers(SlotContext slotContext, UUID uuid) {
+        Multimap<Attribute, AttributeModifier> modifiers = LinkedHashMultimap.create();
+        if (slotContext.entity() instanceof Player player && !AllegianceUtil.hasPath(player, path.allegiance)) {
+            return modifiers;
+        }
+        if (path == PathCrownItem.Path.VOID) {
+            modifiers.put(Attributes.ATTACK_DAMAGE, UmrAttributes.multiplyTotal(uuid, "Void crown edge", 0.10D));
+        } else if (path == PathCrownItem.Path.CELESTIAL) {
+            modifiers.put(Attributes.MOVEMENT_SPEED, UmrAttributes.multiplyTotal(uuid, "Celestial crown stride", 0.10D));
+        }
+        return modifiers;
+    }
+
+    /** A rare spark for the others, none for the wearer. */
     private void sendCrownParticles(Player player) {
-        if (!(player.level() instanceof ServerLevel serverLevel) || player.tickCount % 16 != 0) {
+        if (!(player.level() instanceof ServerLevel serverLevel) || player.tickCount % 40 != 20) {
             return;
         }
         ParticleOptions particle = switch (path) {
-            case VOID -> ParticleTypes.SCULK_SOUL;
+            case VOID -> ParticleTypes.PORTAL;
             case CELESTIAL -> ParticleTypes.END_ROD;
             case LIVING -> ParticleTypes.COMPOSTER;
         };
-        int count = path == PathCrownItem.Path.LIVING ? 8 : path == PathCrownItem.Path.CELESTIAL ? 7 : 6;
-        serverLevel.sendParticles(particle, player.getX(), player.getY(1.25D), player.getZ(),
-                count, 0.32D, 0.24D, 0.32D, 0.018D);
-        if (path == PathCrownItem.Path.LIVING && player.tickCount % 48 == 0) {
-            serverLevel.sendParticles(ParticleTypes.HEART, player.getX(), player.getY(1.45D), player.getZ(),
-                    1, 0.12D, 0.12D, 0.12D, 0.0D);
-        }
-    }
-
-    private void applyAura(Player player) {
-        switch (path) {
-            case VOID -> {
-                SlimePowerToggle.applyFiltered(player, MobEffects.DAMAGE_BOOST, 80, 0);
-                SlimePowerToggle.applyFiltered(player, MobEffects.NIGHT_VISION, 260, 0);
-            }
-            case CELESTIAL -> {
-                SlimePowerToggle.applyFiltered(player, MobEffects.MOVEMENT_SPEED, 80, 0);
-                SlimePowerToggle.applyFiltered(player, MobEffects.JUMP, 80, 0);
-            }
-            case LIVING -> {
-                SlimePowerToggle.applyFiltered(player, MobEffects.REGENERATION, 80, 0);
-            }
-        }
-    }
-
-    private void applyGuard(Player player) {
-        switch (path) {
-            case VOID -> {
-                SlimePowerToggle.applyFiltered(player, MobEffects.ABSORPTION, 220, 1);
-                SlimePowerToggle.applyFiltered(player, MobEffects.DAMAGE_BOOST, 160, 1);
-            }
-            case CELESTIAL -> {
-                SlimePowerToggle.applyFiltered(player, MobEffects.ABSORPTION, 280, 1);
-                SlimePowerToggle.applyFiltered(player, MobEffects.MOVEMENT_SPEED, 160, 1);
-            }
-            case LIVING -> {
-                SlimePowerToggle.applyFiltered(player, MobEffects.REGENERATION, 200, 1);
-                SlimePowerToggle.applyFiltered(player, MobEffects.DAMAGE_RESISTANCE, 160, 0);
+        for (ServerPlayer viewer : serverLevel.players()) {
+            if (viewer != player && viewer.distanceToSqr(player) < 32.0D * 32.0D) {
+                serverLevel.sendParticles(viewer, particle, false, player.getX(), player.getY(1.1D), player.getZ(),
+                        2, 0.25D, 0.1D, 0.25D, 0.01D);
             }
         }
     }

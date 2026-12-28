@@ -2,48 +2,57 @@ package com.Momik.usless_mobs.compat.curios;
 
 import com.Momik.usless_mobs.item.ArmorOfBalanceItem;
 import com.Momik.usless_mobs.item.TruePathArmorItem;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Item;
 
 /**
- * How a Curios crown sits on whatever the wearer has in the helmet slot.
- *
- * <p>The path helmets carry their own crest above the helm shell (void brow spike, celestial halo and flame,
- * living trunk and leaf canopy, balance scale on a post). A crown over them is drawn as an open ring a little
- * wider than the helm (inner edge just outside the 10 px leaf canopy), without the velvet cap and top orb that
- * would fill the crest, so the crest stands up inside the crown. Over the balance helm the two side points are
- * left out, because the scale beam runs right above them.
+ * Where a crown from the Curios crown slot sits: on the brow of a bare head, and as a ring round the top of any helmet.
+ * Helmets are the head box blown up by about one pixel (vanilla 10 px wide, the path sets a little less).
+ * Over them the crown is a little wider and lower: its band closes round the helmet just above the visor and the
+ * helmet shows inside the ring, so head, helmet and crown read as one piece and not as two stacked boxes. The helmets
+ * of the path sets take off their own crest (comb, halo, leaf cap, scales) while a crown is worn, see
+ * WornTruePathArmorModel.
  */
 public final class CrownFit {
-    public enum Helm { NONE, OTHER, VOID, CELESTIAL, LIVING, BALANCE }
-
-    /** Ring scale over a path helm: band inner edge 4 px * 1.26 = 5.04 px, just outside the 5 px canopy. */
-    public static final float PATH_SCALE = 1.26F;
-    /** Over any other helmet (vanilla shell, 1 px out): the old 1.2. */
-    public static final float OTHER_SCALE = 1.2F;
+    /** Width over a helmet: the band is 11.2 px wide, half a pixel proud of the helmet on every side. */
+    public static final float HELMET_SCALE = 1.12F;
+    /** The helmets of the path sets lie closer to the head (9.4 px), so the crown does too. */
+    private static final float PATH_HELMET_SCALE = 1.05F;
+    /** Height over a helmet, kept flat so the head does not grow into a tower. */
+    private static final float HELMET_SCALE_Y = 0.95F;
+    /** Lower edge of the crown model, and where it closes round a helmet (just above the brow ridge). */
+    private static final float CROWN_FOOT = 5.0F;
+    private static final float HELMET_BROW = 6.5F;
 
     private CrownFit() {
     }
 
-    public static Helm of(LivingEntity entity) {
-        ItemStack head = entity.getItemBySlot(EquipmentSlot.HEAD);
-        if (head.isEmpty()) return Helm.NONE;
-        if (head.getItem() instanceof TruePathArmorItem armor && armor.getType() == ArmorItem.Type.HELMET) {
-            return switch (armor.getPath()) {
-                case VOID -> Helm.VOID;
-                case CELESTIAL -> Helm.CELESTIAL;
-                case LIVING -> Helm.LIVING;
-            };
-        }
-        if (head.getItem() instanceof ArmorOfBalanceItem armor && armor.getType() == ArmorItem.Type.HELMET) {
-            return Helm.BALANCE;
-        }
-        return Helm.OTHER;
+    public static boolean overHelmet(LivingEntity entity) {
+        return !entity.getItemBySlot(EquipmentSlot.HEAD).isEmpty();
     }
 
-    public static boolean isPathHelm(Helm helm) {
-        return helm != Helm.NONE && helm != Helm.OTHER;
+    private static float helmetScale(Item helmet) {
+        return helmet instanceof TruePathArmorItem || helmet instanceof ArmorOfBalanceItem ? PATH_HELMET_SCALE : HELMET_SCALE;
+    }
+
+    /**
+     * Places a worn crown model for this wearer.
+     *
+     * @param groups the direct children of the model's head
+     */
+    public static void place(HumanoidModel<?> crown, LivingEntity entity, Iterable<ModelPart> groups) {
+        boolean helmet = overHelmet(entity);
+        float scale = helmet ? helmetScale(entity.getItemBySlot(EquipmentSlot.HEAD).getItem()) : 1.0F;
+        float scaleY = helmet ? HELMET_SCALE_Y : 1.0F;
+        float lift = helmet ? CROWN_FOOT - HELMET_BROW / HELMET_SCALE_Y : 0.0F;
+        for (ModelPart group : groups) {
+            group.y = lift;
+        }
+        crown.head.xScale = scale;
+        crown.head.yScale = scaleY;
+        crown.head.zScale = scale;
     }
 }

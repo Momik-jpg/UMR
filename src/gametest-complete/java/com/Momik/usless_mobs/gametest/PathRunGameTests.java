@@ -49,9 +49,9 @@ public final class PathRunGameTests {
             net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.LEGS,
             net.minecraft.world.entity.EquipmentSlot.FEET};
 
-    /** All four True pieces of the path, smithed from Armor of Balance, worn together: the set's own aura must start. */
+    /** All four True pieces of the path, smithed from Armor of Balance, worn together: the set must be recognised and count its hearts. */
     private static void fullTrueSet(GameTestHelper helper, PathChain chain, String path, String awakened,
-                                    net.minecraft.world.effect.MobEffect bonus) {
+                                    com.Momik.usless_mobs.armor.ArmorSet set) {
         for (String piece : PIECES) {
             String item = "true_" + path + "_" + piece;
             if (!chain.has(item)) {
@@ -62,9 +62,8 @@ public final class PathRunGameTests {
         for (int i = 0; i < PIECES.length; i++) {
             wearer.setItemSlot(SLOTS[i], chain.take("true_" + path + "_" + PIECES[i]));
         }
-        net.minecraft.world.item.ItemStack chest = wearer.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
-        chest.getItem().inventoryTick(chest, wearer.level(), wearer, 38, false);
-        helper.assertTrue(wearer.hasEffect(bonus), "the full True " + path + " set must give " + bonus.getDescriptionId());
+        helper.assertTrue(com.Momik.usless_mobs.armor.ArmorSet.worn(wearer) == set, "the four True " + path + " pieces must form the set " + set);
+        helper.assertTrue(com.Momik.usless_mobs.armor.SpecialHearts.of(wearer).size() == 10, "the full True " + path + " set must give ten special hearts");
         for (net.minecraft.world.entity.EquipmentSlot slot : SLOTS) {
             chain.add(wearer.getItemBySlot(slot));
             wearer.setItemSlot(slot, net.minecraft.world.item.ItemStack.EMPTY);
@@ -79,7 +78,7 @@ public final class PathRunGameTests {
         chain.smith("true_void_sword_smithing", "true_void_template", "void_slime_core_sword", "living_core");
         chain.smith("true_void_chestplate_smithing", "true_void_template", "armor_of_balance_chestplate", "awakened_void_crystal");
         expect(helper, chain, "true_void_sword", "true_void_chestplate");
-        fullTrueSet(helper, chain, "void", "awakened_void_crystal", net.minecraft.world.effect.MobEffects.DAMAGE_BOOST);
+        fullTrueSet(helper, chain, "void", "awakened_void_crystal", com.Momik.usless_mobs.armor.ArmorSet.VOID);
         crownAndAltar(helper, chain, ModBlocks.VOID_ALTAR.get(), AllegiancePath.VOID,
                 "void_reaper_king", "true_void_template", "royal_void_crown", "royal_void_crown_combat");
         report("void", chain);
@@ -92,7 +91,7 @@ public final class PathRunGameTests {
         chain.smith("true_celestial_sword_smithing", "true_celestial_template", "celestial_slime_core_sword", "living_core");
         chain.smith("true_celestial_helmet_smithing", "true_celestial_template", "armor_of_balance_helmet", "awakened_celestial_crystal");
         expect(helper, chain, "true_celestial_sword", "true_celestial_helmet");
-        fullTrueSet(helper, chain, "celestial", "awakened_celestial_crystal", net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED);
+        fullTrueSet(helper, chain, "celestial", "awakened_celestial_crystal", com.Momik.usless_mobs.armor.ArmorSet.CELESTIAL);
         crownAndAltar(helper, chain, ModBlocks.CELESTIAL_ALTAR.get(), AllegiancePath.CELESTIAL,
                 "god_king", "true_celestial_template", "royal_celestial_crown", "royal_celestial_crown_combat");
         report("celestial", chain);
@@ -107,7 +106,7 @@ public final class PathRunGameTests {
         chain.smith("true_living_boots_smithing", "true_living_template", "armor_of_balance_boots", "awakened_living_crystal");
         chain.smith("true_living_leggings_smithing", "true_living_template", "armor_of_balance_leggings", "awakened_living_crystal");
         expect(helper, chain, "true_living_axe", "true_living_boots", "true_living_leggings");
-        fullTrueSet(helper, chain, "living", "awakened_living_crystal", net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE);
+        fullTrueSet(helper, chain, "living", "awakened_living_crystal", com.Momik.usless_mobs.armor.ArmorSet.LIVING);
         crownAndAltar(helper, chain, ModBlocks.LIVING_ALTAR.get(), AllegiancePath.LIVING,
                 "living_king", "true_living_template", "royal_living_crown", "royal_living_crown_combat");
         report("living", chain);

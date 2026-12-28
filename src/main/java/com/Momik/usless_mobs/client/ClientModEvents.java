@@ -1,5 +1,6 @@
 package com.Momik.usless_mobs.client;
 
+import com.Momik.usless_mobs.UmrEdition;
 import com.Momik.usless_mobs.Usless_mobs;
 import com.Momik.usless_mobs.client.weapon.WeaponArmPoses;
 import com.Momik.usless_mobs.registry.EditionRegister;
@@ -153,6 +154,9 @@ public final class ClientModEvents {
     @SubscribeEvent
     public static void registerKeyMappings(RegisterKeyMappingsEvent event) {
         event.register(ModKeyMappings.TOGGLE_SLIME_EFFECTS);
+        if (UmrEdition.COMPLETE) {
+            event.register(ModKeyMappings.ARMOR_ABILITY);
+        }
     }
 
     /** Needle angle of the slime compass and the Ortskompass towards TargetX/TargetZ. */

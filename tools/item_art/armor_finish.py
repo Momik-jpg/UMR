@@ -83,7 +83,8 @@ def _surface(kind, yy, xx, h, w):
 
 def finish(img, materials, labels, factor=2):
     """img: authored atlas; materials: [(five-tone ramp, material name or None)]; labels: int array of the same size
-    giving every texel its cube face (areas never run across faces). Unknown and None colours are only enlarged."""
+    giving every texel its cube face (areas never run across faces).
+    Unknown and None colours are only enlarged."""
     src = np.array(img.convert("RGBA"))
     h, w = src.shape[:2]
     table, names = {}, []
