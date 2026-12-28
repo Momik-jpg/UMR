@@ -2,7 +2,7 @@
 worn_materials.py. Model space as in the game: x to the wearer's left, y down, z backwards, 1 unit = 1 player pixel.
 
 The kit also does what makes many boxes look like one piece of armour: it moves faces that would lie in one plane apart
-(they would flicker), leaves out faces that sit inside another box and darkens the texels near other boxes by whole tones.
+(they would flicker), leaves out faces that sit inside another box and darkens the texels near other boxes by half tones.
 """
 from __future__ import annotations
 
@@ -262,7 +262,7 @@ def drop_hidden(cubes: list[Cube]) -> None:
 
 
 def shade(c: Cube, face: str, near: list) -> np.ndarray:
-    """How many tones every texel of a face loses to the boxes round it."""
+    """How many tones (in half steps) every texel of a face loses to the boxes round it."""
     h, w = face_size(c, face)
     R, off = c.frame()
     p = grid_of(c, face, h, w) @ R.T + off
@@ -282,7 +282,7 @@ def shade(c: Cube, face: str, near: list) -> np.ndarray:
                 hit |= np.all((t >= l_) & (t <= l_ + s), -1)
             z += hit / d
             whole += 1 / d
-    return np.digitize(z / whole, (0.34, 0.75))
+    return np.digitize(z / whole, (0.26, 0.42, 0.75)) / 2
 
 
 def paint(cubes: list[Cube]):
