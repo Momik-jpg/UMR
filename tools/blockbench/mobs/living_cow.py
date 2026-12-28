@@ -10,7 +10,8 @@ from __future__ import annotations
 from mobs._farm import Coat, along, eye, legs, quad_clips, t
 from mobs._folk import Kinds, tag
 from mobs._form import finish, light
-from surface import hash01, hexc
+from mobs._pelt import band, hair, tooth
+from surface import hexc
 from umr_mob import Bone, box
 
 KINDS = Kinds()
@@ -29,9 +30,9 @@ def parts() -> list[Bone]:
     """Bones with tagged cubes; the Myceling Cow builds on them."""
     out = [
         Bone("root", None, (0, 0, 0)),
-        Bone("body", "root", (0, 15, 0), cubes=[*tag("coat", [box(-6, 11, -9, 12, 10, 18), box(-4.5, 20, -8, 9, 2, 8)]),
+        Bone("body", "root", (0, 15, 0), cubes=[*tag("coat", [box(-6, 11, -9, 12, 10, 18), box(-4.5, 20, -8, 9, 2, 7), box(-4.5, 20, 3.5, 9, 1.5, 5)]),
                                                *tag("udder", box(-2.5, 9.5, 2.5, 5, 2, 5.5))]),
-        Bone("neck", "body", (0, 18, -8), cubes=[*tag("coat", box(-3, 13.5, -12, 6, 8.5, 5))]),
+        Bone("neck", "body", (0, 18, -8), cubes=[*tag("coat", [box(-3, 14, -12, 6, 8.5, 5), box(-2, 11.5, -11.5, 4, 4, 4)])]),
         Bone("bell", "neck", (0, 14, -10.5), cubes=[*tag("strap", box(-3.5, 13, -11, 7, 9.5, 2)), *tag("bell", box(-1.5, 10, -12, 3, 3.5, 3)),
                                                    *tag("bell", box(-0.5, 9, -11, 1, 1.5, 1))]),
         Bone("head", "neck", (0, 19.5, -11), cubes=[
@@ -45,8 +46,8 @@ def parts() -> list[Bone]:
         def b(a, y, z, w, h, d):
             return box(a if s > 0 else -(a + w), y, z, w, h, d)  # noqa: B023
         out += [Bone(f"ear_{side}", "head", (s * 3.5, 21.5, -11.5), rotation=(0, 0, s * 14), cubes=tag("ear", b(3, 20.5, -12.5, 4, 2, 1.5))),
-                Bone(f"horn_{side}", "head", (s * 3, 23.5, -12.5), cubes=[*tag("horn", b(3, 23, -13.5, 2.5, 1.5, 1.5)),
-                                                                        *tag("tip", b(4.5, 23.5, -13.5, 1.5, 3, 1.5))])]
+                Bone(f"horn_{side}", "head", (s * 3, 23.5, -12.5), cubes=[*tag("horn", [b(3, 22.5, -13.5, 3, 1.5, 1.5), b(5, 23, -13.5, 1.5, 2, 1.5)]),
+                                                                        *tag("tip", b(5, 24.5, -14, 1, 2, 1))])]
     front = dict(z=-6, hip=12.5, knee=6, thigh=(4, 4.5), foot=(3.5, 3.5))
     return out + legs(3.75, front, dict(front, z=6.5, thigh=(4, 5)))
 
@@ -58,14 +59,16 @@ def bones() -> list[Bone]:
 def _patch(p, n) -> bool:
     """Large hand-placed white patches: a saddle over the shoulders, the belly, one on each flank."""
     x, y, z = p
-    jag = hash01(t(z) // 2, t(y) // 2, 11) * 1.2
+    jag = tooth(along(p, n), 2)
     side = 1 if x > 0 else -1
     if n[1] < -0.5 or y < 12.5 + jag:
         return True
     if abs(n[2]) > 0.5:
         return y < 14.5 + jag
-    spots = ((-3.5, 21, 3.2, 6), (6.5, 14, 3, 3.5)) if side > 0 else ((-2, 20.5, 3.8, 5), (5, 15, 2.5, 3))
-    return any(((z - cz) / rz) ** 2 + ((y - cy) / ry) ** 2 < 1 + 0.2 * jag for cz, cy, rz, ry in spots)
+    spots = ((-3.5, 21, 3.5, 6), (6.5, 14, 3, 3.5)) if side > 0 else ((-2, 20.5, 4, 5), (5.5, 15, 3, 3))
+    if n[1] > 0.5:
+        return abs(z - spots[0][0]) < 3.5 - 0.5 * tooth(x, 3)
+    return any(((z - cz) / rz) ** 2 + ((y + 0.5 * jag - cy) / ry) ** 2 < 1 for cz, cy, rz, ry in spots)
 
 
 def _painter(name: str):
@@ -73,9 +76,7 @@ def _painter(name: str):
     long_hair = name == "_cold"
 
     def fur(k, a, b, p, n):
-        if long_hair and (t(a) + t(b) // 5) % 3 == 0 and hash01(t(a), t(b) // 5, 5) > 0.35:
-            k += 1                                     # hanging strands
-        return coat(k, a, b)
+        return hair(coat, k, a, b, 5, 0.9 if long_hair else 0.35)
 
     def paint(kind, bone, p, n):
         x, y, z = p
@@ -93,7 +94,7 @@ def _painter(name: str):
                 return skin(2, soft=False)
             if z < -17.5 or n[1] < -0.5:
                 return skin((n[2] < -0.5 and y < 17.5) + (n[1] < -0.5), soft=False)
-            return (white or coat)(0.6 + (y < 18), a, y)
+            return (white or coat)(0.6 + (y < 18), soft=False)
         if kind == "jaw":
             return hexc("#8c4a4e") if n[1] > 0.5 else skin(1, soft=False)
         if kind == "head":
@@ -101,23 +102,23 @@ def _painter(name: str):
             if e:
                 return e
             if white and n[2] < -0.5 and abs(x) < 1:      # a blaze down the face
-                return white(0.5, x, y)
-            return fur((0.4 if n[1] > 0.5 else 1.2) + (y < 19), a, y, p, n)
+                return white(0.5, soft=False)
+            return fur((0 if n[1] > 0.5 else 1) + (y < 19.5 - 0.5 * tooth(a, 3)), a, y, p, n)
         if kind == "lock":
-            return fur(0.3 + (y < 23.5) * 0.7 + (n[1] < 0.5), x, y, p, n) if not white else white(0.5 + (y < 23.5), x, y)
+            return fur(0.3 + (y < 23.5) * 0.7 + (n[1] < 0.5), x, y, p, n) if not white else white(0.5 + (y < 23.5 - 0.5 * tooth(a, 1)), soft=False)
         if kind == "ear":
-            return hexc("#d59c92") if n[2] < -0.5 and 21 <= y < 22 and abs(x) < 6 else coat(1.6, x, y)
+            return hexc("#d59c92") if n[2] < -0.5 and 21 <= y < 22 and abs(x) < 6 else coat(1, soft=False)
         if kind == "tuft":
             return (white or coat)((0.6 if white else 2.4) + (t(x) + t(z)) % 2, soft=False)
         if kind == "coat" and not bone.startswith("leg"):
             if white and _patch(p, n):
-                return white(0.4 if n[1] > 0.5 else 1 + (y < 13) * 0.8, a, y)
-            return fur(0.4 if n[1] > 0.5 else 3 if n[1] < -0.5 else 1 + (y < 17) * 0.6 + (y < 13) * 0.8, a, y if abs(n[1]) < 0.5 else z, p, n)
+                return hair(white, 0 if n[1] > 0.5 else 1 + (n[1] < -0.5), a, y, 8, 0.2 * (abs(n[1]) < 0.5))
+            return fur(int(abs(x) > 3.5 + 0.5 * tooth(z, 4)) if n[1] > 0.5 else 3 if n[1] < -0.5 else 1 + band(y, a, (17, 13.5), 1), a, y if abs(n[1]) < 0.5 else z, p, n)
         if n[1] < -0.5 or y < 1.5:                     # hoof with its cleft
             return hexc("#1d1613") if n[2] < -0.5 and t(abs(x) - 2) == 3 else hexc("#4a3a30" if y > 0.5 else "#392c25")
-        if white and y < 6 + 0.8 * hash01(t(a), 3):
-            return white(1 + (y < 3), a, y)
-        return fur(1.6 + (y < 5), a, y, p, n)
+        if white and y < 6.5 - 0.5 * tooth(a, 6):
+            return white(1 + (y < 3), soft=False)
+        return fur(1 + (y < 8.5 - tooth(a, 2)), a, y, p, n)
     return KINDS.material(paint)
 
 

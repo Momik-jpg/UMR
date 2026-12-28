@@ -9,21 +9,21 @@ from __future__ import annotations
 
 import math
 
-from mobs._farm import eye
 from mobs._fk_gait import Rig, plant_walk
 from mobs._folk import Kinds, tag
 from mobs._form import finish, light
-from surface import hash01, hexc
+from mobs._pelt import Face, band, strand, tooth
+from surface import hexc
 from umr_mob import Bone, box, clip, cycle, kf, wave
 
 KINDS = Kinds()
 LEGS = ("leg_front_left", "leg_front_right", "leg_back_left", "leg_back_right")
 TAIL = {"tail": 42, "tail_2": 10, "tail_3": -12}           # rest bend of the links, hanging back
-COATS = {                                                  # back -> belly
-    "": ("#5f5856", "#77706d", "#938a87", "#aea5a1", "#c7bfba", "#dbd4cf", "#eee9e4"),
-    "_warm": ("#5e3c25", "#7a5231", "#976a41", "#b28558", "#caa278", "#dfc19c", "#f0dec3"),
-    "_cold": ("#a3a9b2", "#bbc1c8", "#d0d5d9", "#e1e4e6", "#edefef", "#f6f6f4", "#fdfdfb"),
-    "_black": ("#151418", "#201f24", "#2c2b31", "#39373e", "#4a474f", "#605c64", "#7f7a81"),
+COATS = {   # saddle dark -> light, buff (flanks, ears, legs), pale (cheeks, chest, belly), eye
+    "": (("#3d3a3e", "#524e52", "#6b6668", "#878081"), ("#a8917a", "#8f7965"), ("#f3eee6", "#ddd5ca", "#bfb5aa"), "#eba52e"),
+    "_warm": (("#5a3520", "#77492b", "#955f38", "#b27a4a"), ("#cf9a63", "#b5824f"), ("#faf0dc", "#ead8b8", "#cdb58f"), "#e8b13a"),
+    "_cold": (("#8b95a3", "#a9b2bd", "#c3cad1", "#d8dde1"), ("#dfe2e2", "#c9ced2"), ("#ffffff", "#f1f3f4", "#dbe0e5"), "#6cb8e0"),
+    "_black": (("#131217", "#1e1d23", "#2b2930", "#3b3840"), ("#4b4347", "#3b3539"), ("#8a8288", "#6b646b", "#4f4a51"), "#f0b429"),
 }
 ARMOR = {                                                  # light, plain, shade, seam, trim
     "leather": ("#a8683c", "#8c532d", "#6f3f21", "#4a2915", "#c9a062"),
@@ -31,7 +31,9 @@ ARMOR = {                                                  # light, plain, shade
     "gold": ("#fff3a6", "#f5cf4a", "#d29f28", "#8c6015", "#7c2f2a"),
     "diamond": ("#b8fff4", "#5fe3d8", "#2fb4b0", "#17706f", "#e9f7f6"),
 }
-NOSE, MOUTH, FANG = "#1b1719", "#8a4350", "#f4eee2"
+NOSE, MOUTH, FANG = ("#3a3236", "#1a1618"), "#9a4b57", "#f8f3e6"
+# forehead, brows and eyes: d dark, m middle, p pale, k pupil, i iris, w glint
+FACE = Face(15.5, "ddmmmmm", "ddmmmmm", "dmmpppm", "dmmdddd", "dmmwkid", " mpkkid", "  pppp ")
 
 
 # ---------------------------------------------------------------- model
@@ -39,12 +41,12 @@ def _legs(side: str, s: int) -> list[Bone]:
     def b(a, y, z, w, h, d):
         return box(a if s > 0 else -(a + w), y, z, w, h, d)
     return [
-        Bone(f"leg_front_{side}", "root", (s * 2.25, 8.5, -3.5), cubes=tag("coat", b(1, 4.5, -4.75, 2.5, 5, 2.5))),
+        Bone(f"leg_front_{side}", "root", (s * 2.25, 8.5, -3.5), cubes=tag("coat", b(0.75, 4.5, -5.25, 3, 5, 3.5))),
         Bone(f"leg_front_{side}_lower", f"leg_front_{side}", (s * 2.25, 5, -3.5), cubes=[
-            *tag("leg", b(1.25, 1, -4.5, 2, 4.5, 2)), *tag("paw", b(1, 0, -5.25, 2.5, 1.5, 3))]),
-        Bone(f"leg_back_{side}", "root", (s * 2.25, 8.5, 6), cubes=tag("coat", b(1, 4, 4, 2.5, 6, 3.5))),
+            *tag("leg", b(1.25, 1, -4.5, 2, 4.5, 2)), *tag("paw", b(1, 0, -5.5, 2.5, 1.5, 3.5))]),
+        Bone(f"leg_back_{side}", "root", (s * 2.25, 8.5, 6), cubes=tag("haunch", b(0.75, 4, 3.5, 3, 7, 4.5))),
         Bone(f"leg_back_{side}_lower", f"leg_back_{side}", (s * 2.25, 4.5, 6), cubes=[
-            *tag("leg", b(1.25, 1, 5.5, 2, 4, 2)), *tag("paw", b(1, 0, 4.5, 2.5, 1.5, 3))]),
+            *tag("leg", b(1.25, 1, 5.5, 2, 4, 2)), *tag("paw", b(1, 0, 4, 2.5, 1.5, 3.5))]),
     ]
 
 
@@ -52,32 +54,33 @@ def bones() -> list[Bone]:
     out = [
         Bone("root", None, (0, 0, 0)),
         Bone("body", "root", (0, 9.5, 0), cubes=[
-            *tag("coat", box(-3, 7, -1, 6, 6, 9)), *tag("mane", box(-4, 6.5, -6, 8, 7.5, 6))]),
-        Bone("neck", "body", (0, 10.5, -5), cubes=tag("coat", box(-2.5, 8, -8, 5, 5.5, 3.5))),
-        Bone("collar", "neck", (0, 10.5, -6.5), cubes=tag("collar", box(-3.5, 7.5, -7.5, 7, 6.5, 1.5))),
+            *tag("coat", box(-3, 7.5, -1, 6, 6, 9)), *tag("mane", box(-4, 6.5, -6, 8, 7.5, 6)),
+            *tag("bib", box(-2.5, 5.5, -7, 5, 4, 3)), *tag("hackle", box(-1.5, 13, -5.5, 3, 1.5, 7))]),
+        Bone("neck", "body", (0, 10.5, -5), cubes=tag("mane", box(-3, 8, -8, 6, 6, 3.5))),
+        Bone("collar", "neck", (0, 10.5, -6.5), cubes=tag("collar", box(-3.5, 7.5, -7.5, 7, 7, 1.5))),
         Bone("collar_tag", "neck", (0, 7.5, -7.5), cubes=tag("tag", box(-0.75, 6, -8.5, 1.5, 2, 1))),
         Bone("head", "neck", (0, 11, -7), cubes=[
-            *tag("head", box(-3, 9, -12, 6, 6, 5)), *tag("ruff", box(-3.5, 8.5, -9.5, 7, 4.5, 2.5)),
-            *tag("muzzle", box(-1.5, 10, -16, 3, 2.5, 4.5))]),
-        Bone("angry", "head", (0, 13, -12), cubes=[
-            *tag("rage", [box(1, 12, -12.25, 2, 1, 1), box(-3, 12, -12.25, 2, 1, 1)]), *tag("brow", box(-3, 13, -12.75, 6, 1, 1.5))]),
-        Bone("jaw", "head", (0, 10, -11.5), cubes=tag("jaw", box(-1, 9, -15.5, 2, 1.5, 4))),
+            *tag("head", box(-3.5, 9, -12.5, 7, 6.5, 5.5)), *tag("ruff", box(-4, 8.5, -10, 8, 4.5, 2.5)),
+            *tag("muzzle", [box(-2, 9.5, -14.5, 4, 3, 2.5), box(-1.5, 9.5, -17, 3, 2.5, 3)]), *tag("nose", box(-1, 11.5, -17.5, 2, 1, 1))]),
+        Bone("angry", "head", (0, 13, -12.5), cubes=[
+            *tag("rage", [box(1.5, 12.5, -12.75, 1.5, 1, 1), box(-3, 12.5, -12.75, 1.5, 1, 1)]), *tag("brow", box(-3.5, 13.5, -13.25, 7, 1, 1.5))]),
+        Bone("jaw", "head", (0, 10, -12), cubes=tag("jaw", box(-1, 8.5, -16.5, 2, 1.5, 5))),
     ]
     for side, s in (("left", 1), ("right", -1)):
-        out.append(Bone(f"ear_{side}", "head", (s * 2, 14.5, -9), rotation=(0, 0, s * 6), cubes=tag("ear", [
-            box(1 if s > 0 else -3, 14.5, -9.5, 2, 2, 1), box(1.5 if s > 0 else -2.5, 16, -9.5, 1, 1, 1)])))
+        out.append(Bone(f"ear_{side}", "head", (s * 2.25, 15, -9), rotation=(0, 0, s * 8), cubes=tag("ear", [
+            box(1 if s > 0 else -3.5, 14.5, -9.5, 2.5, 2.5, 1.5), box(1.5 if s > 0 else -3, 17, -9.5, 1.5, 1.5, 1)])))
         out += _legs(side, s)
     out += [
         Bone("tail", "body", (0, 12, 7.5), rotation=(TAIL["tail"], 0, 0), cubes=tag("tail", box(-1, 8.5, 6.5, 2, 4.5, 2))),
-        Bone("tail_2", "tail", (0, 9, 7.5), rotation=(TAIL["tail_2"], 0, 0), cubes=tag("tail", box(-1.5, 4.5, 6, 3, 5, 3))),
-        Bone("tail_3", "tail_2", (0, 5, 7.5), rotation=(TAIL["tail_3"], 0, 0), cubes=tag("tail", box(-1, 2, 6.5, 2, 3.5, 2))),
+        Bone("tail_2", "tail", (0, 9, 7.5), rotation=(TAIL["tail_2"], 0, 0), cubes=tag("tail", box(-1.75, 4, 5.75, 3.5, 5.5, 3.5))),
+        Bone("tail_3", "tail_2", (0, 5, 7.5), rotation=(TAIL["tail_3"], 0, 0), cubes=tag("tail", box(-1.25, 1.5, 6.25, 2.5, 3.5, 2.5))),
     ]
     for metal in ARMOR:
         out += [
             Bone(f"armor_{metal}", "body", (0, 10, 0), cubes=tag(f"plate_{metal}", [
-                box(-4.5, 9, -6.5, 9, 5.5, 6.75), box(-3.5, 9.5, 0, 7, 4, 7), box(-1, 14, -5.5, 2, 1.5, 4.5)])),
+                box(-4.5, 9, -6.5, 9, 6, 6.75), box(-4, 9.5, 0, 8, 4.5, 7.5), box(-1, 14.5, -5.5, 2, 1.5, 4.5)])),
             Bone(f"helmet_{metal}", "head", (0, 14, -9), cubes=tag(f"plate_{metal}", [
-                box(-3.5, 13, -11, 7, 2.5, 3), box(-1, 12.25, -14, 2, 1, 4)]))]
+                box(-4, 14, -11.5, 8, 2, 3.5), box(-1, 12.25, -14, 2, 1, 4), box(-1, 13, -13, 2, 2.5, 2)]))]
     return KINDS.strip(out)
 
 
@@ -93,10 +96,10 @@ def _plate(metal: str, bone: str, p, n):
     if n[1] < -0.5:
         return hexc(c[3])
     if bone.startswith("helmet"):
-        if y < 13.5:
+        if y < 14 or y < 14.5 and n[1] < 0.5:
             return hexc(c[4] if abs(x) < 0.5 and n[1] > 0.5 else c[2])
-        return hexc(c[0] if n[1] > 0.5 and abs(x) < 1 else c[1] if n[1] > 0.5 or y > 14 else c[2])
-    if y > 14.5 or n[1] > 0.5 and abs(x) < 1 and z < -1:
+        return hexc(c[0] if n[1] > 0.5 and abs(x) < 1 else c[1] if n[1] > 0.5 or y > 15 else c[2])
+    if y > 15 or n[1] > 0.5 and abs(x) < 1 and z < -1:
         return hexc(c[4])                                          # the crest and its strap
     low = 9.0 if z < 0.25 else 9.5
     if n[1] < 0.5 and y < low + 0.5:
@@ -109,76 +112,94 @@ def _plate(metal: str, bone: str, p, n):
 
 
 def _painter(name: str):
-    coat = COATS[name]
+    dark, buff, pale, iris = COATS[name]
+    letters = {"d": dark[1], "m": dark[2], "p": pale[0], "k": "#17120f", "i": iris, "w": "#fffaf0"}
 
-    def tone(k: float, a: float, b: float):
-        """Coat tone with tufts: the borders between two tones step in blocks two texels wide."""
-        h = hash01(_t(a) // 2, _t(b) // 3, 7)
-        return hexc(coat[max(0, min(6, math.floor(k + (0.45 if h > 0.76 else -0.35 if h < 0.13 else 0))))])
+    def side(y, a, saddle, flank, belly, seed):
+        """The wolf's three fields: dark saddle, buff flank, pale belly, with grizzled hairs in the saddle."""
+        k = band(y, a, (saddle, flank, belly), seed)
+        if k == 0:
+            return hexc(dark[3 if strand(a, y, seed, 0.45) else 1])
+        if k == 1:
+            return hexc(dark[2] if not strand(a, y, seed + 1, 0.35) else dark[3])
+        return hexc(buff[int(strand(a, y, seed + 2, 0.3))] if k == 2 else pale[1])
 
     def paint(kind, bone, p, n):
         x, y, z = p
-        ax = abs(x)
-        along = x if abs(n[2]) > 0.5 else z
+        ax, a = abs(x), x if abs(n[2]) > 0.5 else z
+        up, down, front = n[1] > 0.5, n[1] < -0.5, n[2] < -0.5
         if kind.startswith("plate_"):
             return _plate(kind[6:], bone, p, n)
+        if kind == "hackle":
+            return hexc(dark[0 if up and _t(z) % 4 else 1])
+        if kind == "bib":
+            return hexc(pale[2 if down or y < 6 + 0.5 * tooth(a, 1) else 1 if strand(a, y, 4, 0.5) else 0])
         if kind in ("coat", "mane"):
-            if n[1] > 0.5:
-                return tone(1.0 if ax < 1.5 else 1.8, x, z)
-            if n[1] < -0.5:
-                return tone(5.4, x, z)
-            k = 2.2 + max(0.0, 10 - y) * 0.6
+            if up:
+                return hexc(dark[1 if ax < 2 + 0.5 * tooth(z, 2) else 2])
+            if down:
+                return hexc(pale[1])
             if kind == "mane":
-                k = 1.8 + max(0.0, 11 - y) * 0.7
-                if n[2] < -0.5:
-                    k = 6.2 - ax * 0.7 if y < 11.5 else 2.6
-            return tone(k, along, y)
+                if front:
+                    return hexc(pale[1 if strand(x, y, 2, 0.4) else 0]) if y < 11.5 - ax * 0.5 else hexc(dark[2])
+                return side(y, a, 12.5, 10.5, 8.5, 1)
+            return side(y, a, 12, 10.5, 8.5, 5)
+        if kind == "haunch":
+            if up:
+                return hexc(dark[2])
+            return hexc(pale[1]) if down else side(y, a, 11.5, 9, 5, 9) if n[0] * x > 0 or n[2] > 0.5 else hexc(buff[0] if y > 6 else pale[1])
         if kind == "leg":
-            return tone(4 + max(0, 3 - y) * 0.6, along, y)
+            return hexc(pale[1 if y > 3 else 0] if front or n[0] * x < 0 else buff[int(y > 3.5 + 0.5 * tooth(a, 3))] if y > 2 else pale[1])
         if kind == "paw":
-            if n[2] < -0.5 and y < 1:
-                return hexc(coat[2] if _t(ax - 1) in (1, 3) else coat[6])
-            return hexc(coat[6 if n[1] > 0 or y > 0.5 else 5])
+            if front and y < 1:
+                return hexc(dark[2] if _t(ax - 1) in (1, 3) else pale[0])
+            return hexc(pale[0 if up or y > 0.5 else 2])
         if kind == "collar":                                           # tinted by the renderer
-            return hexc("#b9b9b9" if n[1] or _t(y) % 13 == 0 else "#ffffff" if y > 10 else "#dedede")
+            return hexc("#b9b9b9" if n[1] or _t(y) in (15, 28) else "#ffffff" if y > 10 else "#dedede")
         if kind == "tag":
             return hexc("#ffe98a" if n[1] > 0 or y > 7.5 else "#e8b93a" if y > 6.5 else "#a9771c")
         if kind == "rage":
-            if n[2] < -0.5:
-                return hexc("#ff5a48" if ax < 2 else "#b3150f")
-            return hexc("#b3150f")
+            return hexc("#ff5a48" if front and ax < 2.5 else "#b3150f")
         if kind == "brow":
-            return hexc(coat[0 if y > 13.5 or n[1] else 1])
+            return hexc(dark[0 if y > 14 or n[1] else 1])
         if kind == "head":
-            e = eye(p, n, top=13, front=-12, half=3, colours=("#17120f", "#f7f1e6", coat[1]))
-            if e:
-                return e
-            if n[2] < -0.5:
-                return tone(5.2 if y < 11 or ax > 2.5 else 2.4 if ax < 1 else 3.6, x, y)
-            if n[1] > 0.5:
-                return tone(1.2 if ax < 1 else 2.0, x, z)
-            if n[1] < -0.5:
-                return hexc(coat[6])
-            return tone(2.4 if y > 12 else 4.4, along, y)
+            if front:
+                c = FACE(x, y)
+                return hexc(letters[c]) if c else hexc(pale[0 if y < 13 else 1])
+            if up:
+                return hexc(dark[1 if ax < 1 + 0.5 * tooth(z, 4) else 2])
+            if down:
+                return hexc(pale[1])
+            k = band(y, a, (14.5, 12.5), 6)
+            return hexc((dark[1], dark[2], pale[1])[k])
         if kind == "ruff":
-            return tone(6 if y < 10.5 else 4, along, y)
+            if up:
+                return hexc(dark[2])
+            return hexc(pale[2 if y < 9.5 - 0.5 * tooth(a, 2) else 0 if y < 12 - 0.5 * tooth(a, 5) else 1])
+        if kind == "nose":
+            return hexc(NOSE[0 if up else 1])
         if kind == "muzzle":
-            if z < -15 and (n[2] < -0.5 or n[1] > 0.5) and y > 11.5:
-                return hexc(NOSE)
-            if n[1] < -0.5:
+            if down:
                 return hexc(MOUTH)
-            if abs(n[0]) > 0.5 and y < 10.5 and -15.5 < z < -15:
+            if abs(n[0]) > 0.5 and y < 10 and _t(z) in (-33, -30):
                 return hexc(FANG)
-            return hexc(coat[2 if n[1] > 0.5 and ax < 0.5 else 4 if n[1] > 0.5 else 6 if y < 11.5 else 5])
+            if up:
+                return hexc(dark[2 if ax < 1 else 3]) if z > -16 else hexc(buff[0])
+            return hexc(pale[0 if y > 10.5 else 1]) if y < 12 or not front else hexc(dark[3])
         if kind == "jaw":
-            return hexc(MOUTH if n[1] > 0.5 else coat[6 if y > 9.5 else 5])
+            return hexc(MOUTH if up else pale[1 if y > 9 else 2])
         if kind == "ear":
-            if n[2] < -0.5 and y < 16 and 1.5 < ax < 2.5:
-                return hexc("#b98583" if name != "_black" else "#6d4a4c")
-            return hexc(coat[1 if y < 16 else 0])
-        if bone == "tail_3" and y < 3 + 0.5 * (_t(along) % 2):         # tail: dark above, pale below, pale tip
-            return hexc(coat[6 if name != "_cold" else 1])
-        return tone(1.6 if n[2] > 0.5 else 4.6 if n[2] < -0.5 else 3.0, along, y)
+            if front and y < 17 and 1.5 < ax < 3:
+                return hexc("#c98f8a" if name != "_black" else "#7a5254")
+            return hexc(dark[0] if y > 17 else buff[0] if front else dark[1])
+        # tail: dark above, buff below, black tip
+        if bone == "tail_3" and y < 3 + 0.5 * tooth(a, 7):
+            return hexc(dark[0] if name != "_black" else pale[2])
+        if n[2] > 0.5 or up:
+            return hexc(dark[1 if ax < 1 else 2])
+        if front or down:
+            return hexc(pale[1])
+        return hexc(dark[2] if z > 7.5 - 0.5 * tooth(y, 3) else buff[0])
     return KINDS.material(paint)
 
 

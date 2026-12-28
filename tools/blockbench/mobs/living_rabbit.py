@@ -6,11 +6,12 @@ eight vanilla coats. ``thump`` is the alarm: rabbits really do drum with a hind 
 """
 from __future__ import annotations
 
-from mobs._farm import Coat, along, eye, t
+from mobs._farm import Coat, along, t
 from mobs._fk_gait import eased
 from mobs._folk import Kinds, tag
 from mobs._form import finish, light
-from surface import hash01, hexc
+from mobs._pelt import Face, band, hair, tooth
+from surface import hexc
 from umr_mob import Bone, box, clip, cycle, kf, wave
 
 KINDS = Kinds()
@@ -29,14 +30,18 @@ COATS = {
 DARK = Coat("#4a4549", "#3b373b", "#2e2b2f", "#232124", "#19171a")
 PINK = "#e2a49a"
 Z = [0, 0, 0]
+FACE = Face(10.5, "    R", "   RE", "   RE", "    R")
+SIDE = {**{(c, 0): "R" for c in range(3)}, (0, 1): "E", (1, 1): "W", (0, 2): "E", (1, 2): "E", (2, 1): "R", (2, 2): "R",
+        **{(c, 3): "R" for c in range(3)}}
 
 
 def bones() -> list[Bone]:
     out = [
         Bone("root", None, (0, 0, 0)),
-        Bone("body", "root", (0, 4, 4), cubes=[*tag("coat", box(-3, 1.5, 0, 6, 7, 6.5)), *tag("coat", box(-2.5, 2.5, -4.5, 5, 5.5, 6))]),
+        Bone("body", "root", (0, 4, 4), cubes=[*tag("coat", [box(-3, 1.5, 0, 6, 7, 6.5), box(-2.5, 8, 1, 5, 1, 4.5)]), *tag("coat", box(-2.5, 2.5, -4.5, 5, 5.5, 6)),
+                                                        *tag("bib", box(-1.5, 3, -5.5, 3, 4, 1.5))]),
         Bone("tail", "body", (0, 5, 6), cubes=tag("scut", box(-1.5, 4, 5.5, 3, 3, 2))),
-        Bone("head", "body", (0, 7, -4), cubes=[*tag("head", box(-2.5, 6, -9, 5, 5, 5.5)), *tag("muzzle", box(-1.5, 6, -10, 3, 2.5, 2))]),
+        Bone("head", "body", (0, 7, -4), cubes=[*tag("head", box(-2.5, 6, -9, 5, 5, 5.5)), *tag("cheek", box(-3, 6, -8, 6, 2.5, 3.5)), *tag("muzzle", box(-1.5, 6, -10, 3, 2.5, 2))]),
     ]
     for side, s in (("left", 1), ("right", -1)):
         def b(a, y, z, w, h, d):
@@ -45,7 +50,7 @@ def bones() -> list[Bone]:
             Bone(f"ear_{side}", "head", (s * 1.25, 10.5, -5), rotation=(-10, 0, s * 8), cubes=tag("ear", b(0.25, 10, -5.5, 2, 4, 1))),
             Bone(f"ear_tip_{side}", f"ear_{side}", (s * 1.25, 14, -5), rotation=(-6, 0, 0), cubes=tag("ear", b(0.25, 13.5, -5.5, 2, 3, 1))),
             Bone(f"leg_front_{side}", "body", (s * 1.5, 4, -3), cubes=[*tag("coat", b(0.5, 0.5, -4, 1.5, 4.5, 1.5)), *tag("paw", b(0.25, 0, -5, 2, 1, 2.5))]),
-            Bone(f"leg_back_{side}", "body", (s * 3, 4.5, 4), cubes=tag("haunch", b(2, 1, 0.5, 2, 5, 5.5))),
+            Bone(f"leg_back_{side}", "body", (s * 3, 4.5, 4), cubes=tag("haunch", [b(2, 1, 0.5, 2, 5, 5.5), b(2.5, 5.5, 1.5, 1, 1.5, 4)])),
             Bone(f"leg_back_{side}_lower", f"leg_back_{side}", (s * 3, 1, 5), cubes=tag("paw", b(2, 0, -2, 2, 1.5, 7.5)))]
     return KINDS.strip(out)
 
@@ -56,23 +61,27 @@ def _painter(name: str):
     def fur(p, k, a, b):
         x, y, z = p
         if name == "_white_splotched":                 # Dutch: dark rump and saddle, dark ears and eye patches
-            if z > 1 + hash01(t(y) // 2, t(x) // 2, 3) or (z < -4.6 and abs(x) > 1 and y > 7.5):
-                return DARK(k, a, b)
-        if name == "_toast" and ((z < -4.6 and (abs(x) > 1.2 and y > 7)) or z > 3 + hash01(t(y) // 2, 9)):
-            return DARK(k, a, b)
-        return coat(k, a, b)
+            if z > 0.5 + 0.5 * tooth(a, 3) or (z < -4.6 and abs(x) > 1 and y > 7.5):
+                return DARK(k, soft=False)
+        if name == "_toast" and ((z < -4.6 and (abs(x) > 1.2 and y > 7)) or z > 3 + 0.5 * tooth(a, 1)):
+            return DARK(k, soft=False)
+        return hair(coat, min(k, 1) if coat is SNOW else k, a, b, 1, 0.22)
 
     def paint(kind, bone, p, n):
         x, y, z = p
         a = along(p, n)
         b = z if abs(n[1]) > 0.5 else y
         if kind == "head":
-            e = eye(p, n, top=9.5, front=-9, half=2.5, colours=(iris, "#ffffff" if iris[1] != "c" else "#f6b9b9", coat.ramp[2]))
-            if e and n[2] > -0.5 or e and 1.4 < abs(x):
-                return e
+            mark = FACE(x, y) if n[2] < -0.5 else SIDE.get((t(z + 9), t(10.5 - y))) if abs(n[0]) > 0.5 else None
+            if mark:                                   # big dark eyes on the sides of the head, in a pale ring
+                return hexc(iris if mark == "E" else "#ffffff" if mark == "W" else belly.ramp[0] if coat is not SNOW else SNOW.ramp[2])
             if name == "_caerbannog" and n[2] < -0.5 and 1 < x < 1.5 and 7 < y < 10.5:
                 return hexc("#c98a86")                 # the old scar
-            return belly(1, a, b) if n[1] < -0.5 or y < 6.5 else fur(p, 0.4 if n[1] > 0.5 else 1.4, a, b)
+            return belly(1, soft=False) if n[1] < -0.5 or y < 6.5 else fur(p, 0 if n[1] > 0.5 else 1, a, b)
+        if kind == "bib":
+            return belly(band(y, a, (5,), 2), soft=False)
+        if kind == "cheek":
+            return belly(1, soft=False) if y < 7 + 0.5 * tooth(a, 2) else fur(p, 0 if n[1] > 0.5 else 1, a, b)
         if kind == "muzzle":
             if n[2] < -0.5 and y > 7.5 and abs(x) < 1:
                 return hexc(PINK if y > 8 or abs(x) < 0.5 else "#b8746c")
@@ -81,14 +90,16 @@ def _painter(name: str):
             if n[2] < -0.5 and 0.7 < abs(x) < 1.8 and y < 16:
                 return hexc(PINK if y > 12 else "#cf8f86")
             dark = name in ("_white_splotched", "_toast")
-            return (DARK if dark else coat)(1 + (y > 15.5) * 1.5, soft=False)
+            return (DARK if dark else coat)(1 + 2 * (y > 15 + 0.5 * tooth(x, 1, 1)), soft=False)
         if kind == "scut":
             return SNOW(0 if n[1] > 0.5 or y < 5.5 else 1, soft=False) if n[1] < 0.5 else fur(p, 1, a, b)
         if kind == "paw":
             return belly(1 + (n[2] < -0.5 and t(x) % 2 == 0), soft=False) if n[2] < -0.5 or n[1] < -0.5 else fur(p, 1.4, a, b)
         if kind == "coat" and (n[1] < -0.5 or y < 3 and not bone.startswith("leg") or n[2] < -0.5 and not bone.startswith("leg") and abs(x) < 1.5):
-            return belly(1, a, b)
-        return fur(p, 0.4 if n[1] > 0.5 else 1.4 + (y < 4) * 0.9 - (kind == "haunch" and y > 4.5) * 0.5, a, b)
+            return belly(1, soft=False)
+        if n[1] > 0.5:
+            return fur(p, int(abs(x) > 1.5 + 0.5 * tooth(z, 2)) if kind == "coat" else 0, a, b)
+        return fur(p, (1 if kind == "haunch" else 2) + (y < 3.5 - 0.5 * tooth(a, 2)) - (kind != "haunch" and y > 6.5 - 0.5 * tooth(a, 1)), a, b)
     return KINDS.material(paint)
 
 

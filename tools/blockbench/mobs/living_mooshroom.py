@@ -10,10 +10,13 @@ from mobs import living_cow
 from mobs._farm import Coat, along, eye, quad_clips, t
 from mobs._folk import Kinds, tag
 from mobs._form import finish, light
-from surface import hash01, hexc
+from mobs._pelt import band, disc, hair, tooth
+from surface import hexc
 from umr_mob import Bone, box
 
 KINDS = Kinds()
+# pale round spots of the coat: z, y, half width; the first row on her left side, the second on her right
+DOTS = {1: ((-5.5, 18, 2), (0.5, 15.5, 1.5), (5.5, 18.5, 2)), -1: ((-3.5, 15.5, 1.5), (0, 19, 2), (6, 16, 2))}
 MYCEL = Coat("#e6dfe2", "#cfc5cb", "#b1a5ae", "#8d818c")
 COATS = {   # coat light -> dark, muzzle, cap light -> dark, spots on the cap
     "": (Coat("#b3282c", "#9b1e23", "#82161b", "#671014", "#4b0a0e"), Coat("#d9cfd0", "#bfb2b5", "#8f8388"),
@@ -23,7 +26,7 @@ COATS = {   # coat light -> dark, muzzle, cap light -> dark, spots on the cap
 }
 STEM, GILL = ("#f3ead9", "#d8cbb4"), "#b8a58c"
 # where a mushroom stands: bone, x, z, ground height
-SPOTS = (("body", -2.5, -5, 22), ("body", 2.5, 0, 22), ("body", -2, 5.5, 21), ("head", 0, -13, 24.5))
+SPOTS = (("body", -2.5, -5, 22), ("body", 3, 0.5, 21), ("body", -2, 6, 21.5), ("head", 0, -13, 24.5))
 
 
 def bones() -> list[Bone]:
@@ -47,13 +50,6 @@ def bones() -> list[Bone]:
 def _painter(name: str):
     coat, skin, cap, dot = COATS[name]
 
-    def spot(a, b) -> bool:
-        """Pale round-cornered patches, large and few, like the spots on a toadstool."""
-        i, j = t(a) // 8, t(b) // 7
-        u, v = t(a) % 8, t(b) % 7
-        w = 3 + (hash01(i, j, 3) > 0.5)
-        return hash01(i, j, 9) > 0.6 and 1 <= u <= w + 1 and 1 <= v <= 4 and not (u in (1, w + 1) and v in (1, 4))
-
     def paint(kind, bone, p, n):
         x, y, z = p
         a = along(p, n)
@@ -63,9 +59,13 @@ def _painter(name: str):
         if kind == "cap":
             if down:
                 return hexc(GILL if (t(x) + t(z)) % 2 else STEM[1])
-            if hash01(t(a) // 2, t(z if up else y) // 2, 21) > 0.8 and bone[7] != "1":
+            i, (_, cx, cz, ground) = min(enumerate(SPOTS), key=lambda s: (s[1][1] - x) ** 2 + (s[1][2] - z) ** 2)
+            stage = int(bone[7])
+            low = ground + (1, 2, 3.5)[stage - 1] - (0.5 if i == 2 and stage > 1 else 0) - 0.5      # lower edge of the cap
+            u, v = (x - cx, z - cz) if up else (a - (cx if abs(n[2]) > 0.5 else cz), y - low)
+            if stage > 1 and (disc(u, v, 1) or abs(u) > 1.5 and abs(v) > 1.5 if up else abs(u) < 1 and 0.5 <= v < 1.5):
                 return hexc(dot)
-            return hexc(cap[0 if up else 1])
+            return hexc(cap[0 if up else 2 if v < 0.5 else 1])
         if kind in ("horn", "tip"):
             return hexc(("#efe4c8", "#d3c19a", "#6d5a4a")[2 if kind == "tip" and y > 25.5 else 0 if up or kind == "tip" else 1])
         if kind == "udder":
@@ -81,25 +81,25 @@ def _painter(name: str):
             if e:
                 return e
             if n[2] < -0.5 and abs(x) < 1:
-                return MYCEL(0.6, x, y)
-            return coat((0.4 if up else 1.2) + (y < 19), a, y)
+                return MYCEL(0, soft=False)
+            return hair(coat, (0 if up else 1) + (y < 19.5 - 0.5 * tooth(a, 3)), a, y, 5)
         if kind == "lock":
-            return coat(0.4 + (y < 23.5), x, y)
+            return coat(0 + (y < 23.5 - 0.5 * tooth(a, 1)), soft=False)
         if kind == "ear":
-            return hexc("#c9a2a4") if n[2] < -0.5 and 21 <= y < 22 and abs(x) < 6 else coat(1.6, x, y)
+            return hexc("#c9a2a4") if n[2] < -0.5 and 21 <= y < 22 and abs(x) < 6 else coat(1, soft=False)
         if kind == "tuft":
             return MYCEL(0.6 + (t(x) + t(z)) % 2, soft=False)
         if kind == "coat" and not bone.startswith("leg"):
-            if down or y < 12.5 + 1.2 * hash01(t(a) // 2, 4):         # a skirt of mycelium
-                return MYCEL(1 + down, a, z)
-            if bone == "body" and not up and y > 14.5 and spot(a + 40, y + 40 + 9 * (x > 0)):
-                return MYCEL(0.4 if up else 1, a, y)
-            return coat(0.4 if up else 1 + (y < 17) * 0.6, a, z if up else y)
+            if down or y < 13.5 - tooth(a, 4):         # a skirt of mycelium
+                return MYCEL(down + (y < 11.5), soft=False)
+            if bone == "body" and abs(n[0]) > 0.5 and any(disc(z - cz, y - cy, r) for cz, cy, r in DOTS[1 if x > 0 else -1]):
+                return MYCEL(0, soft=False)
+            return hair(coat, int(abs(x) > 3.5 + 0.5 * tooth(z, 4)) if up else 1 + band(y, a, (16.5,), 1), a, z if up else y, 5)
         if down or y < 1.5:
             return hexc("#2a2226") if n[2] < -0.5 and t(abs(x) - 2) == 3 else hexc("#5b4d55" if y > 0.5 else "#463b42")
-        if y < 5 + 1.6 * hash01(t(a) // 2, 3):                       # mycelium creeps up the legs
-            return MYCEL(1 + (y < 3), a, y)
-        return coat(1.6 + (y < 7), a, y)
+        if y < 6.5 - tooth(a, 3):                       # mycelium creeps up the legs
+            return MYCEL(int(y < 3.5 - 0.5 * tooth(a, 1)), soft=False)
+        return hair(coat, 1 + (y < 9 - tooth(a, 2)), a, y, 6)
     return KINDS.material(paint)
 
 

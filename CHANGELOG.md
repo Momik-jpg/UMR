@@ -14,6 +14,7 @@ Weitere Mobs, die in 1.20.1 als veraltet gelten. Behoben ist jeweils der Grund.
 - **Grosser Wächter:** Abbaulähmung nur noch im Ozeanmonument, und sie endet, wenn der letzte besiegt ist.
 - **Schnüffler:** findet auch Samen, Pflanzen und selten Töpferscherben oder einen Diamanten. Gefüttert gräbt er sofort wieder.
 - Sieben neue Fortschritte.
+- **Schönere Modelle:** Wolf, Mooshroom, Papagei, Zombiepferd, Kuh, Schwein, Kaninchen und Schaf haben kräftigere Körper, klarere Gesichter und ruhigeres Fell mit deutlicher Zeichnung.
 
 ## [1.0.0] – Nachtrag 2026-12-27 (Hoftiere, Händler, Schneegolem, Skelettpferd, Illusionist)
 

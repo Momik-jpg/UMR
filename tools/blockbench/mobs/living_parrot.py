@@ -12,7 +12,8 @@ from mobs._farm import along, t
 from mobs._fk_gait import eased
 from mobs._folk import Kinds, tag
 from mobs._form import finish, light
-from surface import hash01, hexc
+from mobs._pelt import tooth
+from surface import hexc
 from umr_mob import Bone, box, clip, cycle, kf, wave
 
 KINDS = Kinds()
@@ -31,18 +32,18 @@ COATS = {
 def bones() -> list[Bone]:
     out = [
         Bone("root", None, (0, 0, 0)),
-        Bone("body", "root", (0, 5, 0), rotation=(TILT, 0, 0), cubes=[*tag("body", box(-2, 3, -1.75, 4, 6.5, 4)), *tag("rump", box(-1.5, 2, -0.5, 3, 2, 2.5))]),
+        Bone("body", "root", (0, 5, 0), rotation=(TILT, 0, 0), cubes=[*tag("body", [box(-2, 3, -1.75, 4, 6.5, 4), box(-1.5, 3.5, -2.5, 3, 4.5, 1.5)]), *tag("rump", box(-1.5, 2, -0.5, 3, 2, 2.5))]),
         Bone("head", "body", (0, 9, 0), rotation=(-TILT, 0, 0), cubes=[
-            *tag("head", box(-1.75, 8.5, -2, 3.5, 4, 3.5)), *tag("beak", [box(-0.75, 9.5, -3.5, 1.5, 1.5, 2), box(-0.5, 8.5, -3.5, 1, 1.5, 1)])]),
-        Bone("jaw", "head", (0, 9.5, -2), cubes=tag("jaw", box(-0.5, 8.5, -2.5, 1, 1, 1.5))),
-        Bone("crest", "head", (0, 12, -1), rotation=(-20, 0, 0), cubes=tag("crest", [box(-0.5, 12, -1.5, 1, 1.5, 2.5), box(-0.5, 13, -0.5, 1, 1, 2.5)])),
-        Bone("tail", "body", (0, 3, 1.5), rotation=(14, 0, 0), cubes=tag("tail", [box(-1.5, -1.5, 0.75, 3, 5, 1), box(-1, -4, 0.75, 2, 3, 1)])),
+            *tag("head", box(-2, 8.5, -2.5, 4, 4, 4)), *tag("beak", [box(-1, 9.5, -4, 2, 2, 2), box(-0.5, 8.5, -4.5, 1, 2.5, 1)])]),
+        Bone("jaw", "head", (0, 9.5, -2.5), cubes=tag("jaw", box(-0.5, 8.5, -3.5, 1, 1.5, 1.5))),
+        Bone("crest", "head", (0, 12, -1), rotation=(-20, 0, 0), cubes=tag("crest", [box(-0.5, 12, -1.5, 1, 1.5, 3), box(-0.5, 13, 0, 1, 1, 3), box(-0.5, 13.5, 2, 1, 1, 1.5)])),
+        Bone("tail", "body", (0, 3, 1.5), rotation=(14, 0, 0), cubes=tag("tail", [box(-1.5, -1, 0.75, 3, 4.5, 1), box(-1, -4, 1, 2, 4, 1), box(-0.5, -6, 1.25, 1, 3, 1)])),
     ]
     for side, s in (("left", 1), ("right", -1)):
         out += [
-            Bone(f"wing_{side}", "body", (s * 2, 8.5, 0), cubes=tag("wing", box(1.75 if s > 0 else -2.75, 4.5, -1.25, 1, 4.5, 3.5))),
+            Bone(f"wing_{side}", "body", (s * 2, 8.5, 0), cubes=tag("wing", [box(1.75 if s > 0 else -2.75, 4.5, -1.5, 1, 5, 4), box(2.25 if s > 0 else -3.25, 7, -1.5, 1, 2.5, 3)])),
             Bone(f"wing_{side}_tip", f"wing_{side}", (s * 2.25, 5, 0.5), cubes=tag("quill", box(1.5 if s > 0 else -2.5, 1, -0.5, 1, 4.5, 3))),
-            Bone(f"leg_{side}", "root", (s * 1, 3, 0.5), cubes=[*tag("leg", box(0.5 if s > 0 else -1.5, 0.5, 0, 1, 3, 1)), *tag("foot", box(0.5 if s > 0 else -1.5, 0, -1.5, 1, 1, 3))]),
+            Bone(f"leg_{side}", "root", (s * 1, 3, 0.5), cubes=[*tag("leg", box(0.5 if s > 0 else -1.5, 0.5, 0, 1, 3, 1)), *tag("foot", [box(0.25 if s > 0 else -1.75, 0, -2, 1.5, 1, 3.5)])]),
         ]
     return KINDS.strip(out)
 
@@ -50,50 +51,53 @@ def bones() -> list[Bone]:
 def _painter(name: str):
     main, breast, covert, quill, cheek, beak, tailtip = COATS[name]
     grey = name == "_grey"
+    ring, line = "#ffffff" if name != "_blue" else "#ffe27a", {"_blue": "#d9a92a", "_green": "#cfd6b0"}.get(name, "#d6b9ac")
 
-    def feather(a, y, k):
-        """Rows of feathers: every second row is set off by one texel."""
-        row = t(y) // 2
-        return hexc(main[max(0, min(2, k + (hash01(row, (t(a) + row) // 2, 5) > 0.8)))])
+    def rows(ramp, a, y, seed, k=0):
+        """Feathers in rows three texels high; each row shows the dark tips of the one above, set off by one."""
+        r, c = t(y) % 3, (t(a) + (t(y) // 3 + seed) % 2) % 2
+        return hexc(ramp[min(len(ramp) - 1, k + (r == 0 or r == 1 and c == 0 and seed != 0))])
 
     def paint(kind, bone, p, n):
         x, y, z = p
-        a = along(p, n)
-        up, down = n[1] > 0.5, n[1] < -0.5
-        if kind == "body":
-            if n[2] < -0.5 or abs(n[0]) > 0.5 and z < -0.75:
-                return hexc(breast[int(y < 5 or hash01(t(a) // 2, t(y) // 2, 3) > 0.75)])
-            return feather(a, y, 1 + (y < 5))
-        if kind == "rump":
-            return hexc(breast[1]) if n[2] < -0.5 or down else feather(a, y, 1)
+        a, ax = along(p, n), abs(x)
+        up, down, side = n[1] > 0.5, n[1] < -0.5, abs(n[0]) > 0.5
+        if kind in ("body", "rump"):
+            if n[2] < -0.5 or down or (side or up) and z < -1:
+                return hexc(breast[int(down or y < 4.5 or t(y) % 4 == 0 and (t(a) + t(y) // 4) % 3 == 0)])
+            return rows(main, a, y, 0, int(y < 5))
         if kind == "head":
-            if (n[2] < -0.5 or abs(n[0]) > 0.5) and 10.5 <= y < 11.5:
-                if abs(n[0]) > 0.5 and -1.5 <= z < -0.5:
-                    return hexc("#f7f4ee" if y > 11 and z < -1 else "#141114")
-                if abs(n[0]) > 0.5 and (-2 <= z < 0) and not grey:
-                    return hexc(cheek)
+            if side and 10 <= y < 11.5 and -2 <= z < -0.5:                  # a large bird's eye in a pale ring
+                if 10.5 <= y and -1.5 <= z:
+                    return hexc("#fffdf6" if y >= 11 and z < -1 else "#17110f")
+                return hexc(main[0] if grey else ring)
+            if (side and z < 0 or n[2] < -0.5) and y < 11 and not grey:      # the bare cheek with its fine lines
+                return hexc(cheek if y >= 10.5 or t(y) % 2 else line)
             if grey:
-                if abs(n[0]) > 0.5 and 9.25 < y < 10.5 and -1 < z < 0.25:
+                if side and 9 <= y < 10 and -1 <= z < 0.5:
                     return hexc(cheek)
-                return hexc("#f4dc74" if n[2] < -0.5 or z < -0.5 else "#d9c46a") if z < 0.5 else hexc(main[1])
-            if abs(n[0]) > 0.5 and 9.5 <= y < 10.5 and z < 0 or n[2] < -0.5 and y < 11 and abs(x) > 0.75:
-                return hexc(cheek if t(y) % 2 or name == "_blue" else "#d9cdbd")
-            if name == "_green" and y > 11.5 and z < -0.5:
+                return hexc("#f4dc74" if z < 0.5 - 0.5 * tooth(y if side else x, 2) else main[1])
+            if name == "_green" and y > 11.5 and z < -1:
                 return hexc("#d8412e")                              # a red brow
             return hexc(main[0 if up or y > 11.5 else 1])
         if kind == "beak":
-            return hexc(beak[0 if (up or y > 10) and name != "" or name == "" and y > 9.75 and z > -3.25 else 1])
+            pale = name in ("", "_green") and (up or y > 9.5) and z > -4
+            return hexc(beak[0] if pale else beak[1] if name in ("", "_green") else beak[0 if up or y > 10.5 else 1])
         if kind == "jaw":
             return hexc(beak[1])
         if kind == "crest":
-            return hexc("#f4dc74" if grey else covert if name == "_yellow" else main[0 if y > 13 else 1])
+            return hexc("#f4dc74" if grey else covert if name == "_yellow" else main[0 if y > 13 else 1] if y < 14 else quill[0])
         if kind == "wing":
-            return hexc(covert if y < 5.75 and name in ("", "_green", "_grey") else main[0 if up else 1 + (t(z) % 3 == 0 and y < 7)])
+            if y < 5.5 + 0.5 * (t(z) % 2):
+                return hexc(covert)
+            return hexc(main[0]) if up else rows(main, z if side else x, y, 1, int(y < 7))
         if kind == "quill":
-            return hexc(quill[int(t(z) % 2 == 0 or y < 2)])
+            return hexc(quill[int(t(z if side else x) % 2 == 0 or y < 1.5)])
         if kind == "tail":
-            return hexc(tailtip if y < 0.5 else main[1 + (t(x) % 2)])
-        return hexc("#4b4448" if up or y > 1 else "#352f33") if not grey else hexc("#c59a94" if up or y > 1 else "#9d746f")
+            if y < -4.5:
+                return hexc(quill[1])
+            return hexc((tailtip if y < 0 else main[1]) if t(x) % 2 or not (n[2] or up) else quill[1] if y < 0 else main[2])
+        return hexc("#5b5357" if up or y > 1 else "#3a3438") if not grey else hexc("#c59a94" if up or y > 1 else "#9d746f")
     return KINDS.material(paint)
 
 
