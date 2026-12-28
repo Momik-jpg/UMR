@@ -64,15 +64,24 @@ def clips() -> dict:
     c["land"]["bones"]["crown"] = _crown(b("land"), lag=[(0, [0, 0, 0]), (0.09 * L, [0, 0.8, 0], "out"),
                                                         (0.17 * L, [0, -0.8, 0], "in"), (0.28 * L, [0, 0.4, 0], "out"),
                                                         (0.42 * L, [0, 0, 0]), (0.6 * L, [0, 0, 0])])
-    # death: the crown rides the sagging jelly, hops off the splat with a quarter turn, lands off-centre
-    # flat on the puddle
-    c["death"]["bones"]["crown"] = _crown(b("death"),
-                                          lag=[(0, [0, 0, 0]), (0.5, [0, 0, 0]), (0.62, [0.5, 0.3, 0], "out"),
-                                               (0.7, [1.4, 0.4, 0], "in"), (0.8, [2.2, 2.0, 0], "out"),
-                                               (0.9, [2.7, 0.2, 0], "in"), (1.0, [2.8, 0.4, 0], "out")],
-                                          spin=[(0, [0]), (0.55, [0]), (0.8, [28], "out"), (0.9, [36]), (1.0, [38], "out")])
+    c["death"] = death_clip()
     c.update(attack_clips())
     return c
+
+
+def death_clip() -> dict:
+    """The king hangs in the air (BossDeath lifts him) and swells and shrinks faster and harder until he bursts."""
+    scale, tilt, t, size, side = [(0, _slime.vol(1))], [(0, [0, 0, 0])], 0.0, 1.0, 1
+    while t < 3.75:
+        done = t / 4
+        t = round(t + 0.45 - 0.3 * done, 3)
+        size = 1 + (0.12 + 0.3 * done) * side
+        scale.append((t, _slime.vol(size)))
+        tilt.append((t, [0, 0, 8 * done * side]))
+        side = -side
+    swollen = [1.3, 1.3, 1.3]
+    body = _slime.body_channels([*scale, (4.0, swollen)], [*tilt, (4.0, [0, 0, 0])])
+    return clip(4.0, {"body": body, "crown": _crown(body)}, loop="hold_on_last_frame")
 
 
 def attack_clips() -> dict:

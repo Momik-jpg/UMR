@@ -12,7 +12,7 @@ MOB_ASSETS = ROOT / "src/main/mobs/endermite/resources/assets/usless_mobs"
 SITH_JAVA = ROOT / "src/main/mobs/endermite/java/net/mysith"
 
 
-PROJECTILES = {"SLIME_SPIKE", "WATER_SHOT", "PUFFER_SPINE"}  # thrown things: no spawn egg, no attributes
+PROJECTILES = {"SLIME_SPIKE", "WATER_SHOT", "PUFFER_SPINE", "BOSS_SHOT", "BOSS_SPIKE"}  # thrown things: no spawn egg, no attributes
 
 
 def _entity_registry():

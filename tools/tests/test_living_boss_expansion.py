@@ -22,12 +22,15 @@ class BossExpansionContractTests(unittest.TestCase):
             self.assertGreaterEqual(ticks, 20, f"{move} hits before a player can react")
             self.assertLess(ticks, moves[move], f"{move} ends before it hits")
 
-    def test_root_wave_rupture_and_wrath_leave_a_visible_safe_corridor(self):
-        source = LIVING.read_text(encoding="utf-8")
+    def test_no_boss_draws_warning_areas_on_the_ground(self):
+        sources = [path.read_text(encoding="utf-8") for path in (ROOT / "src/main").rglob("*.java")]
 
-        self.assertIn("SAFE_CORRIDOR_HALF_ANGLE", source)
-        self.assertEqual(3, source.count("if (isInsideSafeCorridor(living, this.mark))"))
-        self.assertEqual(3, source.count("BossMark.discWithCorridor("))
+        for source in sources:
+            self.assertNotIn("BossMark", source)
+        living = LIVING.read_text(encoding="utf-8")
+        for attack in ("tickRootWave", "tickGroundRupture", "tickRootCage", "tickWrath"):
+            body = living[living.index(f"private void {attack}("):].split("\n    }\n", 1)[0]
+            self.assertRegex(body, r"roots\(|new BossSpikes\(", f"{attack} strikes without spikes that show where")
 
     def test_every_attack_clip_exists(self):
         source = LIVING.read_text(encoding="utf-8")

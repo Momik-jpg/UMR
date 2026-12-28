@@ -102,6 +102,10 @@ public final class ClientModEvents {
         if (EditionRegister.has(ModEntities.SLIME_SPIKE)) {
             event.registerEntityRenderer(ModEntities.SLIME_SPIKE.get(), ThrownItemRenderer::new);
         }
+        if (EditionRegister.has(ModEntities.BOSS_SHOT)) {
+            event.registerEntityRenderer(ModEntities.BOSS_SHOT.get(), BossShotRenderer::new);
+            event.registerEntityRenderer(ModEntities.BOSS_SPIKE.get(), BossSpikeRenderer::new);
+        }
         event.registerEntityRenderer(ModEntities.LIVING_LLAMA.get(), LivingLlamaRenderer::new);
         event.registerEntityRenderer(ModEntities.LIVING_COD.get(),
                 context -> new BlockbenchMobRenderer<>(context, "living_cod", 0.62F, 0.35F));
@@ -116,6 +120,11 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.LIVING_PANDA.get(),
                 context -> new BlockbenchMobRenderer<>(context, "living_panda", 1.0F, 0.9F));
         event.registerEntityRenderer(ModEntities.WATER_SHOT.get(), NoopRenderer::new);
+    }
+
+    @SubscribeEvent
+    public static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(BossSpikeRenderer.LAYER, BossSpikeRenderer::createLayer);
     }
 
     /**

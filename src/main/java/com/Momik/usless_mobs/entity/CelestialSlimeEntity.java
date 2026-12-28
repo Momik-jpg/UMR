@@ -14,7 +14,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
@@ -236,7 +235,8 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
             if (this.holyShineWarmup == 0) {
                 releaseHolyShine();
             } else if (this.holyShineWarmup % 4 == 0 && this.level() instanceof ServerLevel serverLevel) {
-                BossZones.drawRing(serverLevel, ParticleTypes.END_ROD, this.position(), HOLY_SHINE_RADIUS);
+                serverLevel.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY(0.6D), this.getZ(),
+                        10, this.getBbWidth() * 0.6D, this.getBbHeight() * 0.4D, this.getBbWidth() * 0.6D, 0.02D);
             }
             return;
         }
@@ -248,7 +248,7 @@ public class CelestialSlimeEntity extends EnderSlimeEntity implements GeoEntity 
         this.playSound(ModSounds.CELESTIAL_SLIME_CHIME.get(), 1.0F, 1.2F);
     }
 
-    /** The light bursts out of the ring that was drawn during the warmup. */
+    /** The light that gathered round it bursts outwards. */
     private void releaseHolyShine() {
         if (this.level() instanceof ServerLevel serverLevel) {
             for (LivingEntity living : BossZones.inRing(serverLevel, this.position(), HOLY_SHINE_RADIUS, 2.0D,

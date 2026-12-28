@@ -4,12 +4,14 @@ import com.Momik.usless_mobs.network.BossCuePacket;
 import com.Momik.usless_mobs.network.ModNetwork;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
@@ -41,6 +43,8 @@ public final class BossStage {
     private int quiet;
     private int ticks;
     private float drums = 1.0F;
+    /** Length of the entrance, during which the bar fills up like that of the wither. */
+    private int fillTicks;
 
     /** @param id texts are {@code boss.usless_mobs.<id>.title}, {@code .phase.2}, {@code .phase.3}, {@code .finale} */
     public BossStage(Mob boss, ServerBossEvent bar, String id) {
@@ -59,10 +63,26 @@ public final class BossStage {
         return this.started;
     }
 
+    /** Call once per server tick: the bar shows the health, and fills up from nothing during the entrance. */
+    public void showHealth() {
+        float health = Mth.clamp(this.boss.getHealth() / this.boss.getMaxHealth(), 0.0F, 1.0F);
+        boolean filling = this.started && this.ticks < this.fillTicks;
+        this.bar.setProgress(filling ? health * this.ticks / this.fillTicks : health);
+    }
+
+    /** The entrance begins and takes {@code length} ticks. */
+    public void fillBar(int length) {
+        this.fillTicks = length;
+        this.bar.setProgress(0.0F);
+    }
+
     /** Call once per server tick. True on the tick a player first comes close: the boss plays its entrance now. */
     public boolean tick() {
         if (this.started) {
             this.ticks++;
+            if (this.ticks == this.fillTicks && this.boss.level() instanceof ServerLevel level) { // the bar is full
+                level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, this.boss.getX(), this.boss.getY(0.5D), this.boss.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
+            }
             watchForQuiet();
             return false;
         }
@@ -165,7 +185,6 @@ public final class BossStage {
 
     /** The boss is dead: the drums fall silent and everybody sees how long the fight took. */
     public void victory() {
-        BossMark.wipe(this.boss);
         if (!this.started) {
             return;
         }

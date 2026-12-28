@@ -5,6 +5,7 @@ import com.Momik.usless_mobs.entity.CelestialSlimeEntity;
 import com.Momik.usless_mobs.entity.KingSlimeEntity;
 import com.Momik.usless_mobs.entity.LivingBossEntity;
 import com.Momik.usless_mobs.entity.WitchBossEntity;
+import com.Momik.usless_mobs.entity.boss.BossDeath;
 import com.Momik.usless_mobs.entity.boss.BossDifficultyProfile;
 import com.Momik.usless_mobs.entity.boss.BossMoves;
 import com.Momik.usless_mobs.entity.boss.BossStage;
@@ -44,7 +45,7 @@ import java.util.Map;
 
 /**
  * The rules every boss fight of UMR Complete keeps: a warned attack hits whoever stays and spares whoever steps out
- * of its mark, a change of phase cannot be skipped, /kill always works, and a fight nobody continues begins again.
+ * of its way, a change of phase cannot be skipped, /kill always works, and a fight nobody continues begins again.
  * The prey is a pig that does not move: a boss attacks its current target, whatever it is.
  */
 @GameTestHolder("usless_mobs")
@@ -214,34 +215,66 @@ public final class BossFightGameTests {
         });
     }
 
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 60)
+    public static void reaperSkullsHitWhoStandsStill(GameTestHelper helper) {
+        VoidReaperEntity reaper = boss(helper, net.mysith.registry.ModEntities.VOID_REAPER.get(), 3.5, 0.5);
+        Pig pig = prey(helper, reaper, 3.5, 7.5);
+        reaper.startAttack(VoidReaperEntity.Attack.RIFT);
+        helper.runAfterDelay(10, () -> helper.assertTrue(unhurt(pig), "the hand points first"));
+        helper.runAfterDelay(VoidReaperEntity.RIFT_HIT_TICK + 14, () -> {
+            helper.assertFalse(unhurt(pig), "the skulls fly at the target");
+            helper.assertBlockPresent(Blocks.STONE, 3, 0, 7);
+            helper.succeed();
+        });
+    }
+
+    /** Like the Ender Dragon: a beaten boss hangs in the air for four seconds before it bursts. */
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 120)
+    public static void beatenBossRisesBeforeItBursts(GameTestHelper helper) {
+        VoidReaperEntity reaper = boss(helper, net.mysith.registry.ModEntities.VOID_REAPER.get(), 3.5, 3.5);
+        double floor = reaper.getY();
+        reaper.kill();
+        helper.runAfterDelay(BossDeath.TICKS - 5, () -> {
+            helper.assertFalse(reaper.isRemoved(), "it does not vanish at once");
+            helper.assertTrue(reaper.getY() > floor + 1.0D, "it rises, height " + (reaper.getY() - floor));
+        });
+        helper.runAfterDelay(BossDeath.TICKS + 5, () -> {
+            helper.assertTrue(reaper.isRemoved(), "and is gone after the burst");
+            helper.succeed();
+        });
+    }
+
     // ---------------------------------------------------------------- Living Boss
     @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 80)
-    public static void rootWaveSparesTheGreenCorridor(GameTestHelper helper) {
+    public static void rootWaveMissesWhoStepsBetweenItsRows(GameTestHelper helper) {
         LivingBossEntity warden = boss(helper, ModEntities.LIVING_BOSS.get(), 3.5, 3.5);
         Pig pig = prey(helper, warden, 3.5, 6.5);
         warden.startAttack(LivingBossEntity.Attack.ROOT_WAVE);
-        stand(pig, warden.position(), warden.safeCorridorAngle());
-        helper.runAfterDelay(LivingBossEntity.ROOT_WAVE_WARMUP_TICKS + 2, () -> {
-            helper.assertTrue(unhurt(pig), "the green corridor is safe");
+        stepAside(pig, warden.position(), 180.0D / LivingBossEntity.ROOT_ROWS);
+        helper.runAfterDelay(LivingBossEntity.ROOT_WAVE_WARMUP_TICKS + 12, () -> {
+            helper.assertTrue(unhurt(pig), "there is room between two rows of roots");
             helper.succeed();
         });
     }
 
     @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 80)
-    public static void rootWaveHitsOutsideTheCorridor(GameTestHelper helper) {
+    public static void rootWaveHitsWhoStaysInFront(GameTestHelper helper) {
         LivingBossEntity warden = boss(helper, ModEntities.LIVING_BOSS.get(), 3.5, 3.5);
         Pig pig = prey(helper, warden, 3.5, 6.5);
         warden.startAttack(LivingBossEntity.Attack.ROOT_WAVE);
-        stand(pig, warden.position(), warden.safeCorridorAngle() + Math.PI);
-        helper.runAfterDelay(LivingBossEntity.ROOT_WAVE_WARMUP_TICKS + 2, () -> {
-            helper.assertFalse(unhurt(pig), "the roots hit everybody outside the corridor");
+        helper.runAfterDelay(LivingBossEntity.ROOT_WAVE_WARMUP_TICKS - 2, () -> helper.assertTrue(unhurt(pig), "the tips show first"));
+        helper.runAfterDelay(LivingBossEntity.ROOT_WAVE_WARMUP_TICKS + 12, () -> {
+            helper.assertFalse(unhurt(pig), "one row runs at the target");
             helper.succeed();
         });
     }
 
-    private static void stand(Pig pig, Vec3 centre, double angle) {
+    /** Walks round the boss by this many degrees, near the edge of the arena where the gaps are wide. */
+    private static void stepAside(Pig pig, Vec3 centre, double degrees) {
+        Vec3 now = pig.position().subtract(centre);
+        double angle = Math.atan2(now.z, now.x) + Math.toRadians(degrees);
         pig.setNoGravity(true);
-        pig.teleportTo(centre.x + Math.cos(angle) * 3.2D, centre.y, centre.z + Math.sin(angle) * 3.2D);
+        pig.teleportTo(centre.x + Math.cos(angle) * 4.0D, centre.y, centre.z + Math.sin(angle) * 4.0D);
     }
 
     @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 60)
@@ -290,17 +323,16 @@ public final class BossFightGameTests {
     }
 
     @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 200)
-    public static void wrathSparesWhoFollowsTheCorridor(GameTestHelper helper) {
+    public static void wrathMissesWhoStepsAsideEveryTime(GameTestHelper helper) {
         LivingBossEntity warden = boss(helper, ModEntities.LIVING_BOSS.get(), 3.5, 3.5);
         Pig pig = prey(helper, warden, 3.5, 6.5);
         warden.startAttack(LivingBossEntity.Attack.WRATH);
-        helper.onEachTick(() -> {
-            if (warden.currentAttack() == LivingBossEntity.Attack.WRATH && warden.tickCount % 4 == 0) {
-                stand(pig, warden.position(), warden.safeCorridorAngle());
-            }
-        });
+        for (int eruption = 0; eruption < LivingBossEntity.WRATH_ERUPTIONS; eruption++) { // the tips show, then one step aside
+            helper.runAfterDelay(LivingBossEntity.WRATH_FIRST_TICK + eruption * LivingBossEntity.WRATH_WARMUP_TICKS + 4,
+                    () -> stepAside(pig, warden.position(), 180.0D / LivingBossEntity.WRATH_ROWS));
+        }
         helper.runAfterDelay(LivingBossEntity.Attack.WRATH.length() - 4, () -> {
-            helper.assertTrue(unhurt(pig), "the green corridor is safe in all five eruptions");
+            helper.assertTrue(unhurt(pig), "one step after each row of tips is enough in all five eruptions");
             helper.succeed();
         });
     }
@@ -377,12 +409,12 @@ public final class BossFightGameTests {
     }
 
     @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 90)
-    public static void crystalRainHitsWhoStaysOnItsMark(GameTestHelper helper) {
+    public static void crystalRainHitsWhoStandsStill(GameTestHelper helper) {
         CorruptedSilverfishQueenEntity queen = boss(helper, ModEntities.CORRUPTED_SILVERFISH_QUEEN.get(), 1.5, 1.5);
         Pig pig = prey(helper, queen, 5.5, 5.5);
         queen.startAttack(CorruptedSilverfishQueenEntity.Attack.RAIN);
         int landing = CorruptedSilverfishQueenEntity.RAIN_FIRST_TICK + CorruptedSilverfishQueenEntity.RAIN_WARMUP_TICKS;
-        helper.runAfterDelay(landing - 3, () -> helper.assertTrue(unhurt(pig), "every crystal is marked before it lands"));
+        helper.runAfterDelay(landing - 3, () -> helper.assertTrue(unhurt(pig), "every crystal flies in a high arc first"));
         helper.runAfterDelay(landing + 3, () -> {
             helper.assertFalse(unhurt(pig), "the first crystal lands on whoever does not move");
             helper.succeed();

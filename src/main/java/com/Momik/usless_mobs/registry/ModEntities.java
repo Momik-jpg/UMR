@@ -34,6 +34,8 @@ import com.Momik.usless_mobs.entity.WebCaveSpiderEntity;
 import com.Momik.usless_mobs.entity.WitchBossEntity;
 import com.Momik.usless_mobs.entity.WitchDecoyEntity;
 import com.Momik.usless_mobs.entity.WitchHoundEntity;
+import com.Momik.usless_mobs.entity.boss.BossShot;
+import com.Momik.usless_mobs.entity.boss.BossSpike;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.registries.DeferredRegister;
@@ -74,6 +76,16 @@ public final class ModEntities {
                     .clientTrackingRange(4)
                     .updateInterval(10)
                     .build(Usless_mobs.MODID + ":slime_spike"));
+
+    /** What bosses throw and what they let grow out of the ground. */
+    public static final RegistryObject<EntityType<BossShot>> BOSS_SHOT = ENTITY_TYPES.register("boss_shot",
+            () -> EntityType.Builder.<BossShot>of(BossShot::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F).noSave().fireImmune().clientTrackingRange(6).updateInterval(10)
+                    .build(Usless_mobs.MODID + ":boss_shot"));
+    public static final RegistryObject<EntityType<BossSpike>> BOSS_SPIKE = ENTITY_TYPES.register("boss_spike",
+            () -> EntityType.Builder.<BossSpike>of(BossSpike::new, MobCategory.MISC)
+                    .sized(0.9F, 1.5F).noSave().fireImmune().clientTrackingRange(6).updateInterval(20)
+                    .build(Usless_mobs.MODID + ":boss_spike"));
 
     public static final RegistryObject<EntityType<EnderSlimeEntity>> ENDER_SCHLEIM = ENTITY_TYPES.register("ender_schleim",
             () -> EntityType.Builder.of(EnderSlimeEntity::new, MobCategory.MONSTER)

@@ -50,7 +50,7 @@ def test_void_reaper_death_and_hurt_preempt_action_clips():
     assert controller.index("this.isDeadOrDying()") < controller.index("ACTION_ANIMS")
     assert controller.index("this.hurtTime > 0") < controller.index("ACTION_ANIMS")
     assert animations["animation.void_reaper.death"].get("loop") is False
-    assert 1.0 <= animations["animation.void_reaper.death"]["animation_length"] <= 3.0
+    assert animations["animation.void_reaper.death"]["animation_length"] == 4.0  # BossDeath.TICKS
 
 
 def test_endermite_and_reaper_clips_only_target_runtime_bones():

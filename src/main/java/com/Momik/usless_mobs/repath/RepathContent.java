@@ -35,11 +35,12 @@ public final class RepathContent {
 
     /**
      * Not Repath, but left out of UMR Core as well: Core only keeps improved replacements of vanilla mobs, so the
-     * slimes (and everything only they give: slimeballs, slime blocks, slime compasses, the slime cave) are Complete-only.
+     * slimes (and everything only they give: slimeballs, slime blocks, slime compasses, the slime cave) are Complete-only,
+     * and so is what only bosses throw or raise.
      */
     private static final List<String> CORE_EXCLUDED_PREFIXES = List.of(
             "blauer_schleim", "goldener_schleim", "ender_schleim", "void_schleim", "slime_kompass", "site_compass",
-            "slime_spike", "slime_cave", "slippery_curse");
+            "slime_spike", "slime_cave", "slippery_curse", "boss_shot", "boss_spike");
 
     /** Registered and shipped only in UMR Complete: Repath content and the content Core leaves out. */
     public static boolean isCompleteOnly(ResourceLocation id) {

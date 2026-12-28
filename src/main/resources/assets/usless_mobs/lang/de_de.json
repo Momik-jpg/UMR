@@ -810,6 +810,8 @@
   "item.usless_mobs.living_tool.tooltip": "Living-Werkzeuge regenerieren den Träger und vergiften getroffene Gegner.",
   "item.usless_mobs.living_shield.tooltip": "Living-Schild: blockt am stärksten von allen Stufen und regeneriert den Träger langsam.",
   "entity.usless_mobs.slime_spike": "Schleimstachel",
+  "entity.usless_mobs.boss_shot": "Boss-Geschoss",
+  "entity.usless_mobs.boss_spike": "Boss-Stachel",
   "item.usless_mobs.lore_tome": "Chronik aller Pfade",
   "item.usless_mobs.lore_tome.tooltip1": "\"Alles, was die Pfade hinterlassen haben.\"",
   "item.usless_mobs.lore_tome.tooltip2": "Rechtsklick: die gesamte Lore lesen, inklusive Kodex.",

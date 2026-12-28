@@ -1,5 +1,6 @@
 package com.Momik.usless_mobs.client;
 
+import com.Momik.usless_mobs.entity.boss.BossDeath;
 import com.Momik.usless_mobs.Usless_mobs;
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
@@ -277,8 +278,13 @@ public final class BossFightQa {
         player.getFoodData().setFoodLevel(20);
         logState(t);
         if (!boss.isAlive()) {
-            if (finishAt < 0) LOGGER.info("BOSSQA_DEAD t={}", t);
-            finish(server, t + 60);
+            if (finishAt < 0) {
+                LOGGER.info("BOSSQA_DEAD t={}", t);
+                Vec3 inward = centre.subtract(boss.position()).multiply(1.0D, 0.0D, 1.0D);
+                Vec3 view = boss.position().add((inward.lengthSqr() < 1.0D ? new Vec3(1.0D, 0.0D, 0.0D) : inward.normalize()).scale(11.0D));
+                player.connection.teleport(view.x, centre.y, view.z, player.getYRot(), player.getXRot()); // far enough to see it die
+            }
+            finish(server, t + BossDeath.TICKS + 30); // the whole death is filmed
             return;
         }
         if (t % 20 == 0) {

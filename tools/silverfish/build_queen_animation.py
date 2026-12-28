@@ -1,6 +1,6 @@
 """Writes silverfish_queen.animation.json: the clips of the corrupted silverfish plus the queen's own attacks.
 
-The shared clips are copied unchanged from silverfish_v08; run this again whenever that file changes.
+The shared clips (idle, walk, attack, hurt) are copied unchanged from silverfish_v08; run this again whenever that file changes.
     python tools/silverfish/build_queen_animation.py
 """
 import copy
@@ -61,9 +61,21 @@ def scramble(start, end, beat, sweep):
     return poses
 
 
+def death():
+    """4 s (BossDeath.TICKS): lifted off the ground nose up, legs hanging, she trembles harder until she bursts."""
+    body, head, jaws, limbs = {0: [0, 0, 0]}, {0: [0, 0, 0]}, {0: 0}, {0: (0, 0)}
+    for i in range(5, 41):
+        t, sign = round(i * 0.1, 2), 1 if i % 2 else -1
+        force = (t / 4) ** 1.5 * sign
+        body[t], head[t] = [-22, 0, 9 * force], [-20, 10 * force, 0]
+        jaws[t], limbs[t] = 34 + 6 * force, (16 * force, 24)
+    return clip(4.0, {("root", "rotation"): body, ("head", "rotation"): head, **mandibles(jaws), **legs(limbs)}, hold=True)
+
+
 def queen_clips():
     down = [0, -17, 0]
     clips = {
+        "death": death(),
         # 1 s: she rears, then drills head first into the ground and stays below
         "burrow": clip(1.0, {
             ("root", "rotation"): {0: [0, 0, 0], 0.25: [-10, 0, 0], 0.6: [30, 0, 0], 1.0: [38, 0, 0]},

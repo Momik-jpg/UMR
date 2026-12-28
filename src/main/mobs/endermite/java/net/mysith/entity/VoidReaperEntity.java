@@ -3,7 +3,8 @@ package net.mysith.entity;
 import com.Momik.usless_mobs.allegiance.AllegiancePath;
 import com.Momik.usless_mobs.allegiance.AllegianceUtil;
 import com.Momik.usless_mobs.entity.boss.BossDifficultyProfile;
-import com.Momik.usless_mobs.entity.boss.BossMark;
+import com.Momik.usless_mobs.entity.boss.BossDeath;
+import com.Momik.usless_mobs.entity.boss.BossShot;
 import com.Momik.usless_mobs.entity.boss.BossMinions;
 import com.Momik.usless_mobs.entity.boss.BossMoves;
 import com.Momik.usless_mobs.entity.boss.BossRest;
@@ -48,6 +49,7 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -70,26 +72,23 @@ import java.util.UUID;
 
 /**
  * Void Reaper, the boss of the Void path: three phases (100 / 66 / 33 % health), one attack at a time, every attack
- * is announced on the ground or by its pose and can be avoided. It rises out of the void when the first player comes
+ * is announced by its pose or seen flying and can be avoided. It rises out of the void when the first player comes
  * close.
  * <ul>
- * <li>Phase 1: scythe cut in front, void rift (lane), soul chain that hauls a hit player in, shadow step.</li>
- * <li>Phase 2: calls soul endermites once; the cut is followed by a full return cut, the rift splits into three
- * lanes, the scythe is thrown down a lane and comes back along it, the soul siphon heals it unless enough damage breaks the channel (then it staggers).</li>
+ * <li>Phase 1: scythe cut in front, void skulls in the manner of the wither, soul chain that hauls a hit player in, shadow step.</li>
+ * <li>Phase 2: calls soul endermites once; the cut is followed by a full return cut, the last skull is a fan
+ * of three, the scythe is thrown and comes back along it, the soul siphon heals it unless enough damage breaks the channel (then it staggers).</li>
  * <li>Phase 3: the harvest, a spinning pull with three cuts, after which it staggers; the death mark, which fades
  * when the marked player breaks its line of sight.</li>
- * <li>Last stand at 15 %: the eclipse, a cross of rifts through the whole arena that turns on with every cast. Enough
+ * <li>Last stand at 15 %: the eclipse, skulls in all directions, turned a little further with every cast. Enough
  * damage breaks it off; either way it staggers afterwards.</li>
  * </ul>
  * Players of the Void path are left alone.
  */
-public class VoidReaperEntity extends Monster implements GeoEntity {
+public class VoidReaperEntity extends Monster implements GeoEntity, BossDeath.Light {
     private static final EntityDataAccessor<Integer> REAPER_ACTION =
             SynchedEntityData.defineId(VoidReaperEntity.class, EntityDataSerializers.INT);
     private static final int ACTION_IDLE = 0;
-    /** Marks of its magic and of its blade; both are bright enough for dark floors. */
-    private static final int VOID_MARK = 0xA64DFF;
-    private static final int BLADE_MARK = 0xF0264A;
 
     /**
      * The attacks with their length, cooldown and clip. The hit ticks below follow the clips: the controller blends
@@ -157,9 +156,12 @@ public class VoidReaperEntity extends Monster implements GeoEntity {
     private static final double REAP_RADIUS = 5.0D;
     private static final ResourceKey<DamageType> REAPING_DAMAGE =
             ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation("usless_mobs", "reaping"));
-    private static final double RIFT_LENGTH = 11.0D;
-    private static final double RIFT_HALF_WIDTH = 1.1D;
-    private static final double RIFT_FAN_DEGREES = 32.0D;
+    private static final double RIFT_RANGE = 24.0D;
+    /** One skull after the other, the last one on {@link #RIFT_HIT_TICK}. */
+    private static final int[] RIFT_SHOT_TICKS = {12, 18, RIFT_HIT_TICK};
+    private static final double RIFT_FAN_DEGREES = 24.0D;
+    private static final double SKULL_SPEED = 0.85D;
+    private static final double SKULL_BURST = 1.6D;
     private static final double SNARE_LENGTH = 15.0D;
     private static final double SNARE_HALF_WIDTH = 0.7D;
     private static final double SIPHON_RADIUS = 7.5D;
@@ -169,8 +171,8 @@ public class VoidReaperEntity extends Monster implements GeoEntity {
     private static final double THROW_LENGTH = 13.0D;
     private static final double THROW_HALF_WIDTH = 1.5D;
     private static final double PHASE_RADIUS = 5.0D;
-    private static final double ECLIPSE_LENGTH = 14.0D;
-    private static final double ECLIPSE_HALF_WIDTH = 1.4D;
+    private static final int ECLIPSE_SKULLS = 10;
+    private static final double ECLIPSE_SKULL_SPEED = 0.55D;
     private static final float ECLIPSE_HEALTH = 0.15F;
     /** Share of its health that breaks the eclipse. */
     private static final float ECLIPSE_BREAK_SHARE = 0.04F;
@@ -304,7 +306,7 @@ public class VoidReaperEntity extends Monster implements GeoEntity {
     protected void customServerAiStep() {
         super.customServerAiStep();
         ServerLevel level = (ServerLevel) this.level();
-        this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
+        this.stage.showHealth();
         this.moves.tick();
         if (this.getTarget() instanceof Player player && AllegianceUtil.hasPath(player, AllegiancePath.VOID)) {
             this.setTarget(null);
@@ -314,6 +316,7 @@ public class VoidReaperEntity extends Monster implements GeoEntity {
         }
         if (this.stage.tick()) {
             startAttack(Attack.ENTRANCE);
+            this.stage.fillBar(Attack.ENTRANCE.length());
         }
         if (this.tickCount % 8 == 0) {
             level.sendParticles(ModParticles.CRIMSON_MOTE.get(), this.getX(), this.getY(0.8D), this.getZ(),
@@ -358,8 +361,8 @@ public class VoidReaperEntity extends Monster implements GeoEntity {
         if (distance <= CLEAVE_RADIUS - 0.6D && level) {
             offers.put(Attack.CLEAVE, 6);
         }
-        if (distance <= RIFT_LENGTH && level) {
-            offers.put(Attack.RIFT, 3);
+        if (distance <= RIFT_RANGE) { // it shoots at whoever keeps away or stands on a pillar
+            offers.put(Attack.RIFT, distance > 6.0D ? 6 : 2);
         }
         if (distance > 5.0D && distance <= SNARE_LENGTH) {
             offers.put(Attack.SNARE, level ? 3 : 6); // a player on a pillar is fetched down
@@ -390,7 +393,6 @@ public class VoidReaperEntity extends Monster implements GeoEntity {
         this.channelDamage = 0.0F;
         this.chained = null;
         this.struck.clear();
-        BossMark.wipe(this); // nothing of an interrupted attack stays on the ground
         this.marked = attack == Attack.DEATH_MARK ? this.getTarget() : null;
         takeAim();
         switch (attack) {
@@ -433,7 +435,7 @@ public class VoidReaperEntity extends Monster implements GeoEntity {
         }
     }
 
-    /** Turns to the target and remembers the direction; the ground marks and the hit both use it. */
+    /** Turns to the target and remembers the direction; the hit uses it too. */
     private void takeAim() {
         this.aimOrigin = this.position();
         LivingEntity target = this.getTarget();
@@ -479,9 +481,6 @@ public class VoidReaperEntity extends Monster implements GeoEntity {
     // ------------------------------------------------------------------------------------ attacks
     private void tickCleave(ServerLevel level, int tick) {
         if (tick < CLEAVE_HIT_TICK) {
-            if (tick == 1) {
-                BossMark.sector(this.position(), this.aim, CLEAVE_HALF_ANGLE, CLEAVE_RADIUS, CLEAVE_HIT_TICK, BLADE_MARK).aged(tick).show(this, 0);
-            }
             if (tick == 7) {
                 this.playSound(ModSounds.VOID_REAPER_CLEAVE.get(), 1.2F, 0.9F); // the sound peaks five ticks in
             }
@@ -497,9 +496,6 @@ public class VoidReaperEntity extends Monster implements GeoEntity {
 
     private void tickReap(ServerLevel level, int tick) {
         if (tick < REAP_HIT_TICK) {
-            if (tick == 1) {
-                BossMark.disc(this.position(), REAP_RADIUS, REAP_HIT_TICK, BLADE_MARK).aged(tick).show(this, 0);
-            }
             if (tick == 9) {
                 this.playSound(ModSounds.VOID_REAPER_CLEAVE.get(), 1.2F, 0.75F);
             }
@@ -521,61 +517,47 @@ public class VoidReaperEntity extends Monster implements GeoEntity {
                 this.getZ() + this.aim.z * 1.6D, 20, spread * 0.5D, 0.3D, spread * 0.5D, 0.04D);
     }
 
-    /** Lanes of the rift: one, from phase 2 on a fan of three. */
-    private int riftLanes() {
-        return this.phase >= 2 ? 3 : 1;
-    }
-
+    /** Three skulls one after the other, each at where its prey is by then; from phase 2 on the last one is a fan. */
     private void tickRift(ServerLevel level, int tick) {
-        if (tick > RIFT_HIT_TICK) {
-            return;
+        LivingEntity target = this.getTarget();
+        if (target != null && tick <= RIFT_HIT_TICK) {
+            this.aim = BossZones.direction(this.position(), target.position(), this.aim);
         }
-        for (int lane = 0; lane < riftLanes(); lane++) {
-            Vec3 direction = BossZones.turn(this.aim, (lane == 2 ? -1 : lane) * RIFT_FAN_DEGREES);
-            if (tick < RIFT_HIT_TICK) {
-                if (tick == 1) {
-                    BossMark.lane(this.aimOrigin, direction, RIFT_LENGTH, RIFT_HALF_WIDTH, RIFT_HIT_TICK, VOID_MARK).aged(tick).show(this, lane);
-                }
+        for (int shot = 0; shot < RIFT_SHOT_TICKS.length; shot++) {
+            if (tick != RIFT_SHOT_TICKS[shot]) {
                 continue;
             }
-            tear(level, this.aimOrigin, direction, RIFT_LENGTH);
-        }
-        if (tick == RIFT_HIT_TICK) {
-            this.playSound(ModSounds.VOID_REAPER_RIFT.get(), 1.2F, 0.8F);
-            for (LivingEntity victim : BossZones.inRing(level, this.aimOrigin, RIFT_LENGTH + 1.0D, 2.5D, this::isValidReaperTarget)) {
-                if (inRift(victim) && victim.hurt(reaping(), reapingDamage(8.0F))) {
-                    victim.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 70, 0), this);
-                    victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 1), this);
-                }
+            Vec3 from = skullOrigin();
+            Vec3 way = target == null ? this.aim : target.getEyePosition().subtract(0.0D, 0.5D, 0.0D).subtract(from).normalize();
+            int side = shot == RIFT_SHOT_TICKS.length - 1 && this.phase >= 2 ? 1 : 0;
+            for (int i = -side; i <= side; i++) {
+                Vec3 flat = BossZones.turn(new Vec3(way.x, 0.0D, way.z), i * RIFT_FAN_DEGREES);
+                skull(from, new Vec3(flat.x, way.y, flat.z).scale(SKULL_SPEED), 6.0F);
             }
+            this.playSound(ModSounds.VOID_REAPER_RIFT.get(), 1.2F, 0.9F + 0.1F * shot);
         }
     }
 
-    /** The void breaks open along a lane. */
-    private void tear(ServerLevel level, Vec3 origin, Vec3 direction, double length) {
-        for (double step = 0.5D; step <= length; step += 0.6D) {
-            Vec3 at = origin.add(direction.scale(step));
-            level.sendParticles(ModParticles.VOID_WISP.get(), at.x, at.y + 0.3D, at.z, 3, 0.4D, 0.5D, 0.4D, 0.02D);
-            level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 0.2D, at.z, 4, 0.4D, 0.2D, 0.4D, 0.06D);
-        }
+    private Vec3 skullOrigin() {
+        return new Vec3(this.getX() + this.aim.x * 0.9D, this.getY(0.65D), this.getZ() + this.aim.z * 0.9D);
     }
 
-    private boolean inRift(LivingEntity victim) {
-        for (int lane = 0; lane < riftLanes(); lane++) {
-            Vec3 direction = BossZones.turn(this.aim, (lane == 2 ? -1 : lane) * RIFT_FAN_DEGREES);
-            if (BossZones.inLane(victim, this.aimOrigin, direction, RIFT_LENGTH, RIFT_HALF_WIDTH)) {
-                return true;
-            }
-        }
-        return false;
+    /** A void skull that bursts where it hits and leaves blocks alone. */
+    private void skull(Vec3 from, Vec3 velocity, float damage) {
+        BossShot.straight(this, new ItemStack(Items.WITHER_SKELETON_SKULL), from, velocity)
+                .hits(SKULL_BURST, this::isValidReaperTarget, victim -> {
+                    if (victim.hurt(reaping(), reapingDamage(damage))) {
+                        victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 0), this);
+                    }
+                })
+                .looks(ModParticles.VOID_WISP.get(), ModSounds.VOID_REAPER_SNARE.get()).launch();
     }
 
-    /** The soul chain flies along the marked line on tick 10 and hauls in whom it touches on tick 13. */
+    /** The soul chain flies straight ahead on tick 10 and hauls in whom it touches on tick 13. */
     private void tickSnare(ServerLevel level, int tick) {
         if (tick < SNARE_THROW_TICK) {
-            if (tick == 1) {
-                BossMark.lane(this.aimOrigin, this.aim, SNARE_LENGTH, SNARE_HALF_WIDTH, SNARE_THROW_TICK, BLADE_MARK).aged(tick).show(this, 0);
-            }
+            Vec3 hand = skullOrigin(); // the chain gathers in its hand
+            level.sendParticles(ModParticles.VOID_WISP.get(), hand.x, hand.y, hand.z, 3, 0.15D, 0.15D, 0.15D, 0.0D);
             if (tick == 6) {
                 this.playSound(ModSounds.VOID_REAPER_SNARE.get(), 1.1F, 1.0F);
             }
@@ -610,10 +592,12 @@ public class VoidReaperEntity extends Monster implements GeoEntity {
 
     /** Drains everybody near it three times and heals; enough damage meanwhile breaks the channel. */
     private void tickSiphon(ServerLevel level, int tick) {
-        if (tick == 1) {
-            BossMark.disc(this.position(), SIPHON_RADIUS, SIPHON_FIRST_TICK, VOID_MARK).aged(tick).show(this, 0);
-        } else if (tick >= SIPHON_FIRST_TICK && tick < SIPHON_LAST_TICK && (tick - SIPHON_FIRST_TICK) % 10 == 1) {
-            BossMark.disc(this.position(), SIPHON_RADIUS, 9, VOID_MARK).show(this, 1);
+        if (tick < SIPHON_LAST_TICK && tick % 4 == 0) { // thin threads show whom it reaches
+            for (LivingEntity victim : BossZones.inRing(level, this.position(), SIPHON_RADIUS, 3.0D, this::isValidReaperTarget)) {
+                if (this.hasLineOfSight(victim)) {
+                    drawChain(level, victim.getEyePosition());
+                }
+            }
         }
         if (tick == 5) {
             this.playSound(ModSounds.VOID_REAPER_SIPHON.get(), 1.2F, 1.0F);
@@ -690,15 +674,16 @@ public class VoidReaperEntity extends Monster implements GeoEntity {
         }
     }
 
-    /** The ring pulls everybody in, then the scythe goes round three times. Outrun it or hold a shield up. */
+    /** Everything round it is sucked in, then the scythe goes round three times. Outrun it or hold a shield up. */
     private void tickHarvest(ServerLevel level, int tick) {
-        if (tick == 1) {
-            BossMark.disc(this.position(), HARVEST_RADIUS, HARVEST_HIT_TICKS[0], BLADE_MARK).aged(tick).show(this, 0);
-        } else if (tick == HARVEST_HIT_TICKS[0] + 1 || tick == HARVEST_HIT_TICKS[1] + 1) {
-            BossMark.disc(this.position(), HARVEST_RADIUS, HARVEST_HIT_TICKS[1] - HARVEST_HIT_TICKS[0] - 1, BLADE_MARK).show(this, 0);
-        }
-        if (tick <= HARVEST_HIT_TICKS[2] && tick % 4 == 1) {
-            BossZones.drawRing(level, ModParticles.VOID_WISP.get(), this.position(), HARVEST_PULL_RADIUS * (1.0D - (tick % 24) / 24.0D));
+        if (tick <= HARVEST_HIT_TICKS[2]) {
+            for (int i = 0; i < 6; i++) {
+                double angle = this.random.nextDouble() * Math.PI * 2.0D;
+                double away = 5.0D + this.random.nextDouble() * (HARVEST_PULL_RADIUS - 5.0D);
+                level.sendParticles(i % 2 == 0 ? ParticleTypes.LARGE_SMOKE : ModParticles.VOID_WISP.get(),
+                        this.getX() + Math.cos(angle) * away, this.getY() + 0.3D + this.random.nextDouble() * 1.8D, this.getZ() + Math.sin(angle) * away,
+                        0, -Math.cos(angle), 0.0D, -Math.sin(angle), away * 0.06D);
+            }
         }
         if (tick >= 12 && tick <= HARVEST_HIT_TICKS[2]) {
             for (LivingEntity victim : BossZones.inRing(level, this.position(), HARVEST_PULL_RADIUS, 4.0D, this::isValidReaperTarget)) {
@@ -732,13 +717,8 @@ public class VoidReaperEntity extends Monster implements GeoEntity {
                 : THROW_LENGTH * Math.cos(Math.PI / 2.0D * (tick - THROW_BACK_TICK) / (THROW_CATCH_TICK - THROW_BACK_TICK));
     }
 
-    /** The scythe spins down the marked lane, hangs there for a moment and comes back along it. */
+    /** The scythe spins straight ahead, hangs there for a moment and comes back along it. */
     private void tickScytheThrow(ServerLevel level, int tick) {
-        if (tick == 1) {
-            BossMark.lane(this.aimOrigin, this.aim, THROW_LENGTH, THROW_HALF_WIDTH, THROW_TICK, BLADE_MARK).aged(tick).show(this, 0);
-        } else if (tick == THROW_FAR_TICK - 6) {
-            BossMark.lane(this.aimOrigin, this.aim, THROW_LENGTH, THROW_HALF_WIDTH, THROW_BACK_TICK - tick, BLADE_MARK).show(this, 1);
-        }
         if (tick == THROW_TICK || tick == THROW_BACK_TICK) {
             this.playSound(ModSounds.VOID_REAPER_CLEAVE.get(), 1.4F, tick == THROW_TICK ? 0.7F : 0.85F);
             this.struck.clear(); // it can hit once on the way out and once on the way back
@@ -763,39 +743,30 @@ public class VoidReaperEntity extends Monster implements GeoEntity {
         }
     }
 
-    /** The last stand: rifts cross the whole arena six times, and the cross turns on each time. */
+    /** The last stand: skulls in all directions, six times, and in between one straight at its prey. */
     private void tickEclipse(ServerLevel level, int tick) {
+        LivingEntity target = this.getTarget();
+        if (target != null) {
+            this.aim = BossZones.direction(this.position(), target.position(), this.aim);
+        }
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, this.getX(), this.getY(0.4D), this.getZ(), 2, 0.4D, 0.6D, 0.4D, 0.01D);
         int since = tick - ECLIPSE_FIRST_TICK;
-        if (since < 0 || since % ECLIPSE_WARMUP_TICKS != 0) {
+        int cast = since / ECLIPSE_WARMUP_TICKS;
+        if (since < 0 || cast >= ECLIPSE_CASTS) {
             return;
         }
-        int cast = since / ECLIPSE_WARMUP_TICKS;
-        if (cast > 0 && cast <= ECLIPSE_CASTS) {
-            Set<LivingEntity> torn = new HashSet<>();
-            for (int arm = 0; arm < 4; arm++) {
-                Vec3 direction = BossZones.turn(this.aim, arm * 90.0D);
-                tear(level, this.aimOrigin, direction, ECLIPSE_LENGTH);
-                for (LivingEntity victim : BossZones.inRing(level, this.aimOrigin, ECLIPSE_LENGTH, 3.0D, this::isValidReaperTarget)) {
-                    if (BossZones.inLane(victim, this.aimOrigin, direction, ECLIPSE_LENGTH, ECLIPSE_HALF_WIDTH)) {
-                        torn.add(victim);
-                    }
-                }
-            }
-            for (LivingEntity victim : torn) {
-                victim.hurt(reaping(), reapingDamage(9.0F));
-                victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 0), this);
+        if (since % ECLIPSE_WARMUP_TICKS == 0) {
+            Vec3 centre = new Vec3(this.getX(), this.getY() + 1.0D, this.getZ());
+            for (int i = 0; i < ECLIPSE_SKULLS; i++) {
+                Vec3 way = BossZones.turn(this.aim, 360.0D * (i + (cast & 1) * 0.5D) / ECLIPSE_SKULLS);
+                skull(centre.add(way.scale(1.2D)), way.scale(ECLIPSE_SKULL_SPEED), 8.0F);
             }
             this.playSound(ModSounds.VOID_REAPER_RIFT.get(), 1.5F, 0.6F + 0.06F * cast);
-            this.stage.shake(2.0F, 26.0D);
-        }
-        if (cast < ECLIPSE_CASTS) {
-            this.aimOrigin = this.position();
-            this.aim = BossZones.turn(this.aim, cast == 0 ? 0.0D : 30.0D + this.random.nextInt(31));
-            faceAim();
-            for (int arm = 0; arm < 4; arm++) {
-                BossMark.lane(this.aimOrigin, BossZones.turn(this.aim, arm * 90.0D), ECLIPSE_LENGTH, ECLIPSE_HALF_WIDTH, ECLIPSE_WARMUP_TICKS, VOID_MARK)
-                        .show(this, (cast & 1) * 4 + arm);
-            }
+            this.stage.shake(1.2F, 26.0D);
+        } else if (since % ECLIPSE_WARMUP_TICKS == ECLIPSE_WARMUP_TICKS / 2 && target != null) {
+            Vec3 from = skullOrigin();
+            skull(from, target.getEyePosition().subtract(0.0D, 0.5D, 0.0D).subtract(from).normalize().scale(SKULL_SPEED), 6.0F);
+            this.playSound(ModSounds.VOID_REAPER_RIFT.get(), 1.0F, 1.2F);
         }
     }
 
@@ -816,7 +787,6 @@ public class VoidReaperEntity extends Monster implements GeoEntity {
     private void tickPhase(ServerLevel level, int tick) {
         if (tick == 1) {
             this.stage.phase(this.phase);
-            BossMark.disc(this.position(), PHASE_RADIUS, PHASE_BURST_TICK, VOID_MARK).aged(tick).show(this, 0);
         }
         if (tick < PHASE_BURST_TICK) {
             level.sendParticles(ParticleTypes.PORTAL, this.getX(), this.getY(0.6D), this.getZ(), 6, 0.6D, 0.8D, 0.6D, 0.6D);
@@ -926,6 +896,16 @@ public class VoidReaperEntity extends Monster implements GeoEntity {
     @Override
     public boolean removeWhenFarAway(double distance) {
         return false;
+    }
+
+    @Override
+    protected void tickDeath() {
+        BossDeath.tick(this);
+    }
+
+    @Override
+    public int deathLight() {
+        return 0xB45CFF;
     }
 
     @Override
