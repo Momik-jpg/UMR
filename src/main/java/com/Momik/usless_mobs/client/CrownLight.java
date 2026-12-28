@@ -24,8 +24,8 @@ import org.joml.Vector3f;
 public final class CrownLight {
     /** Crown space: one unit = one model pixel, y up from the foot of the crown, front -z. The crystals stand here. */
     private static final float[][] CRYSTALS = {
-            {0.0F, 5.9F, -4.5F}, {4.25F, 4.4F, -4.25F}, {4.5F, 5.15F, 0.0F}, {4.25F, 4.4F, 4.25F},
-            {0.0F, 5.15F, 4.5F}, {-4.25F, 4.4F, 4.25F}, {-4.5F, 5.15F, 0.0F}, {-4.25F, 4.4F, -4.25F}};
+            {0.0F, 5.75F, -4.5F}, {4.25F, 4.15F, -4.25F}, {4.5F, 4.75F, 0.0F}, {4.25F, 4.15F, 4.25F},
+            {0.0F, 4.75F, 4.5F}, {-4.25F, 4.15F, 4.25F}, {-4.5F, 4.75F, 0.0F}, {-4.25F, 4.15F, -4.25F}};
     /** Head height of the foot of every worn crown (build_royal_crowns.py, BASE). */
     private static final float WORN_FOOT = -5.0F;
     /** Left half a square spark, right half a star. */

@@ -2,8 +2,8 @@
 
 crown_parts() is the one shape, paint() the one hand; THEMES only says which metals and stones go in.
 
-  shape    a band between two mouldings, eight stepped points that end in a crystal (those on the corners stand across
-           the corner) and one square stone in front
+  shape    a band between two mouldings, eight upright rectangles with a square crystal on top (those on the
+           corners stand across the corner) and one square stone in front
   paint    four texels per unit, plain Minecraft pixels: a few flat tones per material, light from the top left, a dark
            lower edge. No noise and no engraving, one motif: the round stud on the band and on the points
 """
@@ -99,23 +99,15 @@ class Part:
 
 
 TOP = 2.5                                               # upper edge of the band; the points stand on it
-CRYSTAL = ((1, .75), (.5, .75))                           # the tip of every point: (width, height) steps
-FRONT = ((3, .5), (2.5, .75), (2, .75), (1.5, .75))
-SIDE = ((2.5, .5), (2, .75), (1.5, .75))
-CORNER = ((2, .5), (1.5, .75))
+FRONT, SIDE, CORNER = (2, 2.75, 1), (2, 1.75, 1), (1.5, 1.25, .75)     # width, height of the metal, height of the crystal
 
 
-def _point(name, steps, x, z, turned=False, yaw=0):
+def _point(name, sizes, x, z, turned=False, yaw=0):
     """turned = the broad side looks along x."""
-    out, y = [], 0.0
-    for i, (w, h) in enumerate(steps + CRYSTAL):
-        kind = "crystal" if i >= len(steps) else "blade"
-        d = min(w, 1)
-        sx, sz = (d, w) if turned else (w, d)
-        out.append(Part(f"{kind}{i}_{name}", kind, (x - sx / 2, TOP + y, z - sz / 2), (sx, h, sz), yaw, (x, z),
-                        dict(steps=steps, y=y, turned=turned)))
-        y += h
-    return out
+    w, high, tip = sizes
+    sx, sz = (1, w) if turned else (w, 1)
+    return [Part(f"{kind}_{name}", kind, (x - sx / 2, y, z - sz / 2), (sx, h, sz), yaw, (x, z), dict(turned=turned))
+            for kind, y, h in (("blade", TOP, high), ("crystal", TOP + high, tip))]
 
 
 def crown_parts():
@@ -163,7 +155,7 @@ class _Face:
         self.hy = y0 + (h if face == "up" else 0 if face == "down" else h - y) + 0 * x
         # where the texel lies in the colour run of its crown: up the points, along the sides of band and mouldings
         if p.kind == "blade":
-            run = np.full(x.shape, p.art["y"] / sum(s[1] for s in p.art["steps"]))
+            run = (self.hy - TOP) / h
         else:
             run = 1 - np.maximum(0, np.minimum(abs(self.hx), abs(self.hz))) / 5
         self.run = np.round(run * 8) / 8
@@ -231,26 +223,18 @@ def _paint_blade(f):
     f.lay("fine", np.where(f.col < f.nx / 2, 4, 3))
     f.lay("lip", 6, f.col == 0)
     f.lay("lip", 4, f.col == last)
-    if len(p.art["steps"]) > 2:                         # one stud, low on the larger points
-        f.stud("drop", f.nx // 2 - 2, round((p.art["y"] + p.size[1] - 1.25) * D))
-
-
-def _paint_crystal(f):
-    """Two facets, the left one in the light, a bright edge on the outside."""
-    if f.face == "up":
-        return f.lay("gem", 6)
-    f.lay("gem", np.where(f.col < f.nx / 2, 5, 3))
-    f.lay("gem", 6, (f.col == 0) & (f.nx > 2))
+    if f.nx >= 8:                                       # one stud on the larger points
+        f.stud("drop", f.nx // 2 - 2, f.ny - 5)
 
 
 def _paint_stone(f):
-    """Lit edge on top and on the left, a dark one opposite, one bright glint."""
+    """Crystals too. Lit edge on top and on the left, a dark one opposite, one bright glint."""
     if f.face == "up":
         return f.lay("gem", 6)
     f.lay("gem", np.where(f.col < f.nx / 2, 4, 3))
     f.lay("gem", 2, (f.col == f.nx - 1) | (f.row == f.ny - 1))
     f.lay("gem", 5, (f.col == 0) | (f.row == 0))
-    if f.face == "front":
+    if f.p.kind == "stone" and f.face == "front":
         f.lay("gem", 7, (f.row + f.col < 4) & (f.row > 0) & (f.col > 0))
 
 
@@ -262,7 +246,7 @@ def _paint_setting(f):
     f.lay("rim", 1, (abs(f.col - 4.5) < 4) & (abs(f.row - 4.5) < 4))
 
 
-PAINTERS = {"edge": _paint_edge, "band": _paint_band, "blade": _paint_blade, "crystal": _paint_crystal, "stone": _paint_stone,
+PAINTERS = {"edge": _paint_edge, "band": _paint_band, "blade": _paint_blade, "crystal": _paint_stone, "stone": _paint_stone,
             "setting": _paint_setting}
 
 
