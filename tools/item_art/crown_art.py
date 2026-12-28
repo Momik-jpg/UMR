@@ -4,7 +4,9 @@ crown_parts() is the one shape, paint() the one hand; THEMES only says which met
 
   shape    a band between two mouldings, eight upright rectangles with a square crystal on top (those on the
            corners stand across the corner) and one square stone in front
-           inside lies a red velvet cushion of two steps, held by a button of the crown's own metal
+           inside lies a red velvet cushion of two steps and on it the charm of the crown (CHARMS), the only part that differs:
+           void an eye, celestial a sun, living a small tree, balance a pair of scales, King Slime and netherite one
+           cube each, painted as a slime and as a skull
   paint    four texels per unit, plain Minecraft pixels: a few flat tones per material, light from the top left, a dark
            lower edge. No noise and no engraving, one motif: the square stone with bevelled edges, small on the band and
            on the tall point, large in front
@@ -50,18 +52,24 @@ FINE = {
 
 VELVET = ramp("2e040c", "560817", "820f22", "a8182e", "c8283c", "de4350", "ef6a70", "fba6a2")    # the cushion of every crown
 
+# Materials that stay the same on every crown: cushion and charms.
+OWN = {"velvet": VELVET, "gold": FINE["gold"], "ivory": FINE["ivory"], "onyx": FINE["onyx"], "wood": FINE["walnut"], "leaf": FINE["leaf"],
+       "obsidian": FINE["obsidian"], "diamond": GEMS["diamond"], "eye": GEMS["void"], "ruby": GEMS["ruby"],
+       "slime": ramp("060a2c", "0f1a58", "1c3088", "2c4cb4", "4470dc", "6c98f4", "a4c6ff", "eef6ff"),       # the King Slime's own blue
+       "bone": ramp("0a080c", "1e1a22", "38333e", "544e5c", "726b7a", "948c9c", "bab4c0", "e6e2ea")}
+
 # fine = the crown itself, rim = mouldings and setting, inlay = studs of the band, drop = studs of the
 # points (each default: the metal of the crown), gem = the stone and the crystals on the points, glow = parts that shine in the dark
 THEMES = {
-    "gold": dict(fine=FINE["gold"], inlay=GEMS["ruby"], drop=GEMS["ruby"], gem="ruby", glow=("stone", "crystal")),
-    "netherite": dict(fine=FINE["netherite"], inlay=GEMS["ruby"], drop=GEMS["ruby"], gem="ruby", glow=("stone", "crystal")),
+    "gold": dict(fine=FINE["gold"], inlay=GEMS["ruby"], drop=GEMS["ruby"], gem="ruby", glow=("stone", "crystal", "core")),
+    "netherite": dict(fine=FINE["netherite"], inlay=GEMS["ruby"], drop=GEMS["ruby"], gem="ruby", glow=("stone", "crystal", "core")),
     "void": dict(fine=FINE["obsidian"], rim=FINE["amethyst"], inlay=FINE["amethyst"], drop=GEMS["void"], gem="void",
-                 glow=("stone", "crystal")),
-    "celestial": dict(fine=FINE["gold"], inlay=FINE["ivory"], drop=FINE["ivory"], gem="diamond", glow=("stone", "crystal")),
+                 glow=("stone", "crystal", "core")),
+    "celestial": dict(fine=FINE["gold"], inlay=FINE["ivory"], drop=FINE["ivory"], gem="diamond", glow=("stone", "crystal", "core")),
     "living": dict(fine=FINE["walnut"], rim=FINE["gold"], inlay=FINE["leaf"], drop=FINE["leaf"], gem="emerald",
-                   glow=("stone", "crystal")),
+                   glow=("stone", "crystal", "core")),
     "balance": dict(fine=FINE["ivory"], rim=FINE["gold"], inlay=FINE["gold"], drop=FINE["gold"], gem="diamond",
-                    glow=("stone", "crystal")),
+                    glow=("stone", "crystal", "core")),
 }
 THEMES["balance_dark"] = dict(THEMES["balance"], fine=FINE["onyx"])
 
@@ -114,7 +122,27 @@ def _point(name, sizes, x, z, turned=False, yaw=0):
             for kind, y, h in (("blade", TOP, high), ("crystal", TOP + high, tip))]
 
 
-def crown_parts():
+CUSHION = 4.25                                          # upper edge of the cushion
+
+
+def _charm(theme):
+    """(name, x, y above the cushion, z, w, h, d, material); core = it shines in the dark."""
+    y = CUSHION
+    boxes = {
+        "void": (("charm_base", 3.5, 0, .5, 3.5, "obsidian"), ("core_eye", 2.5, .5, 2.5, 2.5, "obsidian")),
+        "celestial": (("core_star", 2, .5, 2, 2, "diamond"), ("charm_ray_x", 3.5, 1, 1, 1, "gold"), ("charm_ray_y", 1, 0, 3, 1, "gold"),
+                      ("charm_ray_z", 1, 1, 1, 3.5, "gold"), ("charm_ray_lf", 4, 1.25, .5, .5, "gold"), ("charm_ray_rf", .5, 1.25, .5, 4, "gold")),
+        "living": (("charm_trunk", 1, 0, 1.25, 1, "wood"), ("charm_crown", 3.5, 1, 1.5, 3.5, "leaf"), ("charm_top", 2, 2.5, 1, 2, "leaf")),
+        "balance": (("charm_base", 2, 0, .5, 2, "gold"), ("charm_post", .5, .5, 2, .5, "gold"), ("charm_beam", 4.5, 2.5, .5, .5, "gold")),
+    }.get(theme.split("_")[0], (("charm_cube", 3, 0, 2.5, 3, "slime" if theme == "gold" else "bone"),))
+    out = [Part(name, name.split("_")[0], (-w / 2, y + up, -d / 2), (w, h, d), 45 if name[-2:] in ("lf", "rf") else 0,
+                art=dict(key=key)) for name, w, up, h, d, key in boxes]
+    if theme.startswith("balance"):                     # the same weight on both arms, ivory on the wearer's right
+        out += [Part(f"charm_{key}", "charm", (x - .75, y + 1, -.75), (1.5, 1.5, 1.5), art=dict(key=key)) for key, x in (("ivory", -1.75), ("onyx", 1.75))]
+    return out
+
+
+def crown_parts(theme):
     out = []
     for name, kind, y, h, r in (("foot", "edge", 0, .5, 5.25), ("band", "band", .5, 1.5, 5), ("rim", "edge", 2, .5, 5.25)):
         t = r - 4
@@ -129,8 +157,7 @@ def crown_parts():
     out.append(Part("stone", "stone", (-.75, .5, -5.75), (1.5, 1.5, .5)))
     out.append(Part("cushion_low", "cushion", (-4, 1.5, -4), (8, 1.5, 8)))
     out.append(Part("cushion_high", "cushion", (-3, 3, -3), (6, 1.25, 6)))
-    out.append(Part("button", "button", (-.75, 4.25, -.75), (1.5, .5, 1.5)))
-    return out
+    return out + _charm(theme)
 
 
 # ------------------------------------------------------------------------------------------------------- paint
@@ -139,8 +166,8 @@ OPPOSITE = {"front": "back", "back": "front", "left": "right", "right": "left"}
 
 def material(theme, key):
     t = THEMES[theme]
-    if key == "velvet":
-        return VELVET
+    if key in OWN:
+        return OWN[key]
     if key == "gem":
         return GEMS[t["gem"]]
     return t.get(key) or t["fine"]
@@ -270,15 +297,40 @@ def _paint_cushion(f):
     f.lay("velvet", 4, (f.col == 0) | (f.row == 0))
 
 
-def _paint_button(f):
-    if f.face != "up":
-        return f.lay("rim", np.where(f.row == 0, 4, 2))
-    f.lay("rim", 4)
-    f.lay("rim", 2, (f.col == f.nx - 1) | (f.row == f.ny - 1))
-    f.lay("rim", 6, (f.col == 0) | (f.row == 0))
+EYE = ("..........", "...2222...", ".22344322.", "2234004322", "2345005432", "2345005432", "2234004322", ".22344322.", "...2222...", "..........")
+SLIME = ("............", "............", "..00....00..", "..07....07..", "..00....00..", "............", ".....00.....", "............",
+         "............", "............")
+SKULL = ("............", "............", "............", ".000....000.", ".0r0....0r0.", ".000.00.000.", ".....00.....", "............",
+         "..07077070..", "............")
 
 
-PAINTERS = {"cushion": _paint_cushion, "button": _paint_button, "edge": _paint_edge, "band": _paint_band, "blade": _paint_blade, "crystal": _paint_stone, "stone": _paint_stone,
+def _draw(f, art, key, extra=None):
+    """Pixel picture: digits are tones of key, letters colours of their own (extra)."""
+    for row, line in enumerate(art):
+        for col, c in enumerate(line):
+            if c != ".":
+                k, tone = (extra or {}).get(c) or (key, int(c))
+                f.lay(k, tone, (f.row == row) & (f.col == col))
+
+
+def _paint_charm(f):
+    """Bevelled like the stones: lit edge on top and on the left, a dark one opposite; then the picture."""
+    key, name = f.p.art["key"], f.p.name
+    f.lay(key, 5 if f.face == "up" and key != "obsidian" else 4)
+    f.lay(key, 2, (f.col == f.nx - 1) | (f.row == f.ny - 1))
+    f.lay(key, 6, (f.col == 0) | (f.row == 0))
+    if name == "core_eye":
+        _draw(f, EYE, "eye", {"0": ("obsidian", 0)})
+    elif name == "charm_cube" and f.face == "front":
+        _draw(f, SLIME if key == "slime" else SKULL, key, {"r": ("ruby", 4)})
+    elif key == "leaf":                                 # calm leaves, a shaded clump here and there, two golden fruits
+        c, r = f.col // 2, f.row // 2
+        f.lay(key, 3, ((c + 2 * r) % 5 == 3) & (f.row > 0) & (f.col > 0))
+        if name == "charm_crown":
+            f.lay("gold", 5, ((c == 1) & (r == 1)) | ((c == 5) & (r == (4 if f.face == "up" else 2))))
+
+
+PAINTERS = {"cushion": _paint_cushion, "charm": _paint_charm, "core": _paint_charm, "edge": _paint_edge, "band": _paint_band, "blade": _paint_blade, "crystal": _paint_stone, "stone": _paint_stone,
             "setting": _paint_setting}
 
 
@@ -286,7 +338,7 @@ def paint(p, face, theme):
     """RGB texels [row, column] of one face at D per unit. face as seen by the wearer: front, back, left, right, up, down."""
     f = _Face(p, face, theme)
     if face == "down":
-        f.lay("fine" if p.kind in ("band", "blade") else "gem" if p.kind in ("crystal", "stone") else "velvet" if p.kind == "cushion" else "rim", 1)
+        f.lay("fine" if p.kind in ("band", "blade") else "gem" if p.kind in ("crystal", "stone") else "velvet" if p.kind == "cushion" else p.art["key"] if "key" in p.art else "rim", 1)
     else:
         PAINTERS[p.kind](f)
     return np.clip(np.rint(f.rgb), 0, 255).astype(np.uint8)

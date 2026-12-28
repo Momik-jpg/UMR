@@ -3,7 +3,8 @@
   king_slime_krone, netherite_kings_krone   the King Slime's own crown, helmet slot
   royal_*_crown                             the path crowns, Curios slot (balance also worn as true_crown)
 
-All six share the shape crown_art.crown_parts() and differ in metal, inlay and stone (crown_art.THEMES).
+All six share the shape crown_art.crown_parts() and differ in metal, inlay and stone (crown_art.THEMES) and in the charm on the
+cushion. Both king crowns are one model, so slime and skull are the same cube with another texture.
 
 One source of truth: the box lists below produce
   * client/KingCrownWornModel.java and client/RoyalCrownWornModel.java   (worn models, 64 x 64 box UV)
@@ -44,7 +45,7 @@ class Box:
 
 
 def crown(theme, base=BASE):
-    return [Box(p, theme, base) for p in crown_art.crown_parts()]
+    return [Box(p, theme, base) for p in crown_art.crown_parts(theme)]
 
 
 DESIGNS = {"royal_void_crown": "void", "royal_celestial_crown": "celestial", "royal_living_crown": "living", "royal_balance_crown": "balance"}
