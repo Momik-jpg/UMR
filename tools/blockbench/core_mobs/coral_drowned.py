@@ -17,7 +17,7 @@ WHITE = ("#a9b5ae", "#c3cdc4", "#d8dfd4")
 NAVY = ("#1f2f4d", "#28395c")
 TUBE = ("#2a3f9c", "#3a55bd", "#5674d8")
 CORAL = ("#9c3f74", "#bd5490", "#d777ac")
-FACE = ("........", "........", "........", "dd....dd", "cwc..cwc", "ccc..ccc", "..dddd..", "........")
+FACE = ("........", "........", "........", ".dd..dd.", ".cw..wc.", "...nn...", ".mmmmmm.", "........")
 JOINTS = ("root", "body", "head", "arm_left", "arm_right", "leg_left", "leg_right")
 
 
@@ -41,7 +41,7 @@ def paint(kind, bone, p, n):
         if n[2] < -0.5:
             c = rows(FACE, p, 32)
             if c != ".":
-                return {"d": SKIN[0], "c": "#2f9ba6", "w": "#8ff1d7"}[c]
+                return {"d": "#17342f", "c": "#1f7f8c", "w": "#a4ffe6", "n": SKIN[4], "m": "#12272a"}[c]
         return tone(SKIN, p, n, 1.8, 3)
     if kind == "hat":                                            # the spotted scarf, algae hanging out below it
         if n[1] < -0.5:

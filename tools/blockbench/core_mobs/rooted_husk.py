@@ -13,7 +13,7 @@ CLOTH = ("#9e8b60", "#b09864", "#bfa56e", "#cfb479", "#e0c78e")
 BARK = ("#3f2915", "#54381d", "#6b4826", "#825a32")
 LEAF = ("#33691a", "#427d22", "#55982d", "#6cb13b")
 INDIGO = ("#27325c", "#33427a", "#415292", "#5467aa")
-FACE = ("cccccccc", "cc....cc", "c......c", "........", ".ge..eg.", "........", "..dddd..", "........")
+FACE = ("cccccccc", "cc....cc", "c......c", ".dd..dd.", ".eg..ge.", "...dd...", ".mmmmmm.", "........")
 
 
 def bones() -> list[Bone]:
@@ -54,7 +54,7 @@ def paint(kind, bone, p, n):
         c = rows(FACE, p, 32) if front else "."
         if n[0] > 0.5 and z > -3 + (y < 26):                                 # bark creeps over the left cheek
             return tone(BARK, p, n, 1.6, 44, (1, 3))
-        return {"e": "#17120b", "g": "#69b03a", "d": SKIN[0]}.get(c) or tone(SKIN, p, n, 2.0, 43)
+        return {"e": "#17120b", "g": "#8fdc4a", "d": "#2c2214", "m": "#1f170d"}.get(c) or tone(SKIN, p, n, 2.0, 43)
     if kind == "hat":                                                        # the turban, and the pale cloth hanging from it
         if down:
             return None

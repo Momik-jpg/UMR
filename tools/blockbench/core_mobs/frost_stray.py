@@ -14,12 +14,12 @@ CAPTAIN = ("#1d2f4a", "#263d5f", "#314d75", "#3f6190")
 ICE = ("#1f5fae", "#2f86d2", "#5cb4ea", "#a5dcf6", "#e4f6fc")
 FUR = ("#b7c6cd", "#d3dfe3", "#edf4f5")
 GOLD = ("#a87722", "#dba63a", "#f6d778")
-FACE = ("........", "........", "........", ".dd..dd.", ".dd..dd.", "...dd...", ".mmmmmm.", "........")
+FACE = ("ssssssss", "s.hhhh.s", "shh..hhs", "sddhhdds", "sdwhhwds", "s.hkkh.s", "smmmmmms", "s.hhhh.s")
 
 
 def bones() -> list[Bone]:
     b = biped(arm=2, leg=2, hat=0.5, legs_cloth=True)
-    b["head"].cubes += [("brow", box(-5, 31, -5, 10, 2, 3)), ("point", box(-2, 26, 4, 4, 5, 2)), ("point", box(-1, 23, 5, 2, 4, 1))]
+    b["head"].cubes += [("brow", box(-5, 31, -6, 10, 2, 4)), ("brow", box(-5, 24, -6, 1, 7, 2)), ("brow", box(4, 24, -6, 1, 7, 2)), ("point", box(-2, 26, 4, 4, 5, 2)), ("point", box(-1, 23, 5, 2, 4, 1))]
     b["body"].cubes += [("fur", box(-5, 22, -3, 10, 2, 6)), ("fur", box(-4, 10, -2, 8, 2, 4, 0.5)), ("clasp", box(-1, 15, -3, 2, 2, 1))]
     b["body"].cubes += [("ice", box(x, 10 - n, -3, 1, n, 1)) for x, n in ((-4, 2), (-2, 3), (1, 2), (3, 4))]
     extra = [Bone("crown", "head", (0, 32, -3), (-6, 0, 0), [("ice", box(-1, 32, -4, 2, 7, 2)), ("ice", box(-0.5, 39, -3.5, 1, 1, 1))]),
@@ -56,12 +56,15 @@ def paint(cloak):
         if kind == "boot":
             return ICE[0 if down or y < 1 else 3 if up else 2 if y > 2 else 1]
         if kind == "brow":
-            return cloak[3] if front or up else cloak[1] if down else cloak[2]
+            if abs(n[0]) > 0.5 and n[0] * x < 0:                # the inside of the hood lies in the shadow
+                return cloak[0]
+            return cloak[3] if front or up else cloak[0] if down else cloak[2]
         if kind == "point":
             return FUR[1] if y < 24 else tone(cloak, p, n, 1.6, 92, (1, 3))
         if kind == "head":
             c = rows(FACE, p, 32) if front else "."
-            return {"d": "#141d22", "m": "#33444a"}.get(c) or tone(BONE, p, n, 3.0, 71)
+            face = {"d": "#10181d", "k": "#55686b", "m": "#22313a", "s": "#46585c", "h": BONE[2], ".": BONE[1], "w": "#d8f6ff"}
+            return face[c] if front else tone(BONE, p, n, 3.0, 71)
         if kind == "hat":
             if down:
                 return None
