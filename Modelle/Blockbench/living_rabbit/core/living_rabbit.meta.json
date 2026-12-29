@@ -1,0 +1,17 @@
+{
+  "name": "Rabbit",
+  "name_de": "Kaninchen",
+  "id": "living_rabbit",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "dig",
+    "hurt",
+    "idle",
+    "thump",
+    "walk"
+  ],
+  "triggers": []
+}

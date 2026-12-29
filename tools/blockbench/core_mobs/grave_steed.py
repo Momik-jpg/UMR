@@ -1,6 +1,6 @@
-"""Zombie horse of UMR Core: the vanilla horse body in the greens of the vanilla zombie horse, black mane, dark eyes.
+"""Zombie horse of UMR Core: the vanilla horse body in the greens of the vanilla zombie horse, black mane.
 
-It came out of the ground: a little moss grows on its back and croup, and one flank is open down to the ribs."""
+Bare bone shines white on its face and on two of its legs. It came out of the ground: a little moss grows on its back and croup, and one flank is open down to the ribs."""
 from __future__ import annotations
 
 import math
@@ -13,6 +13,7 @@ HIDE = ("#23452d", "#2f5a38", "#40693f", "#4b7d50", "#588a52", "#6c9c5d")
 MANE = ("#050d07", "#08130b", "#0d1c11")
 MOSS = ("#4d5f24", "#5d7430", "#70893b", "#839c47")
 BONE = ("#7fa777", "#9dc48f", "#b2d6a4")
+SKULL = ("#a8a48c", "#c6c2a8", "#dcd9c2", "#ece9d6")
 LEATHER = ("#3f2410", "#543018", "#6b401f", "#7c4b27")
 IRON = ("#4c4c4c", "#6e6e6e")
 SIDES = (("left", 1), ("right", -1))
@@ -63,7 +64,9 @@ def paint(kind, bone, p, n):
         return None
     if kind == "head" and side:                               # the vanilla eye: two dark texels
         if 28 <= y < 30 and -13 <= z < -10:
-            return "#050806" if y >= 29 and z < -11 else HIDE[1]
+            return ("#c03a2c" if z >= -12 else "#050806") if y >= 29 and z < -11 else SKULL[0]
+    if kind == "head" and (n[1] > 0.5 and z < -9 - abs(x) or side and y > 27 and z < -10 or n[2] < -0.5) or kind == "snout" and y > 28 and z > -18.9:
+        return tone(SKULL, p, n, 2.2 if n[1] > 0.5 or y > 29 else 1.5, 21)
     if kind == "snout":
         if n[2] < -0.5:
             return "#070a06" if abs(x) > 1 and 28 <= y < 30 else ("#262f20" if y > 27 else "#1c2318")
@@ -75,6 +78,8 @@ def paint(kind, bone, p, n):
     if kind == "leg":
         if y < 2:
             return "#14150f" if y >= 1 else "#0b0c08"
+        if bone in ("leg_front_left", "leg_back_right") and torn(p, n, 9, 2, 22) is False and y < 5:
+            return tone(SKULL, p, n, 1.2, 23)
         return tone(HIDE, p, n, 3.2 if y > 7 else 2.6, 18, (2, 3)) if y >= 3 else HIDE[1]
     if kind == "hide":
         if side:

@@ -1,0 +1,19 @@
+{
+  "name": "Parrot",
+  "name_de": "Papagei",
+  "id": "living_parrot",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "alarm",
+    "attack",
+    "dance",
+    "death",
+    "fly",
+    "hurt",
+    "idle",
+    "sit",
+    "walk"
+  ],
+  "triggers": []
+}

@@ -112,7 +112,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.LIVING_CHICKEN.get(),
                 context -> new BlockbenchMobRenderer<>(context, "living_chicken", 0.8F, 0.25F));
         event.registerEntityRenderer(ModEntities.LIVING_RABBIT.get(),
-                context -> new BlockbenchMobRenderer<>(context, "living_rabbit", 0.7F, 0.3F));
+                context -> new BlockbenchMobRenderer<>(context, "living_rabbit", UmrEdition.COMPLETE ? 0.7F : 0.6F, 0.3F));
         event.registerEntityRenderer(ModEntities.CARAVAN_TRADER.get(),
                 context -> new BlockbenchMobRenderer<>(context, "caravan_trader", 0.94F, 0.5F));
         event.registerEntityRenderer(ModEntities.SNOW_GUARD.get(),

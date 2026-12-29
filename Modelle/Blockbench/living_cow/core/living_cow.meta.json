@@ -1,0 +1,16 @@
+{
+  "name": "Cow",
+  "name_de": "Kuh",
+  "id": "living_cow",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "death",
+    "graze",
+    "hurt",
+    "idle",
+    "run",
+    "walk"
+  ],
+  "triggers": []
+}
