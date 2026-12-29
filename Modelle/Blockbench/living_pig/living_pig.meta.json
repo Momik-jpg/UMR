@@ -1,0 +1,28 @@
+{
+  "name": "Truffle Pig",
+  "name_de": "Trüffelschwein",
+  "faction": "Living",
+  "summary": "Das überarbeitete Schwein: Schlappohren, abgesetzter Rüssel, Ringelschwanz und drei Felle je nach Klima. Gefüttert wühlt es Trüffel aus dem Waldboden, seine Würfe haben zwei bis vier Ferkel.",
+  "abilities": [
+    "Wühlt nach dem Füttern Trüffel aus",
+    "Würfe mit 2 bis 4 Ferkeln",
+    "Drei Felle je nach Klima"
+  ],
+  "sounds": [],
+  "id": "living_pig",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "death",
+    "dig",
+    "graze",
+    "hurt",
+    "idle",
+    "run",
+    "walk"
+  ],
+  "triggers": [
+    "dig",
+    "graze"
+  ]
+}

@@ -72,6 +72,7 @@ public class LivingPandaEntity extends Panda implements UmrBlockbenchMob {
     }
 
     public static final String FRIEND_KEY = "UmrPandaFriend";
+    private static final BabyShape BABY = new BabyShape(1.3F, 1.0F, 1.1F, 0.84F, 14.0F, 2.5F);
     private static final String NEXT_GIFT_KEY = "UmrPandaNextGift";
     private static final String NEXT_HEAL_KEY = "UmrPandaNextHeal";
     /** Bitmask of befriended genes in the player's persisted data (advancement "seven characters"). */
@@ -364,6 +365,12 @@ public class LivingPandaEntity extends Panda implements UmrBlockbenchMob {
     @Override
     public float umrHeadLook() {
         return this.isRolling() || this.isOnBack() ? 0.0F : 0.8F;
+    }
+
+    /** Cub. */
+    @Override
+    public BabyShape umrBabyShape() {
+        return BABY;
     }
 
     @Override

@@ -5,7 +5,7 @@ def test_catalog_matches_both_gameplay_registries():
     catalog = load_catalog()
     registered = parse_registered_mobs()
     assert {entry["id"] for entry in catalog} == registered
-    assert len(registered) == 34   # 22 in Aug. 2026; + root_spirit, witch_decoy, witch_hound, giant_glow_squid, corrupted_silverfish_queen, living_llama, living_panda, living_strider, living_cod, living_salmon, living_pufferfish, living_tropical_fish
+    assert len(registered) == 48   # 22 in Aug. 2026; + root_spirit, witch_decoy, witch_hound, giant_glow_squid, corrupted_silverfish_queen, living_llama, living_panda, living_strider, living_cod, living_salmon, living_pufferfish, living_tropical_fish, five farm animals, caravan_trader, snow_guard, storm_steed, mirror_mage, mirror_decoy, living_wolf, living_mooshroom, living_parrot, grave_steed
     assert "slime_spike" not in registered
     assert "scythe_item" not in registered
     assert "water_shot" not in registered   # octopus projectile, not a mob

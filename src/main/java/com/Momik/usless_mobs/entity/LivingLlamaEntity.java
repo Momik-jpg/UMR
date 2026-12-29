@@ -23,6 +23,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -35,6 +36,7 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.horse.Llama;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.npc.WanderingTrader;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -86,13 +88,18 @@ public class LivingLlamaEntity extends Llama implements UmrBlockbenchMob, IForge
     public static final int COLLECT_MIN_ITEM_AGE = 40;
     public static final double CARAVAN_RANGE = 24.0D;
     public static final int MAX_CARAVAN = 8;
+    private static final BabyShape BABY = new BabyShape(1.5F, 0.78F, 0.85F, 1.1F, 13.0F, 0.0F);
     private static final UUID CARPET_ARMOR_ID = UUID.fromString("8f1d8c5e-1c1b-4f0b-9b0e-0d6c3c8b4a11");
     private static final ResourceLocation BRED_ALL_ANIMALS = ResourceLocation.tryBuild("minecraft", "husbandry/bred_all_animals");
     private static final EntityDataAccessor<Boolean> DATA_SHORN = SynchedEntityData.defineId(LivingLlamaEntity.class, EntityDataSerializers.BOOLEAN);
 
+    private static final EntityDataAccessor<Boolean> DATA_TRADER = SynchedEntityData.defineId(LivingLlamaEntity.class, EntityDataSerializers.BOOLEAN);
+
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private int regrowTicks;
     private boolean collecting = true;
+    /** Ticks until a trader's pack llama leaves with him; 0 = an ordinary llama. */
+    private int traderDelay;
 
     public LivingLlamaEntity(EntityType<? extends Llama> type, Level level) {
         super(type, level);
@@ -106,6 +113,7 @@ public class LivingLlamaEntity extends Llama implements UmrBlockbenchMob, IForge
     protected void defineSynchedData() {
         super.defineSynchedData();
         this.entityData.define(DATA_SHORN, false);
+        this.entityData.define(DATA_TRADER, false);
     }
 
     @Override
@@ -348,6 +356,56 @@ public class LivingLlamaEntity extends Llama implements UmrBlockbenchMob, IForge
         if (this.tickCount % 10 == 0 && this.ownerPlayer() != null) {
             this.collectNearbyItems();
         }
+        if (this.traderDelay > 0) {
+            this.tickTraderLlama();
+        }
+    }
+
+    /** Makes this the pack llama of a Caravan Trader: it wears his blue blanket, carries his wares and leaves with him. */
+    public void joinTrader(WanderingTrader trader, int delay) {
+        this.setTraderDelay(Math.max(1, delay));
+        if (!this.isBaby()) {
+            this.inventory.setItem(1, new ItemStack(Items.BLUE_CARPET));
+            this.updateContainerEquipment();
+        }
+        this.setLeashedTo(trader, true);
+    }
+
+    public boolean isTraderLlama() {
+        return this.traderDelay > 0;
+    }
+
+    private void setTraderDelay(int delay) {
+        this.traderDelay = delay;
+        this.entityData.set(DATA_TRADER, delay > 0);
+    }
+
+    /** Rolled rugs, sacks and a lantern (client side); they belong to the trader and are gone once the llama is tamed. */
+    public boolean showsTraderPack() {
+        return this.entityData.get(DATA_TRADER) && !this.isBaby() && !this.hasChest();
+    }
+
+    /** Like vanilla's trader llama: whoever tames, leads away or rides it keeps it. */
+    private void tickTraderLlama() {
+        Entity holder = this.getLeashHolder();
+        if (this.isTamed() || holder != null && !(holder instanceof WanderingTrader) || this.hasExactlyOnePlayerPassenger()) {
+            if (this.isTamed()) {
+                this.setTraderDelay(0);
+            }
+            return;
+        }
+        if (holder instanceof WanderingTrader trader) {
+            if (trader.getDespawnDelay() <= 0) {
+                return; // a trader without a departure (spawn egg, command) stays, and so do his llamas
+            }
+            this.setTraderDelay(Math.max(0, trader.getDespawnDelay() - 1));
+        } else {
+            this.setTraderDelay(this.traderDelay - 1);
+        }
+        if (this.traderDelay <= 0) {
+            this.dropLeash(true, false);
+            this.discard();
+        }
     }
 
     @Override
@@ -387,6 +445,7 @@ public class LivingLlamaEntity extends Llama implements UmrBlockbenchMob, IForge
         tag.putBoolean("UmrShorn", this.isShorn());
         tag.putInt("UmrRegrow", this.regrowTicks);
         tag.putBoolean("UmrCollect", this.collecting);
+        tag.putInt("UmrTraderDelay", this.traderDelay);
     }
 
     @Override
@@ -394,6 +453,7 @@ public class LivingLlamaEntity extends Llama implements UmrBlockbenchMob, IForge
         super.readAdditionalSaveData(tag);
         this.entityData.set(DATA_SHORN, tag.getBoolean("UmrShorn"));
         this.regrowTicks = tag.getInt("UmrRegrow");
+        this.setTraderDelay(tag.getInt("UmrTraderDelay"));
         this.collecting = !tag.contains("UmrCollect") || tag.getBoolean("UmrCollect");
     }
 
@@ -412,6 +472,10 @@ public class LivingLlamaEntity extends Llama implements UmrBlockbenchMob, IForge
     static LivingEntity ownerAttacker(LivingEntity llamaEntity) {
         if (!(llamaEntity instanceof LivingLlamaEntity llama)) {
             return null;
+        }
+        if (llama.getLeashHolder() instanceof WanderingTrader trader) {
+            LivingEntity attacker = trader.getLastHurtByMob();
+            return isFoe(attacker, llama) && trader.tickCount - trader.getLastHurtByMobTimestamp() < 100 ? attacker : null;
         }
         Player player = llama.ownerPlayer();
         if (player == null || player.distanceToSqr(llama) > 20.0D * 20.0D) {
@@ -479,6 +543,10 @@ public class LivingLlamaEntity extends Llama implements UmrBlockbenchMob, IForge
                 this.inventory.setItem(1, new ItemStack(Items.RED_CARPET));
             }
             case "carpet_blue" -> this.inventory.setItem(1, new ItemStack(Items.BLUE_CARPET));
+            case "trader" -> {
+                this.setTraderDelay(48000);
+                this.inventory.setItem(1, new ItemStack(Items.BLUE_CARPET));
+            }
             case "shear" -> this.setShorn(true);
             case "regrow" -> this.setShorn(false);
             case "variant_white" -> this.setVariant(Variant.WHITE);
@@ -496,6 +564,12 @@ public class LivingLlamaEntity extends Llama implements UmrBlockbenchMob, IForge
     @Override
     public boolean umrAutoAttackAnimation() {
         return false; // the spit triggers "attack" itself
+    }
+
+    /** Cria: all legs, the neck still short. */
+    @Override
+    public BabyShape umrBabyShape() {
+        return BABY;
     }
 
     @Override

@@ -1,0 +1,17 @@
+{
+  "name": "Zombie Horse",
+  "name_de": "Zombiepferd",
+  "id": "grave_steed",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "death",
+    "graze",
+    "hurt",
+    "idle",
+    "rear",
+    "run",
+    "walk"
+  ],
+  "triggers": []
+}

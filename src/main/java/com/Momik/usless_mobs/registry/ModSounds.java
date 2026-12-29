@@ -198,6 +198,12 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> CARAVAN_LLAMA_SHEAR = register("caravan_llama_shear");
     public static final RegistryObject<SoundEvent> CARAVAN_LLAMA_BELL = register("caravan_llama_bell");
 
+    public static final RegistryObject<SoundEvent> FARM_DIG = register("farm_dig");
+    public static final RegistryObject<SoundEvent> ALPINE_COW_BELL = register("alpine_cow_bell");
+    public static final RegistryObject<SoundEvent> CARAVAN_TRADER_BELL = register("caravan_trader_bell");
+    public static final RegistryObject<SoundEvent> LIVING_CHICKEN_CROW = register("living_chicken_crow");
+    public static final RegistryObject<SoundEvent> LIVING_RABBIT_THUMP = register("living_rabbit_thump");
+    public static final RegistryObject<SoundEvent> LIVING_SHEEP_BUTT = register("living_sheep_butt");
     public static final RegistryObject<SoundEvent> LIVING_LLAMA_AMBIENT = register("living_llama_ambient");
     public static final RegistryObject<SoundEvent> LIVING_LLAMA_HURT = register("living_llama_hurt");
     public static final RegistryObject<SoundEvent> LIVING_LLAMA_DEATH = register("living_llama_death");
@@ -226,6 +232,29 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> LIVING_PUFFERFISH_PUFF = register("living_pufferfish_puff");
     public static final RegistryObject<SoundEvent> LIVING_PUFFERFISH_DEFLATE = register("living_pufferfish_deflate");
     public static final RegistryObject<SoundEvent> LIVING_PUFFERFISH_STING = register("living_pufferfish_sting");
+
+    public static final RegistryObject<SoundEvent> SNOW_GUARD_THROW = register("snow_guard_throw");
+    public static final RegistryObject<SoundEvent> SNOW_GUARD_REPAIR = register("snow_guard_repair");
+    public static final RegistryObject<SoundEvent> SNOW_GUARD_HARDEN = register("snow_guard_harden");
+    public static final RegistryObject<SoundEvent> STORM_STEED_CHARGE = register("storm_steed_charge");
+    public static final RegistryObject<SoundEvent> STORM_STEED_MEND = register("storm_steed_mend");
+    public static final RegistryObject<SoundEvent> MIRROR_MAGE_PREPARE = register("mirror_mage_prepare");
+    public static final RegistryObject<SoundEvent> MIRROR_MAGE_BLIND = register("mirror_mage_blind");
+    public static final RegistryObject<SoundEvent> MIRROR_MAGE_SWAP = register("mirror_mage_swap");
+    public static final RegistryObject<SoundEvent> MIRROR_MAGE_BURST = register("mirror_mage_burst");
+    public static final RegistryObject<SoundEvent> MIRROR_MAGE_SHOOT = register("mirror_mage_shoot");
+    public static final RegistryObject<SoundEvent> MIRROR_DECOY_HURT = register("mirror_decoy_hurt");
+
+    public static final RegistryObject<SoundEvent> PACK_WOLF_ARMOR = register("pack_wolf_armor");
+    public static final RegistryObject<SoundEvent> PACK_WOLF_FETCH = register("pack_wolf_fetch");
+    public static final RegistryObject<SoundEvent> MYCELING_COW_SHEAR = register("myceling_cow_shear");
+    public static final RegistryObject<SoundEvent> MYCELING_COW_GROW = register("myceling_cow_grow");
+    public static final RegistryObject<SoundEvent> LOOKOUT_PARROT_EAT = register("lookout_parrot_eat");
+    public static final RegistryObject<SoundEvent> LOOKOUT_PARROT_ALARM = register("lookout_parrot_alarm");
+    public static final RegistryObject<SoundEvent> LOOKOUT_PARROT_PECK = register("lookout_parrot_peck");
+    public static final RegistryObject<SoundEvent> GRAVE_STEED_EAT = register("grave_steed_eat");
+    public static final RegistryObject<SoundEvent> HORSE_TRAIN = register("horse_train");
+    public static final RegistryObject<SoundEvent> SNIFFER_SCENT = register("sniffer_scent");
 
     private ModSounds() {
     }

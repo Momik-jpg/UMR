@@ -299,6 +299,7 @@ public final class SilverfishAttackGameTests {
     private static void checkRetaliation(GameTestHelper h, boolean lunge) {
         var mob = spawn(h, true);
         var cow = new RetaliatingCow(h.getLevel());
+        cow.addTag(com.Momik.usless_mobs.event.CoreMobReplacement.NO_REPLACE_TAG); // UMR Core would swap it for our cow
         cow.setPos(h.absoluteVec(new Vec3(lunge ? 6 : 4, 1, 3.5)));
         cow.setNoAi(true);
         cow.setNoGravity(true);

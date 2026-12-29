@@ -1,0 +1,18 @@
+{
+  "name": "Wolf",
+  "name_de": "Wolf",
+  "id": "living_wolf",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "run",
+    "shake",
+    "sit",
+    "walk"
+  ],
+  "triggers": []
+}

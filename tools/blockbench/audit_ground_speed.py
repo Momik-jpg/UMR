@@ -22,7 +22,9 @@ SAMPLES = 240
 STANCE = 0.2
 WALKERS = {"living_llama": 1.0, "living_strider": 1.0, "rooted_husk": 1.0, "frost_stray": 1.0, "coral_drowned": 1.0,
            "living_axolotl": 1.0, "living_ocelot": 1.2, "living_panda": 1.0, "living_polar_bear": 1.0,
-           "web_cave_spider": 0.7, "witch_hound": 1.0}
+           "web_cave_spider": 0.7, "witch_hound": 1.0, "living_pig": 1.0,
+           "living_cow": 1.0, "living_sheep": 1.0, "living_chicken": 0.8, "caravan_trader": 0.94,
+           "storm_steed": 1.0, "living_wolf": 1.0, "living_mooshroom": 1.0, "grave_steed": 1.0, "mirror_mage": 0.94}
 
 
 def rotation(degrees) -> np.ndarray:

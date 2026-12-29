@@ -1,5 +1,6 @@
 package net.mysith.silverfish;
 
+import com.Momik.usless_mobs.UmrEdition;
 import com.Momik.usless_mobs.event.CoreMobReplacement;
 import com.Momik.usless_mobs.registry.EditionRegister;
 import com.Momik.usless_mobs.registry.ModItems;
@@ -49,17 +50,19 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 public class CorruptedSilverfishEntity extends Silverfish implements GeoEntity {
     // Visual size stays unchanged; decorative legs/crystal tips are not the damage volume.
-    public static final float MODEL_SCALE = 0.90F;
+    public static final float MODEL_SCALE = UmrEdition.COMPLETE ? 0.90F : 1.0F;
     // Compact body core requested by Andrin; keep head/tail damage parts overlapping it.
-    public static final float BODY_WIDTH = 0.72F;
-    public static final float BODY_HEIGHT = 0.50F;
+    public static final float BODY_WIDTH = UmrEdition.COMPLETE ? 0.72F : 0.40F;
+    public static final float BODY_HEIGHT = UmrEdition.COMPLETE ? 0.50F : 0.30F;
     // A stable square core matches vanilla path nodes; head/tail remain separate hit parts.
     private static final EntityDataAccessor<Boolean> IN_DIRECT_SUNLIGHT = SynchedEntityData.defineId(
             CorruptedSilverfishEntity.class, EntityDataSerializers.BOOLEAN);
-    private static final float PART_WIDTH = 0.38F;
+    /** How far beyond its body box it bites; the narrower Core box reaches out more, so both editions bite as far. */
+    static final double BITE_REACH = 0.65D + (0.72D - BODY_WIDTH) / 2.0D;
+    private static final float PART_WIDTH = UmrEdition.COMPLETE ? 0.38F : 0.30F;
     private static final float PART_HEIGHT = 0.32F;
-    private static final double PART_FRONT_OFFSET = 0.50D;
-    private static final double PART_REAR_OFFSET = 0.50D;
+    private static final double PART_FRONT_OFFSET = UmrEdition.COMPLETE ? 0.50D : 0.32D;
+    private static final double PART_REAR_OFFSET = UmrEdition.COMPLETE ? 0.50D : 0.32D;
     public static final int DEATH_REMOVAL_TICKS = 44;
     public static final double WALK_ANIMATION_SPEED = 3.0D;
     public static final int MINING_FATIGUE_TICKS = 60;

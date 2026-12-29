@@ -1,0 +1,28 @@
+{
+  "parent": "minecraft:adventure/kill_a_mob",
+  "display": {
+    "icon": {
+      "item": "usless_mobs:mirror_shard"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.wilds.mirror_mage_found.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.wilds.mirror_mage_found.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "trigger": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "trigger"
+    ]
+  ]
+}

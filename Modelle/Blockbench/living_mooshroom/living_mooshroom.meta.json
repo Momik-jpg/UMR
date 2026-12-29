@@ -1,0 +1,26 @@
+{
+  "name": "Myceling Cow",
+  "name_de": "Myzelkuh",
+  "faction": "Living",
+  "summary": "Die überarbeitete Pilzkuh: Kuhkörper der Almkuh, Myzel an Bauch und Beinen, echte Pilze auf dem Rücken. Geschoren bleibt sie eine Pilzkuh, ihre Pilze wachsen in drei Stufen nach, und auf Myzel sät sie neue.",
+  "abilities": [
+    "Bleibt nach dem Scheren eine Pilzkuh",
+    "Pilze wachsen in drei Stufen nach",
+    "Sät Pilze auf Myzel und Podsol"
+  ],
+  "sounds": [],
+  "id": "living_mooshroom",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "death",
+    "graze",
+    "hurt",
+    "idle",
+    "run",
+    "walk"
+  ],
+  "triggers": [
+    "graze"
+  ]
+}

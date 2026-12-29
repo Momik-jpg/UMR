@@ -1,5 +1,6 @@
 package net.mysith.silverfish;
 
+import com.Momik.usless_mobs.UmrEdition;
 import com.Momik.usless_mobs.registry.ModEntities;
 import java.util.ArrayList;
 import net.minecraft.core.BlockPos;
@@ -113,7 +114,7 @@ public final class SilverfishMovementGameTests {
             mob.yBodyRot = yaw;
             mob.setPos(mob.position());
             h.assertTrue(h.getLevel().noCollision(mob, mob.getBoundingBox()), "Turning grows core into wall: " + yaw);
-            h.assertTrue(Math.abs(mob.getBoundingBox().getXsize() - .72) < .0001, "Variable collision width");
+            h.assertTrue(Math.abs(mob.getBoundingBox().getXsize() - CorruptedSilverfishEntity.BODY_WIDTH) < .0001, "Variable collision width");
         }
         h.succeed();
     }
@@ -122,7 +123,7 @@ public final class SilverfishMovementGameTests {
     public static void clearanceDoesNotBrakeAirborneHeadNearWall(GameTestHelper h) {
         var mob = spawn(h);
         mob.setYBodyRot(-90);
-        mob.setPos(h.absoluteVec(new Vec3(2.5, 1, 3.5)));
+        mob.setPos(h.absoluteVec(new Vec3(UmrEdition.COMPLETE ? 2.5 : 2.65, 1, 3.5)));
         for (int y = 1; y <= 3; y++) h.setBlock(3, y, 3, Blocks.STONE);
         var clearance = new CorruptedSilverfishClearance(mob);
         h.assertTrue(!clearance.hasFullBodyClearance(clearance.fullBodyBounds()), "Fixture lacks head overlap");
@@ -179,7 +180,8 @@ public final class SilverfishMovementGameTests {
         });
         h.runAtTickTime(120, () -> {
             Vec3 goal = h.absoluteVec(new Vec3(5.5, 1, 3.5));
-            h.assertTrue(mob.position().distanceTo(goal) < 1, "Did not follow route around wall: " + mob.position());
+            // a narrower body counts a path point as reached a little earlier
+            h.assertTrue(mob.position().distanceTo(goal) < 1.36 - CorruptedSilverfishEntity.BODY_WIDTH / 2, "Did not follow route around wall: " + mob.position());
             h.assertTrue(h.getLevel().noCollision(mob, mob.getBoundingBox()), "Body entered wall");
             h.succeed();
         });

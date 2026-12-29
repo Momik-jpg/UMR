@@ -1,0 +1,15 @@
+{
+  "name": "Silverfish",
+  "name_de": "Silberfischchen",
+  "id": "corrupted_silverfish",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "walk"
+  ],
+  "triggers": []
+}

@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "usless_mobs:living_llama"
+    "usless_mobs:living_llama",
+    "usless_mobs:living_rabbit"
   ]
 }

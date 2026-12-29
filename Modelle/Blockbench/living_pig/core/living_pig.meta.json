@@ -1,0 +1,17 @@
+{
+  "name": "Pig",
+  "name_de": "Schwein",
+  "id": "living_pig",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "death",
+    "dig",
+    "graze",
+    "hurt",
+    "idle",
+    "run",
+    "walk"
+  ],
+  "triggers": []
+}

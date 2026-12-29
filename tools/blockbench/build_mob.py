@@ -4,7 +4,11 @@ Writes Modelle/Blockbench/<id>/<id>.geo.json, .animation.json, .png, _glowmask.p
 .meta.json (name, abilities, clips, sounds for the showcase site), runs the styleguide
 gate, and with --install copies the runtime files into the mod resources.
 
-Usage: python tools/blockbench/build_mob.py <id>|all [--install]
+--core builds the look of UMR Core from tools/blockbench/core_mobs/<id>.py (closer to vanilla, one texel per
+model pixel) into Modelle/Blockbench/<id>/core and installs it into src/core/resources, which wins over the
+files of UMR Complete in the Core jar.
+
+Usage: python tools/blockbench/build_mob.py <id>|all [--core] [--install]
 """
 from __future__ import annotations
 
@@ -27,16 +31,20 @@ from zfight import fix_zfight  # noqa: E402
 ROOT = HERE.parents[1]
 OUT = ROOT / "Modelle" / "Blockbench"
 ASSETS = ROOT / "src" / "main" / "resources" / "assets" / "usless_mobs"
+CORE_ASSETS = ROOT / "src" / "core" / "resources" / "assets" / "usless_mobs"
 
 
-def mob_ids() -> list[str]:
-    return sorted(p.stem for p in (HERE / "mobs").glob("*.py") if not p.stem.startswith("_"))
+def mob_ids(core: bool = False) -> list[str]:
+    return sorted(p.stem for p in (HERE / ("core_mobs" if core else "mobs")).glob("*.py") if not p.stem.startswith("_"))
 
 
-def build(mob_id: str, install: bool) -> bool:
-    spec = importlib.import_module(f"mobs.{mob_id}").SPEC
+def build(mob_id: str, install: bool, core: bool = False) -> bool:
+    assets = CORE_ASSETS if core else ASSETS
+    spec = importlib.import_module(f"{'core_mobs' if core else 'mobs'}.{mob_id}").SPEC
     bones = spec["bones"]()
-    if spec.get("density", 1) > 1:
+    if core:
+        geo = umr_mob.to_geo_hd(bones, f"geometry.{mob_id}", 1, bounds=spec.get("bounds", (3, 2)), sizes=(64, 128))
+    elif spec.get("density", 1) > 1:
         geo = umr_mob.to_geo_hd(bones, f"geometry.{mob_id}", spec["density"], bounds=spec.get("bounds", (3, 2)),
                                 face_density=spec.get("face_density"))
     else:
@@ -76,7 +84,7 @@ def build(mob_id: str, install: bool) -> bool:
         if unknown:
             raise ValueError(f"{clip_name} animates unknown bones {sorted(unknown)}")
 
-    folder = OUT / mob_id
+    folder = OUT / mob_id / "core" if core else OUT / mob_id
     folder.mkdir(parents=True, exist_ok=True)
     # coplanar overlapping cube faces flicker in game: shrink the smaller cube by 0.03 px. Done after
     # painting, so texture, contact shadow and texture variants stay exactly as without the fix.
@@ -130,19 +138,21 @@ def build(mob_id: str, install: bool) -> bool:
     ok = asset_gate.main(gate_args) == 0
     if install and ok and spec.get("locked"):
         if spec.get("install_animation_when_locked"):  # approved art stays; the clips are authored for it
-            shutil.copyfile(folder / f"{mob_id}.animation.json", ASSETS / "animations" / f"{mob_id}.animation.json")
+            shutil.copyfile(folder / f"{mob_id}.animation.json", assets / "animations" / f"{mob_id}.animation.json")
             print(f"  locked: {spec['locked']} -> only {mob_id}.animation.json installed")
         else:
             print(f"  locked: {spec['locked']} -> not installed")
         install = False
     if install and ok:
+        # "install_as": file names of a mob whose renderer does not follow the <id> scheme
+        names = spec.get("install_as", {})
         for sub, name in (("geo", f"{mob_id}.geo.json"), ("animations", f"{mob_id}.animation.json"),
                           ("textures/entity", f"{tex_name}.png")):
-            (ASSETS / sub).mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(folder / name, ASSETS / sub / name)
-        glow_target = ASSETS / "textures" / "entity" / f"{tex_name}_glowmask.png"
+            (assets / sub).mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(folder / name, assets / sub / names.get(sub, name))
+        glow_target = assets / "textures" / "entity" / f"{tex_name}_glowmask.png"
         for name in variant_files:
-            shutil.copyfile(folder / name, ASSETS / "textures" / "entity" / name)
+            shutil.copyfile(folder / name, assets / "textures" / "entity" / name)
         if has_glow:
             shutil.copyfile(folder / f"{tex_name}_glowmask.png", glow_target)
         elif glow_target.exists():
@@ -154,9 +164,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("mob")
     parser.add_argument("--install", action="store_true")
+    parser.add_argument("--core", action="store_true", help="the look of UMR Core (tools/blockbench/core_mobs)")
     args = parser.parse_args(argv)
-    ids = mob_ids() if args.mob == "all" else [args.mob]
-    failed = [m for m in ids if not build(m, args.install)]
+    ids = mob_ids(args.core) if args.mob == "all" else [args.mob]
+    failed = [m for m in ids if not build(m, args.install, args.core)]
     if failed:
         print("FAILED:", ", ".join(failed))
     return 1 if failed else 0

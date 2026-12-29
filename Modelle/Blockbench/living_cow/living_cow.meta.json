@@ -1,0 +1,26 @@
+{
+  "name": "Alpine Cow",
+  "name_de": "Almkuh",
+  "faction": "Living",
+  "summary": "Die überarbeitete Kuh: Maul und Kiefer, gebogene Hörner, abstehende Ohren und vier Felle je nach Klima. Mit einer Glocke wird sie zur Leitkuh, der die Herde folgt; satt gefressen düngt sie die Felder.",
+  "abilities": [
+    "Leitkuh: mit Glocke folgt ihr die Herde",
+    "Gefüttert düngt sie Pflanzen in der Nähe",
+    "Vier Felle je nach Klima"
+  ],
+  "sounds": [],
+  "id": "living_cow",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "death",
+    "graze",
+    "hurt",
+    "idle",
+    "run",
+    "walk"
+  ],
+  "triggers": [
+    "graze"
+  ]
+}

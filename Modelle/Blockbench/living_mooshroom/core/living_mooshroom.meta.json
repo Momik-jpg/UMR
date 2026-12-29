@@ -1,0 +1,16 @@
+{
+  "name": "Mooshroom",
+  "name_de": "Mooshroom",
+  "id": "living_mooshroom",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "death",
+    "graze",
+    "hurt",
+    "idle",
+    "run",
+    "walk"
+  ],
+  "triggers": []
+}

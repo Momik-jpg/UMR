@@ -1,0 +1,16 @@
+{
+  "name": "Stray",
+  "name_de": "Eiswanderer",
+  "id": "frost_stray",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "volley",
+    "walk"
+  ],
+  "triggers": []
+}

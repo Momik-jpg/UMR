@@ -1,5 +1,6 @@
 package com.Momik.usless_mobs.client;
 
+import com.Momik.usless_mobs.UmrEdition;
 import com.Momik.usless_mobs.Usless_mobs;
 import com.Momik.usless_mobs.client.weapon.WeaponArmPoses;
 import com.Momik.usless_mobs.registry.EditionRegister;
@@ -77,13 +78,13 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.HELPING_ALLAY.get(),
                 context -> new BlockbenchMobRenderer<>(context, "helping_allay", 1.0F, 0.3F));
         event.registerEntityRenderer(ModEntities.LIVING_SQUID.get(),
-                context -> new BlockbenchMobRenderer<>(context, "living_squid", 0.7F, 0.8F));
+                context -> new BlockbenchMobRenderer<>(context, "living_squid", UmrEdition.COMPLETE ? 0.7F : 1.0F, 0.8F));
         event.registerEntityRenderer(ModEntities.GIANT_SQUID.get(),
                 context -> new BlockbenchMobRenderer<>(context, "giant_squid", 1.6F, 2.6F));
         event.registerEntityRenderer(ModEntities.GIANT_GLOW_SQUID.get(),
                 context -> new BlockbenchMobRenderer<>(context, "giant_glow_squid", 1.6F, 2.6F));
         event.registerEntityRenderer(ModEntities.LIVING_GLOW_SQUID.get(),
-                context -> new BlockbenchMobRenderer<>(context, "living_glow_squid", 0.55F, 0.6F));
+                context -> new BlockbenchMobRenderer<>(context, "living_glow_squid", UmrEdition.COMPLETE ? 0.55F : 1.0F, 0.6F));
         event.registerEntityRenderer(ModEntities.LIVING_POLAR_BEAR.get(),
                 context -> new BlockbenchMobRenderer<>(context, "living_polar_bear", 1.0F, 1.0F));
         event.registerEntityRenderer(ModEntities.LIVING_AXOLOTL.get(),
@@ -103,6 +104,34 @@ public final class ClientModEvents {
             event.registerEntityRenderer(ModEntities.SLIME_SPIKE.get(), ThrownItemRenderer::new);
         }
         event.registerEntityRenderer(ModEntities.LIVING_LLAMA.get(), LivingLlamaRenderer::new);
+        event.registerEntityRenderer(ModEntities.LIVING_PIG.get(),
+                context -> new BlockbenchMobRenderer<>(context, "living_pig", 1.0F, 0.7F));
+        event.registerEntityRenderer(ModEntities.LIVING_COW.get(),
+                context -> new BlockbenchMobRenderer<>(context, "living_cow", 1.0F, 0.7F));
+        event.registerEntityRenderer(ModEntities.LIVING_SHEEP.get(), LivingSheepRenderer::new);
+        event.registerEntityRenderer(ModEntities.LIVING_CHICKEN.get(),
+                context -> new BlockbenchMobRenderer<>(context, "living_chicken", 0.8F, 0.25F));
+        event.registerEntityRenderer(ModEntities.LIVING_RABBIT.get(),
+                context -> new BlockbenchMobRenderer<>(context, "living_rabbit", UmrEdition.COMPLETE ? 0.7F : 0.6F, 0.3F));
+        event.registerEntityRenderer(ModEntities.CARAVAN_TRADER.get(),
+                context -> new BlockbenchMobRenderer<>(context, "caravan_trader", 0.94F, 0.5F));
+        event.registerEntityRenderer(ModEntities.SNOW_GUARD.get(),
+                context -> new BlockbenchMobRenderer<>(context, "snow_guard", 1.0F, 0.5F));
+        event.registerEntityRenderer(ModEntities.STORM_STEED.get(),
+                context -> new BlockbenchMobRenderer<>(context, "storm_steed", 1.0F, 0.75F));
+        event.registerEntityRenderer(ModEntities.LIVING_WOLF.get(),
+                context -> new BlockbenchMobRenderer<>(context, "living_wolf", 1.0F, 0.5F));
+        event.registerEntityRenderer(ModEntities.LIVING_MOOSHROOM.get(),
+                context -> new BlockbenchMobRenderer<>(context, "living_mooshroom", 1.0F, 0.7F));
+        event.registerEntityRenderer(ModEntities.LIVING_PARROT.get(),
+                context -> new BlockbenchMobRenderer<>(context, "living_parrot", 1.0F, 0.3F));
+        event.registerEntityRenderer(ModEntities.GRAVE_STEED.get(),
+                context -> new BlockbenchMobRenderer<>(context, "grave_steed", 1.0F, 0.75F));
+        if (EditionRegister.has(ModEntities.MIRROR_MAGE)) {
+            event.registerEntityRenderer(ModEntities.MIRROR_MAGE.get(),
+                    MirrorMageRenderer::new);
+            event.registerEntityRenderer(ModEntities.MIRROR_DECOY.get(), MirrorDecoyRenderer::new);
+        }
         event.registerEntityRenderer(ModEntities.LIVING_COD.get(),
                 context -> new BlockbenchMobRenderer<>(context, "living_cod", 0.62F, 0.35F));
         event.registerEntityRenderer(ModEntities.LIVING_SALMON.get(),
@@ -129,6 +158,7 @@ public final class ClientModEvents {
             if (event.getPlayerSkin(skin) instanceof LivingEntityRenderer renderer
                     && renderer.getModel() instanceof HumanoidModel) {
                 renderer.addLayer(new WornArmorGlowLayer(renderer));
+                renderer.addLayer(new LookoutParrotShoulderLayer(renderer));
             }
         }
         for (EntityType<?> type : ForgeRegistries.ENTITY_TYPES.getValues()) {

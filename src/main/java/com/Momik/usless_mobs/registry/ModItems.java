@@ -28,6 +28,7 @@ import com.Momik.usless_mobs.item.LivingRootBootsItem;
 import com.Momik.usless_mobs.item.LivingTissueItem;
 import com.Momik.usless_mobs.item.LivingTropicalFishBucketItem;
 import com.Momik.usless_mobs.item.LoreTomeItem;
+import com.Momik.usless_mobs.item.MirrorShardItem;
 import com.Momik.usless_mobs.item.NatureCrystalItem;
 import com.Momik.usless_mobs.item.NatureRelicItem;
 import com.Momik.usless_mobs.item.NetheriteCrownItem;
@@ -636,6 +637,53 @@ public final class ModItems {
 
     public static final RegistryObject<Item> LIVING_STRIDER_SPAWN_EGG = ITEMS.register("living_strider_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.LIVING_STRIDER, 0x9C3436, 0xF2A33A, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> LIVING_PIG_SPAWN_EGG = ITEMS.register("living_pig_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_PIG, 0xE8A09A, 0x8A5A3C, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> LIVING_COW_SPAWN_EGG = ITEMS.register("living_cow_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_COW, 0x6B4630, 0xD8B45A, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> LIVING_SHEEP_SPAWN_EGG = ITEMS.register("living_sheep_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_SHEEP, 0xEDE8DC, 0x5A4A40, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> LIVING_CHICKEN_SPAWN_EGG = ITEMS.register("living_chicken_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_CHICKEN, 0xF1EDE2, 0xC8322C, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> LIVING_RABBIT_SPAWN_EGG = ITEMS.register("living_rabbit_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_RABBIT, 0x9B7B58, 0xE9DFCF, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> CARAVAN_TRADER_SPAWN_EGG = ITEMS.register("caravan_trader_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.CARAVAN_TRADER, 0x2F4E7E, 0xD9A441, new Item.Properties().rarity(Rarity.RARE)));
+
+    /** Rooted up by a fed Truffle Pig in a forest; a meal on its own and the Caravan Trader pays well for it. */
+    public static final RegistryObject<Item> TRUFFLE = ITEMS.register("truffle",
+            () -> new Item(new Item.Properties().food(new FoodProperties.Builder().nutrition(5).saturationMod(0.8F).build())));
+
+    public static final RegistryObject<Item> SNOW_GUARD_SPAWN_EGG = ITEMS.register("snow_guard_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.SNOW_GUARD, 0xF4FAFC, 0xCC7718, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> STORM_STEED_SPAWN_EGG = ITEMS.register("storm_steed_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.STORM_STEED, 0xDFDDD4, 0x58C4F2, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> MIRROR_MAGE_SPAWN_EGG = ITEMS.register("mirror_mage_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.MIRROR_MAGE, 0x1D5F97, 0xE7C25C, new Item.Properties().rarity(Rarity.RARE)));
+
+    /** Dropped by the Mirror Mage: an image of the player draws the monsters. */
+    public static final RegistryObject<Item> MIRROR_SHARD = ITEMS.register("mirror_shard",
+            () -> new MirrorShardItem(new Item.Properties().durability(16).rarity(Rarity.UNCOMMON)));
+
+    public static final RegistryObject<Item> LIVING_WOLF_SPAWN_EGG = ITEMS.register("living_wolf_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_WOLF, 0xB9B2A6, 0x8A2B2B, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> LIVING_MOOSHROOM_SPAWN_EGG = ITEMS.register("living_mooshroom_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_MOOSHROOM, 0xA3201F, 0xE8E0D4, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> LIVING_PARROT_SPAWN_EGG = ITEMS.register("living_parrot_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.LIVING_PARROT, 0xD0241C, 0x2C6FD0, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> GRAVE_STEED_SPAWN_EGG = ITEMS.register("grave_steed_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.GRAVE_STEED, 0x5E6B4E, 0x8C2F28, new Item.Properties().rarity(Rarity.RARE)));
 
     public static final RegistryObject<Item> LIVING_COD_SPAWN_EGG = ITEMS.register("living_cod_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.LIVING_COD, 0xA08B5A, 0xEEE6CC, new Item.Properties().rarity(Rarity.RARE)));

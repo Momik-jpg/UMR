@@ -32,6 +32,24 @@ public final class CoreAdvancements {
     public static final String LLAMA_PACK = "living_llama/pack";
     public static final String LLAMA_CARAVAN = "living_llama/caravan";
 
+    public static final String FARM_TRUFFLE = "farm/truffle";
+    public static final String FARM_LEAD_COW = "farm/lead_cow";
+    public static final String FARM_WINTER_WOOL = "farm/winter_wool";
+    public static final String FARM_ROOSTER = "farm/rooster_alarm";
+    public static final String FARM_RABBIT_FRIEND = "farm/rabbit_friend";
+    public static final String FARM_CARAVAN = "farm/caravan_regular";
+    public static final String SNOW_GUARD_ICE = "wilds/snow_guard_ice";
+    public static final String STORM_STEED_WATER = "wilds/storm_steed_water";
+    public static final String MIRROR_MAGE_FOUND = "wilds/mirror_mage_found";
+    public static final String MIRROR_MAGE_UNMASKED = "wilds/mirror_mage_unmasked";
+    public static final String PACK_WOLF_ARMOR = "wilds/pack_wolf_armor";
+    public static final String PACK_WOLF_FETCH = "wilds/pack_wolf_fetch";
+    public static final String MYCELING_COW_REGROWN = "wilds/myceling_cow_regrown";
+    public static final String LOOKOUT_PARROT_WARNING = "wilds/lookout_parrot_warning";
+    public static final String GRAVE_STEED_TAMED = "wilds/grave_steed_tamed";
+    public static final String HORSE_TRAINED = "wilds/horse_trained";
+    public static final String MONUMENT_FREED = "wilds/monument_freed";
+
     private CoreAdvancements() {}
 
     /** Grants a UMR advancement by its path; unknown ids (not part of this edition) are ignored. */

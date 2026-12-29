@@ -2,6 +2,45 @@
 
 Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Das Projekt verwendet Semantic Versioning, solange dies mit den Minecraft-/Forge-Kompatibilitätsgrenzen vereinbar ist.
 
+## [1.0.0] – Nachtrag 2026-12-29 (UMR Core passt zu Minecraft, der falsche Händler)
+
+- **UMR Core:** Ertrunkener, Husk, Eiswanderer, Höhlenspinne, Silberfisch, Endermite, Tintenfisch, Leuchttintenfisch und Zombiepferd haben in Core eigene Modelle mit Körper, Grösse und Bewegung der Vanilla-Mobs. Die Trefferboxen sind angepasst. In UMR Complete bleiben die bisherigen Modelle.
+- **UMR Core, Minecraft-Form mit eigenem Stil:** Auch Schwein, Kuh, Mooshroom, Schaf, Wolf, Papagei, Kaninchen, Huhn und Skelettpferd haben in Core eigene Modelle: die Körper und steifen Beine der Vanilla-Tiere, dazu Fell, Muster, Gesichter und Merkmale der bisherigen UMR-Tiere (Schlappohren, Almglocke, Pilzstufen, Widderhörner, Wolfsmaske und Rüstung, Federhaube, Blitz zwischen den Rippen). Husk, Ertrunkener, Eiswanderer, Zombiepferd und Endermite tragen wieder die Kennzeichen ihrer UMR-Fassung: Turban und Wurzelgeweih, Punktetuch und Ringelhemd mit Korallen, Eiskrone, Eiskristalle auf den Schultern, Pelz an Kragen und Saum, Gürtel, Köcher und Eisstiefel, Knochengesicht, rote Panzerstreifen. Eiswanderer, Husk und Ertrunkener haben klare Gesichter mit dunklen Augenhöhlen, hellem Blick und deutlichem Mund; der Schädel des Eiswanderers liegt tief in der Kapuze.
+- **Der falsche Händler** (beide Ausgaben): Jeder fünfte Karawanenhändler, der von selbst kommt, ist der verkleidete Spiegelmagier. Er hat keine Lamas, wirft keinen Schatten, sagt nichts, und Tiere weichen ihm aus. Wer mit ihm handeln will oder vier Sekunden nahe bei ihm steht, sieht sich fünf Illusionisten gegenüber. Wer zuerst zuschlägt, trifft doppelt und bekommt den Fortschritt «Kein Schatten, keine Lamas». Auf Friedlich kommt er nicht.
+- Damit gibt es den Spiegelmagier und die Spiegelscherbe auch in UMR Core, mit Vanilla-Körper und gekreuzten Armen. Im Dunkelwald und in Überfällen kommt er weiterhin nur in Complete vor.
+
+## [1.0.0] – Nachtrag 2026-12-28 (Wolf, Mooshroom, Papagei, Zombiepferd, Pferde, Wächter, Schnüffler)
+
+Weitere Mobs, die in 1.20.1 als veraltet gelten. Behoben ist jeweils der Grund.
+
+- **Rudelwolf** (statt Wolf; Vanilla: 20 Leben, Futter heilt kaum, keine Rüstung): gezähmt 40 Leben, Futter heilt doppelt, Pferderüstungen passen ihm, er bringt verschossene Pfeile zurück, zieht sich schwer verletzt zurück und kommt aus Lava oder nach einem Sturz zum Besitzer. Vier Fellfarben nach Klima.
+- **Myzelkuh** (statt Mooshroom; Vanilla: nach dem Scheren für immer eine normale Kuh): Sie bleibt eine Pilzkuh, die Pilze wachsen in drei Stufen nach, auf Myzel doppelt so schnell, mit Knochenmehl sofort eine Stufe.
+- **Späherpapagei** (statt Papagei; Vanilla: 6 Leben, nicht heilbar, fällt beim kleinsten Hüpfer von der Schulter): 14 Leben, mit Samen heilbar, mit Melonenscheiben züchtbar. Er bleibt bei Sprüngen und Treffern sitzen, warnt vor Monstern im Rücken und hackt nach ihnen. Auch in Savannen.
+- **Grabross** (statt Zombiepferd; Vanilla: spawnt nie): Nachts reitet ab und zu ein Zombie darauf. Wer den Reiter besiegt, kann es zureiten. Es heilt mit verdorbenem Fleisch und ist nachts 25 % schneller.
+- **Pferd, Esel, Maultier:** schwimmen mit Reiter, statt ihn abzuwerfen. Goldene Karotten und Äpfel trainieren Leben, Tempo und Sprung bis zum Vanilla-Höchstwert. In der Ich-Ansicht verdeckt der Kopf nicht mehr die Sicht.
+- **Grosser Wächter:** Abbaulähmung nur noch im Ozeanmonument, und sie endet, wenn der letzte besiegt ist.
+- **Schnüffler:** findet auch Samen, Pflanzen und selten Töpferscherben oder einen Diamanten. Gefüttert gräbt er sofort wieder.
+- Sieben neue Fortschritte.
+- **Schönere Modelle:** Wolf, Mooshroom, Papagei, Zombiepferd, Kuh, Schwein, Kaninchen und Schaf haben kräftigere Körper, klarere Gesichter und ruhigeres Fell mit deutlicher Zeichnung.
+
+## [1.0.0] – Nachtrag 2026-12-27 (Hoftiere, Händler, Schneegolem, Skelettpferd, Illusionist)
+
+Neun Mobs, die in 1.20.1 als veraltet gelten oder ungenutzt sind, haben eigene Modelle, Animationen und einen Nutzen. In UMR Core ersetzen sie die Vanilla-Tiere, in Complete kommen sie dazu.
+
+- **Wachkaninchen:** 8 statt 3 Leben und kein Schaden mehr durch eigene Sprünge. Mit Karotten oder Löwenzahn wird es ein Freund: Es folgt, frisst keine Beete leer, klopft bei Monstern Alarm (sie leuchten auf) und gräbt ab und zu etwas aus.
+- **Trüffelschwein:** Gefüttert sucht es im Wald oder neben Bäumen nach Trüffeln (neues Item). Würfe mit 2 bis 3 Ferkeln, Fellfarbe nach Klima.
+- **Karawanenhändler:** Meldet sich mit Richtung und Entfernung, kauft Trüffel und was es in der Gegend reichlich gibt, verkauft Waren aus fremden Regionen und gibt Stammkunden bis zu 30 % Rabatt. Seine Lamas sind Karawanen-Lamas.
+- **Wollschaf:** Wer es weiden lässt, schert im Winterfell 2 bis 3 Wolle mehr. Widder verteidigen die Herde.
+- **Almkuh:** Eine umgehängte Glocke macht sie zur Leitkuh, die Herde folgt ihr. Gefütterte Kühe düngen Felder.
+- **Hofhuhn:** Küken sehen aus wie Küken. Hennen picken Silberfische und Endermiten. Hähne krähen am Morgen, und nachts schwächt ihr Alarm Untote.
+- **Schneewächter** (statt Schneegolem, in beiden Ausgaben): Seine Schneebälle verletzen und vereisen Monster. Regen schadet ihm nicht mehr, er bleibt bei seinem Posten, Schnee heilt ihn, und Packeis härtet ihn für Wüste und Nether.
+- **Gewitterross** (statt Skelettpferd, in Core immer, in Complete jedes zweite): Mit Reiter läuft es über Wasser und taucht, wenn man nach unten schaut. Blitze heilen und beschleunigen es, Untote lassen den Reiter in Ruhe, solange er sie nicht schlägt, und Knochen flicken es.
+- **Spiegelmagier** (nur Complete, der ungenutzte Illusionist): Steht im Dunkelwald und zieht in Überfällen mit. Seine Spiegelbilder stehen um einen herum, nur der echte wirft einen Schatten. Er lässt eine **Spiegelscherbe** fallen, die ein eigenes Abbild als Köder hinstellt.
+- Das Hofhuhn ist 20 % kleiner.
+- **Jungtiere** haben eigene Körperformen statt halb so grosser Erwachsener: grosser Kopf und kurze Beine bei Kalb, Lamm, Ferkel, Eisbär, Panda und Ozelot, lange Beine und kurzer Hals bei Lama und Gewitterross, kurze Ohren beim Kaninchen.
+- **Händler-Lamas** tragen Teppichrollen, Säcke und eine Laterne. Auch aus dem Spawn-Ei kommt der Karawanenhändler mit zwei Lamas, und manchmal läuft ein Jungtier mit.
+- Neun neue Fortschritte in den Vanilla-Reitern Landwirtschaft und Abenteuer.
+
 ## [1.0.0] – Nachtrag 2026-12-27 (Modelle)
 
 - **Wurzelgeist und Hexenhund** haben eigene Modelle und Animationen statt der Formen von Plagegeist und Wolf.

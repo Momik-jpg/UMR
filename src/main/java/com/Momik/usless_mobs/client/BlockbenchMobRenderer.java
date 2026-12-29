@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Predicate;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -123,9 +124,51 @@ public class BlockbenchMobRenderer<T extends Mob & UmrBlockbenchMob> extends Geo
     public void scaleModelForRender(float widthScale, float heightScale, PoseStack poseStack, T animatable, BakedGeoModel model,
                                     boolean isReRender, float partialTick, int packedLight, int packedOverlay) {
         float age = animatable.isBaby() ? BABY_SCALE : 1.0F;
-        this.shadowRadius = this.adultShadowRadius * age;
+        this.shadowRadius = animatable.umrCastsShadow() ? this.adultShadowRadius * age : 0.0F;
         super.scaleModelForRender(widthScale * age, heightScale * age, poseStack, animatable, model, isReRender,
                 partialTick, packedLight, packedOverlay);
+    }
+
+    @Override
+    public void preRender(PoseStack poseStack, T animatable, BakedGeoModel model, MultiBufferSource bufferSource, VertexConsumer buffer,
+                          boolean isReRender, float partialTick, int packedLight, int packedOverlay,
+                          float red, float green, float blue, float alpha) {
+        super.preRender(poseStack, animatable, model, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, red, green, blue, alpha);
+        if (!isReRender && animatable.umrHasOptionalBones()) {
+            showBones(model.topLevelBones(), animatable::umrShowBone);
+        }
+    }
+
+    /** Young mobs get their own proportions, see {@link BabyBones}. */
+    @Override
+    public void renderRecursively(PoseStack poseStack, T animatable, GeoBone bone, RenderType renderType, MultiBufferSource bufferSource,
+                                  VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay,
+                                  float red, float green, float blue, float alpha) {
+        boolean young = animatable.isBaby();
+        if (young) {
+            poseStack.pushPose();
+            BabyBones.shape(poseStack, bone, animatable.umrBabyShape());
+        }
+        int tint = isReRender ? -1 : animatable.umrBoneTint(bone.getName());
+        if (tint != -1) {
+            red *= (tint >> 16 & 255) / 255.0F;
+            green *= (tint >> 8 & 255) / 255.0F;
+            blue *= (tint & 255) / 255.0F;
+        }
+        super.renderRecursively(poseStack, animatable, bone, renderType, bufferSource, buffer, isReRender, partialTick,
+                packedLight, packedOverlay, red, green, blue, alpha);
+        if (young) {
+            poseStack.popPose();
+        }
+    }
+
+    /** GeoBone#setHidden also hides the children, so every bone sets its own cubes and keeps its children drawn. */
+    static void showBones(Iterable<GeoBone> bones, Predicate<String> shown) {
+        for (GeoBone bone : bones) {
+            bone.setHidden(!shown.test(bone.getName()));
+            bone.setChildrenHidden(false);
+            showBones(bone.getChildBones(), shown);
+        }
     }
 
     @Override
@@ -174,15 +217,24 @@ public class BlockbenchMobRenderer<T extends Mob & UmrBlockbenchMob> extends Geo
         @Override
         public void setCustomAnimations(T entity, long instanceId, AnimationState<T> state) {
             super.setCustomAnimations(entity, instanceId, state);
+            float lift = entity.isDeadOrDying() ? 0.0F : entity.umrTailLift();
+            CoreGeoBone tail = lift == 0.0F ? null : this.getAnimationProcessor().getBone("tail");
+            if (tail != null) { // GeckoLib turns the X axis against the model file
+                tail.setRotX(tail.getRotX() - lift * Mth.DEG_TO_RAD);
+            }
             float amount = entity.isDeadOrDying() ? 0.0F : entity.umrHeadLook();
             EntityModelData data = state.getData(DataTickets.ENTITY_MODEL_DATA);
             CoreGeoBone head = amount > 0.0F ? this.getAnimationProcessor().getBone("head") : null;
             if (data == null || head == null) {
                 return;
             }
+            head.setRotZ(head.getRotZ() + entity.umrHeadRoll(state.getPartialTick()) * Mth.DEG_TO_RAD);
             float yaw = Mth.clamp(data.netHeadYaw(), -MAX_HEAD_YAW, MAX_HEAD_YAW) * amount * Mth.DEG_TO_RAD;
             float pitch = Mth.clamp(data.headPitch(), -MAX_HEAD_PITCH, MAX_HEAD_PITCH) * amount * Mth.DEG_TO_RAD;
             CoreGeoBone neck = this.getAnimationProcessor().getBone("neck");
+            if (neck != null && HorseView.lowersNeck(entity)) {
+                neck.setRotX(neck.getRotX() - HorseView.NECK_DIP * Mth.DEG_TO_RAD);
+            }
             if (neck != null) { // a real neck takes half of the turn
                 yaw *= 0.5F;
                 neck.setRotY(neck.getRotY() + yaw);

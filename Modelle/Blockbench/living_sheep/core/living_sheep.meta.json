@@ -1,0 +1,17 @@
+{
+  "name": "Sheep",
+  "name_de": "Schaf",
+  "id": "living_sheep",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "graze",
+    "hurt",
+    "idle",
+    "run",
+    "walk"
+  ],
+  "triggers": []
+}

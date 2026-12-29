@@ -1,0 +1,28 @@
+{
+  "name": "Grave Steed",
+  "name_de": "Grabross",
+  "faction": "Living",
+  "summary": "Das überarbeitete Zombiepferd, das es in 1.20.1 nur per Befehl gab: Es kommt nachts mit einem Zombiereiter. Ohne Reiter lässt es sich zähmen, heilt mit verrottetem Fleisch und ist nachts schneller.",
+  "abilities": [
+    "Kommt nachts mit einem Zombiereiter",
+    "Zähmbar, sobald der Reiter fällt",
+    "Heilt mit verrottetem Fleisch",
+    "Nachts schneller"
+  ],
+  "sounds": [],
+  "id": "grave_steed",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "death",
+    "graze",
+    "hurt",
+    "idle",
+    "rear",
+    "run",
+    "walk"
+  ],
+  "triggers": [
+    "rear"
+  ]
+}

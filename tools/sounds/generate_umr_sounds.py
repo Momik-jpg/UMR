@@ -1665,6 +1665,37 @@ def puffer_sting(v):  # a spine pricks: a tiny sharp tick and a squish
     dur = 0.25
     return place(dur, tick(4500, 2500, 1980 + v, 0.02), 0.0, 0.9) + place(dur, squelch(0.15, 1981 + v, 1400, 700, 0.6), 0.03, 0.5)
 
+# ---------------------------------------------------------------- farm animals: rooster, rabbit, ram
+def rooster_crow(v):  # cock-a-doodle-doo: two short calls, a rise, then the long falling one
+    dur = 1.55
+    k = jitter(v, 0.05)
+    out = np.zeros(n_samples(dur))
+    for at, length, a, b, c, gain, seed in ((0.0, 0.16, 520, 640, 600, 0.7, 2000), (0.2, 0.13, 640, 720, 680, 0.75, 2010),
+                                            (0.36, 0.26, 700, 900, 860, 0.9, 2020), (0.66, 0.8, 860, 930, 520, 1.0, 2030)):
+        f0 = curve([(0, a * k), (0.3, b * k), (0.7, b * k * 0.98), (1, c * k)], length)
+        call = voice(f0, [(1150, 420, 1.0), (2300, 650, 0.75), (3600, 900, 0.25)], seed + v, breath=0.45, fry=0.25, rough=0.5,
+                     jitter=0.1, shimmer=0.4, wander=0.05)
+        out += place(dur, call * env(length, 0.015, length * 0.35), at, gain)
+    return reverb(out, 0.5, 0.2, 2040 + v, 4500)
+
+
+def rabbit_thump(v):  # a hind foot drums on the ground: three dull, fast thuds
+    dur = 0.6
+    out = np.zeros(n_samples(dur))
+    for i in range(3):
+        at = 0.02 + 0.16 * i * jitter(v)
+        out += place(dur, thud(0.14, 2050 + 10 * v + i, 170 * jitter(v + i), 26), at, 1.0 - 0.12 * i)
+        out += place(dur, crackle(0.08, 2060 + 10 * v + i, 160, 1800, 1000) * decay(0.08, 40, 0.001), at, 0.2)
+    return reverb(out, 0.25, 0.12, 2070 + v, 2200)
+
+
+def ram_butt(v):  # hooves scrape, then horn and skull hit: a woody knock on a heavy thud
+    dur = 0.45
+    scrape = place(dur, shaped(0.12, [(1500, 900, 1.0)], 2080 + v) * env(0.12, 0.03, 0.05), 0.0, 0.25)
+    hit = place(dur, thud(0.25, 2082 + v, 140 * jitter(v), 20), 0.12) + place(dur, wood_crack(0.18, 2084 + v, size=0.45), 0.12, 0.45)
+    return reverb(scrape + hit, 0.2, 0.12, 2086 + v, 2600)
+
+
 RECIPES = {
     "living_bat_ambient": ("neutral", bat_ambient, 3), "living_bat_hurt": ("neutral", bat_hurt, 2),
     "living_bat_death": ("neutral", bat_death, 1), "living_bat_bite": ("hostile", bat_bite, 2),
@@ -1777,11 +1808,13 @@ RECIPES = {
     "living_pufferfish_death": ("neutral", lambda v: fish_death(v, 0.9, 1949), 1),
     "living_pufferfish_puff": ("neutral", puffer_puff, 2), "living_pufferfish_deflate": ("neutral", puffer_deflate, 2),
     "living_pufferfish_sting": ("neutral", puffer_sting, 2),
+    "living_chicken_crow": ("neutral", rooster_crow, 3), "living_rabbit_thump": ("neutral", rabbit_thump, 2),
+    "living_sheep_butt": ("neutral", ram_butt, 2),
 }
 
 
 def folder_and_event(key: str) -> tuple[str, str]:
-    for mob in ("living_tropical_fish", "living_pufferfish", "living_salmon", "living_cod", "living_llama",
+    for mob in ("living_chicken", "living_rabbit", "living_sheep", "living_tropical_fish", "living_pufferfish", "living_salmon", "living_cod", "living_llama",
                 "living_panda", "living_strider", "living_glow_squid", "giant_glow_squid", "living_squid", "living_bat", "living_ocelot", "living_axolotl", "polar_bear",
                 "giant_squid", "rooted_husk", "frost_stray", "coral_drowned", "helping_allay", "web_cave_spider",
                 "soul_endermite", "void_reaper", "living_boss", "witch_boss", "king_slime", "celestial_slime",

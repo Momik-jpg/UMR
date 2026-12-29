@@ -71,6 +71,7 @@ public final class LivingPolarBearEntity extends PolarBear implements UmrBlockbe
     static final int RIDE_CHARGE_COOLDOWN = 100;
     static final int FISH_GIFT_MIN = 3600;
     static final int FISH_GIFT_RANGE = 2400;
+    private static final BabyShape BABY = new BabyShape(1.35F, 0.8F, 1.1F, 0.8F, 15.0F, 2.5F);
     private static final int CHARGE_COOLDOWN = 160;
     private static final int CHARGE_MAX_TICKS = 50;
     /** Synced: the client needs the owner too, or it would neither steer the ridden bear nor offer the jump charge. */
@@ -783,6 +784,12 @@ public final class LivingPolarBearEntity extends PolarBear implements UmrBlockbe
     @Override
     public float umrHeadLook() {
         return 0.8F;
+    }
+
+    /** Cub. */
+    @Override
+    public BabyShape umrBabyShape() {
+        return BABY;
     }
 
     @Override

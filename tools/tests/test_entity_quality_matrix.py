@@ -13,6 +13,7 @@ SITH_JAVA = ROOT / "src/main/mobs/endermite/java/net/mysith"
 
 
 PROJECTILES = {"SLIME_SPIKE", "WATER_SHOT", "PUFFER_SPINE"}  # thrown things: no spawn egg, no attributes
+ITEM_IMAGES = {"MIRROR_DECOY"}  # exists only out of a mirror shard and mirrors its user: no spawn egg
 
 
 def _entity_registry():
@@ -57,7 +58,7 @@ def test_every_creative_spawnable_mob_has_spawn_egg_model_and_localization():
     en_us = json.loads((ASSETS / "lang/en_us.json").read_text(encoding="utf-8"))
 
     for entity in _entity_registry():
-        if entity["constant"] in PROJECTILES:
+        if entity["constant"] in PROJECTILES | ITEM_IMAGES:
             continue
         entity_id = entity["id"]
         constant = f'{entity["constant"]}_SPAWN_EGG'
@@ -91,6 +92,8 @@ def test_hostile_and_boss_entities_have_explicit_combat_implementation():
         "GIANT_GLOW_SQUID": JAVA / "entity/GiantGlowSquidEntity.java",
         "LIVING_BAT": JAVA / "entity/LivingBatEntity.java",
         "ROOTED_HUSK": JAVA / "entity/RootedHuskEntity.java",
+        "SNOW_GUARD": JAVA / "entity/SnowGuardEntity.java",
+        "MIRROR_MAGE": JAVA / "entity/MirrorMageEntity.java",
     }
     # summons that fight with the vanilla AI they extend (vex charge, wolf bite)
     vanilla_combat = {"ROOT_SPIRIT": "Vex", "WITCH_HOUND": "Wolf"}
@@ -105,6 +108,18 @@ def test_hostile_and_boss_entities_have_explicit_combat_implementation():
         "LIVING_LLAMA",
         "LIVING_PANDA",
         "LIVING_STRIDER",
+        "LIVING_PIG",
+        "LIVING_COW",
+        "LIVING_SHEEP",
+        "LIVING_CHICKEN",
+        "LIVING_RABBIT",
+        "CARAVAN_TRADER",
+        "STORM_STEED",
+        "LIVING_WOLF",
+        "LIVING_MOOSHROOM",
+        "LIVING_PARROT",
+        "GRAVE_STEED",
+        "MIRROR_DECOY",
         "LIVING_COD",
         "LIVING_SALMON",
         "LIVING_PUFFERFISH",

@@ -11,11 +11,24 @@ import com.Momik.usless_mobs.entity.GiantSquidEntity;
 import com.Momik.usless_mobs.entity.HelpingAllayEntity;
 import com.Momik.usless_mobs.entity.KingSlimeEntity;
 import com.Momik.usless_mobs.entity.LivingAxolotlEntity;
+import com.Momik.usless_mobs.entity.MirrorDecoyEntity;
+import com.Momik.usless_mobs.entity.MirrorMageEntity;
+import com.Momik.usless_mobs.entity.SnowGuardEntity;
+import com.Momik.usless_mobs.entity.StormSteedEntity;
+import com.Momik.usless_mobs.entity.FarmAnimals;
+import com.Momik.usless_mobs.entity.LivingWolfEntity;
+import com.Momik.usless_mobs.entity.LivingParrotEntity;
+import com.Momik.usless_mobs.entity.GraveSteedEntity;
 import com.Momik.usless_mobs.entity.LivingBatEntity;
 import com.Momik.usless_mobs.entity.LivingBossEntity;
 import com.Momik.usless_mobs.entity.LivingCodEntity;
 import com.Momik.usless_mobs.entity.LivingGlowSquidEntity;
 import com.Momik.usless_mobs.entity.LivingLlamaEntity;
+import com.Momik.usless_mobs.entity.LivingPigEntity;
+import com.Momik.usless_mobs.entity.LivingCowEntity;
+import com.Momik.usless_mobs.entity.LivingSheepEntity;
+import com.Momik.usless_mobs.entity.LivingChickenEntity;
+import com.Momik.usless_mobs.entity.LivingRabbitEntity;
 import com.Momik.usless_mobs.entity.LivingOcelotEntity;
 import com.Momik.usless_mobs.entity.LivingPandaEntity;
 import com.Momik.usless_mobs.entity.LivingPolarBearEntity;
@@ -31,10 +44,13 @@ import com.Momik.usless_mobs.entity.WitchBossEntity;
 import com.Momik.usless_mobs.registry.EditionRegister;
 import com.Momik.usless_mobs.registry.ModEntities;
 import java.util.List;
+import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.GlowSquid;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.ambient.Bat;
@@ -103,6 +119,22 @@ public final class CommonModEvents {
         event.put(ModEntities.LIVING_LLAMA.get(), LivingLlamaEntity.createAttributes().build());
         event.put(ModEntities.LIVING_PANDA.get(), LivingPandaEntity.createAttributes().build());
         event.put(ModEntities.LIVING_STRIDER.get(), LivingStriderEntity.createAttributes().build());
+        event.put(ModEntities.LIVING_PIG.get(), LivingPigEntity.createAttributes().build());
+        event.put(ModEntities.LIVING_COW.get(), LivingCowEntity.createAttributes().build());
+        event.put(ModEntities.LIVING_SHEEP.get(), LivingSheepEntity.createAttributes().build());
+        event.put(ModEntities.LIVING_CHICKEN.get(), LivingChickenEntity.createAttributes().build());
+        event.put(ModEntities.LIVING_RABBIT.get(), LivingRabbitEntity.createAttributes().build());
+        event.put(ModEntities.CARAVAN_TRADER.get(), Mob.createMobAttributes().build()); // like vanilla's
+        event.put(ModEntities.SNOW_GUARD.get(), SnowGuardEntity.createAttributes().build());
+        event.put(ModEntities.STORM_STEED.get(), StormSteedEntity.createAttributes().build());
+        event.put(ModEntities.LIVING_WOLF.get(), LivingWolfEntity.createAttributes().build());
+        event.put(ModEntities.LIVING_MOOSHROOM.get(), Cow.createAttributes().build());
+        event.put(ModEntities.LIVING_PARROT.get(), LivingParrotEntity.createAttributes().build());
+        event.put(ModEntities.GRAVE_STEED.get(), GraveSteedEntity.createAttributes().build());
+        if (EditionRegister.has(ModEntities.MIRROR_MAGE)) {
+            event.put(ModEntities.MIRROR_MAGE.get(), MirrorMageEntity.createAttributes().build());
+            event.put(ModEntities.MIRROR_DECOY.get(), MirrorDecoyEntity.createAttributes().build());
+        }
         event.put(ModEntities.LIVING_COD.get(), LivingCodEntity.createAttributes().build());
         event.put(ModEntities.LIVING_SALMON.get(), LivingSalmonEntity.createAttributes().build());
         event.put(ModEntities.LIVING_PUFFERFISH.get(), LivingPufferfishEntity.createAttributes().build());
@@ -226,6 +258,48 @@ public final class CommonModEvents {
                 (type, level, reason, pos, random) -> Animal.checkAnimalSpawnRules(
                         castType(type), level, reason, pos, random),
                 SpawnPlacementRegisterEvent.Operation.OR);
+        for (var animal : List.of(ModEntities.LIVING_PIG.get(), ModEntities.LIVING_COW.get(), ModEntities.LIVING_SHEEP.get(),
+                ModEntities.LIVING_CHICKEN.get())) {
+            event.register(animal,
+                    SpawnPlacements.Type.ON_GROUND,
+                    Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    (type, level, reason, pos, random) -> Animal.checkAnimalSpawnRules(
+                            castType(type), level, reason, pos, random),
+                    SpawnPlacementRegisterEvent.Operation.OR);
+        }
+        event.register(ModEntities.LIVING_WOLF.get(),
+                SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (type, level, reason, pos, random) -> FarmAnimals.canSpawnOn(BlockTags.WOLVES_SPAWNABLE_ON, level, pos),
+                SpawnPlacementRegisterEvent.Operation.OR);
+        event.register(ModEntities.LIVING_MOOSHROOM.get(),
+                SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (type, level, reason, pos, random) -> FarmAnimals.canSpawnOn(BlockTags.MOOSHROOMS_SPAWNABLE_ON, level, pos),
+                SpawnPlacementRegisterEvent.Operation.OR);
+        event.register(ModEntities.LIVING_PARROT.get(),
+                SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING,
+                (type, level, reason, pos, random) -> FarmAnimals.canSpawnOn(BlockTags.PARROTS_SPAWNABLE_ON, level, pos),
+                SpawnPlacementRegisterEvent.Operation.OR);
+        event.register(ModEntities.LIVING_RABBIT.get(),
+                SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (type, level, reason, pos, random) -> Rabbit.checkRabbitSpawnRules(
+                        castType(type), level, reason, pos, random),
+                SpawnPlacementRegisterEvent.Operation.OR);
+        event.register(ModEntities.CARAVAN_TRADER.get(),
+                SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                Mob::checkMobSpawnRules,
+                SpawnPlacementRegisterEvent.Operation.OR);
+        if (EditionRegister.has(ModEntities.MIRROR_MAGE)) {
+            event.register(ModEntities.MIRROR_MAGE.get(),
+                    SpawnPlacements.Type.ON_GROUND,
+                    Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    Monster::checkMonsterSpawnRules,
+                    SpawnPlacementRegisterEvent.Operation.OR);
+        }
         event.register(ModEntities.LIVING_STRIDER.get(),
                 SpawnPlacements.Type.IN_LAVA,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,

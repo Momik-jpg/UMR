@@ -1,0 +1,30 @@
+{
+  "name": "Lookout Parrot",
+  "name_de": "Späherpapagei",
+  "faction": "Living",
+  "summary": "Der überarbeitete Papagei: Hakenschnabel, Federhaube und zweiteilige Flügel in fünf Farben. Er bleibt beim Springen auf der Schulter, warnt vor Monstern im Rücken, hackt nach Angreifern, lässt sich heilen und züchten.",
+  "abilities": [
+    "Bleibt beim Springen auf der Schulter",
+    "Warnt vor Monstern im Rücken",
+    "Hackt nach Angreifern",
+    "Heilbar mit Samen, züchtbar mit Melonenscheiben"
+  ],
+  "sounds": [],
+  "id": "living_parrot",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "alarm",
+    "attack",
+    "dance",
+    "death",
+    "fly",
+    "hurt",
+    "idle",
+    "sit",
+    "walk"
+  ],
+  "triggers": [
+    "alarm"
+  ]
+}

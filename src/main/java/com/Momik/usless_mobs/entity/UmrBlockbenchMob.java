@@ -53,6 +53,21 @@ public interface UmrBlockbenchMob extends GeoEntity {
         return "";
     }
 
+    /** Proportions of the young (client side, and for the pace of their steps). */
+    default BabyShape umrBabyShape() {
+        return BabyShape.SMALL_ADULT;
+    }
+
+    /** True when {@link #umrShowBone} may hide parts of the model (saddle, bell, horns, chick body ...). */
+    default boolean umrHasOptionalBones() {
+        return false;
+    }
+
+    /** Whether the cubes of this bone are drawn (client side); its children are asked separately. */
+    default boolean umrShowBone(String bone) {
+        return true;
+    }
+
     /**
      * Development QA hook: start an ability by name the way the AI would (e.g. the octopus
      * "camouflage"). Returns false when the mob has no such ability; QA then only plays the clip.
@@ -138,6 +153,26 @@ public interface UmrBlockbenchMob extends GeoEntity {
         return 0.0F;
     }
 
+    /** RGB this bone and its children are multiplied with (client side), e.g. a dyed collar; -1 = no tint. */
+    default int umrBoneTint(String bone) {
+        return -1;
+    }
+
+    /** Degrees the root of the tail is raised on top of the clip (client side), e.g. a wolf showing its health. */
+    default float umrTailLift() {
+        return 0.0F;
+    }
+
+    /** Degrees the head is tilted to the side on top of the clip (client side), e.g. a begging wolf. */
+    default float umrHeadRoll(float partialTick) {
+        return 0.0F;
+    }
+
+    /** False for mobs that must not cast a shadow (client side), e.g. the Mirror Mage's images. */
+    default boolean umrCastsShadow() {
+        return true;
+    }
+
     /** {min, max} playback rate of a ground-speed-matched locomotion clip. */
     default double[] umrLocomotionRateLimits(String clip) {
         return new double[] {0.5D, 2.0D};
@@ -191,8 +226,8 @@ public interface UmrBlockbenchMob extends GeoEntity {
             double rate;
             if (ground > 0.0D && state.getAnimatable() instanceof Entity entity) {
                 double[] limits = umrLocomotionRateLimits(clip);
-                // half-sized young take half-sized steps, so they need twice the pace
-                double size = entity instanceof LivingEntity young && young.isBaby() ? 0.5D : 1.0D;
+                // half-sized young take half-sized steps (shorter still on stubby legs), so they need twice the pace
+                double size = entity instanceof LivingEntity young && young.isBaby() ? 0.5D * umrBabyShape().legs() : 1.0D;
                 rate = UmrGait.rate(entity, state.getPartialTick(), ground * size, limits[0], limits[1] / size);
             } else {
                 rate = umrLocomotionSpeed(clip, state.getLimbSwingAmount());

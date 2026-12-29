@@ -20,7 +20,7 @@ def test_husk_schedules_damage_instead_of_hitting_before_windup():
 
 def test_husk_rechecks_range_los_and_cancelled_target_before_damage():
     source = ENTITY.read_text()
-    assert 'inflate(0.65D).intersects(target.getBoundingBox())' in source
+    assert 'inflate(UmrEdition.COMPLETE ? 0.65D : 0.70D).intersects(target.getBoundingBox())' in source
     assert 'this.hasLineOfSight(target)' in source
     assert 'this.getTarget() != target' in source
     assert 'this.isNoAi()' in source

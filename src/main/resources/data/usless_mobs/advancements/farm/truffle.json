@@ -1,0 +1,28 @@
+{
+  "parent": "minecraft:husbandry/breed_an_animal",
+  "display": {
+    "icon": {
+      "item": "usless_mobs:truffle"
+    },
+    "title": {
+      "translate": "advancements.usless_mobs.farm.truffle.title"
+    },
+    "description": {
+      "translate": "advancements.usless_mobs.farm.truffle.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "trigger": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "trigger"
+    ]
+  ]
+}

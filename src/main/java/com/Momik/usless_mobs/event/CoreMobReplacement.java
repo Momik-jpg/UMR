@@ -19,7 +19,7 @@ import net.minecraftforge.fml.common.Mod;
  * UMR Core: our mobs replace the vanilla ones (UMR Complete adds them next to vanilla instead). Animals are replaced
  * completely; the stronger monsters make up about two of three, so the early game stays fair.
  * Each vanilla mob is rolled once (also mobs from older worlds and world generation); named, persistent and
- * leashed mobs stay what they are.
+ * leashed mobs stay what they are. UMR Complete only replaces mobs that have no natural spawns to add ours next to.
  */
 @Mod.EventBusSubscriber(modid = Usless_mobs.MODID)
 public final class CoreMobReplacement {
@@ -29,7 +29,19 @@ public final class CoreMobReplacement {
     public static final float ANIMAL_SHARE = 1.0F;
     public static final float MONSTER_SHARE = 0.65F;
 
-    private record Replacement(Supplier<? extends EntityType<? extends Mob>> type, float share, boolean animal) {}
+    /** Half of the skeleton traps in UMR Complete, like the Caravan Trader. */
+    public static final float COMPLETE_STEED_SHARE = 0.5F;
+
+    /** {@code completeShare}: for mobs without spawns of their own, which UMR Complete could not add next to vanilla. */
+    private record Replacement(Supplier<? extends EntityType<? extends Mob>> type, float share, boolean animal, float completeShare) {
+        Replacement(Supplier<? extends EntityType<? extends Mob>> type, float share, boolean animal) {
+            this(type, share, animal, 0.0F);
+        }
+
+        float editionShare() {
+            return UmrEdition.COMPLETE ? this.completeShare : this.share;
+        }
+    }
 
     private static Map<EntityType<?>, Replacement> replacements;
 
@@ -47,6 +59,18 @@ public final class CoreMobReplacement {
                     Map.entry(EntityType.LLAMA, new Replacement(ModEntities.LIVING_LLAMA, ANIMAL_SHARE, true)),
                     Map.entry(EntityType.PANDA, new Replacement(ModEntities.LIVING_PANDA, ANIMAL_SHARE, true)),
                     Map.entry(EntityType.STRIDER, new Replacement(ModEntities.LIVING_STRIDER, ANIMAL_SHARE, true)),
+                    Map.entry(EntityType.PIG, new Replacement(ModEntities.LIVING_PIG, ANIMAL_SHARE, true)),
+                    Map.entry(EntityType.COW, new Replacement(ModEntities.LIVING_COW, ANIMAL_SHARE, true)),
+                    Map.entry(EntityType.SHEEP, new Replacement(ModEntities.LIVING_SHEEP, ANIMAL_SHARE, true)),
+                    Map.entry(EntityType.CHICKEN, new Replacement(ModEntities.LIVING_CHICKEN, ANIMAL_SHARE, true)),
+                    Map.entry(EntityType.RABBIT, new Replacement(ModEntities.LIVING_RABBIT, ANIMAL_SHARE, true)),
+                    // built by players: a snow golem always becomes a guard
+                    Map.entry(EntityType.SNOW_GOLEM, new Replacement(ModEntities.SNOW_GUARD, ANIMAL_SHARE, true, ANIMAL_SHARE)),
+                    Map.entry(EntityType.SKELETON_HORSE, new Replacement(ModEntities.STORM_STEED, ANIMAL_SHARE, true, COMPLETE_STEED_SHARE)),
+                    Map.entry(EntityType.WOLF, new Replacement(ModEntities.LIVING_WOLF, ANIMAL_SHARE, true)),
+                    Map.entry(EntityType.MOOSHROOM, new Replacement(ModEntities.LIVING_MOOSHROOM, ANIMAL_SHARE, true)),
+                    Map.entry(EntityType.PARROT, new Replacement(ModEntities.LIVING_PARROT, ANIMAL_SHARE, true)),
+                    Map.entry(EntityType.ZOMBIE_HORSE, new Replacement(ModEntities.GRAVE_STEED, ANIMAL_SHARE, true)),
                     Map.entry(EntityType.COD, new Replacement(ModEntities.LIVING_COD, ANIMAL_SHARE, true)),
                     Map.entry(EntityType.SALMON, new Replacement(ModEntities.LIVING_SALMON, ANIMAL_SHARE, true)),
                     Map.entry(EntityType.PUFFERFISH, new Replacement(ModEntities.LIVING_PUFFERFISH, ANIMAL_SHARE, true)),
@@ -70,16 +94,16 @@ public final class CoreMobReplacement {
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onJoinLevel(EntityJoinLevelEvent event) {
-        if (UmrEdition.COMPLETE || !(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof Mob mob)) {
+        if (!(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof Mob mob)) {
             return;
         }
         Replacement replacement = replacements().get(mob.getType());
-        if (replacement == null || mob.getPersistentData().getBoolean(ROLLED_KEY)) {
+        if (replacement == null || replacement.editionShare() <= 0.0F || mob.getPersistentData().getBoolean(ROLLED_KEY)) {
             return;
         }
         mob.getPersistentData().putBoolean(ROLLED_KEY, true);
         if (mob.getTags().contains(NO_REPLACE_TAG) || mob.hasCustomName() || mob.isPersistenceRequired() || mob.isLeashed() || mob.isPassenger() || mob.isVehicle()
-                || level.random.nextFloat() >= replacement.share()) {
+                || level.random.nextFloat() >= replacement.editionShare()) {
             return;
         }
         Mob umr = replacement.type().get().create(level);

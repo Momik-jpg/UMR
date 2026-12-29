@@ -1,0 +1,29 @@
+{
+  "name": "Snow Guard",
+  "name_de": "Schneewächter",
+  "faction": "Living",
+  "summary": "Der überarbeitete Schneegolem: Schal, Astarme zum Werfen und unter dem Kürbis ein Schneemanngesicht. Seine Schneebälle tun weh und lassen Monster erfrieren, er bewacht seinen Platz und wird mit Packeis hitzefest.",
+  "abilities": [
+    "Schneebälle frieren Monster ein",
+    "Bewacht seinen Platz",
+    "Mit Packeis gehärtet schmilzt er nirgends",
+    "Lässt sich mit Schneebällen flicken"
+  ],
+  "sounds": [],
+  "id": "snow_guard",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "greet",
+    "hurt",
+    "idle",
+    "run",
+    "walk"
+  ],
+  "triggers": [
+    "attack",
+    "greet"
+  ]
+}

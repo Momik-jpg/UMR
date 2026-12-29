@@ -95,8 +95,9 @@ def verify(root: Path) -> int:
     if f'"{V07_GEO}"' not in active_renderer or "this.withScale(CorruptedSilverfishEntity.MODEL_SCALE);" not in active_renderer:
         return fail("V07 geometry/scale renderer binding changed")
     entity = (root / "src/main/mobs/endermite/java/net/mysith/silverfish/CorruptedSilverfishEntity.java").read_text(encoding="utf-8")
-    for contract in ("MODEL_SCALE = 0.90F", "BODY_WIDTH = 0.72F", "BODY_HEIGHT = 0.50F", "double half = BODY_WIDTH / 2.0D",
-                     "PART_WIDTH = 0.38F", "PART_HEIGHT = 0.32F", "PART_FRONT_OFFSET = 0.50D", "PART_REAR_OFFSET = 0.50D",
+    for contract in ("MODEL_SCALE = UmrEdition.COMPLETE ? 0.90F", "BODY_WIDTH = UmrEdition.COMPLETE ? 0.72F", "BODY_HEIGHT = UmrEdition.COMPLETE ? 0.50F", "double half = BODY_WIDTH / 2.0D",
+                     "PART_WIDTH = UmrEdition.COMPLETE ? 0.38F", "PART_HEIGHT = 0.32F", "PART_FRONT_OFFSET = UmrEdition.COMPLETE ? 0.50D",
+                     "PART_REAR_OFFSET = UmrEdition.COMPLETE ? 0.50D",
                      "DEATH_REMOVAL_TICKS = 44", "WALK_ANIMATION_SPEED = 3.0D"):
         if contract not in entity:
             return fail(f"V08 hitbox/death/gait contract changed: {contract}")

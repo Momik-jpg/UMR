@@ -1,0 +1,28 @@
+{
+  "name": "Woolly Sheep",
+  "name_de": "Wollschaf",
+  "faction": "Living",
+  "summary": "Das überarbeitete Schaf: echtes Vlies mit Locken, das beim Scheren verschwindet, Widder mit gedrehten Hörnern. Grast es ungeschoren weiter, wächst ihm dicke Winterwolle, die beim Scheren deutlich mehr hergibt.",
+  "abilities": [
+    "Dicke Winterwolle: mehr Ertrag nach langem Grasen",
+    "Widder stossen Angreifer weg",
+    "Alle 16 Wollfarben"
+  ],
+  "sounds": [],
+  "id": "living_sheep",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "graze",
+    "hurt",
+    "idle",
+    "run",
+    "walk"
+  ],
+  "triggers": [
+    "graze",
+    "attack"
+  ]
+}

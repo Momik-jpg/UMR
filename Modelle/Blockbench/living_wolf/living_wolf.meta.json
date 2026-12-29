@@ -1,0 +1,30 @@
+{
+  "name": "Pack Wolf",
+  "name_de": "Rudelwolf",
+  "faction": "Living",
+  "summary": "Der überarbeitete Wolf: Hals, Kiefer, Pfoten und buschiger Schwanz, vier Felle je nach Gegend. Gezähmt hält er doppelt so viel aus, trägt Pferderüstung, bringt verschossene Pfeile zurück und zieht sich verletzt zurück, statt zu sterben.",
+  "abilities": [
+    "40 Lebenspunkte, Futter heilt doppelt",
+    "Trägt Pferderüstung",
+    "Bringt Pfeile zurück",
+    "Meidet Lava und Feuer",
+    "Zieht sich verletzt zurück"
+  ],
+  "sounds": [],
+  "id": "living_wolf",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "run",
+    "shake",
+    "sit",
+    "walk"
+  ],
+  "triggers": [
+    "shake"
+  ]
+}

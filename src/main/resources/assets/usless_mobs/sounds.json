@@ -2985,5 +2985,473 @@
         "name": "usless_mobs:entity/living_pufferfish/sting_2"
       }
     ]
+  },
+  "farm_dig": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.farm_dig",
+    "sounds": [
+      {
+        "name": "minecraft:dig/grass1",
+        "volume": 1.0,
+        "pitch": 1.0
+      },
+      {
+        "name": "minecraft:dig/grass2",
+        "volume": 1.0,
+        "pitch": 1.0
+      },
+      {
+        "name": "minecraft:dig/grass3",
+        "volume": 1.0,
+        "pitch": 1.0
+      },
+      {
+        "name": "minecraft:dig/grass4",
+        "volume": 1.0,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "alpine_cow_bell": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.alpine_cow_bell",
+    "sounds": [
+      {
+        "name": "minecraft:note/cow_bell",
+        "volume": 1.0,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "caravan_trader_bell": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.caravan_trader_bell",
+    "sounds": [
+      {
+        "name": "minecraft:block/bell/bell_use01",
+        "volume": 0.8,
+        "pitch": 1.15
+      },
+      {
+        "name": "minecraft:block/bell/bell_use02",
+        "volume": 0.8,
+        "pitch": 1.15
+      }
+    ]
+  },
+  "living_chicken_crow": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_chicken_crow",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_chicken/crow_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_chicken/crow_2"
+      },
+      {
+        "name": "usless_mobs:entity/living_chicken/crow_3"
+      }
+    ]
+  },
+  "living_rabbit_thump": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_rabbit_thump",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_rabbit/thump_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_rabbit/thump_2"
+      }
+    ]
+  },
+  "living_sheep_butt": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.living_sheep_butt",
+    "sounds": [
+      {
+        "name": "usless_mobs:entity/living_sheep/butt_1"
+      },
+      {
+        "name": "usless_mobs:entity/living_sheep/butt_2"
+      }
+    ]
+  },
+  "snow_guard_throw": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.snow_guard_throw",
+    "sounds": [
+      {
+        "name": "minecraft:random/bow",
+        "volume": 0.5,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "snow_guard_repair": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.snow_guard_repair",
+    "sounds": [
+      {
+        "name": "minecraft:dig/snow1",
+        "volume": 1,
+        "pitch": 1
+      },
+      {
+        "name": "minecraft:dig/snow2",
+        "volume": 1,
+        "pitch": 1
+      },
+      {
+        "name": "minecraft:dig/snow3",
+        "volume": 1,
+        "pitch": 1
+      },
+      {
+        "name": "minecraft:dig/snow4",
+        "volume": 1,
+        "pitch": 1
+      }
+    ]
+  },
+  "snow_guard_harden": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.snow_guard_harden",
+    "sounds": [
+      {
+        "name": "minecraft:block/amethyst_cluster/place1",
+        "volume": 1,
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:block/amethyst_cluster/place2",
+        "volume": 1,
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:block/amethyst_cluster/place3",
+        "volume": 1,
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:block/amethyst_cluster/place4",
+        "volume": 1,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "storm_steed_charge": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.storm_steed_charge",
+    "sounds": [
+      {
+        "name": "minecraft:item/trident/thunder1",
+        "volume": 0.4,
+        "pitch": 1.3
+      },
+      {
+        "name": "minecraft:item/trident/thunder2",
+        "volume": 0.4,
+        "pitch": 1.3
+      }
+    ]
+  },
+  "storm_steed_mend": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.storm_steed_mend",
+    "sounds": [
+      {
+        "name": "minecraft:mob/horse/skeleton/hit1",
+        "volume": 0.6,
+        "pitch": 1.3
+      },
+      {
+        "name": "minecraft:mob/horse/skeleton/hit2",
+        "volume": 0.6,
+        "pitch": 1.3
+      },
+      {
+        "name": "minecraft:mob/horse/skeleton/hit3",
+        "volume": 0.6,
+        "pitch": 1.3
+      },
+      {
+        "name": "minecraft:mob/horse/skeleton/hit4",
+        "volume": 0.6,
+        "pitch": 1.3
+      }
+    ]
+  },
+  "mirror_mage_prepare": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.mirror_mage_prepare",
+    "sounds": [
+      {
+        "name": "minecraft:mob/illusion_illager/prepare_mirror",
+        "volume": 1,
+        "pitch": 1
+      }
+    ]
+  },
+  "mirror_mage_blind": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.mirror_mage_blind",
+    "sounds": [
+      {
+        "name": "minecraft:mob/illusion_illager/prepare_blind",
+        "volume": 1,
+        "pitch": 1
+      }
+    ]
+  },
+  "mirror_mage_swap": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.mirror_mage_swap",
+    "sounds": [
+      {
+        "name": "minecraft:mob/illusion_illager/mirror_move1",
+        "volume": 1,
+        "pitch": 1
+      },
+      {
+        "name": "minecraft:mob/illusion_illager/mirror_move2",
+        "volume": 1,
+        "pitch": 1
+      }
+    ]
+  },
+  "mirror_mage_burst": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.mirror_mage_burst",
+    "sounds": [
+      {
+        "name": "minecraft:random/glass1",
+        "volume": 0.7,
+        "pitch": 1.2
+      },
+      {
+        "name": "minecraft:random/glass2",
+        "volume": 0.7,
+        "pitch": 1.2
+      }
+    ]
+  },
+  "mirror_mage_shoot": {
+    "category": "hostile",
+    "subtitle": "subtitles.usless_mobs.mirror_mage_shoot",
+    "sounds": [
+      {
+        "name": "minecraft:random/bow",
+        "volume": 0.6,
+        "pitch": 1.2
+      }
+    ]
+  },
+  "mirror_decoy_hurt": {
+    "category": "players",
+    "subtitle": "subtitles.usless_mobs.mirror_decoy_hurt",
+    "sounds": [
+      {
+        "name": "minecraft:block/amethyst_cluster/break1",
+        "volume": 0.8,
+        "pitch": 1.1
+      },
+      {
+        "name": "minecraft:block/amethyst_cluster/break2",
+        "volume": 0.8,
+        "pitch": 1.1
+      },
+      {
+        "name": "minecraft:block/amethyst_cluster/break3",
+        "volume": 0.8,
+        "pitch": 1.1
+      },
+      {
+        "name": "minecraft:block/amethyst_cluster/break4",
+        "volume": 0.8,
+        "pitch": 1.1
+      }
+    ]
+  },
+  "pack_wolf_armor": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.pack_wolf_armor",
+    "sounds": [
+      {
+        "name": "minecraft:mob/horse/armor",
+        "volume": 0.7,
+        "pitch": 1.2
+      }
+    ]
+  },
+  "pack_wolf_fetch": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.pack_wolf_fetch",
+    "sounds": [
+      {
+        "name": "minecraft:mob/wolf/bark1",
+        "volume": 0.6,
+        "pitch": 1.2
+      },
+      {
+        "name": "minecraft:mob/wolf/bark2",
+        "volume": 0.6,
+        "pitch": 1.2
+      },
+      {
+        "name": "minecraft:mob/wolf/bark3",
+        "volume": 0.6,
+        "pitch": 1.2
+      }
+    ]
+  },
+  "myceling_cow_shear": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.myceling_cow_shear",
+    "sounds": [
+      {
+        "name": "minecraft:mob/sheep/shear",
+        "volume": 1,
+        "pitch": 0.9
+      }
+    ]
+  },
+  "myceling_cow_grow": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.myceling_cow_grow",
+    "sounds": [
+      {
+        "name": "minecraft:item/bonemeal/bonemeal1",
+        "volume": 0.8,
+        "pitch": 1
+      },
+      {
+        "name": "minecraft:item/bonemeal/bonemeal2",
+        "volume": 0.8,
+        "pitch": 1
+      },
+      {
+        "name": "minecraft:item/bonemeal/bonemeal3",
+        "volume": 0.8,
+        "pitch": 1
+      },
+      {
+        "name": "minecraft:item/bonemeal/bonemeal4",
+        "volume": 0.8,
+        "pitch": 1
+      },
+      {
+        "name": "minecraft:item/bonemeal/bonemeal5",
+        "volume": 0.8,
+        "pitch": 1
+      }
+    ]
+  },
+  "lookout_parrot_eat": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.lookout_parrot_eat",
+    "sounds": [
+      {
+        "name": "minecraft:mob/parrot/eat1",
+        "volume": 1,
+        "pitch": 1
+      },
+      {
+        "name": "minecraft:mob/parrot/eat2",
+        "volume": 1,
+        "pitch": 1
+      },
+      {
+        "name": "minecraft:mob/parrot/eat3",
+        "volume": 1,
+        "pitch": 1
+      }
+    ]
+  },
+  "lookout_parrot_alarm": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.lookout_parrot_alarm",
+    "sounds": [
+      {
+        "name": "minecraft:mob/parrot/hurt1",
+        "volume": 0.9,
+        "pitch": 1.3
+      },
+      {
+        "name": "minecraft:mob/parrot/hurt2",
+        "volume": 0.9,
+        "pitch": 1.3
+      }
+    ]
+  },
+  "lookout_parrot_peck": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.lookout_parrot_peck",
+    "sounds": [
+      {
+        "name": "minecraft:mob/parrot/idle1",
+        "volume": 0.8,
+        "pitch": 1.4
+      },
+      {
+        "name": "minecraft:mob/parrot/idle2",
+        "volume": 0.8,
+        "pitch": 1.4
+      }
+    ]
+  },
+  "grave_steed_eat": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.grave_steed_eat",
+    "sounds": [
+      {
+        "name": "minecraft:random/eat1",
+        "volume": 0.7,
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:random/eat2",
+        "volume": 0.7,
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:random/eat3",
+        "volume": 0.7,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "horse_train": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.horse_train",
+    "sounds": [
+      {
+        "name": "minecraft:random/orb",
+        "volume": 0.4,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "sniffer_scent": {
+    "category": "neutral",
+    "subtitle": "subtitles.usless_mobs.sniffer_scent",
+    "sounds": [
+      {
+        "name": "minecraft:mob/sniffer/scenting1",
+        "volume": 1,
+        "pitch": 1
+      },
+      {
+        "name": "minecraft:mob/sniffer/scenting2",
+        "volume": 1,
+        "pitch": 1
+      },
+      {
+        "name": "minecraft:mob/sniffer/scenting3",
+        "volume": 1,
+        "pitch": 1
+      }
+    ]
   }
 }

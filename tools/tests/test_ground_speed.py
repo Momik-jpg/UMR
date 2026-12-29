@@ -20,6 +20,16 @@ SPEEDS = {
     "living_ocelot": {"walk": 3.04, "sneak": 1.61, "run": 8.48},
     "living_panda": {"walk": 0.86, "run": 5.0},
     "witch_hound": {"walk": 1.278, "run": 5.081},
+    "living_pig": {"walk": 0.792, "run": 2.834},
+    "living_cow": {"walk": 0.799, "run": 3.906},
+    "living_sheep": {"walk": 0.849, "run": 3.581},
+    "living_chicken": {"walk": 0.776, "run": 2.222},
+    "caravan_trader": {"walk": 1.232, "run": 3.790},
+    "storm_steed": {"walk": 1.110, "run": 6.080},
+    "living_wolf": {"walk": 1.210, "run": 4.890},
+    "living_mooshroom": {"walk": 0.799, "run": 3.906},
+    "grave_steed": {"walk": 0.990, "run": 5.480},
+    "mirror_mage": {"walk": 1.140, "run": 3.690},
 }
 
 
