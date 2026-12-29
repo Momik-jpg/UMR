@@ -16,6 +16,7 @@ import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.animal.horse.Llama;
@@ -225,14 +226,19 @@ public class CaravanTraderEntity extends WanderingTrader implements UmrBlockbenc
 
     /** Rings the bell and tells everyone in range how far away he stands, and where. Returns how many were told. */
     public int callOut(ServerLevel level) {
-        this.playSound(ModSounds.CARAVAN_TRADER_BELL.get(), 3.0F, 1.0F);
+        return callOut(level, this);
+    }
+
+    /** The same call for whoever looks like a trader ({@link MirrorMageEntity#disguise}). */
+    public static int callOut(ServerLevel level, Mob caller) {
+        caller.playSound(ModSounds.CARAVAN_TRADER_BELL.get(), 3.0F, 1.0F);
         int told = 0;
         for (Player player : level.players()) {
-            double distance = player.distanceTo(this);
+            double distance = player.distanceTo(caller);
             if (distance > CALL_RANGE) {
                 continue;
             }
-            Direction where = Direction.getNearest(this.getX() - player.getX(), 0.0D, this.getZ() - player.getZ());
+            Direction where = Direction.getNearest(caller.getX() - player.getX(), 0.0D, caller.getZ() - player.getZ());
             player.displayClientMessage(Component.translatable("message.usless_mobs.caravan_trader.arrived", (int) distance,
                     Component.translatable("message.usless_mobs.direction." + where.getName())).withStyle(ChatFormatting.GOLD), false);
             told++;

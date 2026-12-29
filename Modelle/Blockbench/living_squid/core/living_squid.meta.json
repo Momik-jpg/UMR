@@ -1,0 +1,17 @@
+{
+  "name": "Squid",
+  "name_de": "Tintenfisch",
+  "id": "living_squid",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "death",
+    "grab",
+    "hurt",
+    "idle",
+    "ink",
+    "walk"
+  ],
+  "triggers": []
+}

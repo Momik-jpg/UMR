@@ -65,7 +65,12 @@ data/usless_mobs/recipes/slime_ball_from_blauer_schleimball.json
 data/usless_mobs/recipes/slime_kompass.json
 data/usless_mobs/worldgen/configured_feature/slime_cave.json
 data/usless_mobs/worldgen/placed_feature/slime_cave.json
-# the Mirror Mage is Complete-only: vanilla never spawns its illusioner, so Core has nothing to replace
-data/usless_mobs/advancements/wilds/mirror_mage_found.json
+# in Core the Mirror Mage only comes disguised as a trader (CaravanTraderReplacement), never by himself or in raids
 data/usless_mobs/forge/biome_modifier/mirror_mage_spawns.json
-data/usless_mobs/loot_tables/entities/mirror_mage.json
+# the Core looks of these mobs (tools/blockbench/core_mobs) have no glowing parts
+assets/usless_mobs/textures/entity/coral_drowned_glowmask.png
+assets/usless_mobs/textures/entity/rooted_husk_glowmask.png
+assets/usless_mobs/textures/entity/frost_stray_glowmask.png
+assets/usless_mobs/textures/entity/frost_stray_raid_glowmask.png
+assets/usless_mobs/textures/entity/living_squid_glowmask.png
+assets/usless_mobs/textures/entity/mirror_mage_glowmask.png

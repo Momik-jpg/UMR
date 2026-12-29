@@ -1,5 +1,6 @@
 package com.Momik.usless_mobs.entity;
 
+import com.Momik.usless_mobs.UmrEdition;
 import net.minecraft.world.entity.player.Player;
 import com.Momik.usless_mobs.event.CoreAdvancements;
 import com.Momik.usless_mobs.registry.ModItems;
@@ -451,6 +452,11 @@ public class FrostStrayEntity extends Stray implements UmrBlockbenchMob {
     @Override
     public double umrClipGroundSpeed(String clip) {
         return "walk".equals(clip) ? 2.03D : 0.0D;
+    }
+
+    @Override
+    public HeldItemAnchor umrHeldItemAnchor() {
+        return UmrEdition.COMPLETE ? null : HeldItemAnchor.fist("hand_right"); // the bow is part of the Complete model; the Core model holds the real one
     }
 
     @Override

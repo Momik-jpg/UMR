@@ -71,7 +71,7 @@ class WebCaveSpiderGeckoLibContract(unittest.TestCase):
 
     def test_scaled_body_fits_the_hitbox(self) -> None:
         entities = (JAVA / "registry/ModEntities.java").read_text(encoding="utf-8")
-        self.assertIn(".sized(0.95F, 0.56F)", entities)
+        self.assertIn(".sized(coreOr(0.70F, 0.95F), coreOr(0.50F, 0.56F))", entities)
         geo = json.loads((ASSETS / "geo/web_cave_spider.geo.json").read_text(encoding="utf-8"))
         body = [c for b in geo["minecraft:geometry"][0]["bones"]
                 if b["name"] in ("body", "head", "abdomen") for c in b.get("cubes", [])]

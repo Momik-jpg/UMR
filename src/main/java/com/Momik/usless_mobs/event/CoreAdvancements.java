@@ -41,6 +41,7 @@ public final class CoreAdvancements {
     public static final String SNOW_GUARD_ICE = "wilds/snow_guard_ice";
     public static final String STORM_STEED_WATER = "wilds/storm_steed_water";
     public static final String MIRROR_MAGE_FOUND = "wilds/mirror_mage_found";
+    public static final String MIRROR_MAGE_UNMASKED = "wilds/mirror_mage_unmasked";
     public static final String PACK_WOLF_ARMOR = "wilds/pack_wolf_armor";
     public static final String PACK_WOLF_FETCH = "wilds/pack_wolf_fetch";
     public static final String MYCELING_COW_REGROWN = "wilds/myceling_cow_regrown";

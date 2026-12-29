@@ -2,6 +2,12 @@
 
 Alle wichtigen Änderungen an Useless Mobs Reworked werden hier dokumentiert. Das Projekt verwendet Semantic Versioning, solange dies mit den Minecraft-/Forge-Kompatibilitätsgrenzen vereinbar ist.
 
+## [1.0.0] – Nachtrag 2026-12-29 (UMR Core passt zu Minecraft, der falsche Händler)
+
+- **UMR Core:** Ertrunkener, Husk, Eiswanderer, Höhlenspinne, Silberfisch, Endermite, Tintenfisch, Leuchttintenfisch und Zombiepferd haben in Core eigene Modelle mit Körper, Grösse, Farben und Bewegung der Vanilla-Mobs und je einem kleinen Merkmal für ihre Fähigkeit. Die Trefferboxen sind angepasst. In UMR Complete bleiben die bisherigen Modelle.
+- **Der falsche Händler** (beide Ausgaben): Jeder fünfte Karawanenhändler, der von selbst kommt, ist der verkleidete Spiegelmagier. Er hat keine Lamas, wirft keinen Schatten, sagt nichts, und Tiere weichen ihm aus. Wer mit ihm handeln will oder vier Sekunden nahe bei ihm steht, sieht sich fünf Illusionisten gegenüber. Wer zuerst zuschlägt, trifft doppelt und bekommt den Fortschritt «Kein Schatten, keine Lamas». Auf Friedlich kommt er nicht.
+- Damit gibt es den Spiegelmagier und die Spiegelscherbe auch in UMR Core, mit Vanilla-Körper und gekreuzten Armen. Im Dunkelwald und in Überfällen kommt er weiterhin nur in Complete vor.
+
 ## [1.0.0] – Nachtrag 2026-12-28 (Wolf, Mooshroom, Papagei, Zombiepferd, Pferde, Wächter, Schnüffler)
 
 Weitere Mobs, die in 1.20.1 als veraltet gelten. Behoben ist jeweils der Grund.

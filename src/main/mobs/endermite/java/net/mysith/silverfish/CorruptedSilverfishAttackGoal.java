@@ -128,7 +128,7 @@ final class CorruptedSilverfishAttackGoal extends Goal {
                         mob.getBoundingBox().getCenter());
             }
             if (released && elapsed <= LUNGE_CONTACT_END && !contactAttempted
-                    && mob.getBoundingBox().inflate(0.65, 0.3, 0.65).intersects(lockedTarget.getBoundingBox())
+                    && mob.getBoundingBox().inflate(CorruptedSilverfishEntity.BITE_REACH, 0.3, CorruptedSilverfishEntity.BITE_REACH).intersects(lockedTarget.getBoundingBox())
                     && mob.hasLineOfSight(lockedTarget)) {
                 contactAttempted = true;
                 // Retaliation (e.g. thorns) can synchronously hurt us and clear lockedTarget.

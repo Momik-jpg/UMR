@@ -1,0 +1,16 @@
+{
+  "name": "Cave Spider",
+  "name_de": "Höhlenspinne",
+  "id": "web_cave_spider",
+  "scale": 1.0,
+  "glow": true,
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "walk",
+    "web_cast"
+  ],
+  "triggers": []
+}

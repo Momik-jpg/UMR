@@ -1,0 +1,17 @@
+{
+  "name": "Glow Squid",
+  "name_de": "Leuchttintenfisch",
+  "id": "living_glow_squid",
+  "scale": 1.0,
+  "glow": true,
+  "clips": [
+    "attack",
+    "death",
+    "grab",
+    "hurt",
+    "idle",
+    "ink",
+    "walk"
+  ],
+  "triggers": []
+}

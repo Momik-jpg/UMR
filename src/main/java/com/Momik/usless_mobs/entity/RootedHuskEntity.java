@@ -1,5 +1,6 @@
 package com.Momik.usless_mobs.entity;
 
+import com.Momik.usless_mobs.UmrEdition;
 import com.Momik.usless_mobs.registry.EditionRegister;
 import com.Momik.usless_mobs.registry.ModItems;
 import com.Momik.usless_mobs.registry.ModSounds;
@@ -310,7 +311,7 @@ public final class RootedHuskEntity extends Husk implements UmrBlockbenchMob {
 
     private boolean canAxeContact(Entity target) {
         return target instanceof LivingEntity && target.isAlive()
-                && this.getBoundingBox().inflate(0.65D).intersects(target.getBoundingBox())
+                && this.getBoundingBox().inflate(UmrEdition.COMPLETE ? 0.65D : 0.70D).intersects(target.getBoundingBox())
                 && this.hasLineOfSight(target);
     }
 
@@ -387,6 +388,11 @@ public final class RootedHuskEntity extends Husk implements UmrBlockbenchMob {
     @Override
     public double umrClipGroundSpeed(String clip) {
         return "walk".equals(clip) ? 1.98D : 0.0D;
+    }
+
+    @Override
+    public HeldItemAnchor umrHeldItemAnchor() {
+        return UmrEdition.COMPLETE ? null : HeldItemAnchor.fist("hand_right"); // the axe is part of the Complete model; the Core model holds the real one
     }
 
     @Override

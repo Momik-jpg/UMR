@@ -191,13 +191,15 @@ def _resolve_float(token: str, root: Path) -> float | None:
         return None
     cls, const = named.groups()
     for source in sorted((root / "src/main").rglob(f"{cls}.java")):
-        found = re.search(rf"\b{const}\s*=\s*([0-9]*\.?[0-9]+)[FfDd]?\s*;", source.read_text(encoding="utf-8"))
+        found = re.search(rf"\b{const}\s*=\s*(?:UmrEdition\.COMPLETE \? )?([0-9]*\.?[0-9]+)[FfDd]?\s*[;:]", source.read_text(encoding="utf-8"))
         if found:
             return float(found.group(1))
     return None
 
 
 def _dimensions(body: str, root: Path = ROOT) -> tuple[float, float] | None:
+    # coreOr(core, complete): the audit looks at UMR Complete
+    body = re.sub(r"coreOr\([^,()]+,\s*([^,()]+)\)", r"\1", body)
     match = re.search(r"\.sized\(([^,()]+),([^()]+)\)", body)
     if not match:
         return None

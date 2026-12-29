@@ -1,5 +1,6 @@
 package com.Momik.usless_mobs.client;
 
+import com.Momik.usless_mobs.UmrEdition;
 import com.Momik.usless_mobs.Usless_mobs;
 import com.Momik.usless_mobs.client.weapon.WeaponArmPoses;
 import com.Momik.usless_mobs.registry.EditionRegister;
@@ -77,13 +78,13 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.HELPING_ALLAY.get(),
                 context -> new BlockbenchMobRenderer<>(context, "helping_allay", 1.0F, 0.3F));
         event.registerEntityRenderer(ModEntities.LIVING_SQUID.get(),
-                context -> new BlockbenchMobRenderer<>(context, "living_squid", 0.7F, 0.8F));
+                context -> new BlockbenchMobRenderer<>(context, "living_squid", UmrEdition.COMPLETE ? 0.7F : 1.0F, 0.8F));
         event.registerEntityRenderer(ModEntities.GIANT_SQUID.get(),
                 context -> new BlockbenchMobRenderer<>(context, "giant_squid", 1.6F, 2.6F));
         event.registerEntityRenderer(ModEntities.GIANT_GLOW_SQUID.get(),
                 context -> new BlockbenchMobRenderer<>(context, "giant_glow_squid", 1.6F, 2.6F));
         event.registerEntityRenderer(ModEntities.LIVING_GLOW_SQUID.get(),
-                context -> new BlockbenchMobRenderer<>(context, "living_glow_squid", 0.55F, 0.6F));
+                context -> new BlockbenchMobRenderer<>(context, "living_glow_squid", UmrEdition.COMPLETE ? 0.55F : 1.0F, 0.6F));
         event.registerEntityRenderer(ModEntities.LIVING_POLAR_BEAR.get(),
                 context -> new BlockbenchMobRenderer<>(context, "living_polar_bear", 1.0F, 1.0F));
         event.registerEntityRenderer(ModEntities.LIVING_AXOLOTL.get(),
@@ -128,7 +129,7 @@ public final class ClientModEvents {
                 context -> new BlockbenchMobRenderer<>(context, "grave_steed", 1.0F, 0.75F));
         if (EditionRegister.has(ModEntities.MIRROR_MAGE)) {
             event.registerEntityRenderer(ModEntities.MIRROR_MAGE.get(),
-                    context -> new BlockbenchMobRenderer<>(context, "mirror_mage", 0.94F, 0.5F));
+                    MirrorMageRenderer::new);
             event.registerEntityRenderer(ModEntities.MIRROR_DECOY.get(), MirrorDecoyRenderer::new);
         }
         event.registerEntityRenderer(ModEntities.LIVING_COD.get(),

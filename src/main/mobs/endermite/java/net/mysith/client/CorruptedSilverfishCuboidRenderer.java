@@ -11,7 +11,7 @@ public final class CorruptedSilverfishCuboidRenderer extends GeoEntityRenderer<C
     public CorruptedSilverfishCuboidRenderer(EntityRendererProvider.Context context) {
         super(context, new Model());
         this.withScale(CorruptedSilverfishEntity.MODEL_SCALE);
-        this.shadowRadius = 0.43F;
+        this.shadowRadius = com.Momik.usless_mobs.UmrEdition.COMPLETE ? 0.43F : 0.3F;
     }
 
     @Override

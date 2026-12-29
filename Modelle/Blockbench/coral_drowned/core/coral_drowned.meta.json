@@ -1,0 +1,17 @@
+{
+  "name": "Drowned",
+  "name_de": "Ertrunkener",
+  "id": "coral_drowned",
+  "scale": 1.0,
+  "glow": false,
+  "clips": [
+    "attack",
+    "bend",
+    "death",
+    "hurt",
+    "idle",
+    "surge",
+    "walk"
+  ],
+  "triggers": []
+}

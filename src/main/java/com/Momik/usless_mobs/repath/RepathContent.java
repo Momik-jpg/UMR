@@ -35,12 +35,11 @@ public final class RepathContent {
 
     /**
      * Not Repath, but left out of UMR Core as well: Core only keeps improved replacements of vanilla mobs, so the
-     * slimes (and everything only they give: slimeballs, slime blocks, slime compasses, the slime cave) and the Mirror
-     * Mage (vanilla never spawns its illusioner) are Complete-only.
+     * slimes (and everything only they give: slimeballs, slime blocks, slime compasses, the slime cave) are Complete-only.
      */
     private static final List<String> CORE_EXCLUDED_PREFIXES = List.of(
             "blauer_schleim", "goldener_schleim", "ender_schleim", "void_schleim", "slime_kompass", "site_compass",
-            "slime_spike", "slime_cave", "slippery_curse", "mirror_");
+            "slime_spike", "slime_cave", "slippery_curse");
 
     /** Registered and shipped only in UMR Complete: Repath content and the content Core leaves out. */
     public static boolean isCompleteOnly(ResourceLocation id) {

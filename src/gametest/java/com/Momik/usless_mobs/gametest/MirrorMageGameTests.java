@@ -1,20 +1,28 @@
 package com.Momik.usless_mobs.gametest;
 
+import com.Momik.usless_mobs.UmrEdition;
 import com.Momik.usless_mobs.entity.MirrorDecoyEntity;
 import com.Momik.usless_mobs.entity.MirrorMageEntity;
+import com.Momik.usless_mobs.event.CaravanTraderReplacement;
+import com.Momik.usless_mobs.event.CoreMobReplacement;
 import com.Momik.usless_mobs.registry.ModEntities;
 import com.Momik.usless_mobs.registry.ModItems;
 import java.util.Arrays;
 import java.util.List;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.animal.horse.TraderLlama;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.WanderingTrader;
 import net.minecraft.world.entity.raid.Raid;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -22,7 +30,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
-/** The Mirror Mage of UMR Complete: images one can walk around, the swap, harmless arrows, and the mirror shard. */
+/** The Mirror Mage: his disguise as a trader, images one can walk around, the swap, harmless arrows, and the mirror shard. */
 @GameTestHolder("usless_mobs")
 @PrefixGameTestTemplate(false)
 public final class MirrorMageGameTests {
@@ -107,7 +115,65 @@ public final class MirrorMageGameTests {
 
     @GameTest(template = "umr_combat_empty", batch = "umr_mirror_mage")
     public static void joinsRaids(GameTestHelper helper) {
-        helper.assertTrue(Arrays.stream(Raid.RaiderType.values()).anyMatch(type -> type.name().equals("USLESS_MOBS_MIRROR_MAGE")), "no raider type");
+        boolean raids = Arrays.stream(Raid.RaiderType.values()).anyMatch(type -> type.name().equals("USLESS_MOBS_MIRROR_MAGE"));
+        helper.assertTrue(raids == UmrEdition.COMPLETE, "raider only in Complete, was " + raids);
         helper.succeed();
+    }
+
+    @GameTest(template = "umr_combat_empty", batch = "umr_mirror_mage")
+    public static void falseTraderComesWithoutLlamasAndShadow(GameTestHelper helper) {
+        WanderingTrader old = helper.spawn(EntityType.WANDERING_TRADER, 2, 1, 2);
+        TraderLlama llama = helper.spawn(EntityType.TRADER_LLAMA, 4, 1, 2);
+        llama.setLeashedTo(old, true);
+        MirrorMageEntity mage = CaravanTraderReplacement.replaceWithFalse(helper.getLevel(), old);
+        helper.assertTrue(mage != null && old.isRemoved() && llama.isRemoved(), "he comes alone");
+        helper.assertTrue(mage.isDisguised() && !mage.umrCastsShadow() && mage.getMainHandItem().isEmpty(), "no shadow, no bow");
+        helper.assertTrue(mage.getName().equals(ModEntities.CARAVAN_TRADER.get().getDescription()), "the trader's name");
+        CompoundTag saved = mage.saveWithoutId(new CompoundTag());
+        MirrorMageEntity loaded = ModEntities.MIRROR_MAGE.get().create(helper.getLevel());
+        loaded.load(saved);
+        helper.assertTrue(loaded.isDisguised() && loaded.requiresCustomPersistence(), "still disguised after loading");
+        mage.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "umr_combat_empty", batch = "umr_mirror_mage")
+    public static void wouldBeCustomerFacesFiveOfHim(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survival(helper);
+        player.moveTo(helper.absoluteVec(new Vec3(4.5D, 1.0D, 2.5D)));
+        MirrorMageEntity mage = mage(helper);
+        mage.disguise();
+        player.interactOn(mage, InteractionHand.MAIN_HAND);
+        helper.assertTrue(!mage.isDisguised() && mage.getTarget() == player && mage.getMainHandItem().is(Items.BOW), "he drops the disguise and fights");
+        helper.assertTrue(mage.images().size() >= 3, "images " + mage.images().size());
+        mage.images().forEach(MirrorMageEntity::burst);
+        helper.succeed();
+    }
+
+    @GameTest(template = "umr_combat_empty", batch = "umr_mirror_mage")
+    public static void firstStrikeCatchesHimOffGuard(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survival(helper);
+        MirrorMageEntity mage = mage(helper);
+        mage.disguise();
+        float before = mage.getHealth();
+        mage.hurt(helper.getLevel().damageSources().playerAttack(player), 5.0F);
+        helper.assertTrue(!mage.isDisguised() && mage.images().isEmpty(), "caught, no images yet");
+        helper.assertTrue(Math.abs(before - mage.getHealth() - 5.0F * MirrorMageEntity.CAUGHT_DAMAGE) < 0.01F, "damage " + (before - mage.getHealth()));
+        helper.succeed();
+    }
+
+    @GameTest(template = "umr_combat_empty", batch = "umr_mirror_mage", timeoutTicks = 160)
+    public static void animalsKeepAwayFromTheFalseTrader(GameTestHelper helper) {
+        MirrorMageEntity mage = helper.spawn(ModEntities.MIRROR_MAGE.get(), new Vec3(2.5D, 1.0D, 2.5D));
+        mage.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0D);
+        mage.disguise();
+        Cow cow = EntityType.COW.create(helper.getLevel());
+        cow.addTag(CoreMobReplacement.NO_REPLACE_TAG);
+        cow.moveTo(helper.absoluteVec(new Vec3(4.0D, 1.0D, 4.0D)));
+        helper.getLevel().addFreshEntity(cow);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(cow.distanceTo(mage) > 3.5F, "distance " + cow.distanceTo(mage));
+            helper.assertTrue(mage.isDisguised() && mage.getTarget() == null, "he goes on pretending");
+        });
     }
 }

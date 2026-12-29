@@ -1,5 +1,6 @@
 package com.Momik.usless_mobs.entity;
 
+import com.Momik.usless_mobs.UmrEdition;
 import com.Momik.usless_mobs.event.CoreAdvancements;
 import com.Momik.usless_mobs.registry.ModEntities;
 import com.Momik.usless_mobs.registry.ModSounds;
@@ -7,6 +8,8 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -15,12 +18,15 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.monster.Illusioner;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
@@ -37,6 +43,10 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 /**
  * Mirror Mage, the UMR rework of the illusioner. His images are entities of their own: they walk, aim and shoot arrows
  * of smoke, and burst at the first blow, while he changes places with them. Only the real mage casts a shadow.
+ *
+ * <p>Now and then he walks the land disguised as a Caravan Trader ({@link #disguise}). Whoever looks closely sees through
+ * him: no llamas, no word, no shadow, and animals keep away from him. Whoever strikes first catches him off guard;
+ * whoever wants to trade, or stays near him, finds himself among five illusioners.</p>
  */
 public class MirrorMageEntity extends Illusioner implements UmrBlockbenchMob {
     public static final int IMAGES = 4;
@@ -47,7 +57,20 @@ public class MirrorMageEntity extends Illusioner implements UmrBlockbenchMob {
     private static final int BLIND_INTERVAL = 260;
     private static final EntityDataAccessor<Boolean> DATA_IMAGE = SynchedEntityData.defineId(MirrorMageEntity.class, EntityDataSerializers.BOOLEAN);
 
-    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
+    private static final EntityDataAccessor<Boolean> DATA_DISGUISED = SynchedEntityData.defineId(MirrorMageEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Ticks a disguised mage walks the land, as long as a trader stays. */
+    public static final int DISGUISE_LIFE = 48000;
+    /** How near and how long a player may stand by before he drops the disguise himself. */
+    public static final double PATIENCE_RANGE = 4.0D;
+    public static final int PATIENCE = 80;
+    public static final double SHY_RANGE = 7.0D;
+    public static final float CAUGHT_DAMAGE = 2.0F;
+    private static final int CAUGHT_DELAY = 100;
+
+    private AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
+    private MirrorGoal mirrorGoal;
+    private int disguiseLife;
+    private int stared;
     /** Only for images: whose they are and how long they last. */
     @Nullable
     private MirrorMageEntity original;
@@ -62,18 +85,138 @@ public class MirrorMageEntity extends Illusioner implements UmrBlockbenchMob {
     protected void defineSynchedData() {
         super.defineSynchedData();
         this.entityData.define(DATA_IMAGE, false);
+        this.entityData.define(DATA_DISGUISED, false);
     }
 
     @Override
     protected void registerGoals() {
         super.registerGoals();
         this.goalSelector.removeAllGoals(goal -> goal instanceof SpellcasterUseSpellGoal);
-        this.goalSelector.addGoal(4, new MirrorGoal());
+        this.mirrorGoal = new MirrorGoal();
+        this.goalSelector.addGoal(4, this.mirrorGoal);
         this.goalSelector.addGoal(5, new BlindGoal());
     }
 
     public boolean isImage() {
         return this.entityData.get(DATA_IMAGE);
+    }
+
+    // ------------------------------------------------------------------ disguise
+
+    public boolean isDisguised() {
+        return this.entityData.get(DATA_DISGUISED);
+    }
+
+    public void disguise() {
+        this.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        this.setCanJoinRaid(false);
+        this.setTarget(null);
+        this.disguiseLife = DISGUISE_LIFE;
+        this.stared = 0;
+        this.entityData.set(DATA_DISGUISED, true);
+    }
+
+    /** Drops the disguise in a cloud of smoke. With {@code victim} he stands there five times at once. */
+    public void reveal(@Nullable LivingEntity victim, boolean caught) {
+        if (!this.isDisguised() || !(this.level() instanceof ServerLevel level)) {
+            return;
+        }
+        this.entityData.set(DATA_DISGUISED, false);
+        this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
+        this.getNavigation().stop();
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, this.getX(), this.getY(0.5D), this.getZ(), 40, 0.4D, 0.8D, 0.4D, 0.03D);
+        this.puff(level);
+        this.playSound(ModSounds.MIRROR_MAGE_PREPARE.get(), 1.0F, 1.0F);
+        if (victim != null && this.canAttack(victim)) {
+            this.setTarget(victim);
+        }
+        if (caught) {
+            this.mirrorGoal.delay(CAUGHT_DELAY);
+        } else {
+            this.mirrorGoal.delay(MIRROR_INTERVAL);
+            this.castImages(level);
+        }
+    }
+
+    private void tickDisguise(ServerLevel level) {
+        if (--this.disguiseLife <= 0) {
+            this.puff(level);
+            this.discard();
+            return;
+        }
+        if (this.tickCount % 10 != 0) {
+            return;
+        }
+        Player near = level.getNearestPlayer(this.getX(), this.getY(), this.getZ(), PATIENCE_RANGE, true);
+        this.stared = near != null && this.hasLineOfSight(near) ? this.stared + 10 : 0;
+        if (this.stared >= PATIENCE) {
+            this.reveal(near, false);
+            return;
+        }
+        for (Animal animal : level.getEntitiesOfClass(Animal.class, this.getBoundingBox().inflate(SHY_RANGE), animal -> !animal.isLeashed() && !animal.isVehicle())) {
+            if (animal.getNavigation().isDone()) {
+                Vec3 away = DefaultRandomPos.getPosAway(animal, 10, 5, this.position());
+                if (away != null && away.distanceToSqr(this.position()) > animal.distanceToSqr(this)) {
+                    animal.getNavigation().moveTo(away.x, away.y, away.z, 1.3D);
+                }
+            }
+        }
+    }
+
+    @Override
+    protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (!this.isDisguised()) {
+            return super.mobInteract(player, hand);
+        }
+        this.reveal(player, false);
+        return InteractionResult.sidedSuccess(this.level().isClientSide);
+    }
+
+    @Override
+    public void setTarget(@Nullable LivingEntity target) {
+        super.setTarget(this.isDisguised() ? null : target);
+    }
+
+    @Nullable
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return this.isDisguised() ? null : super.getAmbientSound();
+    }
+
+    @Override
+    protected Component getTypeName() {
+        return this.isDisguised() ? ModEntities.CARAVAN_TRADER.get().getDescription() : super.getTypeName();
+    }
+
+    @Override
+    public boolean requiresCustomPersistence() {
+        return this.isDisguised() || super.requiresCustomPersistence();
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (this.isDisguised()) {
+            tag.putInt("Disguise", this.disguiseLife);
+        }
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("Disguise")) {
+            this.disguise();
+            this.disguiseLife = tag.getInt("Disguise");
+        }
+    }
+
+    /** The two looks have different bones and clips, so the client starts over with fresh animation data. */
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_DISGUISED.equals(key)) {
+            this.geoCache = GeckoLibUtil.createInstanceCache(this);
+        }
     }
 
     // ------------------------------------------------------------------ images
@@ -160,6 +303,9 @@ public class MirrorMageEntity extends Illusioner implements UmrBlockbenchMob {
     @Override
     public void tick() {
         super.tick();
+        if (this.level() instanceof ServerLevel level && this.isDisguised() && this.isAlive()) {
+            this.tickDisguise(level);
+        }
         if (!this.level().isClientSide && this.isImage()
                 && (--this.imageLife <= 0 || this.original == null || !this.original.isAlive() || this.original.level() != this.level())) {
             this.burst();
@@ -174,6 +320,13 @@ public class MirrorMageEntity extends Illusioner implements UmrBlockbenchMob {
         if (this.isImage()) {
             this.burst();
             return true;
+        }
+        if (this.isDisguised() && source.getEntity() != null) {
+            this.reveal(source.getEntity() instanceof LivingEntity attacker ? attacker : null, true);
+            amount *= CAUGHT_DAMAGE;
+            if (source.getEntity() instanceof Player player) {
+                CoreAdvancements.grant(player, CoreAdvancements.MIRROR_MAGE_UNMASKED);
+            }
         }
         boolean hurt = super.hurt(source, amount);
         if (hurt && this.isAlive()) {
@@ -262,6 +415,10 @@ public class MirrorMageEntity extends Illusioner implements UmrBlockbenchMob {
     // ------------------------------------------------------------------ spells
 
     private final class MirrorGoal extends SpellcasterUseSpellGoal {
+        void delay(int ticks) {
+            this.nextAttackTickCount = MirrorMageEntity.this.tickCount + ticks;
+        }
+
         @Override
         public boolean canUse() {
             return !MirrorMageEntity.this.isImage() && super.canUse() && MirrorMageEntity.this.images().isEmpty();
@@ -348,7 +505,7 @@ public class MirrorMageEntity extends Illusioner implements UmrBlockbenchMob {
 
     @Override
     public String umrAssetId() {
-        return "mirror_mage";
+        return this.isDisguised() ? "caravan_trader" : "mirror_mage";
     }
 
     @Override
@@ -364,12 +521,27 @@ public class MirrorMageEntity extends Illusioner implements UmrBlockbenchMob {
     /** The one thing that gives him away. */
     @Override
     public boolean umrCastsShadow() {
-        return !this.isImage();
+        return !this.isImage() && !this.isDisguised();
+    }
+
+    /** Core's illusioner stands with crossed arms until he fights, like every vanilla illager. */
+    private boolean showsArms() {
+        return this.isAggressive() || this.isCastingSpell() || this.isUsingItem();
+    }
+
+    @Override
+    public boolean umrHasOptionalBones() {
+        return !UmrEdition.COMPLETE && !this.isDisguised();
+    }
+
+    @Override
+    public boolean umrShowBone(String bone) {
+        return bone.equals("arms_crossed") ? !this.showsArms() : !bone.startsWith("arm_") || this.showsArms();
     }
 
     @Override
     public HeldItemAnchor umrHeldItemAnchor() {
-        return HeldItemAnchor.fist("hand_right");
+        return this.isDisguised() || !UmrEdition.COMPLETE && !this.showsArms() ? null : HeldItemAnchor.fist("hand_right");
     }
 
     @Override
@@ -391,6 +563,14 @@ public class MirrorMageEntity extends Illusioner implements UmrBlockbenchMob {
     /** Development QA (BlockbenchMobQa). */
     @Override
     public boolean umrQaAction(String action) {
+        if ("disguise".equals(action)) {
+            this.disguise();
+            return true;
+        }
+        if ("reveal".equals(action)) {
+            this.reveal(null, false);
+            return true;
+        }
         return "images".equals(action) && this.level() instanceof ServerLevel level && this.castImages(level) > 0;
     }
 

@@ -79,7 +79,7 @@ public class Usless_mobs {
             // living tissue rots down like other flesh-and-plant matter (same chance as kelp or saplings)
             ComposterBlock.COMPOSTABLES.put(ModItems.LIVING_TISSUE.get(), 0.3F);
             LivingBatBrewing.register();
-            if (EditionRegister.has(ModEntities.MIRROR_MAGE)) {
+            if (UmrEdition.COMPLETE) { // in Core the Mirror Mage only comes disguised as a trader
                 // one in the later waves, next to vanilla's raiders
                 Raid.RaiderType.create("USLESS_MOBS_MIRROR_MAGE", ModEntities.MIRROR_MAGE.get(), new int[] {0, 0, 0, 0, 1, 0, 1, 1});
             }

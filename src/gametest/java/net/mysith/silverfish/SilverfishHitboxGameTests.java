@@ -1,5 +1,6 @@
 package net.mysith.silverfish;
 
+import com.Momik.usless_mobs.UmrEdition;
 import com.Momik.usless_mobs.registry.ModEntities;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -46,16 +47,17 @@ public final class SilverfishHitboxGameTests {
     @GameTest(template = "umr_combat_empty", timeoutTicks = 30)
     public static void rotatedPartsFollowImmediatelyAndStayLow(GameTestHelper h) {
         var mob = spawn(h);
+        double offset = UmrEdition.COMPLETE ? .50 : .32;
         for (float yaw : new float[]{0, 45, 90, 135, 180, 270}) {
             mob.yBodyRot = yaw;
             mob.setPos(mob.position());
             double radians = Math.toRadians(yaw);
-            Vec3 expected = mob.position().add(-Math.sin(radians) * .50, 0, Math.cos(radians) * .50);
+            Vec3 expected = mob.position().add(-Math.sin(radians) * offset, 0, Math.cos(radians) * offset);
             h.assertTrue(mob.damageParts()[0].position().distanceTo(expected) < 1e-6, "Front did not rotate/teleport");
             h.assertTrue(mob.damageParts()[0].getBoundingBox().getYsize() <= .321, "Head box includes empty air");
             h.assertTrue(mob.damageParts()[0].getBoundingBox().intersects(mob.getBoundingBox()), "Gap between head and body");
             h.assertTrue(mob.damageParts()[1].getBoundingBox().intersects(mob.getBoundingBox()), "Gap between tail and body");
-            h.assertTrue(Math.abs(mob.getBoundingBox().getYsize() - .50) < 1e-6, "Hitbox must cover core, not crystal tips");
+            h.assertTrue(Math.abs(mob.getBoundingBox().getYsize() - CorruptedSilverfishEntity.BODY_HEIGHT) < 1e-6, "Hitbox must cover core, not crystal tips");
             double oldWidth = Math.abs(Math.cos(radians)) * .99 + Math.abs(Math.sin(radians)) * 1.12;
             double oldLength = Math.abs(Math.sin(radians)) * .99 + Math.abs(Math.cos(radians)) * 1.12;
             var box = mob.getBoundingBox();
@@ -76,13 +78,13 @@ public final class SilverfishHitboxGameTests {
         mob.setPos(h.absoluteVec(new Vec3(3.5, 1, 3.5)));
         var clearance = new CorruptedSilverfishClearance(mob);
         h.assertTrue(mob.getBbWidth() < 1, "Path node width must not round up to two blocks");
-        h.assertTrue(Math.abs(mob.getBoundingBox().getXsize() - .72) < 1e-6, "Wrong core width");
+        h.assertTrue(Math.abs(mob.getBoundingBox().getXsize() - CorruptedSilverfishEntity.BODY_WIDTH) < 1e-6, "Wrong core width");
         for (double z : new double[]{2.5, 3.0, 3.5, 4.0, 4.5, 5.0}) {
             mob.setPos(h.absoluteVec(new Vec3(3.5, 1, z)));
             h.assertTrue(h.getLevel().noCollision(mob, mob.getBoundingBox()), "Body collides in one-block lane");
             h.assertTrue(clearance.hasFullBodyClearance(clearance.fullBodyBounds()), "Head/tail blocks lane");
         }
-        mob.setPos(mob.position().add(.20, 0, 0));
+        mob.setPos(mob.position().add(.56 - CorruptedSilverfishEntity.BODY_WIDTH / 2, 0, 0));
         h.assertTrue(!h.getLevel().noCollision(mob, mob.getBoundingBox()), "Body can enter the wall");
         h.succeed();
     }
@@ -137,12 +139,13 @@ public final class SilverfishHitboxGameTests {
         var mob = spawn(h);
         h.runAtTickTime(2, () -> {
             double y = mob.getY() + .2;
+            double tip = UmrEdition.COMPLETE ? .6 : .4;
             var front = mob.damageParts()[0];
             var rear = mob.damageParts()[1];
             h.assertTrue(front.getBoundingBox().clip(new Vec3(mob.getX(), y, mob.getZ() + 2),
-                    new Vec3(mob.getX(), y, mob.getZ() + .6)).isPresent(), "Head core cannot be picked");
+                    new Vec3(mob.getX(), y, mob.getZ() + tip)).isPresent(), "Head core cannot be picked");
             h.assertTrue(rear.getBoundingBox().clip(new Vec3(mob.getX(), y, mob.getZ() - 2),
-                    new Vec3(mob.getX(), y, mob.getZ() - .6)).isPresent(), "Tail core cannot be picked");
+                    new Vec3(mob.getX(), y, mob.getZ() - tip)).isPresent(), "Tail core cannot be picked");
             float hp = mob.getHealth();
             h.assertTrue(front.hurt(mob.damageSources().generic(), 2), "Head damage rejected");
             mob.invulnerableTime = 0; // Ensure dedup is actually tested, not just vanilla i-frames.
