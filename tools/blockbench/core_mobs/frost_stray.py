@@ -1,63 +1,88 @@
-"""Stray of UMR Core: the vanilla stray in his torn grey cloak, with the crown of ice crystals and the fur trim of our stray.
+"""Stray of UMR Core: the body of the vanilla stray in the clothes of our frost king.
 
-He holds the real bow. The captain of the raid wears a dark blue cloak instead of a grey one."""
+Deep grey hood with the ice crown, white fur on collar, cuffs and hem, an open robe with a gold clasp and belt, ice
+crystals on both shoulders, ice boots and a quiver. He holds the real bow. The captain of the raid wears dark blue."""
 from __future__ import annotations
 
 from core_mobs._vanilla import Kinds, Z, biped, clip, fall_clip, hurt_clip, idle_clip, rot, rows, tone, torn, walk_clip
-from surface import hash01
 from umr_mob import Bone, box
 
 KINDS = Kinds()
-BONE = ("#6a8183", "#839594", "#94a5a4", "#a9b8b7", "#c5d6d5")
-CLOAK = ("#394e4f", "#465b5c", "#576c6d", "#617677")
-CAPTAIN = ("#25364a", "#2e435b", "#3a526c", "#47607b")
-ICE = ("#8fc0dc", "#b3d4e3", "#e2f3fa")
-CRYSTAL = ("#2f6fb0", "#4a93d0", "#7dbbe6", "#c4e6f7")
-FUR = ("#b4c1c4", "#ccd6d8", "#e4ebeb")
-FACE = ("........", "........", "........", ".dd..dd.", ".dd..dd.", "...dd...", ".mmmmmm.", "bbbbbbbb")
+BONE = ("#6a8183", "#839594", "#9fb0af", "#bccac9", "#dbe6e5")
+CLOAK = ("#2f4043", "#3a4d51", "#475c60", "#566d70")
+CAPTAIN = ("#1d2f4a", "#263d5f", "#314d75", "#3f6190")
+ICE = ("#1f5fae", "#2f86d2", "#5cb4ea", "#a5dcf6", "#e4f6fc")
+FUR = ("#b7c6cd", "#d3dfe3", "#edf4f5")
+GOLD = ("#a87722", "#dba63a", "#f6d778")
+FACE = ("........", "........", "........", ".dd..dd.", ".dd..dd.", "...dd...", ".mmmmmm.", "........")
 
 
 def bones() -> list[Bone]:
     b = biped(arm=2, leg=2, hat=0.5, legs_cloth=True)
-    b["body"].cubes += [("ice", box(-3, 10, -3, 1, 3, 1)), ("ice", box(0, 11, -3, 1, 2, 1)), ("ice", box(2, 9, -3, 1, 4, 1))]
-    b["arm_left"].cubes += [("ice", box(4, 24, -1, 1, 3, 1)), ("ice", box(5, 24, 0, 1, 2, 1)), ("ice", box(6, 22, -1, 1, 3, 1))]
-    for x, z, tall in ((-4, -3, 3), (-2, -4, 4), (0, -4, 6), (2, -4, 4), (3, -2, 3)):                    # the crown, tallest in front
-        b["head"].cubes += [("crystal", box(x, 32, z, 2 if x in (0, -4) else 1, tall, 1))]
-    b["body"].cubes += [("fur", box(-4, 22, -2, 8, 2, 4, 0.6))]
-    return KINDS.strip(list(b.values()))
+    b["head"].cubes += [("brow", box(-5, 31, -5, 10, 2, 3)), ("point", box(-2, 26, 4, 4, 5, 2)), ("point", box(-1, 23, 5, 2, 4, 1))]
+    b["body"].cubes += [("fur", box(-5, 22, -3, 10, 2, 6)), ("fur", box(-4, 10, -2, 8, 2, 4, 0.5)), ("clasp", box(-1, 15, -3, 2, 2, 1))]
+    b["body"].cubes += [("ice", box(x, 10 - n, -3, 1, n, 1)) for x, n in ((-4, 2), (-2, 3), (1, 2), (3, 4))]
+    extra = [Bone("crown", "head", (0, 32, -3), (-6, 0, 0), [("ice", box(-1, 32, -4, 2, 7, 2)), ("ice", box(-0.5, 39, -3.5, 1, 1, 1))]),
+             Bone("quiver", "body", (0, 18, 3), (0, 0, 28), [("quiver", box(-1.5, 13, 2, 3, 8, 3)), ("shaft", box(-1, 21, 3, 1, 3, 1)), ("shaft", box(0.5, 21, 2.5, 1, 2, 1))])]
+    for side, s in (("left", 1), ("right", -1)):
+        def m(x, y, z, w, h, d):
+            return box(x if s > 0 else -(x + w), y, z, w, h, d)  # noqa: B023
+        extra += [Bone(f"crown_{side}", "head", (s * 2, 32, -3), (-6, 0, 16 * s), [("ice", m(1.5, 32, -4, 2, 5, 2)), ("ice", m(2, 37, -3.5, 1, 1, 1))]),
+                  Bone(f"crown_{side}_outer", "head", (s * 4, 32, -1), (0, 0, 30 * s), [("ice", m(3, 31, -2, 2, 4, 2))]),
+                  Bone(f"spikes_{side}", "body", (s * 5, 23, 0), (0, 0, 32 * s), [("ice", m(4.5, 23, -1.5, 2, 5, 2)), ("ice", m(6, 22, 0.5, 1, 3, 1)), ("ice", m(4.5, 23, 0.5, 1, 3, 1))])]
+        b[f"arm_{side}"].cubes.append(("fur", m(3.5, 15, -1.5, 3, 2, 3)))
+        b[f"leg_{side}"].cubes += [("boot", m(0.5, 0, -2, 3, 3, 4)), ("fur", m(0.5, 3, -1.5, 3, 1, 3))]
+    return KINDS.strip([*b.values(), *extra])
 
 
 def paint(cloak):
     def paint_(kind, bone, p, n):
         x, y, z = p
-        if kind == "ice":
-            return ICE[2 if n[1] > 0.5 else 0 if n[0] < -0.5 else 1]
-        if kind == "crystal":
-            top = 32 + (6 if -0.1 < x < 2.1 and z < -2.9 else 3)
-            return CRYSTAL[3 if n[1] > 0.5 or y > top - 1 else 0 if y < 33.1 else 2 if n[2] < -0.5 or n[0] < -0.5 else 1]
+        front, up, down = n[2] < -0.5, n[1] > 0.5, n[1] < -0.5
+        if kind == "ice":                                        # dark at the root, nearly white at the tip
+            if bone == "body":                                   # icicles hang: the tip is below
+                return ICE[3 if y > 9 else 4]
+            low, high = {"crown": (32, 40), "crow": (31, 38), "spik": (22, 28)}["crown" if bone == "crown" else bone[:4]]
+            step = min(4, max(0, int((y - low) / (high - low) * 4.6)))
+            return ICE[4 if up else max(0, step - (n[0] > 0.5))]
         if kind == "fur":
-            return tone(FUR, p, n, 1.4, 90, (1, 1), 1.4) if abs(n[1]) < 0.5 or n[1] > 0.5 and abs(x) > 3.9 else FUR[1] if n[1] > 0.5 else None
+            return FUR[2] if up else tone(FUR, p, n, 1.4 if not down else 0.4, 90, (1, 1), 1.3)
+        if kind == "clasp":
+            return ICE[2] if front and x * (y - 16) > 0 and y > 16 else GOLD[2 if up or y > 16 else 1 if front else 0]
+        if kind == "quiver":
+            return GOLD[1] if 14 <= y < 15 or 19 <= y < 20 else "#1a1c24" if up else ("#3a3b50", "#4a4c66")[int(x + 9) % 2]
+        if kind == "shaft":
+            return ICE[4 if y > 22.5 else 2]
+        if kind == "boot":
+            return ICE[0 if down or y < 1 else 3 if up else 2 if y > 2 else 1]
+        if kind == "brow":
+            return cloak[3] if front or up else cloak[1] if down else cloak[2]
+        if kind == "point":
+            return FUR[1] if y < 24 else tone(cloak, p, n, 1.6, 92, (1, 3))
         if kind == "head":
-            c = rows(FACE, p, 32) if n[2] < -0.5 else "."
-            return {"d": "#2c3a3b", "b": BONE[4], "m": "#5d7173"}.get(c) or tone(BONE, p, n, 2.6, 71)
+            c = rows(FACE, p, 32) if front else "."
+            return {"d": "#141d22", "m": "#33444a"}.get(c) or tone(BONE, p, n, 3.0, 71)
         if kind == "hat":
-            if n[1] < -0.5:
+            if down:
                 return None
-            if n[2] < -0.5 and (y < 31 and abs(x) > 3 or 30 < y < 31) and torn(p, n, 25, 2, 75):
-                return tone(FUR, p, n, 1.4, 91, (1, 1), 1.4)
-            if n[2] < -0.5:
-                return tone(cloak, p, n, 1.4, 73, (1, 3)) if y > 30 or (abs(x) > 3 and torn(p, n, 27, 2, 75)) else None
-            return tone(cloak, p, n, 1.6, 73, (1, 3)) if n[1] > 0.5 or torn(p, n, 24, 3, 75) else None
+            if front:
+                return cloak[3 if y > 26 else 2] if abs(x) > 3 or y > 31 else None
+            return tone(cloak, p, n, 1.6, 73, (1, 3)) if up or torn(p, n, 24.5, 1, 75) else None
         if kind == "cloth":
-            keep = {"body": torn(p, n, 12, 3, 77), "arm_": torn(p, n, 17, 2, 79), "leg_": torn(p, n, 8, 2, 81)}[bone[:4]]
-            if bone == "body" and abs(n[2]) > 0.5 and 14 < y < 20 and hash01(int(x + 9), int(y), 83) < 0.08:
-                keep = False
-            return tone(cloak, p, n, 1.6, 85, (1, 4)) if keep else None
+            if bone == "body":
+                if 12 <= y < 14:                                 # belt with buckle
+                    return GOLD[2 if y > 13 else 1] if front and abs(x) < 1 else "#3b2732"
+                if y < 12 or front and abs(x) < 1 + (y > 18) + (y > 20):
+                    return None
+                return FUR[1] if front and y > 17 and abs(x) < 2 + (y > 18) + (y > 20) else tone(cloak, p, n, 1.7, 85, (1, 4))
+            if bone.startswith("arm"):
+                return tone(cloak, p, n, 1.7, 85, (1, 4)) if y > 16 else None
+            return tone(cloak, p, n, 1.0, 85, (1, 4)) if torn(p, n, 7, 2, 81) else None
         if bone == "body" and abs(n[1]) < 0.5:                  # ribs with dark gaps and the breastbone
-            if y < 14 or (abs(n[2]) > 0.5 and abs(x) < 1):
-                return BONE[2 + (y > 18)]
-            return BONE[3] if int(y) % 2 else "#4c5f60"
-        return tone(BONE, p, n, 2.2, 87)
+            if y < 14 or (abs(n[2]) > 0.5 and abs(x) < 1 and int(y) % 2):
+                return BONE[3 + (y > 18)]
+            return BONE[3] if int(y) % 2 else "#25343a"
+        return tone(BONE, p, n, 2.8, 87)
     return paint_
 
 
